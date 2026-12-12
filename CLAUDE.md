@@ -37,7 +37,7 @@ npm run test:e2e # playwright, starts the complete application (needs Docker, an
 ```
 
 Running a single test: use `--filter` with the test runner, e.g.
-`dotnet test test/Application.Tests.Unit -- --filter "FullyQualifiedName~CreateUser"`.
+`dotnet test --project test/Application.Tests.Unit --filter "FullyQualifiedName~CreateUser"`. Under Microsoft.Testing.Platform `dotnet test` takes no positional project path: the path goes to the test hosts and zero tests run.
 
 ## Running the application
 
@@ -52,7 +52,7 @@ The active database is chosen at runtime by the `DbProvider` configuration value
 Clean Architecture with strict layer dependencies (Domain ← Application ← Infrastructure ← Api). Each layer's services are registered through an `AddDomain()` / `AddApplication()` / `AddInfrastructure()` extension (`DependencyInjection.cs` per project), wired together in `Api/Program.cs`.
 
 Projects under `src/`:
-- **Domain** — entities and domain rules. Entities derive from `BaseEntity` → `CreatableEntity` → `ModifiableEntity` → `SoftDeletableEntity`. `SystemEntityTypes.cs` is the central registry of entity types.
+- **Domain** — entities and domain rules. Entities derive from `BaseEntity` → `CreatableEntity` → `ModifiableEntity` → `SoftDeletableEntity`. `SystemEntityTypes.cs` is the central registry of entity types. `ValueSource` carries a `JsonConverter` attribute, the only serialization attribute in Domain.
 - **Application** — use cases, organized by **vertical slice** (e.g. `Users/Create/`, `Iso3166Countries/List/`). Each slice typically has a `*Request`, `*RequestHandler`, `*Result`, `*RequestValidator` (plus a model `*Validator` where there is a model), and a model class. Requests (and what they carry: pagination, filters, ordering, input models) are immutable `sealed record`s with `init` properties and no request base classes; list handlers use the sanitized copy returned by `Pagination.Sanitize` rather than changing the request. Lists that can be ordered by values that aren't unique add the id as the last ordering (`Users/QueryableExtensions.cs`), otherwise items can be repeated or missing between pages. Application models are suffixed `Model` (e.g. `UserModel`) so they don't clash with the Domain entities (`User`); the Api strips the suffix from OpenAPI schema names (`OpenApiSchemaReferenceIds`). Defines `IApplicationDbContext` and the pagination/ordering/filtering infrastructure in `Common/`.
 - **Infrastructure** — `ApplicationDbContext`, EF Core entity configurations (`Data/Configurations/`), seeding (`ApplicationDatabaseSeeder` running per-table seeders, invoked by EF Core `UseSeeding`/`UseAsyncSeeding`). Provider-agnostic. Holds no test data: test data seeding is reached through the optional `IApplicationDatabaseTestDataSeeder` hook (seeding fails if `Seeding:Test:Enabled` is true but no hook is registered).
 - **Infrastructure.Data.Providers / .Sqlite / .SqlServer** — provider-specific concerns. `Infrastructure.Data.Providers` is the single place that binds `ApplicationDbContext` to a provider (`AddApplicationDbContext` / `UseApplicationDbProvider`: `UseSqlite`/`UseSqlServer` + the EF exception processor); the Api, the provider libraries and the test hosts all go through it. Each provider library holds its own EF Core migrations (and, for SqlServer, database initialization: `ApplicationDatabaseInitializer`). To add a new database provider, add a case to that switch and create a parallel `Infrastructure.Data.<Provider>` library for its migrations.
@@ -93,6 +93,7 @@ Permissions are string constants in code (`Domain/Authorization/Permissions.cs`;
 - The `Administrator` system role has every permission in code, without `RolePermission` records, and can't be changed or deleted. `CurrentUser.IsAdministrator` is only for rules about administrators themselves.
 - Nobody can give out what they don't have (`PermissionGrants`): this applies to direct permissions, adding one to a role, and giving someone a role. Only administrators can add or remove administrators, and the last one who can sign in (`QueryAdministratorUserIds`) can't be removed, disabled or deleted (`AdministratorRules.CheckNotLastAdministratorAsync`).
 - Roles and grants are soft deleted, so the records double as history. Soft deleted records must never grant access: don't use `IgnoreSoftDeleteFilter` in queries that decide access, and join `Roles` to exclude deleted roles.
+- Contact values (`EmailAddress`, `PhoneNumber`) never identify a login, link accounts or grant anything; anything security-relevant uses only `IsVerified` rows.
 - The first administrator comes from configuration (`Databases:Application:Seeding:Administrator`, applied by `AdministratorSeeder` while there is no administrator who can sign in; in development the default `create-dev-token.ps1` login, plus Keycloak's `developer` through `AdditionalLogins`). It must be seeded after the test data, because the fast method skips the test users once any user exists.
 
 ### Audit values and time
@@ -101,7 +102,7 @@ Created/Modified audit values (`*By*`, `*On`) are filled in on save by `Auditing
 
 ### Updates and concurrency
 
-Entities that can be edited implement `IVersioned` (currently `User`), which protects them against lost updates. `Version` is a concurrency token (set for every `IVersioned` entity by `SetConcurrencyTokenForAllVersionedEntities`) and gets a new value on every save from `AuditingInterceptor`, because Sqlite has no `rowversion`. `ExecuteUpdate` bypasses this, so it must change the version itself.
+Entities that can be edited implement `IVersioned` (currently `User` and `Person`; `Person`'s version also covers its email addresses and phone numbers, enforced by `AuditingInterceptor` through `IPersonDetail`), which protects them against lost updates. `Version` is a concurrency token (set for every `IVersioned` entity by `SetConcurrencyTokenForAllVersionedEntities`) and gets a new value on every save from `AuditingInterceptor`, because Sqlite has no `rowversion`. `ExecuteUpdate` bypasses this, so it must change the version itself.
 
 - `Users/Update/` is the example: load with `AsTracking()`, compare the request's `Version`, save, and turn a `DbUpdateConcurrencyException` into a `VersionMismatchError` (412).
 - In the Api the version is only in the `ETag` header, not the body: `[ReturnsETag]` (documents it) plus `HttpContext.AddResponseHeaderETag`. Changes require it in `If-Match`, read with `TryReadIfMatch`: missing → 428; `*`, lists and anything else that isn't one of our ETags → 400.

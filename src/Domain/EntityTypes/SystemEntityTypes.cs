@@ -29,6 +29,9 @@ public static class SystemEntityTypes
     public static readonly SystemEntityType RolePermission                = new(Id: new("00000010-0000-0000-0000-000000000000"), Key: "rlpm", Name: nameof(RolePermission));
     public static readonly SystemEntityType UserRole                      = new(Id: new("00000011-0000-0000-0000-000000000000"), Key: "usrl", Name: nameof(UserRole));
     public static readonly SystemEntityType UserPermission                = new(Id: new("00000012-0000-0000-0000-000000000000"), Key: "uspm", Name: nameof(UserPermission));
+    public static readonly SystemEntityType Person                        = new(Id: new("00000013-0000-0000-0000-000000000000"), Key: "pers", Name: nameof(Person));
+    public static readonly SystemEntityType EmailAddress                  = new(Id: new("00000014-0000-0000-0000-000000000000"), Key: "emad", Name: nameof(EmailAddress));
+    public static readonly SystemEntityType PhoneNumber                   = new(Id: new("00000015-0000-0000-0000-000000000000"), Key: "phon", Name: nameof(PhoneNumber));
 #pragma warning restore format
 
     // this should be ordered by Id (i.e. same order as list above)
@@ -46,6 +49,9 @@ public static class SystemEntityTypes
         yield return RolePermission;
         yield return UserRole;
         yield return UserPermission;
+        yield return Person;
+        yield return EmailAddress;
+        yield return PhoneNumber;
     }
 
     private static readonly Dictionary<Guid, SystemEntityType> _dictionaryById = All().ToDictionary(x => x.Id);

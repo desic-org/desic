@@ -1,6 +1,8 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Domain.Common.Entities;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.Common.Interfaces;
+using Desic.Domain.People;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -13,6 +15,7 @@ namespace Desic.Infrastructure.Data.Interceptors;
 // - modified entities: modified is filled only if its "on" value was not changed explicitly
 // removed entities that support it (ISoftDeletable) are soft deleted instead of really deleted, with their deleted/modified values filled in the same way
 // versioned entities (IVersioned) get a new version whenever they are saved (set here instead of by the database, since not every provider supports that, e.g. Sqlite)
+// records that belong to a person (IPersonDetail) can only be saved together with a change to their person, since the version of the person also covers them
 // note: bulk operations (ExecuteUpdate/ExecuteDelete) bypass the change tracker and therefore this interceptor, so ExecuteDelete always really deletes and ExecuteUpdate needs to change the version itself
 internal sealed class AuditingInterceptor(ICurrentActor currentActor, TimeProvider timeProvider) : SaveChangesInterceptor
 {
@@ -42,7 +45,9 @@ internal sealed class AuditingInterceptor(ICurrentActor currentActor, TimeProvid
         if (context is null) return;
         var by = _currentActor.Actor;
         var on = _timeProvider.GetUtcNow().UtcDateTime; // the same value for every entity in the unit of work
-        foreach (var entry in context.ChangeTracker.Entries().ToList()) // detects changes first, so IsModified below is accurate; copied because SoftDelete changes the state of entries
+        var entries = context.ChangeTracker.Entries().ToList(); // detects changes first, so IsModified below is accurate; copied because SoftDelete changes the state of entries
+        CheckPersonDetailsSavedWithPerson(entries); // before the loop, which changes states
+        foreach (var entry in entries)
         {
             switch (entry.State)
             {
@@ -60,6 +65,18 @@ internal sealed class AuditingInterceptor(ICurrentActor currentActor, TimeProvid
                     break;
             }
         }
+    }
+
+    private static void CheckPersonDetailsSavedWithPerson(List<EntityEntry> entries)
+    {
+        var changedPersonIds = entries.Where(x => x.Entity is Person && IsChanged(x)).Select(x => ((Person)x.Entity).Id).ToHashSet();
+        foreach (var entry in entries)
+        {
+            if (entry.Entity is not IPersonDetail detail || !IsChanged(entry) || changedPersonIds.Contains(detail.PersonId)) continue;
+            throw new InvalidOperationException($"{entry.Entity.GetType().Name} {((BaseEntity)entry.Entity).Id} can only be saved together with a change to its person {detail.PersonId} (whose version covers it)");
+        }
+
+        static bool IsChanged(EntityEntry entry) => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted;
     }
 
     private static void SoftDelete(EntityEntry entry, ISoftDeletableEntity entity, IReadOnlyMinimalEntity by, DateTime on)

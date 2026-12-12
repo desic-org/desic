@@ -12,10 +12,10 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.EnsureSchema(
-                name: "ref");
+                name: "app");
 
             migrationBuilder.EnsureSchema(
-                name: "app");
+                name: "ref");
 
             migrationBuilder.CreateTable(
                 name: "EntityTypes",
@@ -115,6 +115,59 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Labels_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "People",
+                schema: "app",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    DisplayName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    DisplayNameSource = table.Column<int>(type: "int", nullable: false),
+                    GivenName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    GivenNameSource = table.Column<int>(type: "int", nullable: false),
+                    FamilyName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    FamilyNameSource = table.Column<int>(type: "int", nullable: false),
+                    Locale = table.Column<string>(type: "nvarchar(35)", maxLength: 35, nullable: true),
+                    LocaleSource = table.Column<int>(type: "int", nullable: false),
+                    TimeZone = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    TimeZoneSource = table.Column<int>(type: "int", nullable: false),
+                    Version = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_People", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_ModifiedByTypeId",
                         column: x => x.ModifiedByTypeId,
                         principalSchema: "ref",
                         principalTable: "EntityTypes",
@@ -297,6 +350,112 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         column: x => x.ModifiedByTypeId,
                         principalSchema: "ref",
                         principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EmailAddresses",
+                schema: "app",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PersonId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Address = table.Column<string>(type: "nvarchar(254)", maxLength: 254, nullable: false),
+                    IsPrimary = table.Column<bool>(type: "bit", nullable: false),
+                    IsVerified = table.Column<bool>(type: "bit", nullable: false),
+                    Source = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EmailAddresses", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_People_PersonId",
+                        column: x => x.PersonId,
+                        principalSchema: "app",
+                        principalTable: "People",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PhoneNumbers",
+                schema: "app",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    ModifiedById = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "SYSUTCDATETIME()"),
+                    DeletedById = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedByName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PersonId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    Number = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
+                    IsPrimary = table.Column<bool>(type: "bit", nullable: false),
+                    IsVerified = table.Column<bool>(type: "bit", nullable: false),
+                    Source = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PhoneNumbers", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalSchema: "ref",
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_People_PersonId",
+                        column: x => x.PersonId,
+                        principalSchema: "app",
+                        principalTable: "People",
                         principalColumn: "Id");
                 });
 
@@ -488,6 +647,66 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedById",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedByTypeId",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedOn",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedById",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedByTypeId",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedOn",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedById",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedByTypeId",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedOn",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_PersonId",
+                schema: "app",
+                table: "EmailAddresses",
+                column: "PersonId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_EntityTypes_Key",
                 schema: "ref",
                 table: "EntityTypes",
@@ -645,6 +864,138 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                 schema: "app",
                 table: "Labels",
                 column: "Name");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedById",
+                schema: "app",
+                table: "People",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedByTypeId",
+                schema: "app",
+                table: "People",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedOn",
+                schema: "app",
+                table: "People",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedById",
+                schema: "app",
+                table: "People",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedByTypeId",
+                schema: "app",
+                table: "People",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedOn",
+                schema: "app",
+                table: "People",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DisplayName",
+                schema: "app",
+                table: "People",
+                column: "DisplayName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_FamilyName",
+                schema: "app",
+                table: "People",
+                column: "FamilyName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_GivenName",
+                schema: "app",
+                table: "People",
+                column: "GivenName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedById",
+                schema: "app",
+                table: "People",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedByTypeId",
+                schema: "app",
+                table: "People",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedOn",
+                schema: "app",
+                table: "People",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedById",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedByTypeId",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedOn",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedById",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedByTypeId",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedOn",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedById",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedByTypeId",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedOn",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_PersonId",
+                schema: "app",
+                table: "PhoneNumbers",
+                column: "PersonId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Processes_CompletedOn",
@@ -1141,11 +1492,19 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "EmailAddresses",
+                schema: "app");
+
+            migrationBuilder.DropTable(
                 name: "Iso3166Countries",
                 schema: "ref");
 
             migrationBuilder.DropTable(
                 name: "Labels",
+                schema: "app");
+
+            migrationBuilder.DropTable(
+                name: "PhoneNumbers",
                 schema: "app");
 
             migrationBuilder.DropTable(
@@ -1170,6 +1529,10 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserRoles",
+                schema: "app");
+
+            migrationBuilder.DropTable(
+                name: "People",
                 schema: "app");
 
             migrationBuilder.DropTable(

@@ -3,7 +3,10 @@ using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.Common.Interfaces;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Roles;
 using Desic.Domain.Tags;
 using Desic.Domain.UserIdentities;
@@ -243,7 +246,89 @@ public class AuditingInterceptorTests
         user.Version.Should().Be(version);
     }
 
+    [Fact]
+    public async Task SaveChanges_AddedEmailAddressWithAddedPerson_Saved()
+    {
+        // arrange
+        await using var context = NewContext();
+        var person = new Person { Id = 1.ToGuid() };
+        context.People.Add(person);
+        context.EmailAddresses.Add(new EmailAddress { Id = 2.ToGuid(), PersonId = person.Id, Address = "a@b" });
+
+        // act
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        (await context.EmailAddresses.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SaveChanges_ModifiedEmailAddressOfUnchangedPerson_Throws()
+    {
+        // arrange
+        await using var context = NewContext();
+        var (_, email, _) = await AddPersonWithDetails(context);
+        email.Address = "changed@b";
+
+        // act
+        var act = () => context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        (await act.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*can only be saved together with a change to its person*");
+    }
+
+    [Fact]
+    public async Task SaveChanges_RemovedPhoneNumberWithModifiedPerson_Saved()
+    {
+        // arrange
+        await using var context = NewContext();
+        var (person, _, phone) = await AddPersonWithDetails(context);
+        person.DisplayName = "changed";
+        context.PhoneNumbers.Remove(phone);
+
+        // act
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        context.ChangeTracker.Clear();
+        (await context.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+    }
+
+    [Fact]
+    public async Task SaveChanges_RemovedPersonAndItsDetails_SoftDeleted()
+    {
+        // arrange
+        await using var context = NewContext();
+        var (person, email, phone) = await AddPersonWithDetails(context);
+        context.EmailAddresses.Remove(email);
+        context.PhoneNumbers.Remove(phone);
+        context.People.Remove(person);
+
+        // act
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        context.ChangeTracker.Clear();
+        (await context.People.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+    }
+
     #region helpers
+    // returns the person, email address and phone number tracked (unchanged) after they have been saved together
+    private static async Task<(Person Person, EmailAddress Email, PhoneNumber Phone)> AddPersonWithDetails(ApplicationDbContext context)
+    {
+        context.People.Add(new Person { Id = 1.ToGuid() });
+        context.EmailAddresses.Add(new EmailAddress { Id = 2.ToGuid(), PersonId = 1.ToGuid(), Address = "a@b" });
+        context.PhoneNumbers.Add(new PhoneNumber { Id = 3.ToGuid(), PersonId = 1.ToGuid(), Number = "+12" });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        context.ChangeTracker.Clear();
+        return (
+            await context.People.AsTracking().SingleAsync(TestContext.Current.CancellationToken),
+            await context.EmailAddresses.AsTracking().SingleAsync(TestContext.Current.CancellationToken),
+            await context.PhoneNumbers.AsTracking().SingleAsync(TestContext.Current.CancellationToken));
+    }
+
     // returns the role tracked (unchanged) after it has been saved with explicit audit values
     private static async Task<Role> AddRole(ApplicationDbContext context, bool deleted = false)
     {

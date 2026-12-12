@@ -1,6 +1,9 @@
-﻿using Desic.Domain.EntityTypes;
+﻿using Desic.Domain.EmailAddresses;
+using Desic.Domain.EntityTypes;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
@@ -18,9 +21,12 @@ public interface IApplicationDbContext : IBaseDbContext
     Guid CreateSequentialGuid();
 
     // alphabetized dbsets
+    DbSet<EmailAddress> EmailAddresses { get; }
     DbSet<EntityType> EntityTypes { get; }
     DbSet<Iso3166Country> Iso3166Countries { get; }
     DbSet<Label> Labels { get; }
+    DbSet<Person> People { get; }
+    DbSet<PhoneNumber> PhoneNumbers { get; }
     DbSet<Process> Processes { get; }
     DbSet<RolePermission> RolePermissions { get; }
     DbSet<Role> Roles { get; }

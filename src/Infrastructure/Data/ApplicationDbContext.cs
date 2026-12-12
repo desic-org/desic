@@ -1,7 +1,10 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
@@ -30,9 +33,12 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
     // note: when adding a new DbSet<T> also add it to the IApplicationDbContext inside the Application project (if it needs to use it)
     // alphabetized dbsets
+    public DbSet<EmailAddress> EmailAddresses { get; set; }
     public DbSet<EntityType> EntityTypes { get; set; }
     public DbSet<Iso3166Country> Iso3166Countries { get; set; }
     public DbSet<Label> Labels { get; set; }
+    public DbSet<Person> People { get; set; }
+    public DbSet<PhoneNumber> PhoneNumbers { get; set; }
     public DbSet<Process> Processes { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<Role> Roles { get; set; }
@@ -56,9 +62,12 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         base.OnModelCreating(modelBuilder);
         if (Database.SupportsSchemas()) modelBuilder.HasDefaultSchema(AppSchema);
         // alphabetized entity configurations
+        modelBuilder.ApplyConfiguration(new EmailAddressConfiguration(Database));
         modelBuilder.ApplyConfiguration(new EntityTypeConfiguration(Database));
         modelBuilder.ApplyConfiguration(new Iso3166CountryConfiguration(Database));
         modelBuilder.ApplyConfiguration(new LabelConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new PersonConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new PhoneNumberConfiguration(Database));
         modelBuilder.ApplyConfiguration(new ProcessConfiguration(Database));
         modelBuilder.ApplyConfiguration(new RoleConfiguration(Database));
         modelBuilder.ApplyConfiguration(new RolePermissionConfiguration(Database));

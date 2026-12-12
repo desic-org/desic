@@ -83,6 +83,18 @@ public static class LogEvents
     public const int RemoveUserPermission                  = StartUserPermissions + OffsetDelete;
     #endregion
 
+    #region People
+    internal const int StartPeople                         = StartUserPermissions + OffsetEntity;
+    #endregion
+
+    #region EmailAddresses
+    internal const int StartEmailAddresses                 = StartPeople + OffsetEntity;
+    #endregion
+
+    #region PhoneNumbers
+    internal const int StartPhoneNumbers                   = StartEmailAddresses + OffsetEntity;
+    #endregion
+
     #region Offsets
     internal const int OffsetNonEntities                   = 1000000;
     internal const int OffsetEntity                        = 1000;

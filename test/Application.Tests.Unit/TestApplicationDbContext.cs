@@ -1,7 +1,10 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
@@ -27,9 +30,12 @@ public class TestApplicationDbContext : DbContext, IApplicationDbContext
     public Guid CreateSequentialGuid() => Guid.CreateSequentialGuid(forSqlServer: _isSqlServer);
 
     // alphabetized dbsets
+    public DbSet<EmailAddress> EmailAddresses { get; set; }
     public DbSet<EntityType> EntityTypes { get; set; }
     public DbSet<Iso3166Country> Iso3166Countries { get; set; }
     public DbSet<Label> Labels { get; set; }
+    public DbSet<Person> People { get; set; }
+    public DbSet<PhoneNumber> PhoneNumbers { get; set; }
     public DbSet<Process> Processes { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<Role> Roles { get; set; }

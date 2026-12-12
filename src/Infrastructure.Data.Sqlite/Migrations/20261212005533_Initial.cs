@@ -107,6 +107,55 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "People",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    ModifiedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    DeletedById = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    DisplayName = table.Column<string>(type: "TEXT", maxLength: 200, nullable: true),
+                    DisplayNameSource = table.Column<int>(type: "INTEGER", nullable: false),
+                    GivenName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    GivenNameSource = table.Column<int>(type: "INTEGER", nullable: false),
+                    FamilyName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    FamilyNameSource = table.Column<int>(type: "INTEGER", nullable: false),
+                    Locale = table.Column<string>(type: "TEXT", maxLength: 35, nullable: true),
+                    LocaleSource = table.Column<int>(type: "INTEGER", nullable: false),
+                    TimeZone = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    TimeZoneSource = table.Column<int>(type: "INTEGER", nullable: false),
+                    Version = table.Column<Guid>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_People", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_People_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Processes",
                 columns: table => new
                 {
@@ -266,6 +315,102 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         name: "FK_Users_EntityTypes_ModifiedByTypeId",
                         column: x => x.ModifiedByTypeId,
                         principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EmailAddresses",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    ModifiedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    DeletedById = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PersonId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Address = table.Column<string>(type: "TEXT", maxLength: 254, nullable: false),
+                    IsPrimary = table.Column<bool>(type: "INTEGER", nullable: false),
+                    IsVerified = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Source = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EmailAddresses", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_EmailAddresses_People_PersonId",
+                        column: x => x.PersonId,
+                        principalTable: "People",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PhoneNumbers",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    ModifiedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    DeletedById = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    PersonId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Number = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false),
+                    IsPrimary = table.Column<bool>(type: "INTEGER", nullable: false),
+                    IsVerified = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Source = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PhoneNumbers", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_PhoneNumbers_People_PersonId",
+                        column: x => x.PersonId,
+                        principalTable: "People",
                         principalColumn: "Id");
                 });
 
@@ -438,6 +583,56 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedById",
+                table: "EmailAddresses",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedByTypeId",
+                table: "EmailAddresses",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_CreatedOn",
+                table: "EmailAddresses",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedById",
+                table: "EmailAddresses",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedByTypeId",
+                table: "EmailAddresses",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_DeletedOn",
+                table: "EmailAddresses",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedById",
+                table: "EmailAddresses",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedByTypeId",
+                table: "EmailAddresses",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_ModifiedOn",
+                table: "EmailAddresses",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EmailAddresses_PersonId",
+                table: "EmailAddresses",
+                column: "PersonId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_EntityTypes_Key",
                 table: "EntityTypes",
                 column: "Key",
@@ -569,6 +764,116 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 name: "IX_Labels_Name",
                 table: "Labels",
                 column: "Name");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedById",
+                table: "People",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedByTypeId",
+                table: "People",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_CreatedOn",
+                table: "People",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedById",
+                table: "People",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedByTypeId",
+                table: "People",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DeletedOn",
+                table: "People",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_DisplayName",
+                table: "People",
+                column: "DisplayName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_FamilyName",
+                table: "People",
+                column: "FamilyName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_GivenName",
+                table: "People",
+                column: "GivenName");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedById",
+                table: "People",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedByTypeId",
+                table: "People",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_People_ModifiedOn",
+                table: "People",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedById",
+                table: "PhoneNumbers",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedByTypeId",
+                table: "PhoneNumbers",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_CreatedOn",
+                table: "PhoneNumbers",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedById",
+                table: "PhoneNumbers",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedByTypeId",
+                table: "PhoneNumbers",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_DeletedOn",
+                table: "PhoneNumbers",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedById",
+                table: "PhoneNumbers",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedByTypeId",
+                table: "PhoneNumbers",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_ModifiedOn",
+                table: "PhoneNumbers",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PhoneNumbers_PersonId",
+                table: "PhoneNumbers",
+                column: "PersonId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Processes_CompletedOn",
@@ -985,10 +1290,16 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "EmailAddresses");
+
+            migrationBuilder.DropTable(
                 name: "Iso3166Countries");
 
             migrationBuilder.DropTable(
                 name: "Labels");
+
+            migrationBuilder.DropTable(
+                name: "PhoneNumbers");
 
             migrationBuilder.DropTable(
                 name: "Processes");
@@ -1007,6 +1318,9 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserRoles");
+
+            migrationBuilder.DropTable(
+                name: "People");
 
             migrationBuilder.DropTable(
                 name: "Roles");
