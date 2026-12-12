@@ -20,6 +20,9 @@ public interface IApplicationDbContext : IBaseDbContext
 {
     Guid CreateSequentialGuid();
 
+    // for a request that runs a second use case on the same scoped context, so that it reads the database and not the entities the first one tracked
+    void ClearChangeTracker();
+
     // alphabetized dbsets
     DbSet<EmailAddress> EmailAddresses { get; }
     DbSet<EntityType> EntityTypes { get; }

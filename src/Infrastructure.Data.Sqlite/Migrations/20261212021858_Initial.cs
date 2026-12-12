@@ -476,7 +476,9 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                     CreatedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
                     UserId = table.Column<Guid>(type: "TEXT", nullable: false),
                     Issuer = table.Column<string>(type: "TEXT", maxLength: 255, nullable: false),
-                    Subject = table.Column<string>(type: "TEXT", maxLength: 255, nullable: false)
+                    Subject = table.Column<string>(type: "TEXT", maxLength: 255, nullable: false),
+                    ProfileHash = table.Column<string>(type: "TEXT", maxLength: 44, nullable: true),
+                    ProfileTokenIssuedOn = table.Column<DateTime>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {

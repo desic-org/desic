@@ -1062,6 +1062,15 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnOrder(6);
 
+                    b.Property<string>("ProfileHash")
+                        .HasMaxLength(44)
+                        .HasColumnType("TEXT")
+                        .HasColumnOrder(8);
+
+                    b.Property<DateTime?>("ProfileTokenIssuedOn")
+                        .HasColumnType("TEXT")
+                        .HasColumnOrder(9);
+
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(255)

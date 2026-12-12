@@ -45,6 +45,8 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
             Issuer = request.Identity.Issuer,
             Subject = request.Identity.Subject,
             UserId = user.Id,
+            ProfileHash = request.Profile.Hash,
+            ProfileTokenIssuedOn = request.Profile.TokenIssuedOn,
         };
         var emailAddresses = new List<EmailAddress>();
         var phoneNumbers = new List<PhoneNumber>();

@@ -33,6 +33,29 @@ public class UserIdentityPersistenceTests(SeededAppDatabase testDatabase) : Test
     }
 
     [Fact]
+    public async Task SaveChanges_ProfileHashOfMaximumLength_SavedAndRead()
+    {
+        // arrange
+        var hash = new string('h', UserIdentity.MaxLengthProfileHash);
+        var issuedOn = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var identity = NewItem(dbContext, Issuer, "profile-hash-subject", TestUsers.User01Active.Id);
+        identity.ProfileHash = hash;
+        identity.ProfileTokenIssuedOn = issuedOn;
+        dbContext.UserIdentities.Add(identity);
+
+        // act
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        dbContext.ClearChangeTracker();
+        var saved = await dbContext.UserIdentities.SingleAsync(x => x.Id == identity.Id, TestContext.Current.CancellationToken);
+
+        // assert
+        saved.ProfileHash.Should().Be(hash);
+        saved.ProfileTokenIssuedOn.Should().Be(issuedOn);
+    }
+
+    [Fact]
     public async Task SaveChanges_SameSubjectFromDifferentIssuers_BothSaved()
     {
         // arrange

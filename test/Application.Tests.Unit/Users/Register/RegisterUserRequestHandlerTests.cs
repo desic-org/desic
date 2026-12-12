@@ -73,6 +73,8 @@ public class RegisterUserRequestHandlerTests
         userIdentity.UserId.Should().Be(user.Id);
         userIdentity.Issuer.Should().Be(_identity.Issuer);
         userIdentity.Subject.Should().Be(_identity.Subject);
+        userIdentity.ProfileHash.Should().Be(IdentityProviderProfile.Empty.Hash); // registering without claims still records the empty profile as applied
+        userIdentity.ProfileTokenIssuedOn.Should().BeNull();
         userIdentity.CreatedById.Should().Be(user.Id);
         userIdentity.CreatedOn.Should().Be(user.CreatedOn).And.NotBe(default);
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
@@ -87,12 +89,14 @@ public class RegisterUserRequestHandlerTests
         User? user = null;
         Person? person = null;
         _dbContext.Setup(x => x.Users.Add(It.IsAny<User>())).Callback<User>(x => user = x);
+        UserIdentity? userIdentity = null;
+        _dbContext.Setup(x => x.UserIdentities.Add(It.IsAny<UserIdentity>())).Callback<UserIdentity>(x => userIdentity = x);
         _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
         List<EmailAddress> addedEmailAddresses = [];
         List<PhoneNumber> addedPhoneNumbers = [];
         _dbContext.Setup(x => x.EmailAddresses.Add(It.IsAny<EmailAddress>())).Callback<EmailAddress>(addedEmailAddresses.Add);
         _dbContext.Setup(x => x.PhoneNumbers.Add(It.IsAny<PhoneNumber>())).Callback<PhoneNumber>(addedPhoneNumbers.Add);
-        var profile = IdentityProviderProfile.Create("Ann Smith", "Ann", "Smith", "en-GB", "Europe/London", "ann@example.com", true, "+15550100", false, null);
+        var profile = IdentityProviderProfile.Create("Ann Smith", "Ann", "Smith", "en-GB", "Europe/London", "ann@example.com", true, "+15550100", false, new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc));
 
         // act
         var result = await Handle(profile);
@@ -102,6 +106,9 @@ public class RegisterUserRequestHandlerTests
         result.Value.DisplayName.Should().Be("Ann Smith");
         user.Should().NotBeNull();
         person.Should().NotBeNull();
+        userIdentity.Should().NotBeNull();
+        userIdentity.ProfileHash.Should().Be(profile.Hash).And.NotBe(IdentityProviderProfile.Empty.Hash);
+        userIdentity.ProfileTokenIssuedOn.Should().Be(new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc));
         person.DisplayName.Should().Be("Ann Smith");
         person.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);
         person.GivenName.Should().Be("Ann");

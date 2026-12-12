@@ -1070,6 +1070,15 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .HasColumnOrder(6)
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<string>("ProfileHash")
+                        .HasMaxLength(44)
+                        .HasColumnType("nvarchar(44)")
+                        .HasColumnOrder(8);
+
+                    b.Property<DateTime?>("ProfileTokenIssuedOn")
+                        .HasColumnType("datetime2")
+                        .HasColumnOrder(9);
+
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(255)

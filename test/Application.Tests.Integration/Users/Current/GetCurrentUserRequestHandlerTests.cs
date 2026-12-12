@@ -40,6 +40,25 @@ public class GetCurrentUserRequestHandlerTests(SeededAppDatabase testDatabase) :
         result.Value.Id.Should().Be(user.Id);
         result.Value.Username.Should().Be(user.Username);
         result.Value.Permissions.Should().BeEmpty();
+        result.Value.PersonId.Should().Be(user.PersonId);
+        result.Value.LoginId.Should().NotBe(Guid.Empty);
+        result.Value.LoginProfileHash.Should().BeNull(); // identities that no profile was applied to
+        result.Value.LoginProfileTokenIssuedOn.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetCurrentUserRequestSend_LoginWithAppliedProfile_LoginAndProfileValues()
+    {
+        // arrange
+        var issuedOn = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+        await Link("applied", TestUsers.User01Active, profileHash: new string('h', UserIdentity.MaxLengthProfileHash), profileTokenIssuedOn: issuedOn);
+
+        // act
+        var result = await Send("applied");
+
+        // assert
+        result.Value.LoginProfileHash.Should().Be(new string('h', UserIdentity.MaxLengthProfileHash));
+        result.Value.LoginProfileTokenIssuedOn.Should().Be(issuedOn);
     }
 
     // soft deleted records must never grant anything
@@ -128,11 +147,11 @@ public class GetCurrentUserRequestHandlerTests(SeededAppDatabase testDatabase) :
         return user;
     }
 
-    private async Task Link(string subject, User user)
+    private async Task Link(string subject, User user, string? profileHash = null, DateTime? profileTokenIssuedOn = null)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        dbContext.UserIdentities.Add(new UserIdentity { Id = dbContext.CreateSequentialGuid(), Issuer = Issuer, Subject = subject, UserId = user.Id });
+        dbContext.UserIdentities.Add(new UserIdentity { Id = dbContext.CreateSequentialGuid(), Issuer = Issuer, Subject = subject, UserId = user.Id, ProfileHash = profileHash, ProfileTokenIssuedOn = profileTokenIssuedOn });
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 

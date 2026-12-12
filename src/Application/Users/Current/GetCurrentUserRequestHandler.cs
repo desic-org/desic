@@ -24,7 +24,7 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
             from identity in _dbContext.UserIdentities
             join u in _dbContext.Users on identity.UserId equals u.Id
             where identity.Issuer == request.Identity.Issuer && identity.Subject == request.Identity.Subject
-            select new { u.Id, u.Username, u.IsActive, u.DeletedOn })
+            select new { u.Id, u.Username, u.IsActive, u.DeletedOn, u.PersonId, LoginId = identity.Id, identity.ProfileHash, identity.ProfileTokenIssuedOn })
             .IgnoreSoftDeleteFilter()
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -41,7 +41,14 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
         }
 
         var (permissions, isAdministrator) = await GetPermissions(user.Id, cancellationToken);
-        return new CurrentUser(Id: user.Id, Username: user.Username, Permissions: permissions) { IsAdministrator = isAdministrator };
+        return new CurrentUser(Id: user.Id, Username: user.Username, Permissions: permissions)
+        {
+            IsAdministrator = isAdministrator,
+            PersonId = user.PersonId,
+            LoginId = user.LoginId,
+            LoginProfileHash = user.ProfileHash,
+            LoginProfileTokenIssuedOn = user.ProfileTokenIssuedOn,
+        };
     }
 
     // never use IgnoreSoftDeleteFilter here (so this can't be combined with the query above): soft deleted records must not grant anything

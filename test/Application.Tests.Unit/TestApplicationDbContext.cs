@@ -29,6 +29,8 @@ public class TestApplicationDbContext : DbContext, IApplicationDbContext
 
     public Guid CreateSequentialGuid() => Guid.CreateSequentialGuid(forSqlServer: _isSqlServer);
 
+    public void ClearChangeTracker() => ChangeTracker.Clear();
+
     // alphabetized dbsets
     public DbSet<EmailAddress> EmailAddresses { get; set; }
     public DbSet<EntityType> EntityTypes { get; set; }

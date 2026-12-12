@@ -46,7 +46,7 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
     public async Task RegisterUserRequestSend_ProfileWithValues_PersonAndRowsSavedFromIdentityProvider()
     {
         // arrange
-        var profile = IdentityProviderProfile.Create("Ann Smith", "Ann", "Smith", "en-GB", "Europe/London", "Ann@Example.com", true, "+15550100", false, null);
+        var profile = IdentityProviderProfile.Create("Ann Smith", "Ann", "Smith", "en-GB", "Europe/London", "Ann@Example.com", true, "+15550100", false, new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc));
 
         // act
         var result = await Send(subject: "profile-subject", username: "register-profile", profile: profile);
@@ -56,6 +56,9 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         result.Value.DisplayName.Should().Be("Ann Smith");
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var identity = await dbContext.UserIdentities.SingleAsync(x => x.Issuer == Issuer && x.Subject == "profile-subject", TestContext.Current.CancellationToken);
+        identity.ProfileHash.Should().Be(profile.Hash).And.NotBe(IdentityProviderProfile.Empty.Hash);
+        identity.ProfileTokenIssuedOn.Should().Be(profile.TokenIssuedOn);
         var person = await dbContext.People.SingleAsync(x => x.Id == result.Value.PersonId, TestContext.Current.CancellationToken);
         person.DisplayName.Should().Be("Ann Smith");
         person.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);

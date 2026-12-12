@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Desic.Infrastructure.Data.Sqlite.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261212011103_Initial")]
+    [Migration("20261212021858_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -1064,6 +1064,15 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("TEXT")
                         .HasColumnOrder(6);
+
+                    b.Property<string>("ProfileHash")
+                        .HasMaxLength(44)
+                        .HasColumnType("TEXT")
+                        .HasColumnOrder(8);
+
+                    b.Property<DateTime?>("ProfileTokenIssuedOn")
+                        .HasColumnType("TEXT")
+                        .HasColumnOrder(9);
 
                     b.Property<string>("Subject")
                         .IsRequired()

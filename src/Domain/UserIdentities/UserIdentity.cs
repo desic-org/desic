@@ -15,6 +15,12 @@ public class UserIdentity : CreatableEntity, IStaticEntityType
     public required string Subject { get; set; } // the provider's permanent id for the login (usually the "sub" claim)
     public Guid UserId { get; set; }
 
+    // the only values of an identity that change: the profile last applied for this login (a hash of its normalized values) and its token's "iat" (UTC);
+    // null while no profile has been applied
+    public string? ProfileHash { get; set; }
+    public DateTime? ProfileTokenIssuedOn { get; set; }
+
+    public const int MaxLengthProfileHash = 44; // base64 of a SHA-256 hash
     public const int MaxLengthIssuer = 255;
     public const int MaxLengthSubject = 255; // maximum length of "sub" per the OpenID Connect specification
 }

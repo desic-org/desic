@@ -31,6 +31,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public Guid CreateSequentialGuid() => Guid.CreateSequentialGuid(forSqlServer: _providerIsSqlServer);
 
+    public void ClearChangeTracker() => ChangeTracker.Clear();
+
     // note: when adding a new DbSet<T> also add it to the IApplicationDbContext inside the Application project (if it needs to use it)
     // alphabetized dbsets
     public DbSet<EmailAddress> EmailAddresses { get; set; }

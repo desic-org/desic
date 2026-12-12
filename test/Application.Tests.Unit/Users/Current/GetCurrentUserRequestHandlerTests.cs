@@ -110,13 +110,62 @@ public class GetCurrentUserRequestHandlerTests
     }
 
     [Fact]
+    public async Task Handle_LoginWithAppliedProfile_PersonLoginAndProfileValues()
+    {
+        // arrange
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
+        var issuedOn = new DateTime(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+        var identity = new UserIdentity { Id = Guid.CreateVersion7(), Issuer = _identity.Issuer, Subject = _identity.Subject, UserId = user.Id, ProfileHash = "a-hash", ProfileTokenIssuedOn = issuedOn };
+
+        // act
+        var result = await Handle(user, identity: identity);
+
+        // assert
+        result.Value.PersonId.Should().Be(user.PersonId);
+        result.Value.LoginId.Should().Be(identity.Id);
+        result.Value.LoginProfileHash.Should().Be("a-hash");
+        result.Value.LoginProfileTokenIssuedOn.Should().Be(issuedOn);
+    }
+
+    [Fact]
+    public async Task Handle_LoginWithoutAppliedProfile_ProfileValuesNull()
+    {
+        // arrange
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
+
+        // act
+        var result = await Handle(user);
+
+        // assert
+        result.Value.PersonId.Should().Be(user.PersonId);
+        result.Value.LoginProfileHash.Should().BeNull();
+        result.Value.LoginProfileTokenIssuedOn.Should().BeNull();
+    }
+
+    // the hash is an unsalted hash of personal data and the user is logged
+    [Fact]
+    public void ToString_LoginProfileHashSet_ShowsOnlyThatItIsSet()
+    {
+        // arrange
+        var user = new CurrentUser(Guid.CreateVersion7(), "username", new HashSet<string>()) { LoginProfileHash = "secret-hash-value" };
+
+        // act
+        var text = user.ToString();
+
+        // assert
+        text.Should().NotContain("secret-hash-value");
+        text.Should().Contain("LoginProfileHash = set").And.Contain("Username = username");
+        (user with { LoginProfileHash = null }).ToString().Should().Contain("LoginProfileHash = not set");
+    }
+
+    [Fact]
     public async Task Handle_LoginNotLinked_UserNotRegisteredError() => (await Handle(user: null)).Error.Should().BeOfType<UserNotRegisteredError>();
 
-    private static Task<Result<CurrentUser>> Handle(User? user, Role[]? roles = null, UserRole[]? userRoles = null, RolePermission[]? rolePermissions = null, UserPermission[]? userPermissions = null)
+    private static Task<Result<CurrentUser>> Handle(User? user, Role[]? roles = null, UserRole[]? userRoles = null, RolePermission[]? rolePermissions = null, UserPermission[]? userPermissions = null, UserIdentity? identity = null)
     {
         var dbContext = new Mock<IApplicationDbContext>();
         dbContext.Setup(x => x.Users).ReturnsDbSet(user == null ? [] : [user]);
-        dbContext.Setup(x => x.UserIdentities).ReturnsDbSet(user == null ? [] : [new UserIdentity { Issuer = _identity.Issuer, Subject = _identity.Subject, UserId = user.Id }]);
+        dbContext.Setup(x => x.UserIdentities).ReturnsDbSet(user == null ? [] : [identity ?? new UserIdentity { Issuer = _identity.Issuer, Subject = _identity.Subject, UserId = user.Id }]);
         dbContext.Setup(x => x.Roles).ReturnsDbSet(roles ?? []);
         dbContext.Setup(x => x.UserRoles).ReturnsDbSet(userRoles ?? []);
         dbContext.Setup(x => x.RolePermissions).ReturnsDbSet(rolePermissions ?? []);
