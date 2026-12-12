@@ -1,4 +1,8 @@
 using Desic.Api.Common;
+using Desic.Application.People;
+using Desic.Application.People.Get;
+using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Get;
@@ -17,6 +21,8 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     private readonly IExternalIdentityReader _externalIdentityReader = externalIdentityReader;
     private readonly CurrentUserAccessor _currentUserAccessor = currentUserAccessor;
 
+    private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions that use it require a registered user
+
     [HttpGet]
     [AnyRegisteredUser]
     [ProducesResponseType(typeof(CurrentUserModel), StatusCodes.Status200OK)]
@@ -26,6 +32,60 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         var result = await _mediator.Send(new GetUserByIdRequest { Id = user.Id }, cancellationToken);
         if (result.IsFailure) return Problem(result.Error);
         return Ok(new CurrentUserModel(result.Value, user.Permissions));
+    }
+
+    // the caller's own person, with the email addresses and phone numbers; the id only comes from the token's user
+    [HttpGet("person")]
+    [AnyRegisteredUser]
+    [ReturnsETag]
+    [ProducesResponseType(typeof(PersonModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PersonModel>> GetPerson(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetPersonByIdRequest { CurrentUser = CurrentUser, Id = CurrentUser.PersonId }, cancellationToken);
+        if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
+
+        return ToActionResult(result);
+    }
+
+    // same rules as PUT /v1/people/{id}: replaces the values that can be edited, the ones from the identity provider can't be changed
+    [HttpPut("person")]
+    [AnyRegisteredUser]
+    [ReturnsETag]
+    [ProducesResponseType(typeof(PersonModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult<PersonModel>> UpdatePerson([FromBody] UpdatePerson person, [FromHeader(Name = Headers.Keys.IfMatch)] string? ifMatchHeaderValue, CancellationToken cancellationToken)
+    {
+        if (!TryReadIfMatch(ifMatchHeaderValue, out var version, out var problemResult)) return problemResult;
+
+        var result = await _mediator.Send(new UpdatePersonRequest { CurrentUser = CurrentUser, Id = CurrentUser.PersonId, Model = person, Version = version }, cancellationToken);
+        if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
+
+        return ToActionResult(result);
+    }
+
+    // same rules as PUT /v1/people/{id}/contact-details
+    [HttpPut("person/contact-details")]
+    [AnyRegisteredUser]
+    [ReturnsETag]
+    [ProducesResponseType(typeof(PersonModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult<PersonModel>> UpdateContactDetails([FromBody] UpdateContactDetails contactDetails, [FromHeader(Name = Headers.Keys.IfMatch)] string? ifMatchHeaderValue, CancellationToken cancellationToken)
+    {
+        if (!TryReadIfMatch(ifMatchHeaderValue, out var version, out var problemResult)) return problemResult;
+
+        var result = await _mediator.Send(new UpdateContactDetailsRequest { CurrentUser = CurrentUser, PersonId = CurrentUser.PersonId, Model = contactDetails, Version = version }, cancellationToken);
+        if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
+
+        return ToActionResult(result);
     }
 
     // creates a user for the login identified by the access token

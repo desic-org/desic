@@ -34,6 +34,44 @@ GET {{HostAddressApi}}/v1/me
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
+###
+
+// the caller's own person with email addresses and phone numbers; every registered user can use the three requests on /v1/me/person
+# @name getOwnPerson
+GET {{HostAddressApi}}/v1/me/person
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+// replaces all values (a missing one is cleared); expected: 400 for a value that comes from the token, unless it is the same; 412 when sent again, since the person then has another version
+PUT {{HostAddressApi}}/v1/me/person
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{getOwnPerson.response.headers.ETag}}
+
+{
+  "displayName": "Developer",
+  "locale": "en-GB"
+}
+
+###
+
+// replaces all email addresses and phone numbers; the ones from the token must be sent again (use the ETag of the previous response, or send this one first)
+PUT {{HostAddressApi}}/v1/me/person/contact-details
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{getOwnPerson.response.headers.ETag}}
+
+{
+  "emailAddresses": [
+    { "address": "developer@example.com", "isPrimary": true }
+  ],
+  "phoneNumbers": []
+}
+
 ### Entity Types
 
 GET {{HostAddressApi}}/v1/entity-types

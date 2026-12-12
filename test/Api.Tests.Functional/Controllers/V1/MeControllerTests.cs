@@ -1,8 +1,12 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Application.Common.Infrastructure;
+using Desic.Application.People;
 using Desic.Application.People.SyncFromLogin;
+using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
+using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
@@ -413,6 +417,213 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         email.IsVerified.Should().BeTrue();
         (await GetIdentity(otherSubject)).ProfileHash.Should().BeNull();
         AssertNoSyncError();
+    }
+
+    [Fact]
+    public async Task GetPerson_NewlyRegisteredUserWithoutPermissions_Status200WithOwnContactDetailsAndETag()
+    {
+        // arrange
+        var subject = NewSubject();
+        var claims = Claims(name: "Own Name", email: "own@example.com", emailVerified: true);
+        var registered = await Register(subject, claims, Base);
+
+        // act
+        var response = await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: claims);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Id.Should().Be(registered.PersonId);
+        response.Content.DisplayName.Should().Be("Own Name");
+        response.Content.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("own@example.com");
+        response.Content.PhoneNumbers.Should().BeEmpty();
+        response.Message.Headers.ETag.Should().NotBeNull();
+        (await GetMe(subject, claims)).Permissions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdatePerson_NewlyRegisteredUser_Status200AndETagChanges()
+    {
+        // arrange
+        var subject = NewSubject();
+        var registered = await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+
+        // act
+        var response = await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Changed", Locale = "nl-NL" }, etag: etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Id.Should().Be(registered.PersonId);
+        response.Content.DisplayName.Should().Be("Changed");
+        response.Message.Headers.ETag!.ToString().Should().NotBe(etag);
+        (await GetPerson(registered.PersonId)).Locale.Should().Be("nl-NL");
+        (await GetMe(subject, null)).DisplayName.Should().Be("Changed");
+    }
+
+    [Fact]
+    public async Task UpdatePerson_BodyWithSourceAndOtherPersonId_ValueStoredAsUsersAndOtherPersonUnchanged()
+    {
+        // arrange
+        var subject = NewSubject();
+        var registered = await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+        var otherBefore = await GetPerson(TestUsers.User01Active.PersonId);
+        var body = new { displayName = "Mass", displayNameSource = "IdentityProvider", id = TestUsers.User01Active.PersonId, userId = TestUsers.User01Active.Id };
+
+        // act
+        var response = await SendPerson<PersonModel>(HttpMethod.Put, subject, body: body, etag: etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Id.Should().Be(registered.PersonId);
+        response.Content.DisplayNameSource.Should().Be(ValueSource.User);
+        (await GetPerson(registered.PersonId)).DisplayNameSource.Should().Be(ValueSource.User);
+        (await GetPerson(TestUsers.User01Active.PersonId)).Version.Should().Be(otherBefore.Version);
+    }
+
+    [Fact]
+    public async Task UpdatePerson_IfMatchMissingOrStale_Status428And412()
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+        (await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "First" }, etag: etag)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // act
+        var missing = await SendPerson<ProblemDetails>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Second" });
+        var stale = await SendPerson<ProblemDetails>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Second" }, etag: etag);
+
+        // assert
+        missing.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        stale.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+    }
+
+    [Fact]
+    public async Task UpdatePerson_ValueFromIdentityProvider_OtherValueStatus400AndReleasedValueCanBeChanged()
+    {
+        // arrange
+        var subject = NewSubject();
+        var claims = Claims(name: "Provider Name");
+        await Register(subject, claims, Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: claims)).Message.Headers.ETag!.ToString();
+
+        // act
+        var different = await SendPerson<ValidationProblemDetails>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Other Name" }, etag: etag, claims: claims);
+        var releasedWithOldETag = await SendPerson<ProblemDetails>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Other Name" }, etag: etag, claims: Claims(email: "released@example.com"), issuedAt: Base.AddSeconds(10)); // a newer token without the name releases it, which changes the version
+        var releasedETag = (await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: Claims(email: "released@example.com"), issuedAt: Base.AddSeconds(10))).Message.Headers.ETag!.ToString();
+        var released = await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Other Name" }, etag: releasedETag, claims: Claims(email: "released@example.com"), issuedAt: Base.AddSeconds(10));
+
+        // assert
+        different.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        different.Content!.Errors.Should().ContainKey(nameof(UpdatePerson.DisplayName)).WhoseValue.Should().ContainSingle().Which.Should().Contain("identity provider");
+        releasedWithOldETag.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        released.StatusCode.Should().Be(HttpStatusCode.OK);
+        released.Content!.DisplayName.Should().Be("Other Name");
+        released.Content.DisplayNameSource.Should().Be(ValueSource.User);
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_NewlyRegisteredUser_Status200AndSentValuesStoredAsUnverifiedRowsOfTheUser()
+    {
+        // arrange
+        var subject = NewSubject();
+        var registered = await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+        var otherRow = (await GetEmailAddresses(TestUsers.User01Active.PersonId)).Single();
+        var body = new
+        {
+            emailAddresses = new[] { new { address = "x@y.test", isPrimary = true, isVerified = true, source = "IdentityProvider", id = otherRow.Id } },
+            phoneNumbers = new[] { new { number = "+15550100001", isPrimary = true, isVerified = true } },
+        };
+
+        // act
+        var response = await SendPerson<PersonModel>(HttpMethod.Put, subject, "/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Id.Should().Be(registered.PersonId);
+        var email = response.Content.EmailAddresses.Should().ContainSingle().Which;
+        (email.Address, email.IsVerified, email.Source).Should().Be(("x@y.test", false, ValueSource.User));
+        email.Id.Should().NotBe(otherRow.Id);
+        response.Content.PhoneNumbers.Should().ContainSingle().Which.IsVerified.Should().BeFalse();
+        response.Message.Headers.ETag!.ToString().Should().NotBe(etag);
+        (await GetEmailAddresses(TestUsers.User01Active.PersonId)).Single().Should().BeEquivalentTo(otherRow);
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_IfMatchMissingOrStale_Status428And412()
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+        var body = new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "a@x.test", IsPrimary = true }], PhoneNumbers = [] };
+        (await SendPerson<PersonModel>(HttpMethod.Put, subject, "/contact-details", body, etag)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // act
+        var missing = await SendPerson<ProblemDetails>(HttpMethod.Put, subject, "/contact-details", body);
+        var stale = await SendPerson<ProblemDetails>(HttpMethod.Put, subject, "/contact-details", body, etag);
+
+        // assert
+        missing.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        stale.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_RowOfIdentityProviderRemoved_Status400KeyedByList()
+    {
+        // arrange
+        var subject = NewSubject();
+        var claims = Claims(email: "provider@example.com", emailVerified: true);
+        await Register(subject, claims, Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: claims)).Message.Headers.ETag!.ToString();
+        var body = new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "other@example.com", IsPrimary = true }], PhoneNumbers = [] };
+
+        // act
+        var response = await SendPerson<ValidationProblemDetails>(HttpMethod.Put, subject, "/contact-details", body, etag, claims);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().Equal(nameof(UpdateContactDetails.EmailAddresses));
+    }
+
+    // a missing or null list is a validation error, not an exception
+    [Theory]
+    [InlineData("{\"emailAddresses\":null,\"phoneNumbers\":[]}")]
+    [InlineData("{\"phoneNumbers\":[]}")]
+    [InlineData("{\"emailAddresses\":[],\"phoneNumbers\":null}")]
+    [InlineData("{}")]
+    public async Task UpdateContactDetails_ListNullOrMissing_Status400(string json)
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+        var request = new FluentHttpRequest(HttpMethod.Put, RequestUri + "/person/contact-details").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject)).AddHeader(Headers.Keys.IfMatch, etag);
+        request.HttpRequestMessage.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private async Task<ObjectHttpResponse<T>> SendPerson<T>(HttpMethod method, string subject, string path = "", object? body = null, string? etag = null, IReadOnlyDictionary<string, object>? claims = null, DateTime? issuedAt = null)
+    {
+        var request = new FluentHttpRequest(method, RequestUri + "/person" + path).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: claims, issuedAt: issuedAt ?? (claims == null ? null : Base)));
+        if (body != null) request.SetJsonContent(body);
+        if (etag != null) request.AddHeader(Headers.Keys.IfMatch, etag);
+        return await HttpClient.SendAsyncAndReadResponseAsJson<T>(request: request, output: Output);
+    }
+
+    private async Task<CurrentUserModel> GetMe(string subject, IReadOnlyDictionary<string, object>? claims)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Get, RequestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: claims, issuedAt: claims == null ? null : Base));
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<CurrentUserModel>(request: request, output: Output);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return response.Content!;
     }
 
     private static readonly DateTime Base = new(DateTime.UtcNow.AddMinutes(-30).Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, DateTimeKind.Utc); // whole seconds, like the iat

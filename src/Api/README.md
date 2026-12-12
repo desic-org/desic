@@ -54,6 +54,18 @@ Requests with a valid token but without access get a 403 response with one of th
 
 Disabling and deleting take effect with the user's next request. Only administrators can make these changes to an administrator.
 
+#### Own Details
+
+Every registered user, without any permission, can read and change their own person (see People):
+
+| Request                           | Effect                                                                                                 |
+|-----------------------------------|--------------------------------------------------------------------------------------------------------|
+| `GET /v1/me/person`               | the person with its email addresses and phone numbers, and an `ETag`                                    |
+| `PUT /v1/me/person`               | the same as `PUT /v1/people/{id}` for the caller's own person                                           |
+| `PUT /v1/me/person/contact-details` | the same as `PUT /v1/people/{id}/contact-details` for the caller's own person                         |
+
+The person is always the one of the caller's user (there is no id in the path), and the rules are those of the people endpoints: `If-Match` is required, the values that come from the identity provider can't be changed, and a body can't set a source, a verified flag or an id. A change of the values that come from the identity provider (a request with a token that has other values, or without a value that was there) changes the person's version, so a `PUT` with an `ETag` loaded before it gets a 412: load the person again.
+
 ### Permissions
 
 A newly registered user can only use `/v1/me`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.

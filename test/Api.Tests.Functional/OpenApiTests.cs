@@ -33,7 +33,7 @@ public sealed class OpenApiTests : IDisposable
         var (document, diagnostic) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
         diagnostic!.Errors.Should().BeEmpty();
         document.Should().NotBeNull();
-        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/people", "/v1/people/{id}", "/v1/people/{id}/contact-details", "/v1/users", "/v1/users/{id}"]);
+        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/me/person", "/v1/me/person/contact-details", "/v1/people", "/v1/people/{id}", "/v1/people/{id}/contact-details", "/v1/users", "/v1/users/{id}"]);
         document.Paths.Keys.Should().AllSatisfy(x => x.Split('/').Where(segment => !segment.StartsWith('{')).Should().AllSatisfy(segment => segment.Should().MatchRegex("^[a-z0-9-]*$"))); // lowercase kebab-case
         document.Paths.Values.SelectMany(x => x.Operations!.Values).Select(x => x.OperationId).Should().NotContainNulls().And.OnlyHaveUniqueItems().And.Contain("Users_Get");
         // the transformers are registered (see their unit tests for details)
