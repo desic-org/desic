@@ -39,6 +39,18 @@ Passwords that already exist are kept. Use `-Force` to replace them, and then de
   - see the [.http files documentation](https://learn.microsoft.com/en-us/aspnet/core/test/http-files) for more information
   - most endpoints require an access token, see below
 
+### Visual Studio Pauses On A TaskCanceledException
+While debugging, Visual Studio can pause in the code of the api on a `TaskCanceledException` or `OperationCanceledException` that is "user-unhandled", usually just after a page of the frontend was opened. This is harmless: choose Continue (F5).
+
+The frontend cancels requests it no longer needs, which also cancels the api's database query. During development this happens a lot, because React's [StrictMode](https://react.dev/reference/react/StrictMode) runs every effect twice: each request of a page that opens is sent, cancelled and sent again. ASP.NET Core handles the exception, but Visual Studio [pauses](https://devblogs.microsoft.com/visualstudio/break-for-async-user-unhandled-exceptions-in-the-visual-studio-debugger/) because it passes through our code first.
+
+To stop the pauses, do one of these:
+- When it pauses, clear the checkbox `Break when this exception type is user-unhandled` in the popup. Do this once for each of the two types.
+- Open `Debug > Windows > Exception Settings`, search for the type, right-click it and choose `Continue When Unhandled in User Code` (only available while `Just My Code` is on). If the type isn't in the list, add it to `Common Language Runtime Exceptions` with the plus sign and clear its checkbox, otherwise Visual Studio pauses every time it is thrown.
+- Start without debugging (Ctrl+F5) if you don't need breakpoints.
+
+Visual Studio stores this setting per solution in the `.vs` folder, which is not in source control, so everyone has to do it once. It also applies to cancellations with another cause, e.g. a timeout. Don't remove `StrictMode` or the cancelling of requests because of this.
+
 ### Access Tokens
 All endpoints except the health checks (and the OpenAPI document and Swagger UI, which only exist in development) require an access token. No identity provider is needed locally, the .NET SDK can create tokens that only your machine accepts:
 

@@ -22,7 +22,7 @@ var httpsRedirectionEnabled = config.GetValue("HttpsRedirection:Enabled", true);
 
 builder.AddServiceDefaults();
 
-// source: https://devblogs.microsoft.com/frontier-engineering/next-level-clean-architecture-boilerplate/
+// source: https://devblogs.microsoft.com/microsoft-frontier-company-engineering/next-level-clean-architecture-boilerplate/
 builder.Services
     .AddDomain()
     .AddApplication()

@@ -2,7 +2,7 @@
 
 namespace Desic.Application.Common;
 
-// source: https://devblogs.microsoft.com/frontier-engineering/next-level-clean-architecture-boilerplate/
+// source: https://devblogs.microsoft.com/microsoft-frontier-company-engineering/next-level-clean-architecture-boilerplate/
 // modified replacing exception with error model
 public readonly struct Result<T>
 {

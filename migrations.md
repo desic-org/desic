@@ -17,7 +17,7 @@ dotnet ef migrations has-pending-model-changes --no-build --context ApplicationD
 ```
 
 ## Create A Migration
-Choose a (mostly) unique name for the migration, e.g. `PersonEntityAdded`, and execute a `dotnet ef migrations add` command for all active providers.
+Choose a (mostly) unique name for the migration, e.g. `InvoiceEntityAdded`, and execute a `dotnet ef migrations add` command for all active providers.
 
 ```powershell
 dotnet ef migrations add <MigrationName> --no-build --context ApplicationDbContext --project ./src/Infrastructure.Data.Sqlite

@@ -1,6 +1,6 @@
 # Domain Project
 
-This project is the [domain](https://github.com/jasontaylordev/CleanArchitecture/tree/main/src/Domain) (aka [core](https://devblogs.microsoft.com/frontier-engineering/next-level-clean-architecture-boilerplate/#the-core-layer)) layer.
+This project is the [domain](https://github.com/jasontaylordev/CleanArchitecture/tree/main/src/Domain) (aka [core](https://devblogs.microsoft.com/microsoft-frontier-company-engineering/next-level-clean-architecture-boilerplate/#the-core-layer)) layer.
 - Core enterprise wide business rules
   - remain constant regardless of the application's context or the technology stack used
 - Example Contents
