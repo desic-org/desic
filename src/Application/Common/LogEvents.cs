@@ -85,6 +85,7 @@ public static class LogEvents
 
     #region People
     internal const int StartPeople                         = StartUserPermissions + OffsetEntity;
+    public const int SyncPersonFromLogin                   = StartPeople + OffsetUpdate + 2;
     #endregion
 
     #region EmailAddresses

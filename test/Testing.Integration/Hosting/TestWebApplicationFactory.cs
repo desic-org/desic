@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using System.Net.Http.Headers;
 
@@ -52,6 +53,8 @@ public class TestWebApplicationFactory<TProgram>(string connectionString, DbProv
             }
 
             services.AddApplicationDbContext(dbProvider: dbProvider.ToString(), connectionString: _connectionString);
+
+            services.AddFakeLogging(); // lets tests read what the api logged (Services.GetFakeLogCollector())
         });
     }
 

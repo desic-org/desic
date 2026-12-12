@@ -82,8 +82,11 @@ public sealed class IdentityProviderProfile
             tokenIssuedOn);
     }
 
-    // false when the hash is the one applied last; otherwise only a token issued later than the one applied last (the hash alone decides when no issue time was stored)
+    // false when the hash is the one applied last; otherwise only a token issued later than the one applied last (any issue time wins over none stored)
     // two tokens of one login with different values must not replace each other on every request: only a strictly later one counts
+    // a token without an issue time replaces only when the login never applied a profile: otherwise two such tokens with different values would rewrite the person
+    // on every request (RFC 9068 requires "iat" in JWT access tokens)
+    // a login that never applied a profile and sends no values has nothing to apply, and must not release the values another login of the same user set
     public bool ShouldReplace(string? appliedHash, DateTime? appliedTokenIssuedOn)
     {
         if (string.Equals(Hash, appliedHash, StringComparison.Ordinal))
@@ -91,9 +94,14 @@ public sealed class IdentityProviderProfile
             return false;
         }
 
+        if (appliedHash is null && string.Equals(Hash, Empty.Hash, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         if (TokenIssuedOn is null)
         {
-            return appliedTokenIssuedOn is null;
+            return appliedHash is null;
         }
 
         return appliedTokenIssuedOn is null || TokenIssuedOn > appliedTokenIssuedOn;

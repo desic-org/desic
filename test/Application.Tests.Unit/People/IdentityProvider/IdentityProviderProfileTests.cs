@@ -264,12 +264,12 @@ public class IdentityProviderProfileTests
     [Theory]
     [InlineData("h", "h", null, null, false)] // same hash
     [InlineData("h", "h", "2026-12-11T10:00:00Z", "2026-12-11T09:00:00Z", false)]
-    [InlineData("h", "other", null, null, true)] // hash alone
+    [InlineData("h", "other", null, null, false)] // no issue time, a profile was applied (even without a stored issue time)
     [InlineData("h", "other", "2026-12-11T10:00:01Z", "2026-12-11T10:00:00Z", true)] // later
     [InlineData("h", "other", "2026-12-11T10:00:00Z", "2026-12-11T10:00:00Z", false)] // equal
     [InlineData("h", "other", "2026-12-11T09:59:59Z", "2026-12-11T10:00:00Z", false)] // earlier
     [InlineData("h", "other", null, "2026-12-11T10:00:00Z", false)] // no issue time, one applied
-    [InlineData("h", "other", "2026-12-11T10:00:00Z", null, true)] // issue time, nothing applied
+    [InlineData("h", "other", "2026-12-11T10:00:00Z", null, true)] // issue time, a hash but no issue time stored
     public void ShouldReplace_HashAndIssueTimes_Decided(string _, string appliedHash, string? issued, string? appliedIssued, bool expected)
     {
         // arrange
@@ -284,7 +284,13 @@ public class IdentityProviderProfileTests
     }
 
     [Fact]
-    public void ShouldReplace_NothingApplied_True() => Full().ShouldReplace(null, null).Should().BeTrue();
+    public void ShouldReplace_NothingAppliedAndValues_True() => Full().ShouldReplace(null, null).Should().BeTrue();
+
+    [Fact]
+    public void ShouldReplace_NothingAppliedAndEmptyProfile_False() => IdentityProviderProfile.Empty.ShouldReplace(null, null).Should().BeFalse();
+
+    [Fact]
+    public void ShouldReplace_NothingAppliedAndEmptyProfileWithIssueTime_False() => IdentityProviderProfile.Create(null, null, null, null, null, null, false, null, false, new DateTime(2026, 12, 11, 10, 0, 0, DateTimeKind.Utc)).ShouldReplace(null, null).Should().BeFalse();
 
     [Fact]
     public void ToString_FullProfile_NoValues()

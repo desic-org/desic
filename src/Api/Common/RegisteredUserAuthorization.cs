@@ -1,3 +1,4 @@
+using Desic.Application.People.SyncFromLogin;
 using Desic.Application.Users.Current;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
@@ -15,8 +16,9 @@ internal sealed class RegisteredUserRequirement : IAuthorizationRequirement
 internal sealed record PermissionRequirement(string Permission) : IAuthorizationRequirement;
 
 // handles both requirements because permissions can only be checked once the user is known (the order of separate handlers would matter)
-internal sealed class RegisteredUserAuthorizationHandler(IMediator mediator, IExternalIdentityReader externalIdentityReader, CurrentUserAccessor currentUserAccessor) : IAuthorizationHandler
+internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserAuthorizationHandler> logger, IMediator mediator, IExternalIdentityReader externalIdentityReader, CurrentUserAccessor currentUserAccessor) : IAuthorizationHandler
 {
+    private readonly ILogger<RegisteredUserAuthorizationHandler> _logger = logger;
     private readonly IMediator _mediator = mediator;
     private readonly IExternalIdentityReader _externalIdentityReader = externalIdentityReader;
     private readonly CurrentUserAccessor _currentUserAccessor = currentUserAccessor;
@@ -51,6 +53,7 @@ internal sealed class RegisteredUserAuthorizationHandler(IMediator mediator, IEx
 
         var user = result.Value;
         _currentUserAccessor.User = user;
+        await SyncPersonAsync(context, user, cancellationToken);
         foreach (var requirement in requirements)
         {
             if (requirement is PermissionRequirement { Permission: var permission } && !user.HasPermission(permission))
@@ -61,6 +64,24 @@ internal sealed class RegisteredUserAuthorizationHandler(IMediator mediator, IEx
             {
                 context.Succeed(requirement);
             }
+        }
+    }
+
+    // refreshes the person's values when the token carries different ones and is newer than the one applied last for the login
+    // never changes the outcome of the request: a failure is logged (no values) and ignored, and the requirements are checked afterwards regardless
+    private async Task SyncPersonAsync(AuthorizationHandlerContext context, CurrentUser user, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var profile = _externalIdentityReader.ReadProfile(context.User);
+            if (!profile.ShouldReplace(user.LoginProfileHash, user.LoginProfileTokenIssuedOn)) return;
+
+            var result = await _mediator.Send(new SyncPersonFromLoginRequest { CurrentUser = user, Profile = profile }, cancellationToken);
+            if (result.IsFailure) _logger.LogWarning("Syncing the person {PersonId} of user {UserId} with login {LoginId} failed: {Error}", user.PersonId, user.Id, user.LoginId, result.Error.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Syncing the person {PersonId} of user {UserId} with login {LoginId} failed", user.PersonId, user.Id, user.LoginId);
         }
     }
 }

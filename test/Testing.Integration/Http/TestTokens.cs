@@ -28,8 +28,9 @@ public static class TestTokens
 
     // subject null: the token has no subject claim
     // claims are added to the token as they are, so a bool stays a JSON boolean
+    // issuedAt: the "iat" (and "nbf") of the token; without it they are two hours before the expiry, which the api reads as a token issued long ago
     public static string Create(string? subject = SubjectActiveUser, string audience = Audience, string issuer = Issuer, DateTime? expires = null, byte[]? key = null,
-        IReadOnlyDictionary<string, object>? claims = null)
+        IReadOnlyDictionary<string, object>? claims = null, DateTime? issuedAt = null)
     {
         var expiresOn = expires ?? DateTime.UtcNow.AddHours(1);
         var allClaims = claims == null ? [] : new Dictionary<string, object>(claims);
@@ -39,9 +40,9 @@ public static class TestTokens
             Audience = audience,
             Claims = allClaims.Count == 0 ? null : allClaims,
             Expires = expiresOn,
-            IssuedAt = expiresOn.AddHours(-2),
+            IssuedAt = issuedAt ?? expiresOn.AddHours(-2),
             Issuer = issuer,
-            NotBefore = expiresOn.AddHours(-2),
+            NotBefore = issuedAt ?? expiresOn.AddHours(-2),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key ?? _key), SecurityAlgorithms.HmacSha256),
         });
     }
