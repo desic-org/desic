@@ -1,4 +1,5 @@
 import type { CountryList, CurrentUser, Person, PersonList } from '../api'
+import type { PageProps } from '../pages'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system', name: 'System' } }, on: '2026-01-01T00:00:00Z' }
 
@@ -51,4 +52,9 @@ export function getPeople(request: Request, totalCount: number): PersonList {
     return { createdOn: '2026-01-01T10:00:00Z', displayName: `Person ${number}`, id: String(number) }
   })
   return { items, startIndex, totalCount }
+}
+
+// the properties of a page, for a user with the given permissions
+export function pageProps(permissions: string[] = [], onPersonSaved: PageProps['onPersonSaved'] = () => {}): PageProps {
+  return { hasMenu: true, onPersonSaved, user: { ...userWithPermission, permissions } }
 }

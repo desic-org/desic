@@ -11,10 +11,17 @@ test('someone new can sign in and register', async ({ page, request }) => {
   await page.getByLabel('Username').fill(username)
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByRole('heading', { name: 'Hello End To End' })).toBeVisible()
-  await expect(page.getByText('You need the permission countries.read')).toBeVisible()
+  await expect(page.getByText("You don't have access to any pages yet. Ask an administrator.")).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  await expectAccessible(page)
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Hello End To End' })).toBeVisible()
+
+  await page.goto('/countries')
+  await expect(page.getByRole('heading', { name: 'No access' })).toBeVisible()
+  await expect(page.getByText('You need the permission countries.read to see this page.')).toBeVisible()
+  await expectAccessible(page)
 })
 
 test('a username that is taken is rejected', async ({ page, request }) => {

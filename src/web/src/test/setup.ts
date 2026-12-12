@@ -7,5 +7,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' })) // tests never use
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  window.history.replaceState(null, '', '/')
+  document.title = ''
 })
 afterAll(() => server.close())

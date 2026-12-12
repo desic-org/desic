@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, postApi } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import { PageHeading } from './PageHeading'
 import { TextField } from './TextField'
 
 // shown to someone who signed in for the first time
@@ -34,7 +35,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
 
   return (
     <section>
-      <h1>Register</h1>
+      <PageHeading>Register</PageHeading>
       <p>Choose a username to finish creating your account.</p>
       <form onSubmit={register} ref={form}>
         <TextField label="Username" error={usernameError} value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoFocus required />

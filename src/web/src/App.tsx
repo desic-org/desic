@@ -1,7 +1,8 @@
+import { Link } from 'react-router'
 import { getUrl, problemTypes } from './api'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ErrorMessage } from './components/ErrorMessage'
-import { Home } from './components/Home'
+import { Layout } from './components/Layout'
 import { Register } from './components/Register'
 import { SignIn } from './components/SignIn'
 import { useApi } from './useApi'
@@ -11,7 +12,7 @@ function App() {
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
 
   let content = <p>Loading...</p>
-  if (user) content = <Home user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName })} />
+  if (user) content = <Layout user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName })} />
   else if (error?.status === 401) content = <SignIn />
   else if (error?.type === problemTypes.userNotRegistered) content = <Register onRegistered={reload} />
   else if (error) content = <ErrorMessage error={error} />
@@ -19,7 +20,8 @@ function App() {
   return (
     <>
       <header>
-        <strong>Desic</strong>
+        <Link to="/" className="brand">Desic</Link>
+        {user && <Link to="/profile">Profile</Link>}
         {signedIn && (
           // a form, not fetch, because signing out continues at the identity provider
           <form method="post" action="/bff/logout">

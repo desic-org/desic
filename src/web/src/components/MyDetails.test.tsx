@@ -12,7 +12,7 @@ describe('MyDetails', () => {
 
     render(<MyDetails onSaved={vi.fn()} />)
 
-    const section = (await screen.findByRole('heading', { name: 'Your details' })).closest('section')!
+    const section = (await screen.findByRole('heading', { name: 'Profile' })).closest('section')!
     expect(within(section).getByText('Ada Lovelace')).toBeInTheDocument()
     expect(within(section).getByText('Europe/London')).toBeInTheDocument()
     expect(within(section).getAllByText('Not set')).toHaveLength(2)

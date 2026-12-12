@@ -3,10 +3,10 @@ import { expect, expectAccessible, test } from './test.ts'
 
 test('a user with the permission can page through the countries', async ({ page }) => {
   await signIn(page, administrator)
-  const pages = page.getByRole('navigation', { name: 'Pages of countries' }) // the users have their own
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()
+  const pages = page.getByRole('navigation', { name: 'Pages of countries' })
 
   await expect(page.getByRole('row', { name: 'Afghanistan AF AFG 004' })).toBeVisible()
-  await expect(page.getByRole('table', { name: 'Sorted by Username' })).toBeVisible() // the users, so that they are checked as well
   await expectAccessible(page)
 
   await pages.getByRole('button', { name: 'Next' }).click()

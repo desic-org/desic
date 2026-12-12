@@ -30,18 +30,25 @@ body {
 }
 
 #root {
-  max-width: 800px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 0 16px;
 }
 
 header,
-nav {
+.pages {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   min-height: 64px;
+}
+
+header .brand {
+  margin-right: auto;
+  font-weight: bold;
+  text-decoration: none;
+  color: var(--text-strong);
 }
 
 header {
@@ -53,8 +60,7 @@ section {
 }
 
 h1,
-h2,
-strong {
+h2 {
   color: var(--text-strong);
 }
 
@@ -155,4 +161,64 @@ td {
 
 .error {
   color: var(--error);
+}
+
+.layout {
+  display: flex;
+  gap: 32px;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu {
+  flex: 0 0 180px;
+  margin: 32px 0;
+}
+
+.menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  display: block;
+  padding: 6px 12px;
+  border-left: 3px solid transparent;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.menu a:hover {
+  text-decoration: underline;
+}
+
+.menu a[aria-current] {
+  border-color: var(--accent);
+  font-weight: bold;
+  color: var(--text-strong);
+}
+
+/* narrow screens: the menu is above the page */
+@media (max-width: 700px) {
+  .layout {
+    display: block;
+  }
+
+  .menu {
+    margin: 8px 0 0;
+  }
+
+  .menu ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .menu a {
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
 }

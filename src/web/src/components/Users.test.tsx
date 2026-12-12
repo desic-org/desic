@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Users } from './Users'
 
@@ -13,7 +14,7 @@ describe('Users', () => {
     ]
     server.use(http.get('/api/v1/users', () => HttpResponse.json({ items, startIndex: 0, totalCount: 2 })))
 
-    render(<Users />)
+    renderPage(<Users />)
 
     expect(await screen.findByRole('row', { name: /^ada.lovelace Ada Lovelace Yes .*2026/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^grace.hopper No .*2025/ })).toBeInTheDocument()
@@ -31,7 +32,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
-    render(<Users />)
+    renderPage(<Users />)
     expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Active' }))
@@ -61,7 +62,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
       }),
     )
-    render(<Users />)
+    renderPage(<Users />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('6-6 of 6')).toBeInTheDocument()
 

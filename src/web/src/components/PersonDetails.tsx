@@ -1,27 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError, deleteApi, getUrl, putApi, type Person } from '../api'
+import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
 import { ContactDetailsForm } from './ContactDetailsForm'
 import { ErrorMessage } from './ErrorMessage'
+import { PageHeading } from './PageHeading'
 import { PersonForm } from './PersonForm'
 import { personName } from './personName'
 import { PersonView } from './PersonView'
 import { useEditing } from './useEditing'
 
 // one person of the list, with what the permissions allow: change the values, the contact details, or delete the person
-export function PersonDetails({
-  id,
-  permissions,
-  onClose,
-  onDeleted,
-  onSaved,
-}: {
-  id: string
-  permissions: string[] // only decides what to show, the api checks them itself
-  onClose: () => void
-  onDeleted: () => void
-  onSaved: (person: Person) => void // gets the saved person after a change of the values or the contact details
-}) {
+export function PersonDetails({ user, onPersonSaved }: PageProps) {
+  const id = useParams().id!
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const permissions = user.permissions // only decides what to show, the api checks them itself
   const { data: person, error, etag, reload, set } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
   const { editing, lastEdited, open, close } = useEditing()
   const [asking, setAsking] = useState(false) // whether the question to delete is shown
@@ -32,9 +27,6 @@ export function PersonDetails({
   const deleteButton = useRef<HTMLButtonElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const restoreDeleteFocus = useRef(false)
-
-  // the button that was used to get here is gone
-  useEffect(() => heading.current?.focus(), [])
 
   // the focus would fall back to the page when the button that had it is replaced or disabled
   useEffect(() => {
@@ -59,13 +51,19 @@ export function PersonDetails({
       setDeleting(false)
       return
     }
-    onDeleted()
+    // not when another page was opened in the meantime; replace, so that going back doesn't show the deleted person
+    if (window.location.pathname === pathname) void navigate('/people', { replace: true })
   }
 
   function cancelDelete() {
     restoreDeleteFocus.current = true
     setDeleteError(undefined)
     setAsking(false)
+  }
+
+  // the name is also in the greeting, which comes from the signed-in user's own person
+  function onSaved(person: Person) {
+    if (person.id === user.personId) onPersonSaved(person)
   }
 
   const name = person ? personName(person) : 'Person'
@@ -78,10 +76,8 @@ export function PersonDetails({
 
   return (
     <section>
-      <h2 ref={heading} tabIndex={-1}>
-        {name}
-      </h2>
-      <button onClick={onClose}>Back to the list</button>
+      <PageHeading ref={heading}>{name}</PageHeading>
+      <Link to="/people">Back to the list</Link>
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {person && !editing && (
         <>

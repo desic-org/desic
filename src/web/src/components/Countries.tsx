@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { getUrl, type CountryOrderingProperty } from '../api'
 import { useApi } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
 import { SortableHeader } from './SortableHeader'
 import { TextField } from './TextField'
@@ -45,14 +46,14 @@ export function Countries() {
     setStartIndex(0)
   }
 
-  if (!data && !error) return <p>Loading...</p>
-
   return (
-    <>
+    <section>
+      <PageHeading>Countries</PageHeading>
       <form role="search" aria-label="Search countries" onSubmit={search}>
         <TextField label="Name contains" type="search" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
         <button>Search</button>
       </form>
+      {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && (
         <table>
@@ -81,6 +82,6 @@ export function Countries() {
         </table>
       )}
       <Pages data={data} name="countries" onChange={setStartIndex} pageSize={pageSize} startIndex={startIndex} />
-    </>
+    </section>
   )
 }

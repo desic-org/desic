@@ -1,8 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { person } from '../test/data'
+import { pageProps, person } from '../test/data'
+import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { PersonDetails } from './PersonDetails'
 
@@ -20,19 +22,23 @@ function load(body: object = withContacts, etag: string | null = '"1"') {
   server.use(http.get('/api/v1/people/2', () => HttpResponse.json(body, etag ? { headers: { ETag: etag } } : undefined)))
 }
 
-function renderDetails(permissions: string[] = all, onClose = vi.fn(), onDeleted = vi.fn(), onSaved = vi.fn()) {
-  render(<PersonDetails id="2" permissions={permissions} onClose={onClose} onDeleted={onDeleted} onSaved={onSaved} />)
-  return { onClose, onDeleted, onSaved }
+function renderDetails(permissions: string[] = all, onPersonSaved = vi.fn()) {
+  const { unmount } = renderPage(
+    <Routes>
+      <Route path="/people/:id" element={<PersonDetails {...pageProps(permissions, onPersonSaved)} />} />
+    </Routes>,
+    '/people/2',
+  )
+  return { onPersonSaved, unmount }
 }
 
 describe('PersonDetails', () => {
-  it('shows the person with a heading that has the focus, and the contact details', async () => {
+  it('shows the person and the contact details', async () => {
     load()
 
     renderDetails()
 
-    const heading = await screen.findByRole('heading', { name: 'Ada Lovelace' })
-    expect(heading).toHaveFocus()
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
     expect(screen.getByText('Europe/London')).toBeInTheDocument()
     expect(screen.getByText('ada@example.com, primary, verified, from the identity provider')).toBeInTheDocument()
     expect(screen.getByText('ada@home.example')).toBeInTheDocument()
@@ -41,34 +47,36 @@ describe('PersonDetails', () => {
 
   it('names a person without values Unnamed person, and one without a display name by the other names', async () => {
     load({ ...person, displayName: null, givenName: null, familyName: null })
-    const first = render(<PersonDetails id="2" permissions={[]} onClose={vi.fn()} onDeleted={vi.fn()} onSaved={vi.fn()} />)
+    const first = renderDetails([])
     expect(await screen.findByRole('heading', { name: 'Unnamed person' })).toBeInTheDocument()
     first.unmount()
 
     load({ ...person, displayName: null, givenName: 'Ada', familyName: 'Lovelace' })
-    render(<PersonDetails id="2" permissions={[]} onClose={vi.fn()} onDeleted={vi.fn()} onSaved={vi.fn()} />)
+    renderDetails([])
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
 
-  it('goes back to the list', async () => {
+  it('links back to the list', async () => {
     const user = userEvent.setup()
     load()
-    const { onClose } = renderDetails()
+    renderDetails()
 
-    await user.click(await screen.findByRole('button', { name: 'Back to the list' }))
+    const link = await screen.findByRole('link', { name: 'Back to the list' })
+    expect(link).toHaveAttribute('href', '/people')
+    await user.click(link)
 
-    expect(onClose).toHaveBeenCalledOnce()
+    expect(window.location.pathname).toBe('/people')
   })
 
   it('shows the error of an unknown person, and still goes back', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people/2', () => HttpResponse.json({ title: 'Person not found' }, { status: 404 })))
-    const { onClose } = renderDetails()
+    renderDetails()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Person not found')
-    await user.click(screen.getByRole('button', { name: 'Back to the list' }))
+    await user.click(screen.getByRole('link', { name: 'Back to the list' }))
 
-    expect(onClose).toHaveBeenCalledOnce()
+    expect(window.location.pathname).toBe('/people')
   })
 
   const buttons = ['Edit', 'Edit contact details', 'Delete person']
@@ -235,7 +243,7 @@ describe('PersonDetails', () => {
     let deleted = false
     load()
     server.use(http.delete('/api/v1/people/2', () => { deleted = true; return new HttpResponse(null, { status: 204 }) }))
-    const { onDeleted } = renderDetails()
+    renderDetails()
 
     await user.click(await screen.findByRole('button', { name: 'Delete person' }))
 
@@ -246,21 +254,22 @@ describe('PersonDetails', () => {
     expect(screen.getByRole('button', { name: 'Delete person' })).toHaveFocus()
     expect(screen.queryByText('Delete Ada Lovelace?')).not.toBeInTheDocument()
     expect(deleted).toBe(false)
-    expect(onDeleted).not.toHaveBeenCalled()
   })
 
   it('deletes the person after the question is confirmed, once even when clicked fast', async () => {
     const user = userEvent.setup()
     let requests = 0
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => (answer = resolve))
     load({ ...person, displayName: null, givenName: 'Ada', familyName: 'Lovelace' })
     server.use(
       http.delete('/api/v1/people/2', async () => {
         requests++
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await waiting
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    const { onDeleted } = renderDetails()
+    renderDetails()
 
     await user.click(await screen.findByRole('button', { name: 'Delete person' }))
     expect(screen.getByText('Delete Ada Lovelace?')).toBeInTheDocument()
@@ -268,7 +277,8 @@ describe('PersonDetails', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
 
-    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledOnce())
+    answer()
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/people'))
     expect(requests).toBe(1)
   })
 
@@ -276,7 +286,7 @@ describe('PersonDetails', () => {
     const user = userEvent.setup()
     load()
     server.use(http.delete('/api/v1/people/2', () => HttpResponse.json({ detail: 'The person has a login' }, { status: 409 })))
-    const { onDeleted } = renderDetails()
+    renderDetails()
 
     await user.click(await screen.findByRole('button', { name: 'Delete person' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -284,7 +294,23 @@ describe('PersonDetails', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The person has a login')
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
-    expect(onDeleted).not.toHaveBeenCalled()
+    expect(window.location.pathname).toBe('/people/2')
+  })
+
+  it.each([
+    ['the own person', '2', 1],
+    ['someone else', '3', 0],
+  ])('reports the saved person only for %s', async (_, id, reported) => {
+    const user = userEvent.setup()
+    load()
+    server.use(http.put('/api/v1/people/2', () => HttpResponse.json({ ...withContacts, id }, { headers: { ETag: '"2"' } })))
+    const { onPersonSaved } = renderDetails()
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('button', { name: 'Edit' })
+    expect(onPersonSaved).toHaveBeenCalledTimes(reported)
   })
 
   it.each([

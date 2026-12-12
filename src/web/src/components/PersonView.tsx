@@ -69,9 +69,9 @@ export function PersonView({
       {onEdit && <button ref={editButton} onClick={onEdit}>Edit</button>}
       {showContactDetails && (
         <>
-          <h3>Email addresses</h3>
+          <h2>Email addresses</h2>
           <ContactItems items={(person.emailAddresses ?? []).map((x) => ({ ...x, value: x.address }))} providerDescription={providerDescription} />
-          <h3>Phone numbers</h3>
+          <h2>Phone numbers</h2>
           <ContactItems items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} providerDescription={providerDescription} />
         </>
       )}

@@ -1,0 +1,66 @@
+import { useEffect, useRef } from 'react'
+import { NavLink, Route, Routes, useLocation } from 'react-router'
+import { pages, type PageProps } from '../pages'
+import { ErrorBoundary } from './ErrorBoundary'
+import { PageHeading } from './PageHeading'
+
+// the menu and the page of the current address
+export function Layout(props: Omit<PageProps, 'hasMenu'>) {
+  const { pathname } = useLocation()
+  const shownPathname = useRef(pathname)
+  const content = useRef<HTMLDivElement>(null)
+  const isAllowed = (permission?: string) => !permission || props.user.permissions.includes(permission)
+  const menu = pages.filter((page) => page.menuLabel && isAllowed(page.permission))
+
+  // the browser does this itself when it loads a page, but not when only the content changes
+  useEffect(() => {
+    if (shownPathname.current === pathname) return
+    shownPathname.current = pathname
+    content.current?.querySelector('h1')?.focus()
+  }, [pathname])
+
+  return (
+    <div className="layout">
+      {menu.length > 0 && (
+        <nav className="menu" aria-label="Main">
+          <ul>
+            {menu.map(({ path, menuLabel }) => (
+              <li key={path}>
+                <NavLink to={path}>{menuLabel}</NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div className="content" ref={content}>
+        {/* the key starts every page anew, also after an error and for another item of the same page */}
+        <ErrorBoundary key={pathname}>
+          <Routes>
+            {pages.map(({ path, Component, permission }) => (
+              <Route key={path} path={path} element={isAllowed(permission) ? <Component {...props} hasMenu={menu.length > 0} /> : <PermissionRequired permission={permission!} />} />
+            ))}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ErrorBoundary>
+      </div>
+    </div>
+  )
+}
+
+function PermissionRequired({ permission }: { permission: string }) {
+  return (
+    <section>
+      <PageHeading>No access</PageHeading>
+      <p>You need the permission {permission} to see this page. Ask an administrator.</p>
+    </section>
+  )
+}
+
+function NotFound() {
+  return (
+    <section>
+      <PageHeading>Page not found</PageHeading>
+      <p>There is nothing at this address.</p>
+    </section>
+  )
+}

@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { getCountries } from '../test/data'
+import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Countries } from './Countries'
 
@@ -11,7 +12,7 @@ describe('Countries', () => {
     const afghanistan = { alpha2: 'af', alpha3: 'afg', id: '1', isoId: 4, name: 'Afghanistan' }
     server.use(http.get('/api/v1/iso3166-countries', () => HttpResponse.json({ items: [afghanistan], startIndex: 0, totalCount: 1 })))
 
-    render(<Countries />)
+    renderPage(<Countries />)
 
     expect(await screen.findByRole('row', { name: 'Afghanistan AF AFG 004' })).toBeInTheDocument()
   })
@@ -19,7 +20,7 @@ describe('Countries', () => {
   it('goes to the next and previous page', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))
-    render(<Countries />)
+    renderPage(<Countries />)
 
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
@@ -44,7 +45,7 @@ describe('Countries', () => {
         return HttpResponse.json({ items: [{ alpha2: 'aa', alpha3: 'aaa', id: '1', isoId: 1, name }], startIndex: 0, totalCount: 1 })
       }),
     )
-    render(<Countries />)
+    renderPage(<Countries />)
 
     expect(await screen.findByRole('cell', { name: 'Sorted by Name true' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending')
@@ -68,7 +69,7 @@ describe('Countries', () => {
   it('goes back to the first page when the order changes', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))
-    render(<Countries />)
+    renderPage(<Countries />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
@@ -87,7 +88,7 @@ describe('Countries', () => {
         return HttpResponse.json(getCountries(request, name ? 11 : 12))
       }),
     )
-    render(<Countries />)
+    renderPage(<Countries />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
@@ -110,7 +111,7 @@ describe('Countries', () => {
   it('names its search form, since people have one too', async () => {
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
 
-    render(<Countries />)
+    renderPage(<Countries />)
 
     expect(await screen.findByRole('search', { name: 'Search countries' })).toBeInTheDocument()
   })
@@ -122,7 +123,7 @@ describe('Countries', () => {
         HttpResponse.json(getCountries(request, new URL(request.url).searchParams.has('NameContains') ? 0 : 12)),
       ),
     )
-    render(<Countries />)
+    renderPage(<Countries />)
 
     await user.type(await screen.findByRole('searchbox'), 'Atlantis{Enter}')
 
@@ -142,7 +143,7 @@ describe('Countries', () => {
         return HttpResponse.json(countries)
       }),
     )
-    render(<Countries />)
+    renderPage(<Countries />)
 
     await user.dblClick(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('21-30 of 30')).toBeInTheDocument()
@@ -161,7 +162,7 @@ describe('Countries', () => {
         return available || countries.startIndex === 0 ? HttpResponse.json(countries) : HttpResponse.json({ title: 'Unavailable' }, { status: 503 })
       }),
     )
-    render(<Countries />)
+    renderPage(<Countries />)
 
     await user.click(await screen.findByRole('button', { name: 'Next' }))
 
@@ -185,7 +186,7 @@ describe('Countries', () => {
   it('offers to sign in again when the session has ended', async () => {
     server.use(http.get('/api/v1/iso3166-countries', () => HttpResponse.json({}, { status: 401 })))
 
-    render(<Countries />)
+    renderPage(<Countries />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
     expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/bff/login')

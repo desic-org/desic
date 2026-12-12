@@ -10,7 +10,7 @@ interface Props {
 export function Pages({ data, name, onChange, pageSize, startIndex }: Props) {
   const totalCount = data?.totalCount ?? 0 // unknown after an error, which disables the next button
   return (
-    <nav aria-label={`Pages of ${name}`}>
+    <nav className="pages" aria-label={`Pages of ${name}`}>
       <button disabled={startIndex === 0} onClick={() => onChange(startIndex - pageSize)}>Previous</button>
       {/* screen readers read a status when it changes, e.g. after searching */}
       <span role="status">

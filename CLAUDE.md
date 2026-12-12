@@ -63,7 +63,7 @@ Projects under `src/`:
 - **ServiceDefaults** — shared Aspire service configuration (telemetry, health, resilience).
 - **AppHost** — Aspire orchestration host (see "Running the application").
 - **Infrastructure.Tools.DbUpdater** — standalone console app that initializes, migrates, and seeds the application database. Used both at startup (via AppHost) and as a deployable migration tool.
-- **web** — minimal React 19 + TypeScript + Vite frontend (`src/web/README.md`): sign in, register, your own details, countries, users and people. Calls the Api only through `src/api.ts` (`/api/...` on the BFF); login is a link and logout a form, not `fetch`. Its types come from `src/api-types.ts`, generated from `openapi.json`: after changing the Api's endpoints or models, run `OpenApiTests` (functional; fails once and updates `openapi.json`), then `npm run generate`. `.npmrc` blocks install scripts, packages from git and versions released less than 7 days ago; don't work around it without asking.
+- **web** — minimal React 19 + TypeScript + Vite frontend (`src/web/README.md`): sign in, register, your own details, countries, users and people, each page at its own address (React Router; the pages, with their menu entry and permission, are listed in `src/pages.tsx`: add a page there). Calls the Api only through `src/api.ts` (`/api/...` on the BFF); login is a link and logout a form, not `fetch`. Its types come from `src/api-types.ts`, generated from `openapi.json`: after changing the Api's endpoints or models, run `OpenApiTests` (functional; fails once and updates `openapi.json`), then `npm run generate`. `.npmrc` blocks install scripts, packages from git and versions released less than 7 days ago; don't work around it without asking.
 
 ### Mediator (DispatchR)
 

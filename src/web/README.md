@@ -1,27 +1,32 @@
 # Frontend
 
-A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and their own details, and lists of countries, users and people, which the api searches, sorts and divides into pages. People can be added, changed and deleted. It has no router, state management or component library, so a project can choose its own.
+A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and their own details, and lists of countries, users and people, which the api searches, sorts and divides into pages. People can be added, changed and deleted. Every page has its own address, with [React Router](https://reactrouter.com) in its declarative mode. It has no state management or component library, so a project can choose its own.
 
 Start the AppHost and open the address of the [BFF](../Bff/README.md), https://localhost:7077. Signing in and the api don't work with the address of the Vite dev server. See [development.md](../../development.md#keycloak) for the users to sign in with.
 
 - [api.ts](src/api.ts) - sends requests to the api through the BFF, and turns error responses into an `ApiError`. The path determines the types of the parameters, the body and the result (see [below](#api-types))
 - [useApi.ts](src/useApi.ts) - loads data for a component, with its `ETag`; `set` replaces the data after a change (and cancels a load still running)
   `putApi` sends a change with the `ETag` as `If-Match`, `deleteApi` deletes. A 412 means someone else changed the item, or the identity provider's values of the user changed, which the api applies at the start of a request
-- [App.tsx](src/App.tsx) - decides what to show from the response of `/v1/me`: 401 sign in, 403 (not registered) register, otherwise the home page
+- [App.tsx](src/App.tsx) - decides what to show from the response of `/v1/me`: 401 sign in, 403 (not registered) register, otherwise the layout. The header links to the home page ("Desic") and to the profile
+- [pages.tsx](src/pages.tsx) - the list of pages: address, component, and optionally a menu label and a permission. The menu, the routes and the permission check all read it, so **to add a page, add an entry here**. Every page component gets the same properties (`PageProps`: the user, whether there is a menu, and `onPersonSaved`)
+- [Layout.tsx](src/components/Layout.tsx) - the menu (only the pages the user may see) and the page of the current address. A page without its permission shows "No access" and sends no request, an unknown address "Page not found". Each page is wrapped in its own [ErrorBoundary](src/components/ErrorBoundary.tsx), so that the menu still works when a page fails and every page starts anew. After going to another page it moves the focus to the heading. At 700 px and narrower the menu is a row above the page
+- [PageHeading.tsx](src/components/PageHeading.tsx) - the `h1` of every page, which is also the title of the browser tab. Use it instead of an `h1`
 - [TextField.tsx](src/components/TextField.tsx) - an input with its label, an optional description and its error message, which screen readers read together. Use it for forms, see [Register.tsx](src/components/Register.tsx)
 - [PersonForm.tsx](src/components/PersonForm.tsx) - the form for a person's names, locale and time zone. Values from the identity provider are read-only, with the reason shown as description. After a 412 the form offers "Reload" (`onReload`), which loads the person again
 - [ContactDetailsForm.tsx](src/components/ContactDetailsForm.tsx) - the form for the email addresses and phone numbers of a person: add, remove and choose the primary one of each list. Values from the identity provider can't be removed or changed, but can be primary. Errors are shown at their row, and the form offers "Reload" (`onReload`) after a 412
 - [PersonView.tsx](src/components/PersonView.tsx) - the values of a person and their email addresses and phone numbers, shared by the two components below. [personName.ts](src/components/personName.ts) is how a person is named (display name, else given and family name, else "Unnamed person")
-- [MyDetails.tsx](src/components/MyDetails.tsx) - shows and edits the signed-in user's own details
+- [Profile.tsx](src/components/Profile.tsx) - the page `/profile`: [MyDetails.tsx](src/components/MyDetails.tsx), which shows and edits the signed-in user's own details, and the account (username and permissions)
 - [Countries.tsx](src/components/Countries.tsx) - a list that can be searched, and sorted by one column
-- [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. Only shown with the permission `users.read`
-- [People.tsx](src/components/People.tsx) - a list like the countries (search, one-column sort) whose names can be chosen. Only shown with the permission `people.read`
-- [PersonDetails.tsx](src/components/PersonDetails.tsx) - the chosen person, shown instead of the list: change the values (`people.update`), the contact details (also `people.read-contact-details`) and delete a person without a user (`people.delete`, after a question). There is no router: the browser's back button leaves the page, "Back to the list" shows the list again, which loads again from the first page without its search and order
-- [CreatePerson.tsx](src/components/CreatePerson.tsx) - the button and form for a new person. Only shown with the permission `people.create`
+- [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. The page `/users` needs the permission `users.read`
+- [People.tsx](src/components/People.tsx) - a list like the countries (search, one-column sort) whose names link to the page of the person. The page `/people` needs the permission `people.read`
+- [PersonDetails.tsx](src/components/PersonDetails.tsx) - the page `/people/{id}`: change the values (`people.update`), the contact details (also `people.read-contact-details`) and delete a person without a user (`people.delete`, after a question). The browser's back button returns to where it came from. "Back to the list" and deleting go to `/people`, so going back to a list still starts it anew: from the first page, without its search and order. Deleting replaces the history entry, so that going back doesn't open the deleted person. It only reports a saved person for the user's own person, since the greeting shows its name
+- [CreatePerson.tsx](src/components/CreatePerson.tsx) - the button and form for a new person, at the top of People. Only shown with the permission `people.create`; the new person is opened at its address. Creating and deleting only go to the next page if their own page is still open when the api answers
 - [SortableHeader.tsx](src/components/SortableHeader.tsx) and [Pages.tsx](src/components/Pages.tsx) - the column headers and page buttons of the lists
-- [ErrorBoundary.tsx](src/components/ErrorBoundary.tsx) - shows a message instead of a blank page when a component fails to render
+- [ErrorBoundary.tsx](src/components/ErrorBoundary.tsx) - shows a message instead of a blank page when a component fails to render. One is around everything, and one inside the layout
 
 Permissions are only used to decide what to show. The api always checks them itself.
+
+The router needs `useTransitions={false}` ([main.tsx](src/main.tsx) and [renderPage.tsx](src/test/renderPage.tsx)): by default it applies changes of the address with a delay, so a fast second click would still see the old address. Only a real browser notices when it is missing.
 
 ```powershell
 npm run lint            # also finds e.g. a missing await, and outdated api types
@@ -61,6 +66,7 @@ Commit changes to `package-lock.json`. The workflow installs exactly those versi
 
 The tests use [Vitest](https://vitest.dev) and [Testing Library](https://testing-library.com/docs/react-testing-library/intro), and are next to the code they test (`App.test.tsx`). They run in a simulated browser (jsdom), so they need neither the api nor Docker.
 
+- Render at an address with `renderPage` ([renderPage.tsx](src/test/renderPage.tsx)), which also sets up the router.
 - Test what the user sees and does: find elements by their role or label (`getByRole`, `getByLabelText`) and use `userEvent`. This also fails for elements that screen readers can't identify.
 - Don't mock `api.ts` or `useApi.ts`. [MSW](https://mswjs.io) answers the requests instead: state the responses of a test with `server.use` (see [server.ts](src/test/server.ts)). Requests without one fail.
 

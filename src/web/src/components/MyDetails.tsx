@@ -3,6 +3,7 @@ import { getUrl, putApi, type Person } from '../api'
 import { useApi } from '../useApi'
 import { ContactDetailsForm } from './ContactDetailsForm'
 import { ErrorMessage } from './ErrorMessage'
+import { PageHeading } from './PageHeading'
 import { PersonForm } from './PersonForm'
 import { PersonView } from './PersonView'
 import { useEditing } from './useEditing'
@@ -15,9 +16,7 @@ export function MyDetails({ onSaved }: { onSaved: (person: Person) => void }) {
 
   return (
     <section>
-      <h2 ref={heading} tabIndex={-1}>
-        Your details
-      </h2>
+      <PageHeading ref={heading}>Profile</PageHeading>
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {person && !editing && (
         <PersonView

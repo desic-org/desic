@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { getPeople } from '../test/data'
+import { getPeople, pageProps } from '../test/data'
+import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { People } from './People'
 
@@ -22,28 +23,35 @@ describe('People', () => {
       ),
     )
 
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     expect(await screen.findByRole('row', { name: /^Ada Lovelace Ada Lovelace .* Yes$/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^Unnamed person .* No$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Grace Hopper' })).toBeInTheDocument() // without a display name
+    expect(screen.getByRole('link', { name: 'Grace Hopper' })).toBeInTheDocument() // without a display name
   })
 
-  it('reports the chosen person', async () => {
-    const user = userEvent.setup()
-    const onSelect = vi.fn()
+  it('links to the person', async () => {
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 2))))
-    render(<People onSelect={onSelect} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
-    await user.click(await screen.findByRole('button', { name: 'Person 2' }))
+    expect(await screen.findByRole('link', { name: 'Person 2' })).toHaveAttribute('href', '/people/2')
+  })
 
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith('2')
+  it.each([
+    [['people.read'], false],
+    [['people.read', 'people.create'], true],
+  ])('offers to add a person only with people.create (%j)', async (permissions, offered) => {
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))))
+    renderPage(<People {...pageProps(permissions)} />)
+
+    await screen.findByRole('link', { name: 'Person 1' })
+    expect(screen.queryByRole('button', { name: 'Add person' }) !== null).toBe(offered)
   })
 
   it('goes to the next and previous page', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
@@ -51,7 +59,7 @@ describe('People', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
 
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Person 12' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Person 12' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Previous' }))
@@ -68,32 +76,32 @@ describe('People', () => {
         return HttpResponse.json({ items: [{ createdOn: '2026-01-01T10:00:00Z', displayName, id: '1' }], startIndex: 0, totalCount: 1 })
       }),
     )
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
-    expect(await screen.findByRole('button', { name: 'Sorted by DisplayName true' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sorted by DisplayName true' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending')
     expect(screen.getByRole('table', { name: 'Sorted by Name (ascending)' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Family name' }))
 
-    expect(await screen.findByRole('button', { name: 'Sorted by FamilyName true' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sorted by FamilyName true' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Family name' })).toHaveAttribute('aria-sort', 'ascending')
     expect(screen.getByRole('columnheader', { name: 'Name' })).not.toHaveAttribute('aria-sort')
 
     await user.click(screen.getByRole('button', { name: 'Family name' }))
 
-    expect(await screen.findByRole('button', { name: 'Sorted by FamilyName false' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sorted by FamilyName false' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Sorted by Family name (descending)' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Created' }))
 
-    expect(await screen.findByRole('button', { name: 'Sorted by CreatedOn true' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sorted by CreatedOn true' })).toBeInTheDocument()
   })
 
   it('goes back to the first page when the order changes', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
@@ -112,7 +120,7 @@ describe('People', () => {
         return HttpResponse.json(getPeople(request, name ? 11 : 12))
       }),
     )
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
@@ -134,7 +142,7 @@ describe('People', () => {
         return HttpResponse.json(getPeople(request, 1))
       }),
     )
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     await user.type(await screen.findByRole('searchbox'), 'Zoë Ørsted{Enter}')
 
@@ -146,7 +154,7 @@ describe('People', () => {
     server.use(
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 0 : 12))),
     )
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     await user.type(await screen.findByRole('searchbox'), 'Atlantis{Enter}')
 
@@ -158,7 +166,7 @@ describe('People', () => {
   it('says so when there are no people', async () => {
     server.use(http.get('/api/v1/people', () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })))
 
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     expect(await screen.findByText('No people found')).toBeInTheDocument()
   })
@@ -169,13 +177,13 @@ describe('People', () => {
     server.use(
       http.get('/api/v1/people', ({ request }) => (available ? HttpResponse.json(getPeople(request, 1)) : HttpResponse.json({ title: 'Unavailable' }, { status: 503 }))),
     )
-    render(<People onSelect={vi.fn()} />)
+    renderPage(<People {...pageProps(['people.read'])} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable')
     available = true
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('button', { name: 'Person 1' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Person 1' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

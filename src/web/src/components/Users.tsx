@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { getUrl, type UserOrderingProperty } from '../api'
 import { useApi } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
 import { SortableHeader } from './SortableHeader'
 
@@ -40,11 +41,11 @@ export function Users() {
     setStartIndex(0)
   }
 
-  if (!data && !error) return <p>Loading...</p>
-
   const orderDescription = order.map((x) => `${columns.find((column) => column.property === x.property)?.label} (${x.ascending ? 'ascending' : 'descending'})`)
   return (
-    <>
+    <section>
+      <PageHeading>Users</PageHeading>
+      {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && (
         <table>
@@ -81,6 +82,6 @@ export function Users() {
         </table>
       )}
       <Pages data={data} name="users" onChange={setStartIndex} pageSize={pageSize} startIndex={startIndex} />
-    </>
+    </section>
   )
 }
