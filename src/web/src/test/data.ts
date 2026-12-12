@@ -1,4 +1,4 @@
-import type { CountryList, CurrentUser } from '../api'
+import type { CountryList, CurrentUser, Person } from '../api'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system', name: 'System' } }, on: '2026-01-01T00:00:00Z' }
 
@@ -23,4 +23,20 @@ export function getCountries(request: Request, totalCount: number): CountryList 
     return { alpha2: 'aa', alpha3: 'aaa', id: String(number), isoId: number, name: `Country ${number}` }
   })
   return { items, startIndex, totalCount }
+}
+
+const optionalBy = { type: {} }
+export const person: Person = {
+  created: createdOrModified,
+  deleted: { by: optionalBy },
+  displayName: 'Ada Lovelace',
+  displayNameSource: 'IdentityProvider',
+  familyName: 'Lovelace',
+  familyNameSource: 'User',
+  givenNameSource: 'User',
+  id: '2',
+  localeSource: 'User',
+  modified: createdOrModified,
+  timeZone: 'Europe/London',
+  timeZoneSource: 'User',
 }

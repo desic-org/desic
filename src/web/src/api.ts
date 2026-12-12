@@ -4,6 +4,7 @@ import type { components, paths } from './api-types' // generated, see the readm
 export type CountryList = components['schemas']['ListIso3166CountriesResult']
 export type CountryOrderingProperty = components['schemas']['Iso3166CountriesOrderingProperty']
 export type CurrentUser = components['schemas']['CurrentUser']
+export type Person = components['schemas']['Person']
 export type UserOrderingProperty = components['schemas']['UsersOrderingProperty']
 type Problem = components['schemas']['ValidationProblemDetails'] // the other errors have the same properties, except for errors
 
@@ -12,6 +13,12 @@ type GetParameters<P extends keyof paths> = paths[P] extends { get: { parameters
 type GetResult<P extends keyof paths> = paths[P] extends { get: { responses: { 200: { content: { 'application/json': infer T } } } } } ? T : never
 type PostBody<P extends keyof paths> = paths[P] extends { post: { requestBody: { content: { 'application/json': infer T } } } } ? T : never
 type PostResult<P extends keyof paths> = paths[P] extends { post: { responses: { 201: { content: { 'application/json': infer T } } } } } ? T : never
+
+type PutBody<P extends keyof paths> = paths[P] extends { put: { requestBody: { content: { 'application/json': infer T } } } } ? T : never
+type PutResult<P extends keyof paths> = paths[P] extends { put: { responses: { 200: { content: { 'application/json': infer T } } } } } ? T : never
+// the path parameters of put and delete; an empty object when the path has none
+type PathParameters<P extends keyof paths> = PathOf<paths[P] extends { put: infer O } ? O : paths[P] extends { delete: infer O } ? O : never>
+type PathOf<Operation> = Operation extends { parameters: { path: infer T } } ? T : Record<string, never>
 
 type QueryValue = boolean | number | string | undefined
 
@@ -48,25 +55,52 @@ export function getUrl<P extends PathsWith<'get'>>(
       if (item !== undefined) query.append(name, String(item))
     }
   }
-  const url = path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values.path![name]))
+  const url = fillPath(path, values.path)
   return (query.size > 0 ? `${url}?${query}` : url) as ApiUrl<GetResult<P>>
 }
 
+function fillPath(path: string, values?: Record<string, string>): string {
+  return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values![name]))
+}
+
 export function getApi<T>(url: ApiUrl<T>, signal?: AbortSignal): Promise<T> {
+  return send<T>(url, { signal }).then((response) => response.data)
+}
+
+// like getApi, with the ETag of the response, which changes of the item have to send back
+export function getApiWithEtag<T>(url: ApiUrl<T>, signal?: AbortSignal): Promise<{ data: T; etag?: string }> {
   return send<T>(url, { signal })
 }
 
 export function postApi<P extends PathsWith<'post'>>(path: P, body: PostBody<P>): Promise<PostResult<P>> {
-  return send(path, {
+  return send<PostResult<P>>(path, {
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, // some responses are empty without prefer
     method: 'POST',
+  }).then((response) => response.data)
+}
+
+// the etag is the one the changes are based on, as received (with its quotes); the result has the new one
+export async function putApi<P extends PathsWith<'put'>>(
+  path: P,
+  parameters: PathParameters<P>,
+  body: PutBody<P>,
+  etag: string,
+): Promise<{ data: PutResult<P>; etag?: string }> {
+  return send<PutResult<P>>(fillPath(path, parameters as Record<string, string>), {
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', 'If-Match': etag, Prefer: 'return=representation' },
+    method: 'PUT',
   })
 }
 
-// the result is undefined when the response has no content (204)
+export async function deleteApi<P extends PathsWith<'delete'>>(path: P, parameters: PathParameters<P>): Promise<void> {
+  await send(fillPath(path, parameters as Record<string, string>), { method: 'DELETE' })
+}
+
+// the data is undefined when the response has no content (204); the etag when there is no ETag header
 // throws an ApiError, or an AbortError when cancelled with the signal
-async function send<T>(url: string, init: RequestInit): Promise<T> {
+async function send<T>(url: string, init: RequestInit): Promise<{ data: T; etag?: string }> {
   let response: Response
   try {
     response = await fetch(`/api${url}`, init)
@@ -75,6 +109,7 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
     throw new ApiError(0, { title: 'The server could not be reached' })
   }
   if (!response.ok) throw new ApiError(response.status, (await response.json().catch(() => ({}))) as Problem)
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  const etag = response.headers.get('ETag') ?? undefined
+  if (response.status === 204) return { data: undefined as T, etag }
+  return { data: (await response.json()) as T, etag }
 }

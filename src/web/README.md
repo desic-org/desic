@@ -5,9 +5,12 @@ A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) fro
 Start the AppHost and open the address of the [BFF](../Bff/README.md), https://localhost:7077. Signing in and the api don't work with the address of the Vite dev server. See [development.md](../../development.md#keycloak) for the users to sign in with.
 
 - [api.ts](src/api.ts) - sends requests to the api through the BFF, and turns error responses into an `ApiError`. The path determines the types of the parameters, the body and the result (see [below](#api-types))
-- [useApi.ts](src/useApi.ts) - loads data for a component
+- [useApi.ts](src/useApi.ts) - loads data for a component, with its `ETag`; `set` replaces the data after a change (and cancels a load still running)
+  `putApi` sends a change with the `ETag` as `If-Match`, `deleteApi` deletes. A 412 means someone else changed the item, or the identity provider's values of the user changed, which the api applies at the start of a request
 - [App.tsx](src/App.tsx) - decides what to show from the response of `/v1/me`: 401 sign in, 403 (not registered) register, otherwise the home page
-- [TextField.tsx](src/components/TextField.tsx) - an input with its label and error message, which screen readers read together. Use it for forms, see [Register.tsx](src/components/Register.tsx)
+- [TextField.tsx](src/components/TextField.tsx) - an input with its label, an optional description and its error message, which screen readers read together. Use it for forms, see [Register.tsx](src/components/Register.tsx)
+- [PersonForm.tsx](src/components/PersonForm.tsx) - the form for a person's names, locale and time zone. Values from the identity provider are read-only, with the reason shown as description. After a 412 the form offers "Reload" (`onReload`), which loads the person again
+- [MyDetails.tsx](src/components/MyDetails.tsx) - shows and edits the signed-in user's own details
 - [Countries.tsx](src/components/Countries.tsx) - a list that can be searched, and sorted by one column
 - [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. Only shown with the permission `users.read`
 - [SortableHeader.tsx](src/components/SortableHeader.tsx) and [Pages.tsx](src/components/Pages.tsx) - the column headers and page buttons of both lists

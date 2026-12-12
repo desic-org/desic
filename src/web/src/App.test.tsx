@@ -4,9 +4,10 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { getCountries, userWithPermission } from './test/data'
+import { getCountries, person, userWithPermission } from './test/data'
 import { server } from './test/server'
 
+const myPerson = http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } }))
 const notRegistered = () => HttpResponse.json({ type: problemTypes.userNotRegistered }, { status: 403 })
 
 describe('App', () => {
@@ -37,6 +38,7 @@ describe('App', () => {
   it('shows the home page to a registered user', async () => {
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json(userWithPermission)),
+      myPerson,
       http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))),
     )
 
@@ -49,6 +51,7 @@ describe('App', () => {
   it('greets a registered user with a display name by it', async () => {
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, displayName: 'Ada Lovelace' })),
+      myPerson,
       http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))),
     )
 
@@ -58,7 +61,10 @@ describe('App', () => {
   })
 
   it('signs out with a form, since the browser has to navigate to the identity provider', async () => {
-    server.use(http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: [] })))
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: [] })),
+      myPerson,
+    )
 
     render(<App />)
 
@@ -68,7 +74,10 @@ describe('App', () => {
   })
 
   it('shows which permission is missing instead of the countries', async () => {
-    server.use(http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: [] })))
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: [] })),
+      myPerson,
+    )
 
     render(<App />)
 
@@ -81,6 +90,7 @@ describe('App', () => {
     let permissions: string[] = []
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions })),
+      myPerson,
       http.get('/api/v1/users', () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })),
     )
 
@@ -102,6 +112,7 @@ describe('App', () => {
     let username: string | undefined
     server.use(
       http.get('/api/v1/me', () => (username ? HttpResponse.json({ id: '1', permissions: [], username }) : notRegistered())),
+      myPerson,
       http.post<never, { username: string }>('/api/v1/me', async ({ request }) => {
         username = (await request.json()).username
         return HttpResponse.json({ id: '1', username }, { status: 201 })

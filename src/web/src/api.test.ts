@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { getApi, getUrl, postApi } from './api'
+import { deleteApi, getApi, getApiWithEtag, getUrl, postApi, putApi } from './api'
 import { server } from './test/server'
 
 describe('getUrl', () => {
@@ -28,7 +28,11 @@ describe('getUrl', () => {
       () => getApi('/v1/me'),
       // @ts-expect-error the body is incomplete
       () => postApi('/v1/me', {}),
-    ]).toHaveLength(5)
+      // @ts-expect-error the id is missing
+      () => deleteApi('/v1/users/{id}', {}),
+      // @ts-expect-error there is nothing to change at this path
+      () => putApi('/v1/me', {}, {}, '"1"'),
+    ]).toHaveLength(7)
   })
 })
 
@@ -88,5 +92,67 @@ describe('postApi', () => {
     server.use(http.post('/api/v1/roles', () => new HttpResponse(null, { status: 204 })))
 
     await expect(postApi('/v1/roles', { name: 'New' })).resolves.toBeUndefined()
+  })
+})
+
+describe('getApiWithEtag', () => {
+  it('returns the ETag header, or none', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ id: '1' }, { headers: { ETag: '"abc"' } })),
+      http.get('/api/v1/me/person', () => HttpResponse.json({ id: '2' })),
+    )
+
+    await expect(getApiWithEtag(getUrl('/v1/me'))).resolves.toEqual({ data: { id: '1' }, etag: '"abc"' })
+    await expect(getApiWithEtag(getUrl('/v1/me/person'))).resolves.toEqual({ data: { id: '2' }, etag: undefined })
+  })
+})
+
+describe('putApi', () => {
+  it('sends the body and the ETag as received, and returns the new ETag', async () => {
+    server.use(
+      http.put('/api/v1/me/person', async ({ request }) =>
+        request.headers.get('If-Match') === null
+          ? HttpResponse.json({}, { status: 428 })
+          : HttpResponse.json({ body: await request.json(), ifMatch: request.headers.get('If-Match') }, { headers: { ETag: '"new"' } }),
+      ),
+    )
+
+    await expect(putApi('/v1/me/person', {}, { displayName: 'Ada' }, '"old"')).resolves.toEqual({
+      data: { body: { displayName: 'Ada' }, ifMatch: '"old"' },
+      etag: '"new"',
+    })
+  })
+
+  it('has status 412 when the item was changed', async () => {
+    server.use(http.put('/api/v1/me/person', () => HttpResponse.json({}, { status: 412 })))
+
+    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ status: 412 })
+  })
+
+  it('has status 0 when there is no response', async () => {
+    server.use(http.put('/api/v1/me/person', () => HttpResponse.error()))
+
+    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ message: 'The server could not be reached', status: 0 })
+  })
+})
+
+describe('deleteApi', () => {
+  it('sends a DELETE request to the path with the parameters', async () => {
+    let deleted: string | undefined
+    server.use(
+      http.delete('/api/v1/users/:id', ({ params }) => {
+        deleted = String(params.id)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    await expect(deleteApi('/v1/users/{id}', { id: 'a/b' })).resolves.toBeUndefined()
+    expect(deleted).toBe('a/b')
+  })
+
+  it('throws an ApiError when the request fails', async () => {
+    server.use(http.delete('/api/v1/users/:id', () => HttpResponse.json({ title: 'Conflict' }, { status: 409 })))
+
+    await expect(deleteApi('/v1/users/{id}', { id: '1' })).rejects.toMatchObject({ message: 'Conflict', status: 409 })
   })
 })

@@ -8,9 +8,14 @@ export function ErrorMessage({ error, onRetry }: { error: ApiError; onRetry?: ()
       </p>
     )
   }
+  const message = error.status === 412 ? 'Someone else changed this in the meantime. Reload to see their changes.' : error.message
   return (
     <p role="alert" className="error">
-      {error.message} {onRetry && <button onClick={onRetry}>Try again</button>}
+      {message} {onRetry && (
+        <button type="button" onClick={onRetry}>
+          {error.status === 412 ? 'Reload' : 'Try again'}
+        </button>
+      )}
     </p>
   )
 }

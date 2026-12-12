@@ -1,5 +1,6 @@
 import type { CurrentUser } from '../api'
 import { Countries } from './Countries'
+import { MyDetails } from './MyDetails'
 import { Users } from './Users'
 
 export function Home({ user }: { user: CurrentUser }) {
@@ -9,6 +10,7 @@ export function Home({ user }: { user: CurrentUser }) {
         <h1>Hello {user.displayName ?? user.username}</h1>
         <p>Your permissions: {user.permissions.join(', ') || 'none'}</p>
       </section>
+      <MyDetails />
       <section>
         <h2>Countries</h2>
         {/* only decides what to show, the api checks the permission itself */}

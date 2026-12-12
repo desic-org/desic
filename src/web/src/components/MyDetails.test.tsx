@@ -1,0 +1,126 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { person } from '../test/data'
+import { server } from '../test/server'
+import { MyDetails } from './MyDetails'
+
+describe('MyDetails', () => {
+  it('shows the details, with Not set for empty values', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
+
+    render(<MyDetails />)
+
+    const section = (await screen.findByRole('heading', { name: 'Your details' })).closest('section')!
+    expect(within(section).getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(within(section).getByText('Europe/London')).toBeInTheDocument()
+    expect(within(section).getAllByText('Not set')).toHaveLength(2)
+  })
+
+  it('saves the changes with the ETag and shows them', async () => {
+    const user = userEvent.setup()
+    let ifMatch: string | null = null
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/me/person', async ({ request }) => {
+        ifMatch = request.headers.get('If-Match')
+        if (ifMatch === null) return HttpResponse.json({}, { status: 428 })
+        return HttpResponse.json({ ...person, ...(await request.json() as object) }, { headers: { ETag: '"2"' } })
+      }),
+    )
+    render(<MyDetails />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const form = screen.getByRole('form', { name: 'Edit your details' })
+    await user.type(within(form).getByLabelText('Given name'), 'Augusta')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Augusta')).toBeInTheDocument()
+    expect(ifMatch).toBe('"1"')
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
+  it('allows editing again with the new ETag', async () => {
+    const user = userEvent.setup()
+    const sent: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/me/person', ({ request }) => {
+        sent.push(request.headers.get('If-Match'))
+        return HttpResponse.json(person, { headers: { ETag: '"2"' } })
+      }),
+    )
+    render(<MyDetails />)
+
+    for (let i = 0; i < 2; i++) {
+      await user.click(await screen.findByRole('button', { name: 'Edit' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      await screen.findByRole('button', { name: 'Edit' })
+    }
+
+    expect(sent).toEqual(['"1"', '"2"'])
+  })
+
+  it('sends null for an empty field', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/me/person', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(person, { headers: { ETag: '"2"' } })
+      }),
+    )
+    render(<MyDetails />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.clear(screen.getByLabelText('Time zone'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Edit' })
+
+    expect(body).toEqual({ displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: null, locale: null, timeZone: null })
+  })
+
+  it('does not offer editing without an ETag', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person)))
+
+    render(<MyDetails />)
+
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('reloads after someone else changed the person, so that the next save uses the new ETag', async () => {
+    const user = userEvent.setup()
+    let current = { etag: '"1"', person }
+    const sent: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(current.person, { headers: { ETag: current.etag } })),
+      http.put('/api/v1/me/person', ({ request }) => {
+        sent.push(request.headers.get('If-Match'))
+        return request.headers.get('If-Match') === current.etag
+          ? HttpResponse.json(current.person, { headers: { ETag: '"4"' } })
+          : HttpResponse.json({}, { status: 412 })
+      }),
+    )
+    render(<MyDetails />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    current = { etag: '"3"', person: { ...person, givenName: 'Augusta' } } // changed by someone else
+    await user.type(screen.getByLabelText('Locale'), 'en')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this')
+    expect(screen.getByLabelText('Locale')).toHaveValue('en')
+
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(await screen.findByText('Augusta')).toBeInTheDocument()
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Edit' })
+    expect(sent).toEqual(['"1"', '"3"'])
+  })
+})
