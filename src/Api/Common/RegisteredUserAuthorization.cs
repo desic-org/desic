@@ -69,6 +69,7 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
 
     // refreshes the person's values when the token carries different ones and is newer than the one applied last for the login
     // never changes the outcome of the request: a failure is logged (no values) and ignored, and the requirements are checked afterwards regardless
+    // only a cancellation propagates, which can be another exception than OperationCanceledException (see GlobalExceptionHandler)
     private async Task SyncPersonAsync(AuthorizationHandlerContext context, CurrentUser user, CancellationToken cancellationToken)
     {
         try
@@ -79,7 +80,7 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
             var result = await _mediator.Send(new SyncPersonFromLoginRequest { CurrentUser = user, Profile = profile }, cancellationToken);
             if (result.IsFailure) _logger.LogWarning("Syncing the person {PersonId} of user {UserId} with login {LoginId} failed: {Error}", user.PersonId, user.Id, user.LoginId, result.Error.Message);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(ex, "Syncing the person {PersonId} of user {UserId} with login {LoginId} failed", user.PersonId, user.Id, user.LoginId);
         }

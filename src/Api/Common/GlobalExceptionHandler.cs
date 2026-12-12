@@ -35,6 +35,15 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             });
         }
 
+        if (httpContext.RequestAborted.IsCancellationRequested)
+        {
+            // the framework only recognizes OperationCanceledException and IOException, but SqlClient sometimes reports a cancelled query as a SqlException (which EF Core can wrap)
+            // nobody receives the response; logged with the exception because it could also be an actual error that happened at the same moment
+            _logger.LogInformation(LogEvents.RequestCancelled, exception, "Request {RequestMethod} {RequestPath} was cancelled by the client", httpContext.Request.Method, httpContext.Request.Path);
+            httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+            return true;
+        }
+
         _logger.LogError(LogEvents.UnhandledException, exception, "Unhandled exception processing {RequestMethod} {RequestPath}", httpContext.Request.Method, httpContext.Request.Path);
 
         var isDevelopment = _environment.IsDevelopment();

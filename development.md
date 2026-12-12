@@ -51,6 +51,8 @@ To stop the pauses, do one of these:
 
 Visual Studio stores this setting per solution in the `.vs` folder, which is not in source control, so everyone has to do it once. It also applies to cancellations with another cause, e.g. a timeout. Don't remove `StrictMode` or the cancelling of requests because of this.
 
+With SQL Server a cancelled query occasionally causes another exception: a `SqlException` with `Operation cancelled by user`, or an `InvalidOperationException` with that `SqlException` as its inner exception and a message that suggests `EnableRetryOnFailure`. This is just as harmless: choose Continue, and ignore the suggestion. The api logs it as a cancelled request, not as an error. Don't turn off the pauses for these two types, because they can also be caused by actual errors.
+
 ### Access Tokens
 All endpoints except the health checks (and the OpenAPI document and Swagger UI, which only exist in development) require an access token. No identity provider is needed locally, the .NET SDK can create tokens that only your machine accepts:
 

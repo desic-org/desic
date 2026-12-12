@@ -6,6 +6,7 @@ using Desic.Application.People.SyncFromLogin;
 using Desic.Application.Users.Current;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
@@ -140,16 +141,31 @@ public class RegisteredUserAuthorizationHandlerTests
         _logger.Collector.GetSnapshot().Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task HandleAsync_SyncThrowsAfterRequestCancelled_ExceptionPropagatesAndNothingLogged()
+    {
+        // arrange
+        _mediator.Setup(x => x.Send(It.IsAny<SyncPersonFromLoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+        var httpContext = new DefaultHttpContext { RequestAborted = new CancellationToken(canceled: true) };
+
+        // act
+        var act = () => Handle(new RegisteredUserRequirement(), Claims(new Claim("name", "Ann Smith")), httpContext);
+
+        // assert
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _logger.Collector.GetSnapshot().Should().BeEmpty();
+    }
+
     private static string Seconds(DateTimeOffset value) => value.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static ClaimsPrincipal Claims(params Claim[] profileClaims)
         => new(new ClaimsIdentity([new Claim("iss", "https://issuer.test/"), new Claim("sub", "subject"), .. profileClaims], authenticationType: "Bearer"));
 
-    private async Task<AuthorizationHandlerContext> Handle(IAuthorizationRequirement requirement, ClaimsPrincipal principal)
+    private async Task<AuthorizationHandlerContext> Handle(IAuthorizationRequirement requirement, ClaimsPrincipal principal, HttpContext? httpContext = null)
     {
         var reader = new ExternalIdentityReader(Options.Create(new ExternalIdentityOptions()), new FixedTimeProvider(Now));
         var handler = new RegisteredUserAuthorizationHandler(_logger, _mediator.Object, reader, _accessor);
-        var context = new AuthorizationHandlerContext([requirement], principal, resource: null);
+        var context = new AuthorizationHandlerContext([requirement], principal, resource: httpContext);
         await handler.HandleAsync(context);
         return context;
     }

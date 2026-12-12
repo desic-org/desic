@@ -9,6 +9,7 @@ public static class LogEvents
     #region Non Entity Specific
     public const int UnhandledException                    = Start;
     public const int RequestRejected                       = Start + 1;
+    public const int RequestCancelled                      = Start + 2;
     #endregion
 
     internal const int StartEntities                       = Start + OffsetNonEntities;

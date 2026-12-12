@@ -103,6 +103,27 @@ public class GlobalExceptionHandlerTests
         record.Message.Should().Contain("413").And.Contain(exception.Message);
     }
 
+    [Fact]
+    public async Task TryHandleAsync_RequestCancelled_Status499WithoutBodyOrError()
+    {
+        // arrange
+        var handler = NewHandler(environmentName: EnvironmentNameNotDevelopment);
+        var httpContext = new DefaultHttpContext { RequestAborted = new CancellationToken(canceled: true) };
+        var exception = new InvalidOperationException("transient failure", new InvalidOperationException("Operation cancelled by user.")); // like EF Core wraps the SqlException of a cancelled query
+
+        // act
+        var handled = await handler.TryHandleAsync(httpContext, exception, httpContext.RequestAborted);
+
+        // assert
+        handled.Should().BeTrue();
+        httpContext.Response.StatusCode.Should().Be(StatusCodes.Status499ClientClosedRequest);
+        _capturedContext.Should().BeNull();
+        var record = _logger.Collector.GetSnapshot().Should().ContainSingle().Which;
+        record.Level.Should().Be(LogLevel.Information);
+        record.Id.Id.Should().Be(LogEvents.RequestCancelled);
+        record.Exception.Should().Be(exception);
+    }
+
     private GlobalExceptionHandler NewHandler(string environmentName)
     {
         var environment = new Mock<IHostEnvironment>();
