@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using Desic.Application.People.Update;
 using FluentValidation.TestHelper;
 
@@ -59,6 +60,20 @@ public class UpdatePersonValidatorTests
     [InlineData(nameof(UpdatePerson.TimeZone), "Europe//Amsterdam")]
     [InlineData(nameof(UpdatePerson.TimeZone), "Europe/Amsterdam\n")]
     public void Validate_InvalidLocaleOrTimeZone_ValidationErrorKeyedByProperty(string property, string value) => _validator.TestValidate(With(property, value)).ShouldHaveValidationErrorFor(property);
+    // only the length is reported, so the text is never matched against the pattern
+    [Theory]
+    [InlineData(nameof(UpdatePerson.DisplayName))]
+    [InlineData(nameof(UpdatePerson.GivenName))]
+    [InlineData(nameof(UpdatePerson.FamilyName))]
+    [InlineData(nameof(UpdatePerson.Locale))]
+    [InlineData(nameof(UpdatePerson.TimeZone))]
+    public void Validate_VeryLongInvalidValue_OnlyTheLengthIsReported(string property)
+    {
+        var result = _validator.TestValidate(With(property, new string('a', 100_000) + " "));
+
+        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be("LengthValidator");
+    }
+
 
     private static UpdatePerson With(string property, string value) => property switch
     {

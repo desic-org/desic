@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using Desic.Domain.EmailAddresses;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Roles;
 using Desic.Domain.Users;
 using Desic.Testing.Integration.Http;
@@ -31,7 +33,7 @@ public sealed class OpenApiTests : IDisposable
         var (document, diagnostic) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
         diagnostic!.Errors.Should().BeEmpty();
         document.Should().NotBeNull();
-        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/people", "/v1/people/{id}", "/v1/users", "/v1/users/{id}"]);
+        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/people", "/v1/people/{id}", "/v1/people/{id}/contact-details", "/v1/users", "/v1/users/{id}"]);
         document.Paths.Keys.Should().AllSatisfy(x => x.Split('/').Where(segment => !segment.StartsWith('{')).Should().AllSatisfy(segment => segment.Should().MatchRegex("^[a-z0-9-]*$"))); // lowercase kebab-case
         document.Paths.Values.SelectMany(x => x.Operations!.Values).Select(x => x.OperationId).Should().NotContainNulls().And.OnlyHaveUniqueItems().And.Contain("Users_Get");
         // the transformers are registered (see their unit tests for details)
@@ -96,6 +98,10 @@ public sealed class OpenApiTests : IDisposable
         roleName.MinLength.Should().Be(1); // not empty
         roleName.MaxLength.Should().Be(Role.MaxLengthName);
         roleName.Pattern.Should().BeNull();
+        var address = schemas["UpdateEmailAddress"].Properties!["address"];
+        address.MaxLength.Should().Be(EmailAddress.MaxLengthAddress);
+        address.Pattern.Should().Be(EmailAddress.RegexAddress);
+        schemas["UpdatePhoneNumber"].Properties!["number"].Pattern.Should().Be(PhoneNumber.RegexNumber);
         schemas["User"].Properties!["username"].MaxLength.Should().BeNull(); // only for input
     }
 

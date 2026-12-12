@@ -90,6 +90,7 @@ public static class LogEvents
     public const int GetPerson                             = StartPeople + OffsetGet;
     public const int ListPeople                            = StartPeople + OffsetList;
     public const int SyncPersonFromLogin                   = StartPeople + OffsetUpdate + 2;
+    public const int UpdateContactDetails                  = StartPeople + OffsetUpdate + 1;
     public const int UpdatePerson                          = StartPeople + OffsetUpdate;
     #endregion
 

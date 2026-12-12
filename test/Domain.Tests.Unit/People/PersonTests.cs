@@ -13,6 +13,8 @@ public class PersonTests
     [InlineData(true, "Zoë Ångström")]
     [InlineData(true, "e\u0301")]
     [InlineData(true, "A")]
+    [InlineData(true, "\u2764\uFE0F")] // an emoji with a variation selector
+    [InlineData(true, "a\u200D")] // a joiner after a visible character
     [InlineData(true, "\u0645\u0647\u062F\u06CC\u200C\u0632\u0627\u062F\u0647")] // Persian name with a zero-width non-joiner
     [InlineData(true, "\U0001F469\u200D\U0001F4BB")] // emoji sequence with a zero-width joiner
     [InlineData(false, "")]
@@ -38,6 +40,19 @@ public class PersonTests
     [InlineData(false, "a\u3164b")]
     [InlineData(false, "a\uFEFFb")]
     [InlineData(false, "a\uFFA0b")]
+    [InlineData(false, "\u200D")] // only a joiner
+    [InlineData(false, "\u200C\u200C")]
+    [InlineData(false, "\u200C\u200D")]
+    [InlineData(false, "\uFE0F")] // only a variation selector
+    [InlineData(false, "\u200D \uFE0F")] // only joiners, selectors and a space
+    [InlineData(false, "a\u034Fb")] // combining grapheme joiner
+    [InlineData(false, "a\u17B4b")]
+    [InlineData(false, "a\u17B5b")]
+    [InlineData(false, "a\u2800b")] // Braille blank
+    [InlineData(false, "a\uFFF9b")]
+    [InlineData(false, "a\uFFFAb")]
+    [InlineData(false, "a\uFFFBb")]
+    [InlineData(false, "\u2800")]
     public void RegexName_Value_ExpectedResult(bool expected, string value)
     {
         Regex.IsMatch(value, Person.RegexName, RegexOptions.None, Timeout).Should().Be(expected);
@@ -75,6 +90,9 @@ public class PersonTests
     [Theory]
     [InlineData(Person.RegexName, "a", " ")]
     [InlineData(Person.RegexName, "a", "\u200B")]
+    [InlineData(Person.RegexName, "", "\u200D")] // nothing but joiners
+    [InlineData(Person.RegexName, "", "\u200C\uFE0F ")]
+    [InlineData(Person.RegexName, "\u200D", " ")]
     [InlineData(Person.RegexLocale, "en", "-")]
     [InlineData(Person.RegexTimeZone, "a", "/")]
     public void Regex_VeryLongInvalidInput_RejectedFast(string pattern, string start, string filler)
@@ -99,7 +117,8 @@ public class PersonTests
     [Fact]
     public void ExcludedCharacters_OnlyAsciiEscapes()
     {
-        Person.ExcludedCharacters.Should().Be(@"\x00-\x1F\x7F-\x9F\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u3164\uFEFF\uFFA0");
+        Person.ExcludedCharacters.Should().Be(@"\x00-\x1F\x7F-\x9F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\uFFF9-\uFFFB");
+        Person.JoinersAndSelectors.All(c => c < 0x80).Should().BeTrue();
         Person.ExcludedCharacters.All(c => c < 0x80).Should().BeTrue();
     }
 }

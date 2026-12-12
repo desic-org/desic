@@ -17,6 +17,8 @@ describe('name pattern of the OpenAPI document', () => {
     [true, 'Zo\u00EB \u00C5ngstr\u00F6m'],
     [true, 'e\u0301'],
     [true, 'A'],
+    [true, '\u2764\uFE0F'], // an emoji with a variation selector
+    [true, 'a\u200D'], // a joiner after a visible character
     [true, '\u0645\u0647\u062F\u06CC\u200C\u0632\u0627\u062F\u0647'], // Persian name with a zero-width non-joiner
     [true, '\uD83D\uDC69\u200D\uD83D\uDCBB'], // emoji sequence with a zero-width joiner
     [false, ''],
@@ -42,7 +44,61 @@ describe('name pattern of the OpenAPI document', () => {
     [false, 'a\u3164b'],
     [false, 'a\uFEFFb'],
     [false, 'a\uFFA0b'],
+    [false, '\u200D'], // only a joiner
+    [false, '\u200C\u200C'],
+    [false, '\u200C\u200D'],
+    [false, '\uFE0F'], // only a variation selector
+    [false, '\u200D \uFE0F'],
+    [false, 'a\u034Fb'], // combining grapheme joiner
+    [false, 'a\u17B4b'],
+    [false, 'a\u17B5b'],
+    [false, 'a\u2800b'], // Braille blank
+    [false, 'a\uFFF9b'],
+    [false, 'a\uFFFAb'],
+    [false, 'a\uFFFBb'],
+    [false, '\u2800'],
   ])('is %s for the name %j', (expected, name) => {
     expect(new RegExp(pattern).test(name)).toBe(expected)
+  })
+})
+
+// the same for the contact detail patterns (rows of EmailAddressTests.RegexAddress_Value_ExpectedResult and PhoneNumberTests.RegexNumber_Value_ExpectedResult)
+const addressPattern = openApi.components.schemas.UpdateEmailAddress.properties.address.pattern
+const numberPattern = openApi.components.schemas.UpdatePhoneNumber.properties.number.pattern
+
+describe('email address pattern of the OpenAPI document', () => {
+  it.each([
+    [true, 'a@b'],
+    [true, 'ann.smith+tag@example.com'],
+    [true, 'zo\u00EB@\u00E5ngstr\u00F6m.example'],
+    [false, 'a@b@c'],
+    [false, 'a\0@b'],
+    [false, ' a@b'],
+    [false, 'a@b\n'],
+    [false, 'a\u202E@b'], // right-to-left override
+    [false, 'a@b\u200B'], // zero-width space
+    [false, 'a b@c'],
+    [false, '@b'],
+    [false, 'a@'],
+    [false, 'ab'],
+  ])('is %s for the address %j', (expected, address) => {
+    expect(new RegExp(addressPattern).test(address)).toBe(expected)
+  })
+})
+
+describe('phone number pattern of the OpenAPI document', () => {
+  it.each([
+    [true, '+12'],
+    [true, '+31612345678'],
+    [true, '+123456789012345'], // 15 digits
+    [false, '+0123'],
+    [false, '+1'],
+    [false, '+1234567890123456'], // 16 digits
+    [false, '31612345678'],
+    [false, '+316 1234'],
+    [false, '+31612345678\n'],
+    [false, ''],
+  ])('is %s for the number %j', (expected, number) => {
+    expect(new RegExp(numberPattern).test(number)).toBe(expected)
   })
 })

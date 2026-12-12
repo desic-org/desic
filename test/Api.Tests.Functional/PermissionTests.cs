@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Application.People.Create;
 using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Roles.Create;
 using Desic.Application.Users;
 using Desic.Application.Users.Create;
@@ -39,6 +40,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/people/00000013-000f-0000-0000-000000000001", Permissions.People.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/people", Permissions.People.Create, HttpStatusCode.Created)]
     [InlineData("PUT", UnknownPersonUri, Permissions.People.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such person
+    [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.Update, HttpStatusCode.NotFound)] // both permissions are needed
+    [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.ReadContactDetails, HttpStatusCode.NotFound)]
     [InlineData("DELETE", UnknownPersonUri, Permissions.People.Delete, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
@@ -86,6 +89,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 ("POST", "/v1/roles") => request.SetJsonContent(new CreateRole { Name = "created-with-permission" }),
                 ("POST", "/v1/people") => request.SetJsonContent(new CreatePerson { DisplayName = "Created With Permission" }),
                 ("PUT", UnknownPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Updated With Permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
+                ("PUT", $"{UnknownPersonUri}/contact-details") => request.SetJsonContent(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 ("POST", "/v1/users") => request.SetJsonContent(new CreateUser { Username = "created-with-permission" }),
                 ("PUT", UnknownUserUri) => request.SetJsonContent(new UpdateUser { Username = "updated-with-permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 _ => request,

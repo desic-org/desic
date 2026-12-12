@@ -4,6 +4,7 @@ using Desic.Application.People;
 using Desic.Application.People.Create;
 using Desic.Application.People.List;
 using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
 using Desic.Domain.Authorization;
@@ -326,6 +327,179 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
     [Fact]
     public async Task Update_PersonDoesNotExist_Status404()
         => (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/a0000000-0000-0000-0000-000000000001", new UpdatePerson(), $"\"{Guid.Empty}\"")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+    [Fact]
+    public async Task UpdateContactDetails_ETagsFromPreviousResponses_Status200AndSameValuesAgainKeepTheETagAndOutdatedETagStatus412()
+    {
+        // arrange
+        var (id, etagCreated) = await Create("Details Valid");
+        var uri = $"{RequestUri}/{id}/contact-details";
+        var details = new UpdateContactDetails
+        {
+            EmailAddresses = [new UpdateEmailAddress { Address = "first@x.test", IsPrimary = true }, new UpdateEmailAddress { Address = "second@x.test" }],
+            PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100001", IsPrimary = true }],
+        };
+
+        // act
+        var first = await Send<PersonModel>(HttpMethod.Put, uri, details, etagCreated);
+        var again = await Send<PersonModel>(HttpMethod.Put, uri, details, first.Message.Headers.ETag!.ToString());
+        var outdated = await Send<ProblemDetails>(HttpMethod.Put, uri, details, etagCreated);
+
+        // assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        first.Message.Headers.ETag.Should().NotBe(etagCreated);
+        first.Content!.EmailAddresses!.Select(x => (x.Address, x.IsPrimary, x.IsVerified, x.Source)).Should().Equal(("first@x.test", true, false, ValueSource.User), ("second@x.test", false, false, ValueSource.User));
+        first.Content.PhoneNumbers.Should().ContainSingle().Which.Number.Should().Be("+15550100001");
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
+        again.Message.Headers.ETag.Should().Be(first.Message.Headers.ETag);
+        outdated.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        var stored = await Get(id);
+        stored.Content.Should().BeEquivalentTo(first.Content);
+        stored.Message.Headers.ETag.Should().Be(first.Message.Headers.ETag);
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired)]
+    [InlineData("*", HttpStatusCode.BadRequest)]
+    [InlineData("\"not-a-version\"", HttpStatusCode.BadRequest)] // an ETag, but not one of ours
+    public async Task UpdateContactDetails_IfMatchMissingOrNotAnETag_ExpectedStatus(string? etag, HttpStatusCode expectedStatusCode)
+    {
+        var (id, _) = await Create("Details If-Match");
+
+        (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }, etag)).StatusCode.Should().Be(expectedStatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_InvalidItems_Status400KeyedByItem()
+    {
+        // arrange
+        var (id, etag) = await Create("Details Invalid");
+        var body = new
+        {
+            emailAddresses = new[] { new { address = "a@x.test", isPrimary = true }, new { address = "a@b\n", isPrimary = false } },
+            phoneNumbers = new[] { new { number = "+0123", isPrimary = true } },
+        };
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().BeEquivalentTo("EmailAddresses[1].Address", "PhoneNumbers[0].Number");
+    }
+
+    // each failing item would add a failure, so a long list is refused as a whole
+    [Fact]
+    public async Task UpdateContactDetails_400000NullItems_Status400WithOnlyTheKeyOfTheList()
+    {
+        // arrange
+        var (id, etag) = await Create("Details Long List");
+        var body = new { emailAddresses = new object?[400_000], phoneNumbers = Array.Empty<object>() }; // all null
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().Equal(nameof(UpdateContactDetails.EmailAddresses));
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_DuplicateAndNoPrimary_Status400KeyedByList()
+    {
+        // arrange
+        var (id, etag) = await Create("Details Lists");
+        var body = new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "a@x.test", IsPrimary = true }, new UpdateEmailAddress { Address = "A@X.test" }], PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100001" }] };
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().BeEquivalentTo(nameof(UpdateContactDetails.EmailAddresses), nameof(UpdateContactDetails.PhoneNumbers));
+    }
+
+    // the members are named as in the row's json; the request model has no such members, so they are ignored
+    [Fact]
+    public async Task UpdateContactDetails_ItemWithSourceVerifiedAndIdOfAnotherRow_NewRowOfTheUserUnverifiedAndOtherRowUnchanged()
+    {
+        // arrange
+        var (id, etag) = await Create("Details Mass");
+        var other = await Get(TestUsers.User01Active.PersonId);
+        var otherRow = other.Content!.EmailAddresses!.Single();
+        var body = new
+        {
+            emailAddresses = new[] { new { address = "x@y.test", isPrimary = true, isVerified = true, source = "IdentityProvider", id = otherRow.Id } },
+            phoneNumbers = Array.Empty<object>(),
+        };
+
+        // act
+        var response = await Send<PersonModel>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var row = response.Content!.EmailAddresses.Should().ContainSingle().Which;
+        (row.Address, row.IsVerified, row.Source).Should().Be(("x@y.test", false, ValueSource.User));
+        row.Id.Should().NotBe(otherRow.Id);
+        var otherAfter = await Get(TestUsers.User01Active.PersonId);
+        otherAfter.Content.Should().BeEquivalentTo(other.Content);
+        otherAfter.Message.Headers.ETag.Should().Be(other.Message.Headers.ETag);
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_RowsOfIdentityProvider_KeptWithTextAndVerifiedFlagAndRemovalStatus400KeyedByList()
+    {
+        // arrange
+        const string subject = "people-contact-details-provider";
+        var claims = new Dictionary<string, object> { ["email"] = "provider@example.com", ["email_verified"] = true, ["phone_number"] = "+15550100009", ["phone_number_verified"] = true };
+        var registerRequest = new FluentHttpRequest(HttpMethod.Post, "/v1/me").SetJsonContent(new RegisterUser { Username = subject }).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: claims));
+        var registered = (await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: registerRequest, output: Output)).Content!;
+        var uri = $"{RequestUri}/{registered.PersonId}/contact-details";
+        var current = await Get(registered.PersonId);
+        var providerEmail = current.Content!.EmailAddresses.Should().ContainSingle().Which;
+        providerEmail.Source.Should().Be(ValueSource.IdentityProvider);
+        var etag = current.Message.Headers.ETag!.ToString();
+
+        // act
+        var removed = await Send<ValidationProblemDetails>(HttpMethod.Put, uri, new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "other@example.com", IsPrimary = true }], PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100009", IsPrimary = true }] }, etag);
+        var kept = await Send<PersonModel>(HttpMethod.Put, uri, new UpdateContactDetails
+        {
+            EmailAddresses = [new UpdateEmailAddress { Address = "PROVIDER@example.com" }, new UpdateEmailAddress { Address = "own@example.com", IsPrimary = true }],
+            PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100009", IsPrimary = true }],
+        }, etag);
+
+        // assert
+        removed.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        removed.Content!.Errors.Keys.Should().Equal(nameof(UpdateContactDetails.EmailAddresses));
+        removed.Content.Errors[nameof(UpdateContactDetails.EmailAddresses)].Should().ContainSingle().Which.Should().Contain("identity provider");
+        kept.StatusCode.Should().Be(HttpStatusCode.OK);
+        var provider = kept.Content!.EmailAddresses!.Single(x => x.Source == ValueSource.IdentityProvider);
+        (provider.Id, provider.Address, provider.IsVerified, provider.IsPrimary).Should().Be((providerEmail.Id, "provider@example.com", true, false)); // the primary flag is the user's to change
+        kept.Content.EmailAddresses!.Single(x => x.Source == ValueSource.User).Address.Should().Be("own@example.com");
+        kept.Content.PhoneNumbers.Should().ContainSingle().Which.IsVerified.Should().BeTrue();
+    }
+
+    // the administrator has every permission, so a caller with only the two permissions is needed
+    [Fact]
+    public async Task UpdateContactDetails_PersonOfAdministratorByCallerWithBothPermissions_Status403PermissionRequired()
+    {
+        // arrange
+        const string subject = "people-contact-details-not-administrator";
+        await RegisterWithPermissions(subject, Permissions.People.Update, Permissions.People.ReadContactDetails);
+        var administrator = await Get(TestUsers.User01Active.PersonId);
+
+        // act
+        var response = await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/{TestUsers.User01Active.PersonId}/contact-details", new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }, administrator.Message.Headers.ETag!.ToString(), subject);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+        (await Get(TestUsers.User01Active.PersonId)).Content!.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("predefined-1@desic.test");
+    }
+
+    [Fact]
+    public async Task UpdateContactDetails_PersonDoesNotExist_Status404()
+        => (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/a0000000-0000-0000-0000-000000000001/contact-details", new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }, $"\"{Guid.Empty}\"")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
     [Fact]
     public async Task Delete_Contact_Status204ThenStatus404()

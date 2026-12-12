@@ -287,6 +287,25 @@ If-Match: {{createPerson.response.headers.ETag}}
 
 ###
 
+// replaces all email addresses and phone numbers (needs people.update and people.read-contact-details); expected: 412 after the update above, since the person then has another version (use the ETag of that response, or send this one first)
+PUT {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}/contact-details
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createPerson.response.headers.ETag}}
+
+{
+  "emailAddresses": [
+    { "address": "test.contact@example.com", "isPrimary": true },
+    { "address": "other@example.com", "isPrimary": false }
+  ],
+  "phoneNumbers": [
+    { "number": "+31612345678", "isPrimary": true }
+  ]
+}
+
+###
+
 // permanent, together with the contact details; expected: 409 for a person who belongs to a user
 DELETE {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
 Authorization: Bearer {{AccessToken}}

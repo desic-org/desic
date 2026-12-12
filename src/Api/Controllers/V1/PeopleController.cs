@@ -8,6 +8,7 @@ using Desic.Application.People.Delete;
 using Desic.Application.People.Get;
 using Desic.Application.People.List;
 using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using DispatchR;
@@ -100,6 +101,30 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         if (!TryReadIfMatch(ifMatchHeaderValue, out var version, out var problemResult)) return problemResult;
 
         var result = await _mediator.Send(new UpdatePersonRequest { CurrentUser = CurrentUser, Id = id, Model = person, Version = version }, cancellationToken);
+        if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
+
+        return ToActionResult(result);
+    }
+
+    // replaces all email addresses and phone numbers of the person; both people.update and people.read-contact-details are needed
+    // the ones that come from the identity provider must be in the lists (they can't be removed), and an address is the same ignoring case only for those
+    [HttpPut("{id}/contact-details")]
+    [RequirePermission(Permissions.People.Update)]
+    [RequirePermission(Permissions.People.ReadContactDetails)]
+    [ReturnsETag]
+    [ProducesResponseType(typeof(PersonModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult<PersonModel>> UpdateContactDetails([FromRoute] Guid id, [FromBody] UpdateContactDetails contactDetails, [FromHeader(Name = Headers.Keys.IfMatch)] string? ifMatchHeaderValue, CancellationToken cancellationToken)
+    {
+        using var loggerScope = _logger.BeginScope("PersonId:{PersonId}", id);
+
+        if (!TryReadIfMatch(ifMatchHeaderValue, out var version, out var problemResult)) return problemResult;
+
+        var result = await _mediator.Send(new UpdateContactDetailsRequest { CurrentUser = CurrentUser, PersonId = id, Model = contactDetails, Version = version }, cancellationToken);
         if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
 
         return ToActionResult(result);
