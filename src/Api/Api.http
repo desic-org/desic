@@ -251,3 +251,42 @@ Accept: application/json
 GET {{HostAddressApi}}/v1/people/00000013-000f-0000-0000-000000000001
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
+
+###
+
+// send this before the update and delete requests below, which use the created person
+# @name createPerson
+POST {{HostAddressApi}}/v1/people
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+Prefer: return=representation
+
+{
+  "displayName": "Test Contact",
+  "givenName": "Test",
+  "familyName": "Contact",
+  "locale": "en-US",
+  "timeZone": "Europe/Amsterdam"
+}
+
+###
+
+// replaces all values (a missing one is cleared); expected: 412 when sent again, since the person then has another version
+PUT {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createPerson.response.headers.ETag}}
+
+{
+  "displayName": "Test Contact Updated",
+  "givenName": "Test",
+  "familyName": "Contact"
+}
+
+###
+
+// permanent, together with the contact details; expected: 409 for a person who belongs to a user
+DELETE {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}

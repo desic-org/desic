@@ -1,6 +1,9 @@
 using AwesomeAssertions;
+using Desic.Api.Common;
 using Desic.Application.People;
+using Desic.Application.People.Create;
 using Desic.Application.People.List;
+using Desic.Application.People.Update;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
 using Desic.Domain.Authorization;
@@ -160,6 +163,211 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Should().NotContain("userId");
+    }
+
+    [Fact]
+    public async Task Create_ValidRequestNoPreferHeader_Status201WithRelativeLocationAndHeadersAndNoContent()
+    {
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreatePerson { DisplayName = "Created Contact" }), output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = Guid.Parse(response.Message.Headers.GetValues(Headers.Keys.EntityId).Single());
+        response.Message.Headers.Location!.OriginalString.Should().Be($"{RequestUri}/{id}");
+        response.Message.Headers.ETag.Should().NotBeNull();
+        response.Content.Should().BeNullOrEmpty();
+        var created = await Get(id);
+        created.Content!.DisplayName.Should().Be("Created Contact");
+        created.Message.Headers.ETag.Should().Be(response.Message.Headers.ETag);
+    }
+
+    // the members are named as in PersonModel's json; the request model has no such members, so they are ignored
+    [Fact]
+    public async Task Create_BodyWithSourceAndUserId_PersonWithSourceUserAndWithoutUser()
+    {
+        // arrange
+        var body = new { displayName = "Mass Assigned", displayNameSource = "IdentityProvider", userId = TestUsers.User01Active.Id, id = TestUsers.User01Active.PersonId };
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<PersonModel>(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(body).AddHeader(Headers.Keys.Prefer, "return=representation"), output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Content!.DisplayName.Should().Be("Mass Assigned");
+        response.Content.DisplayNameSource.Should().Be(ValueSource.User);
+        response.Content.UserId.Should().BeNull();
+        response.Content.Id.Should().NotBe(TestUsers.User01Active.PersonId);
+        (await Get(TestUsers.User01Active.PersonId)).Content!.DisplayName.Should().Be("Predefined User 1");
+    }
+
+    [Theory]
+    [InlineData(nameof(CreatePerson.DisplayName), " leading space")]
+    [InlineData(nameof(CreatePerson.GivenName), "")]
+    [InlineData(nameof(CreatePerson.FamilyName), "line\nbreak")]
+    [InlineData(nameof(CreatePerson.Locale), "en_US")]
+    [InlineData(nameof(CreatePerson.TimeZone), "Europe//Amsterdam")]
+    public async Task Create_InvalidValue_Status400KeyedByProperty(string property, string value)
+    {
+        var body = new Dictionary<string, string> { [char.ToLowerInvariant(property[0]) + property[1..]] = value };
+
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(body), output: Output);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Should().ContainKey(property);
+    }
+
+    [Fact]
+    public async Task Update_ETagsFromPreviousResponses_Status200AndOutdatedETagStatus412()
+    {
+        // arrange
+        var (id, etagCreated) = await Create("Update Valid");
+        var uri = $"{RequestUri}/{id}";
+
+        // act
+        var first = await Send<PersonModel>(HttpMethod.Put, uri, new UpdatePerson { DisplayName = "Update First", Locale = "nl-NL" }, etagCreated);
+        var second = await Send<PersonModel>(HttpMethod.Put, uri, new UpdatePerson { DisplayName = "Update Second" }, first.Message.Headers.ETag!.ToString());
+        var outdated = await Send<ProblemDetails>(HttpMethod.Put, uri, new UpdatePerson { DisplayName = "Update Outdated" }, etagCreated);
+
+        // assert
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        first.Content!.Locale.Should().Be("nl-NL");
+        second.StatusCode.Should().Be(HttpStatusCode.OK);
+        second.Content!.Locale.Should().BeNull(); // a missing value is cleared
+        outdated.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        var stored = await Get(id);
+        stored.Content.Should().BeEquivalentTo(second.Content);
+        stored.Message.Headers.ETag.Should().Be(second.Message.Headers.ETag);
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired)]
+    [InlineData("*", HttpStatusCode.BadRequest)]
+    [InlineData("\"not-a-version\"", HttpStatusCode.BadRequest)] // an ETag, but not one of ours
+    public async Task Update_IfMatchMissingOrNotAnETag_ExpectedStatus(string? etag, HttpStatusCode expectedStatusCode)
+    {
+        var (id, _) = await Create("Update If-Match");
+
+        (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}", new UpdatePerson { DisplayName = "Never" }, etag)).StatusCode.Should().Be(expectedStatusCode);
+    }
+
+    // the members are named as in PersonModel's json; the request model has no such members, so they are ignored
+    [Fact]
+    public async Task Update_BodyWithSourcesIdVersionAndUserId_Status200AndOnlyTheValuesChanged()
+    {
+        // arrange
+        var (id, etag) = await Create("Update Mass");
+        var otherId = TestUsers.User01Active.PersonId;
+        var otherBefore = await Get(otherId);
+        var body = new { displayName = "Update Mass New", displayNameSource = "IdentityProvider", givenNameSource = "IdentityProvider", id = otherId, version = Guid.CreateVersion7(), userId = TestUsers.User01Active.Id };
+
+        // act
+        var response = await Send<PersonModel>(HttpMethod.Put, $"{RequestUri}/{id}", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Id.Should().Be(id);
+        response.Content.DisplayName.Should().Be("Update Mass New");
+        response.Content.DisplayNameSource.Should().Be(ValueSource.User);
+        response.Content.GivenNameSource.Should().Be(ValueSource.User);
+        response.Content.UserId.Should().BeNull();
+        var list = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?id={id}"), output: Output);
+        list.Content.Should().Contain("Update Mass New").And.NotContain("userId");
+        var otherAfter = await Get(otherId);
+        otherAfter.Content.Should().BeEquivalentTo(otherBefore.Content);
+        otherAfter.Message.Headers.ETag.Should().Be(otherBefore.Message.Headers.ETag);
+    }
+
+    [Fact]
+    public async Task Update_ValueFromIdentityProvider_SameValueStatus200AndOtherValueStatus400KeyedByProperty()
+    {
+        // arrange
+        const string subject = "people-provider-value";
+        var registerRequest = new FluentHttpRequest(HttpMethod.Post, "/v1/me").SetJsonContent(new RegisterUser { Username = subject }).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: new Dictionary<string, object> { ["name"] = "Provider Name" }));
+        var registered = (await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: registerRequest, output: Output)).Content!;
+        var uri = $"{RequestUri}/{registered.PersonId}";
+        var current = await Get(registered.PersonId);
+        current.Content!.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);
+        var etag = current.Message.Headers.ETag!.ToString();
+
+        // act
+        var different = await Send<ValidationProblemDetails>(HttpMethod.Put, uri, new UpdatePerson { DisplayName = "Other Name", GivenName = "Given" }, etag);
+        var same = await Send<PersonModel>(HttpMethod.Put, uri, new UpdatePerson { DisplayName = "Provider Name", GivenName = "Given" }, etag);
+
+        // assert
+        different.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        different.Content!.Errors.Should().ContainKey(nameof(UpdatePerson.DisplayName)).WhoseValue.Should().ContainSingle().Which.Should().Contain("identity provider");
+        different.Content.Errors.Should().NotContainKey(nameof(UpdatePerson.GivenName));
+        same.StatusCode.Should().Be(HttpStatusCode.OK);
+        same.Content!.DisplayName.Should().Be("Provider Name");
+        same.Content.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);
+        same.Content.GivenName.Should().Be("Given");
+        same.Content.GivenNameSource.Should().Be(ValueSource.User);
+    }
+
+    // the administrator has every permission, so a caller with only people.update is needed
+    [Fact]
+    public async Task Update_PersonOfAdministratorByCallerWithOnlyUpdatePermission_Status403PermissionRequired()
+    {
+        // arrange
+        const string subject = "people-update-only";
+        await RegisterWithPermissions(subject, Permissions.People.Update);
+        var administrator = await Get(TestUsers.User01Active.PersonId);
+
+        // act
+        var response = await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/{TestUsers.User01Active.PersonId}", new UpdatePerson { DisplayName = "Taken Over" }, administrator.Message.Headers.ETag!.ToString(), subject);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+        (await Get(TestUsers.User01Active.PersonId)).Content!.DisplayName.Should().Be("Predefined User 1");
+    }
+
+    [Fact]
+    public async Task Update_PersonDoesNotExist_Status404()
+        => (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/a0000000-0000-0000-0000-000000000001", new UpdatePerson(), $"\"{Guid.Empty}\"")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+    [Fact]
+    public async Task Delete_Contact_Status204ThenStatus404()
+    {
+        // arrange
+        var (id, _) = await Create("Delete Contact");
+        var uri = $"{RequestUri}/{id}";
+
+        // act and assert
+        (await SendForStatus(HttpMethod.Delete, uri)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await SendForStatus(HttpMethod.Get, uri)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await SendForStatus(HttpMethod.Delete, uri)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Delete_PersonOfUser_Status409AndNothingDeleted()
+    {
+        // an administrator's person too: there is no administrator rule, it is always a conflict
+        (await SendForStatus(HttpMethod.Delete, $"{RequestUri}/{TestUsers.User01Active.PersonId}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await SendForStatus(HttpMethod.Delete, $"{RequestUri}/{TestUsers.User04Active.PersonId}")).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await Get(TestUsers.User01Active.PersonId)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private Task<StringHttpResponse> SendForStatus(HttpMethod method, string requestUri) => HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(method, requestUri), output: Output);
+
+    private Task<ObjectHttpResponse<PersonModel>> Get(Guid id) => Send<PersonModel>(HttpMethod.Get, $"{RequestUri}/{id}");
+
+    private async Task<(Guid Id, string ETag)> Create(string displayName)
+    {
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreatePerson { DisplayName = displayName, GivenName = "Given" }), output: Output);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return (Guid.Parse(response.Message.Headers.GetValues(Headers.Keys.EntityId).Single()), response.Message.Headers.ETag!.ToString());
+    }
+
+    private Task<ObjectHttpResponse<T>> Send<T>(HttpMethod method, string requestUri, object? body = null, string? etag = null, string? subject = null)
+    {
+        var request = new FluentHttpRequest(method, requestUri);
+        if (body != null) request.SetJsonContent(body);
+        if (etag != null) request.AddHeader(Headers.Keys.IfMatch, etag);
+        if (subject != null) AsSubject(request, subject);
+        return HttpClient.SendAsyncAndReadResponseAsJson<T>(request: request, output: Output);
     }
 
     private static FluentHttpRequest AsSubject(FluentHttpRequest request, string subject) => request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));

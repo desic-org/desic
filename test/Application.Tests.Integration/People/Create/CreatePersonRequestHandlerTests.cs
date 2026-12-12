@@ -1,0 +1,35 @@
+using AwesomeAssertions;
+using Desic.Application.Common.Interfaces;
+using Desic.Application.People.Create;
+using Desic.Domain.People;
+using Desic.Testing.Integration.Db;
+using DispatchR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Desic.Application.Tests.Integration.People.Create;
+
+public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostDependencyTests(testDatabase), IClassFixture<SeededAppDatabase>
+{
+    [Fact]
+    public async Task Send_ValidRequest_StoredWithoutUserAndWithSourceUser()
+    {
+        // arrange
+        var request = new CreatePersonRequest { Model = new CreatePerson { DisplayName = "Created Contact", GivenName = "Created", FamilyName = "Contact", Locale = "nl-NL", TimeZone = "Europe/Amsterdam" }, ReturnRepresentation = true };
+        await using var scope = ServiceProvider.CreateAsyncScope();
+
+        // act
+        var result = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        await using var readScope = ServiceProvider.CreateAsyncScope();
+        var dbContext = readScope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var stored = await dbContext.People.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
+        stored.DisplayName.Should().Be("Created Contact");
+        stored.Locale.Should().Be("nl-NL");
+        stored.Version.Should().Be(result.Value.Version).And.NotBe(Guid.Empty);
+        new[] { stored.DisplayNameSource, stored.GivenNameSource, stored.FamilyNameSource, stored.LocaleSource, stored.TimeZoneSource }.Should().AllBeEquivalentTo(ValueSource.User);
+        (await dbContext.Users.AnyAsync(x => x.PersonId == stored.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+}

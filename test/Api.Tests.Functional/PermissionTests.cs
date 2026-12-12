@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
+using Desic.Application.People.Create;
+using Desic.Application.People.Update;
 using Desic.Application.Roles.Create;
 using Desic.Application.Users;
 using Desic.Application.Users.Create;
@@ -28,12 +30,16 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     private const string AdministratorRoleUri = "/v1/roles/00000009-0000-0000-0000-000000000001";
     private const string CountriesUri = "/v1/iso3166-countries";
     private const string UnknownUserUri = "/v1/users/a0000000-0000-0000-0000-000000000001";
+    private const string UnknownPersonUri = "/v1/people/a0000000-0000-0000-0000-000000000002";
 
     [Theory]
     [InlineData("GET", CountriesUri, Permissions.Countries.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/entity-types", Permissions.EntityTypes.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people", Permissions.People.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people/00000013-000f-0000-0000-000000000001", Permissions.People.Read, HttpStatusCode.OK)]
+    [InlineData("POST", "/v1/people", Permissions.People.Create, HttpStatusCode.Created)]
+    [InlineData("PUT", UnknownPersonUri, Permissions.People.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such person
+    [InlineData("DELETE", UnknownPersonUri, Permissions.People.Delete, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]
@@ -78,6 +84,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
             return (method, requestUri) switch
             {
                 ("POST", "/v1/roles") => request.SetJsonContent(new CreateRole { Name = "created-with-permission" }),
+                ("POST", "/v1/people") => request.SetJsonContent(new CreatePerson { DisplayName = "Created With Permission" }),
+                ("PUT", UnknownPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Updated With Permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 ("POST", "/v1/users") => request.SetJsonContent(new CreateUser { Username = "created-with-permission" }),
                 ("PUT", UnknownUserUri) => request.SetJsonContent(new UpdateUser { Username = "updated-with-permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 _ => request,

@@ -82,6 +82,8 @@ Without `people.read-contact-details` the response has no `emailAddresses` and `
 
 Contact values never identify a login, link accounts or grant anything, and several people can have the same email address or phone number. Only rows that are verified (`isVerified`) may be used for anything security-relevant (notifications with links, recovery, invitations); `isPrimary` is only the person's preference, and not something to trust.
 
+`POST /v1/people` creates a person without a user (a contact); every value is the user's own, so a body with a `userId` or a source is ignored. `PUT /v1/people/{id}` replaces all values (a missing one is cleared) and needs `If-Match` like every update. The values that come from the identity provider (see Profile Claims) are read-only: the request must send the same value, or it is a 400 for that value. Changing the person of an administrator needs an administrator, and a person can change their own person without `people.update` in the use case (the endpoint itself still requires it). `DELETE /v1/people/{id}` deletes a person and its contact details; for a person who belongs to a user it is a 409, delete the user instead.
+
 ### Subject Claim
 
 The subject is read from the `sub` claim, which can be changed with `Authentication:SubjectClaimType`. Use `oid` for Entra because its `sub` differs per app registration. Don't change this once users are registered, otherwise their logins no longer match.
@@ -112,7 +114,7 @@ A value that is present is set and then belongs to the identity provider; a clai
 
 ## Preventing Lost Updates
 
-If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, but not its list or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
+If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users` and `/v1/people/{id}`, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
 
 | `If-Match`                                  | Response                                                                     |
 |---------------------------------------------|------------------------------------------------------------------------------|
