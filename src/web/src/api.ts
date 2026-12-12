@@ -5,6 +5,7 @@ export type CountryList = components['schemas']['ListIso3166CountriesResult']
 export type CountryOrderingProperty = components['schemas']['Iso3166CountriesOrderingProperty']
 export type CurrentUser = components['schemas']['CurrentUser']
 export type Person = components['schemas']['Person']
+export type UpdateContactDetails = components['schemas']['UpdateContactDetails']
 export type UserOrderingProperty = components['schemas']['UsersOrderingProperty']
 type Problem = components['schemas']['ValidationProblemDetails'] // the other errors have the same properties, except for errors
 

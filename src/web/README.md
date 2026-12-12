@@ -10,6 +10,7 @@ Start the AppHost and open the address of the [BFF](../Bff/README.md), https://l
 - [App.tsx](src/App.tsx) - decides what to show from the response of `/v1/me`: 401 sign in, 403 (not registered) register, otherwise the home page
 - [TextField.tsx](src/components/TextField.tsx) - an input with its label, an optional description and its error message, which screen readers read together. Use it for forms, see [Register.tsx](src/components/Register.tsx)
 - [PersonForm.tsx](src/components/PersonForm.tsx) - the form for a person's names, locale and time zone. Values from the identity provider are read-only, with the reason shown as description. After a 412 the form offers "Reload" (`onReload`), which loads the person again
+- [ContactDetailsForm.tsx](src/components/ContactDetailsForm.tsx) - the form for the email addresses and phone numbers of a person: add, remove and choose the primary one of each list. Values from the identity provider can't be removed or changed, but can be primary. Errors are shown at their row, and the form offers "Reload" (`onReload`) after a 412
 - [MyDetails.tsx](src/components/MyDetails.tsx) - shows and edits the signed-in user's own details
 - [Countries.tsx](src/components/Countries.tsx) - a list that can be searched, and sorted by one column
 - [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. Only shown with the permission `users.read`

@@ -40,11 +40,14 @@ export function PersonForm({
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
 
-  // continue at the first field with an error
+  // continue at the first field with an error, else at Save, which lost the focus while it was disabled
   useEffect(() => {
-    if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  }, [error])
+    if (!error || saving) return
+    const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? saveButton.current
+    target?.focus()
+  }, [error, saving])
 
   async function save(event: SubmitEvent) {
     event.preventDefault()
@@ -83,7 +86,7 @@ export function PersonForm({
           />
         )
       })}
-      <button disabled={saving}>Save</button> <button type="button" onClick={onCancel}>Cancel</button>
+      <button disabled={saving} ref={saveButton}>Save</button> <button type="button" onClick={onCancel}>Cancel</button>
       {error && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )

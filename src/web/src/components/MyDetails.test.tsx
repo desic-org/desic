@@ -123,4 +123,59 @@ describe('MyDetails', () => {
     await screen.findByRole('button', { name: 'Edit' })
     expect(sent).toEqual(['"1"', '"3"'])
   })
+
+  const withContacts = {
+    ...person,
+    emailAddresses: [
+      { address: 'ada@example.com', id: 'e1', isPrimary: true, isVerified: true, source: 'IdentityProvider' as const },
+      { address: 'ada@home.example', id: 'e2', isPrimary: false, isVerified: false, source: 'User' as const },
+    ],
+  }
+
+  it('shows the email addresses and phone numbers', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(withContacts, { headers: { ETag: '"1"' } })))
+
+    render(<MyDetails />)
+
+    expect(await screen.findByText('ada@example.com, primary, verified, from your identity provider')).toBeInTheDocument()
+    expect(screen.getByText('ada@home.example')).toBeInTheDocument()
+    expect(screen.getByText('None')).toBeInTheDocument()
+  })
+
+  it('saves the contact details with the ETag and shows the result', async () => {
+    const user = userEvent.setup()
+    let ifMatch: string | null = null
+    let body: unknown
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(withContacts, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/me/person/contact-details', async ({ request }) => {
+        ifMatch = request.headers.get('If-Match')
+        body = await request.json()
+        return HttpResponse.json({ ...withContacts, phoneNumbers: [{ id: 'p1', isPrimary: true, isVerified: false, number: '+441234', source: 'User' }] }, { headers: { ETag: '"2"' } })
+      }),
+    )
+    render(<MyDetails />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit contact details' }))
+    await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+    await user.keyboard('+441234')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('+441234, primary')).toBeInTheDocument()
+    expect(ifMatch).toBe('"1"')
+    expect(body).toEqual({
+      emailAddresses: [{ address: 'ada@example.com', isPrimary: true }, { address: 'ada@home.example', isPrimary: false }],
+      phoneNumbers: [{ number: '+441234', isPrimary: true }],
+    })
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+  })
+
+  it('does not offer editing the contact details without an ETag', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(withContacts)))
+
+    render(<MyDetails />)
+
+    expect(await screen.findByText('ada@home.example')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit contact details' })).not.toBeInTheDocument()
+  })
 })

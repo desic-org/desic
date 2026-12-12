@@ -95,4 +95,20 @@ describe('PersonForm', () => {
 
     expect(onCancel).toHaveBeenCalledOnce()
   })
+
+  it.each([
+    ['a 412', new ApiError(412, {}), 'Someone else changed this'],
+    ['a network error', new ApiError(0, { title: 'The server could not be reached' }), 'The server could not be reached'],
+  ])('keeps the values, and returns the focus to Save after %s', async (_, failure, message) => {
+    const user = userEvent.setup()
+    renderForm(vi.fn().mockRejectedValue(failure))
+    await user.type(screen.getByLabelText('Locale'), 'en')
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByLabelText('Locale')).toHaveValue('en')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+  })
 })
