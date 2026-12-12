@@ -14,9 +14,10 @@ describe('People', () => {
           items: [
             { createdOn: '2026-01-01T10:00:00Z', displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: 'Ada', id: '1', userId: '9' },
             { createdOn: '2026-01-01T10:00:00Z', id: '2' },
+            { createdOn: '2026-01-01T10:00:00Z', familyName: 'Hopper', givenName: 'Grace', id: '3' },
           ],
           startIndex: 0,
-          totalCount: 2,
+          totalCount: 3,
         }),
       ),
     )
@@ -24,7 +25,8 @@ describe('People', () => {
     render(<People onSelect={vi.fn()} />)
 
     expect(await screen.findByRole('row', { name: /^Ada Lovelace Ada Lovelace .* Yes$/ })).toBeInTheDocument()
-    expect(screen.getByRole('row', { name: /^No name .* No$/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^Unnamed person .* No$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Grace Hopper' })).toBeInTheDocument() // without a display name
   })
 
   it('reports the chosen person', async () => {

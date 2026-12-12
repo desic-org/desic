@@ -144,13 +144,14 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Add person' })).toBeInTheDocument()
   })
 
-  it('shows a person that was added in the list', async () => {
+  it('opens the details of a person that was added, and shows them in the list again when going back', async () => {
     const user = userEvent.setup()
     let total = 1
     server.use(
       http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: ['people.read', 'people.create'] })),
       myPerson,
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, total))),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, displayName: 'Person 2', id: '2' })),
       http.post('/api/v1/people', () => {
         total = 2
         return HttpResponse.json({ ...person, id: '2' }, { status: 201 })
@@ -161,8 +162,59 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Add person' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
+    expect(await screen.findByRole('heading', { name: 'Person 2' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to the list' }))
+
     expect(await screen.findByRole('button', { name: 'Person 2' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add person' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
+  })
+
+  it('shows the details of the chosen person instead of the list, and goes back to it', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: ['people.read'] })),
+      myPerson,
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 3))),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, displayName: 'Person 2', id: '2' })),
+    )
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Person 2' }))
+
+    expect(await screen.findByRole('heading', { name: 'Person 2' })).toHaveFocus()
+    expect(screen.queryByRole('table', { name: /Sorted by/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to the list' }))
+
+    expect(await screen.findByRole('button', { name: 'Person 3' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Person 2' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
+  })
+
+  it('shows the list again, without the deleted person, after deleting', async () => {
+    const user = userEvent.setup()
+    let total = 2
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: ['people.read', 'people.delete'] })),
+      myPerson,
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, total))),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, displayName: 'Person 2', id: '2' }, { headers: { ETag: '"1"' } })),
+      http.delete('/api/v1/people/2', () => {
+        total = 1
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Person 2' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete person' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('button', { name: 'Person 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Person 2' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
   })
 
   it('continues to the home page after registering', async () => {

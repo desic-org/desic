@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { person } from '../test/data'
 import { server } from '../test/server'
 import { MyDetails } from './MyDetails'
@@ -177,5 +177,29 @@ describe('MyDetails', () => {
 
     expect(await screen.findByText('ada@home.example')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit contact details' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['person', 'Edit', 'save'],
+    ['person', 'Edit', 'cancel'],
+    ['person', 'Edit', 'reload'],
+    ['contact', 'Edit contact details', 'save'],
+    ['contact', 'Edit contact details', 'cancel'],
+    ['contact', 'Edit contact details', 'reload'],
+  ])('gives the focus back to the button of the %s form after it is closed (%s, %s)', async (form, opener, how) => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/me/person', () => HttpResponse.json(withContacts, { headers: { ETag: '"1"' } })),
+      http.put(`/api/v1/me/person${form === 'contact' ? '/contact-details' : ''}`, () =>
+        how === 'reload' ? HttpResponse.json({}, { status: 412 }) : HttpResponse.json(withContacts, { headers: { ETag: '"2"' } }),
+      ),
+    )
+        render(<MyDetails />)
+
+    await user.click(await screen.findByRole('button', { name: opener }))
+    await user.click(screen.getByRole('button', { name: how === 'cancel' ? 'Cancel' : 'Save' }))
+    if (how === 'reload') await user.click(await screen.findByRole('button', { name: 'Reload' }))
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: opener })).toHaveFocus())
   })
 })

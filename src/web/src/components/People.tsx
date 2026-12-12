@@ -3,6 +3,7 @@ import { getUrl, type PersonOrderingProperty } from '../api'
 import { useApi } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { Pages } from './Pages'
+import { personName } from './personName'
 import { SortableHeader } from './SortableHeader'
 import { TextField } from './TextField'
 
@@ -80,7 +81,7 @@ export function People({ onSelect }: { onSelect: (id: string) => void }) {
             {data.items.map((person) => (
               <tr key={person.id}>
                 <td>
-                  <button onClick={() => onSelect(person.id)}>{person.displayName ?? 'No name'}</button>
+                  <button onClick={() => onSelect(person.id)}>{personName(person)}</button>
                 </td>
                 <td>{person.givenName ?? ''}</td>
                 <td>{person.familyName ?? ''}</td>
