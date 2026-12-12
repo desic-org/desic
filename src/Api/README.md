@@ -70,6 +70,26 @@ Every endpoint must state who can call it, normally with `[RequirePermission(...
 
 The subject is read from the `sub` claim, which can be changed with `Authentication:SubjectClaimType`. Use `oid` for Entra because its `sub` differs per app registration. Don't change this once users are registered, otherwise their logins no longer match.
 
+### Profile Claims
+
+The values about the person (name, locale, email address, ...) are read from the access token's claims. The claim names can be changed with `Authentication:ProfileClaimTypes:<Key>`; an empty value turns that claim off. All claims are optional, and a value that is empty, too long or has an invalid format is ignored.
+
+| Key                   | Default                 |
+|-----------------------|-------------------------|
+| `DisplayName`         | `name`                  |
+| `GivenName`           | `given_name`            |
+| `FamilyName`          | `family_name`           |
+| `Locale`              | `locale`                |
+| `TimeZone`            | `zoneinfo`              |
+| `Email`               | `email`                 |
+| `EmailVerified`       | `email_verified`        |
+| `PhoneNumber`         | `phone_number`          |
+| `PhoneNumberVerified` | `phone_number_verified` |
+
+The token's `iat` claim (not configurable) tells which of two tokens of one login is the newer. For example, Entra sends the locale in `xms_pl`: set `Authentication:ProfileClaimTypes:Locale` to `xms_pl`.
+
+Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is the boolean `true`. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
+
 ## Preventing Lost Updates
 
 If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, but not its list or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
