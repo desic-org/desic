@@ -1,4 +1,5 @@
-﻿using Desic.Application.Users.Create;
+using AwesomeAssertions;
+using Desic.Application.Users.Create;
 using FluentValidation.TestHelper;
 using System.Text;
 
@@ -45,6 +46,15 @@ public class CreateUserValidatorTests
 
         // assert
         result.ShouldHaveValidationErrorFor(m => m.Username);
+    }
+
+    // only the length is reported, so the text is never matched against the pattern
+    [Fact]
+    public void ValidateUsername_VeryLongInvalidValue_OnlyTheLengthIsReported()
+    {
+        var result = _validator.TestValidate(new CreateUser { Username = new string('a', 100_000) + "!" }, o => o.IncludeProperties(m => m.Username));
+
+        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be("LengthValidator");
     }
 
     [Fact]
