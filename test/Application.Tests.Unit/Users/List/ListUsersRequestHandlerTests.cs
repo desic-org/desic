@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Common.Models;
 using Desic.Application.Users;
 using Desic.Application.Users.List;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,15 +17,25 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     public ListUsersRequestHandlerTests() : base(o => new(o))
     {
         DbContext.Users.AddRange(
-            new User { PersonId = Guid.CreateVersion7(), Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), IsActive = true, Username = "carol" },
-            new User { PersonId = Guid.CreateVersion7(), Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), IsActive = false, Username = "alice" },
-            new User { PersonId = Guid.CreateVersion7(), Id = 3.ToGuid(), CreatedOn = _createdOn, IsActive = true, Username = "carol.ann" });
+            new User { PersonId = 11.ToGuid(), Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), IsActive = true, Username = "carol" },
+            new User { PersonId = 12.ToGuid(), Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), IsActive = false, Username = "alice" },
+            new User { PersonId = 13.ToGuid(), Id = 3.ToGuid(), CreatedOn = _createdOn, IsActive = true, Username = "carol.ann" });
+        DbContext.People.AddRange(new Person { Id = 11.ToGuid(), DisplayName = "Carol Display" }, new Person { Id = 12.ToGuid(), DisplayName = "Alice Display" }, new Person { Id = 13.ToGuid() }); // the third has no display name
         DbContext.SaveChanges();
         _handler = new ListUsersRequestHandler(NullLogger<ListUsersRequestHandler>.Instance, DbContext);
     }
 
     [Fact]
     public async Task Handle_Defaults_AllOrderedByUsername() => (await ListUsernames(new())).Should().Equal("alice", "carol", "carol.ann");
+
+    [Fact]
+    public async Task Handle_Defaults_DisplayNamesOfPeopleInOrderAndNullWithoutDisplayName()
+    {
+        var items = (await _handler.Handle(new ListUsersRequest(), TestContext.Current.CancellationToken)).Value.Items;
+
+        items.Select(x => x.DisplayName).Should().Equal("Alice Display", "Carol Display", null);
+        items.Select(x => x.PersonId).Should().Equal(12.ToGuid(), 11.ToGuid(), 13.ToGuid());
+    }
 
     [Theory]
     [InlineData(UsersOrderingProperty.CreatedOn, "carol.ann", "alice", "carol")]
@@ -45,7 +56,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()
     {
         var result = await _handler.Handle(new ListUsersRequest { Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
-        result.Value.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new UserView { CreatedOn = _createdOn.AddDays(2), Id = 1.ToGuid(), IsActive = true, Username = "carol" });
+        result.Value.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new UserView { CreatedOn = _createdOn.AddDays(2), Id = 1.ToGuid(), IsActive = true, Username = "carol", PersonId = 11.ToGuid(), DisplayName = "Carol Display" });
         result.Value.TotalCount.Should().Be(3);
     }
 

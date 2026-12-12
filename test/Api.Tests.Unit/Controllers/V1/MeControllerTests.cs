@@ -25,7 +25,7 @@ public class MeControllerTests
     public async Task Get_CurrentUser_Status200WithUserAndPermissions()
     {
         // arrange
-        var expected = new UserModel { Id = Guid.CreateVersion7(), IsActive = true, Username = "username" };
+        var expected = new UserModel { Id = Guid.CreateVersion7(), IsActive = true, PersonId = Guid.CreateVersion7(), DisplayName = "Display Name", Username = "username" };
         _mediator.Setup(x => x.Send(It.Is<GetUserByIdRequest>(r => r.Id == expected.Id), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserModel>(expected));
         var controller = NewController(_identity, new CurrentUser(Id: expected.Id, Username: expected.Username, Permissions: new HashSet<string> { "b", "a" }));
 
@@ -57,7 +57,7 @@ public class MeControllerTests
     public async Task Register_Success_Status201WithUserAndHeaders()
     {
         // arrange
-        var expected = new UserModel { Id = Guid.CreateVersion7(), IsActive = true, Username = "username" };
+        var expected = new UserModel { Id = Guid.CreateVersion7(), IsActive = true, PersonId = Guid.CreateVersion7(), DisplayName = "Display Name", Username = "username" };
         Setup(expected);
         var controller = NewController(_identity);
 

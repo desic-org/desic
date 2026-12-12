@@ -8,16 +8,18 @@ import { Users } from './Users'
 describe('Users', () => {
   it('shows the users', async () => {
     const items = [
-      { createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, username: 'ada.lovelace' },
-      { createdOn: '2025-01-15T12:00:00Z', id: '2', isActive: false, username: 'grace.hopper' },
+      { createdOn: '2026-01-15T12:00:00Z', displayName: 'Ada Lovelace', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' },
+      { createdOn: '2025-01-15T12:00:00Z', id: '2', isActive: false, personId: '12', username: 'grace.hopper' }, // no display name
     ]
     server.use(http.get('/api/v1/users', () => HttpResponse.json({ items, startIndex: 0, totalCount: 2 })))
 
     render(<Users />)
 
-    expect(await screen.findByRole('row', { name: /^ada.lovelace Yes .*2026/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /^ada.lovelace Ada Lovelace Yes .*2026/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^grace.hopper No .*2025/ })).toBeInTheDocument()
     expect(screen.getByText('1-2 of 2')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Name' })).not.toBeInTheDocument() // the api can't sort by it
   })
 
   it('sorts by the columns in the order they were clicked, most recent first', async () => {
@@ -26,7 +28,7 @@ describe('Users', () => {
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}` // shows what was requested
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, username }], startIndex: 0, totalCount: 1 })
+        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
     render(<Users />)
@@ -56,7 +58,7 @@ describe('Users', () => {
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const startIndex = Number(new URL(request.url).searchParams.get('StartIndex'))
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, username: 'ada.lovelace' }], startIndex, totalCount: 6 })
+        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
       }),
     )
     render(<Users />)

@@ -19,7 +19,7 @@ public sealed class ListUsersRequestHandler(ILogger<ListUsersRequestHandler> log
     {
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.Users.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
+        var query = _dbContext.Users.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView(people: _dbContext.People);
         return await query.ToListResultAsync<UserView, ListUsersResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

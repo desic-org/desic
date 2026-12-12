@@ -47,12 +47,13 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
             OrderingMethod = new() { OrderBy = [new() { Property = UsersOrderingProperty.IsActive }, new() { Ascending = false, Property = UsersOrderingProperty.CreatedOn }] },
         };
         var expected = new[] { TestUsers.User02Inactive, TestUsers.User05Active, TestUsers.User04Active, TestUsers.User01Active };
+        var displayNames = new Dictionary<Guid, string> { [TestUsers.User01Active.Id] = "Predefined User 1", [TestUsers.User02Inactive.Id] = "Predefined User 2", [TestUsers.User04Active.Id] = "Predefined User 4", [TestUsers.User05Active.Id] = "Predefined User 5" };
 
         // act
         var result = await Send(request);
 
         // assert
-        result.Value.Items.Should().BeEquivalentTo(expected.Select(x => new UserView { CreatedOn = x.CreatedOn, Id = x.Id, IsActive = x.IsActive, Username = x.Username }), x => x.WithStrictOrdering());
+        result.Value.Items.Should().BeEquivalentTo(expected.Select(x => new UserView { CreatedOn = x.CreatedOn, Id = x.Id, IsActive = x.IsActive, PersonId = x.PersonId, DisplayName = displayNames[x.Id], Username = x.Username }), x => x.WithStrictOrdering());
     }
 
     [Fact]

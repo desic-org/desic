@@ -27,10 +27,28 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         response.Content.Should().NotBeNull();
         response.Content.Username.Should().Be(username);
+        response.Content.PersonId.Should().NotBeEmpty();
+        response.Content.DisplayName.Should().BeNull(); // the new person is empty
         response.Content.Created.By.Id.Should().Be(response.Content.Id);
         response.Content.Created.By.Name.Should().Be(username);
         response.Content.Created.By.Type.Key.Should().Be(User.ClassEntityType.Key);
         response.Message.Headers.Location!.OriginalString.Should().Be("/v1/me"); // which new users can read, unlike /v1/users/{id}
+    }
+
+    [Fact]
+    public async Task Get_UserWithDisplayName_Status200WithPersonIdAndDisplayName()
+    {
+        // arrange
+        var request = new FluentHttpRequest(HttpMethod.Get, RequestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser));
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().NotBeNull();
+        response.Content.PersonId.Should().Be(TestUsers.User01Active.PersonId);
+        response.Content.DisplayName.Should().Be("Predefined User 1");
     }
 
     [Fact]

@@ -56,6 +56,8 @@ public class CreateUserRequestHandlerTests
         {
             result.Value.Model.Should().NotBeNull();
             result.Value.Model.Username.Should().Be(request.Model.Username);
+            result.Value.Model.PersonId.Should().Be(expectedPersonId);
+            result.Value.Model.DisplayName.Should().BeNull(); // the new person is empty
         }
     }
 

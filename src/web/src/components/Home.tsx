@@ -6,7 +6,7 @@ export function Home({ user }: { user: CurrentUser }) {
   return (
     <>
       <section>
-        <h1>Hello {user.username}</h1>
+        <h1>Hello {user.displayName ?? user.username}</h1>
         <p>Your permissions: {user.permissions.join(', ') || 'none'}</p>
       </section>
       <section>

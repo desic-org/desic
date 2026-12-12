@@ -5,6 +5,7 @@ using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Update;
+using Desic.Domain.People;
 using Desic.Domain.Roles;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
@@ -29,6 +30,7 @@ public class UpdateUserRequestHandlerTests
     {
         _dbContext.Setup(x => x.Users).ReturnsDbSet([_user, _otherUser]);
         _dbContext.Setup(x => x.UserRoles).ReturnsDbSet(_userRoles);
+        _dbContext.Setup(x => x.People).ReturnsDbSet([new Person { Id = _user.PersonId, DisplayName = "Display Name" }]);
     }
 
     [Fact]
@@ -41,6 +43,8 @@ public class UpdateUserRequestHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Id.Should().Be(_user.Id);
         result.Value.Username.Should().Be(NewUsername);
+        result.Value.PersonId.Should().Be(_user.PersonId);
+        result.Value.DisplayName.Should().Be("Display Name");
         _user.Username.Should().Be(NewUsername);
         VerifySaved(Times.Once());
     }

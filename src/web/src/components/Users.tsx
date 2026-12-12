@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { getUrl, type UserOrderingProperty } from '../api'
 import { useApi } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
@@ -51,16 +51,19 @@ export function Users() {
           <caption>Sorted by {orderDescription.join(', then ')}</caption>
           <thead>
             <tr>
-              {columns.map(({ label, property }) => {
+              {columns.map(({ label, property }, columnIndex) => {
                 const index = order.findIndex((x) => x.property === property)
                 return (
-                  <SortableHeader
-                    key={property}
-                    ascending={order[index]?.ascending}
-                    label={label}
-                    onSort={() => sortBy(property)}
-                    position={order.length > 1 ? index + 1 : undefined}
-                  />
+                  <Fragment key={property}>
+                    <SortableHeader
+                      ascending={order[index]?.ascending}
+                      label={label}
+                      onSort={() => sortBy(property)}
+                      position={order.length > 1 ? index + 1 : undefined}
+                    />
+                    {/* the api can't sort by it */}
+                    {columnIndex === 0 && <th>Name</th>}
+                  </Fragment>
                 )
               })}
             </tr>
@@ -69,6 +72,7 @@ export function Users() {
             {data.items.map((user) => (
               <tr key={user.id}>
                 <td>{user.username}</td>
+                <td>{user.displayName ?? ''}</td>
                 <td>{user.isActive ? 'Yes' : 'No'}</td>
                 <td>{dateFormat.format(new Date(user.createdOn))}</td>
               </tr>

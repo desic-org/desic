@@ -9,6 +9,7 @@ export const userWithPermission: CurrentUser = {
   isActive: true,
   modified: createdOrModified,
   permissions: ['countries.read'],
+  personId: '2',
   username: 'ada.lovelace',
 }
 

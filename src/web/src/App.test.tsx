@@ -46,6 +46,17 @@ describe('App', () => {
     expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
   })
 
+  it('greets a registered user with a display name by it', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, displayName: 'Ada Lovelace' })),
+      http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))),
+    )
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Hello Ada Lovelace' })).toBeInTheDocument()
+  })
+
   it('signs out with a form, since the browser has to navigate to the identity provider', async () => {
     server.use(http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: [] })))
 

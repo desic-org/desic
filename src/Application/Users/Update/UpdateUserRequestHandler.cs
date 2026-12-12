@@ -51,6 +51,7 @@ public sealed class UpdateUserRequestHandler(ILogger<UpdateUserRequestHandler> l
 
         _logger.LogInformation(LogEventId, "User {UserId} updated", user.Id);
 
-        return user.ToModel();
+        var displayName = await _dbContext.People.Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
+        return user.ToModel(displayName: displayName);
     }
 }

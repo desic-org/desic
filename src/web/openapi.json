@@ -2260,6 +2260,7 @@
         "required": [
           "permissions",
           "isActive",
+          "personId",
           "username",
           "deleted",
           "modified",
@@ -2276,6 +2277,16 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "username": {
             "type": "string"
@@ -2739,6 +2750,7 @@
       "User": {
         "required": [
           "isActive",
+          "personId",
           "username",
           "deleted",
           "modified",
@@ -2749,6 +2761,16 @@
         "properties": {
           "isActive": {
             "type": "boolean"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "username": {
             "type": "string"
@@ -2831,6 +2853,7 @@
         "required": [
           "createdOn",
           "isActive",
+          "personId",
           "username",
           "id"
         ],
@@ -2842,6 +2865,16 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "username": {
             "type": "string"

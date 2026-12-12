@@ -49,6 +49,8 @@ public class RegisterUserRequestHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Id.Should().Be(1.ToGuid());
         result.Value.Username.Should().Be(Username);
+        result.Value.PersonId.Should().Be(2.ToGuid());
+        result.Value.DisplayName.Should().BeNull(); // the new person is empty
         user.Should().NotBeNull();
         user.IsActive.Should().BeTrue();
         user.CreatedById.Should().Be(user.Id);

@@ -57,7 +57,7 @@ public sealed class CreateUserRequestHandler(ILogger<CreateUserRequestHandler> l
 
         if (!request.ReturnRepresentation) return result;
 
-        result.Model = user.ToModel();
+        result.Model = user.ToModel(displayName: null);
 
         return result;
     }

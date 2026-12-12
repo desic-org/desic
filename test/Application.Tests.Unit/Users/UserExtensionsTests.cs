@@ -13,6 +13,8 @@ public class UserExtensionsTests
         var expected = new UserModel
         {
             IsActive = false,
+            PersonId = Guid.CreateVersion7(),
+            DisplayName = "Display Name",
             Username = "username-expected",
             Version = Guid.CreateVersion7(),
         };
@@ -20,14 +22,22 @@ public class UserExtensionsTests
         {
             IsActive = expected.IsActive,
             Username = expected.Username,
-            PersonId = Guid.CreateVersion7(),
+            PersonId = expected.PersonId,
             Version = expected.Version,
         };
 
         // act
-        var result = UserExtensions.ToModel(source: source);
+        var result = UserExtensions.ToModel(source: source, displayName: expected.DisplayName);
 
         // assert
         result.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void ToModel_PersonWithoutDisplayName_DisplayNameNull()
+    {
+        var source = new User { PersonId = Guid.CreateVersion7(), Username = "username" };
+
+        UserExtensions.ToModel(source: source, displayName: null).DisplayName.Should().BeNull();
     }
 }

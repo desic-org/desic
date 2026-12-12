@@ -245,6 +245,7 @@ public class UsersControllerTests
         {
             Id = id.Value,
             IsActive = true,
+            PersonId = Guid.CreateVersion7(),
             Username = "username",
             Version = _version,
         };

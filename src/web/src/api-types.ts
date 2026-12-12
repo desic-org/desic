@@ -225,6 +225,9 @@ export interface components {
         CurrentUser: {
             permissions: string[];
             isActive: boolean;
+            /** Format: uuid */
+            personId: string;
+            displayName?: null | string;
             username: string;
             deleted: components["schemas"]["OptionalOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
@@ -383,6 +386,9 @@ export interface components {
         };
         User: {
             isActive: boolean;
+            /** Format: uuid */
+            personId: string;
+            displayName?: null | string;
             username: string;
             deleted: components["schemas"]["OptionalOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
@@ -407,6 +413,9 @@ export interface components {
             /** Format: date-time */
             createdOn: string;
             isActive: boolean;
+            /** Format: uuid */
+            personId: string;
+            displayName?: null | string;
             username: string;
             /** Format: uuid */
             id: string;

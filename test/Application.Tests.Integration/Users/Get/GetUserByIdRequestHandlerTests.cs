@@ -15,7 +15,7 @@ public class GetUserByIdRequestHandlerTests(SeededAppDatabase testDatabase) : Te
     public async Task GetUserByIdRequestSend_UserExists_SuccessWithExpectedUser()
     {
         // arrange
-        var expected = TestUsers.User01Active.ToModel(); // exists in seeded data
+        var expected = TestUsers.User01Active.ToModel(displayName: "Predefined User 1"); // exists in seeded data
         var mediator = ServiceProvider.GetRequiredService<IMediator>();
         var request = new GetUserByIdRequest { Id = expected.Id };
 

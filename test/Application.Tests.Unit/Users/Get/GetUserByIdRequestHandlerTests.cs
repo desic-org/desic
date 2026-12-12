@@ -3,6 +3,7 @@ using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Get;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ public class GetUserByIdRequestHandlerTests
     private readonly ILogger<GetUserByIdRequestHandler> _logger = NullLogger<GetUserByIdRequestHandler>.Instance;
     private readonly Mock<IApplicationDbContext> _dbContext = new();
     private readonly Guid IdThatExists = 1.ToGuid();
+    private readonly Guid PersonId = Guid.CreateVersion7();
     private readonly Guid IdThatDoesNotExist = Guid.AllBitsSet;
 
     [Fact]
@@ -24,7 +26,7 @@ public class GetUserByIdRequestHandlerTests
     {
         // arrange
         Setup();
-        var expected = DomainUser().ToModel();
+        var expected = DomainUser().ToModel(displayName: "Display Name");
         var handler = new GetUserByIdRequestHandler(logger: _logger, dbContext: _dbContext.Object);
         var request = new GetUserByIdRequest
         {
@@ -38,6 +40,7 @@ public class GetUserByIdRequestHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
         result.Value.Id.Should().NotBeEmpty();
+        result.Value.DisplayName.Should().Be("Display Name");
         result.Value.Should().BeEquivalentTo(expected);
     }
 
@@ -62,7 +65,7 @@ public class GetUserByIdRequestHandlerTests
 
     private User DomainUser()
     {
-        return new() { PersonId = Guid.CreateVersion7(), Id = IdThatExists, Username = "username" };
+        return new() { PersonId = PersonId, Id = IdThatExists, Username = "username" };
     }
 
     private void Setup(bool seedUser = true)
@@ -70,5 +73,6 @@ public class GetUserByIdRequestHandlerTests
         var users = new List<User>();
         if (seedUser) users.Add(DomainUser());
         _dbContext.Setup(x => x.Users).ReturnsDbSet(users);
+        _dbContext.Setup(x => x.People).ReturnsDbSet([new Person { Id = PersonId, DisplayName = "Display Name" }]);
     }
 }

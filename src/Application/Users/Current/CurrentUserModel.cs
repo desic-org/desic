@@ -14,6 +14,8 @@ public class CurrentUserModel : UserModel
         Deleted = user.Deleted;
         IsActive = user.IsActive;
         Username = user.Username;
+        PersonId = user.PersonId;
+        DisplayName = user.DisplayName;
         Version = user.Version;
         Permissions = [.. permissions.Order(StringComparer.Ordinal)];
     }

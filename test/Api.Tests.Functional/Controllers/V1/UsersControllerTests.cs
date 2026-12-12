@@ -35,7 +35,7 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         response.Content.Should().NotBeNull();
         response.Content.TotalCount.Should().Be(4); // without the soft deleted user
         response.Content.Items.Select(x => x.Username).Should().Equal(TestUsers.User05Active.Username, TestUsers.User04Active.Username); // the inactive user is on the previous page
-        response.Content.Items.First().Should().BeEquivalentTo(new UserView { CreatedOn = TestUsers.User05Active.CreatedOn, Id = TestUsers.User05Active.Id, IsActive = true, Username = TestUsers.User05Active.Username });
+        response.Content.Items.First().Should().BeEquivalentTo(new UserView { CreatedOn = TestUsers.User05Active.CreatedOn, Id = TestUsers.User05Active.Id, IsActive = true, PersonId = TestUsers.User05Active.PersonId, DisplayName = "Predefined User 5", Username = TestUsers.User05Active.Username });
     }
 
     [Theory]
@@ -51,7 +51,7 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     {
         // arrange
         var expectedStatusCode = System.Net.HttpStatusCode.OK;
-        var expected = TestUsers.User01Active.ToModel(); // exists in seeded data
+        var expected = TestUsers.User01Active.ToModel(displayName: "Predefined User 1"); // exists in seeded data
         var request = new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}/{expected.Id}");
 
         // act
@@ -60,6 +60,30 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         // assert
         response.StatusCode.Should().Be(expectedStatusCode);
         response.Content.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task Get_UserExists_JsonHasPersonIdAndDisplayNameButNoContactDetails()
+    {
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}/{TestUsers.User01Active.Id}"), output: Output);
+
+        // assert
+        response.Content.Should().Contain($"\"personId\":\"{TestUsers.User01Active.PersonId}\"").And.Contain("\"displayName\":\"Predefined User 1\"");
+        response.Content.Should().NotContainAny("emailAddresses", "phoneNumbers");
+    }
+
+    [Fact]
+    public async Task Get_PersonWithoutDisplayName_JsonOmitsDisplayName()
+    {
+        // arrange
+        var (requestUri, _) = await Create("get-without-display-name"); // a new user has an empty person
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, requestUri), output: Output);
+
+        // assert
+        response.Content.Should().Contain("\"personId\"").And.NotContain("displayName");
     }
 
     [Fact]
@@ -249,6 +273,7 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         response.Content.Id.Should().Be(id);
         response.Content.Should().BeEquivalentTo(expected, x => x
             .Excluding(x => x.Id)
+            .Excluding(x => x.PersonId)
             .Using<DateTime>(x => x.Subject.Should().BeCloseTo(x.Expectation, _acceptablePrecision)).WhenTypeIs<DateTime>()
             .Using<DateTime?>(x => x.Subject.GetValueOrDefault().Should().BeCloseTo(x.Expectation.GetValueOrDefault(), _acceptablePrecision)).WhenTypeIs<DateTime?>());
     }
@@ -414,6 +439,7 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         {
             Id = id ?? Guid.Empty,
             IsActive = true,
+            PersonId = Guid.Empty, // generated
             Username = username ?? "username",
             Created = new()
             {

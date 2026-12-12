@@ -68,7 +68,7 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
 
         _logger.LogInformation(LogEventId, "User {UserId} registered", user.Id);
 
-        return user.ToModel();
+        return user.ToModel(displayName: person.DisplayName);
     }
 
     private async Task<ConflictError?> FindConflict(RegisterUserRequest request, CancellationToken cancellationToken)

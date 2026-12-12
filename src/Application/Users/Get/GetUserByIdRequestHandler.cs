@@ -2,6 +2,7 @@
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Desic.Application.Users.Get;
@@ -21,6 +22,7 @@ public sealed class GetUserByIdRequestHandler(ILogger<GetUserByIdRequestHandler>
             _logger.LogDebug(LogEventId, "User with id {UserId} not found", request.Id);
             return UserErrors.NotFound(request.Id);
         }
-        return user.ToModel();
+        var displayName = await _dbContext.People.Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
+        return user.ToModel(displayName: displayName);
     }
 }
