@@ -49,7 +49,7 @@ export function Countries() {
 
   return (
     <>
-      <form role="search" onSubmit={search}>
+      <form role="search" aria-label="Search countries" onSubmit={search}>
         <TextField label="Name contains" type="search" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
         <button>Search</button>
       </form>

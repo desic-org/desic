@@ -1,4 +1,4 @@
-import type { CountryList, CurrentUser, Person } from '../api'
+import type { CountryList, CurrentUser, Person, PersonList } from '../api'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system', name: 'System' } }, on: '2026-01-01T00:00:00Z' }
 
@@ -39,4 +39,16 @@ export const person: Person = {
   modified: createdOrModified,
   timeZone: 'Europe/London',
   timeZoneSource: 'User',
+}
+
+// the part of a list of people (named Person 1, Person 2, ...) that the request asks for
+export function getPeople(request: Request, totalCount: number): PersonList {
+  const query = new URL(request.url).searchParams
+  const startIndex = Number(query.get('StartIndex'))
+  const count = Math.min(Number(query.get('Count')), totalCount - startIndex)
+  const items = Array.from({ length: count }, (_, index) => {
+    const number = startIndex + index + 1
+    return { createdOn: '2026-01-01T10:00:00Z', displayName: `Person ${number}`, id: String(number) }
+  })
+  return { items, startIndex, totalCount }
 }

@@ -1,9 +1,15 @@
+import { useState } from 'react'
 import type { CurrentUser } from '../api'
 import { Countries } from './Countries'
+import { CreatePerson } from './CreatePerson'
 import { MyDetails } from './MyDetails'
+import { People } from './People'
 import { Users } from './Users'
 
 export function Home({ user }: { user: CurrentUser }) {
+  const [, setSelectedPersonId] = useState<string>() // shown as details of the person once there are any
+  const [peopleLoadCount, setPeopleLoadCount] = useState(0) // a new key loads the list of people again, e.g. after adding one
+
   return (
     <>
       <section>
@@ -20,6 +26,20 @@ export function Home({ user }: { user: CurrentUser }) {
         <section>
           <h2>Users</h2>
           <Users />
+        </section>
+      )}
+      {user.permissions.includes('people.read') && (
+        <section>
+          <h2>People</h2>
+          {user.permissions.includes('people.create') && (
+            <CreatePerson
+              onCreated={(id) => {
+                setSelectedPersonId(id)
+                setPeopleLoadCount((count) => count + 1)
+              }}
+            />
+          )}
+          <People key={peopleLoadCount} onSelect={setSelectedPersonId} />
         </section>
       )}
     </>

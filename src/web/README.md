@@ -14,6 +14,8 @@ Start the AppHost and open the address of the [BFF](../Bff/README.md), https://l
 - [MyDetails.tsx](src/components/MyDetails.tsx) - shows and edits the signed-in user's own details
 - [Countries.tsx](src/components/Countries.tsx) - a list that can be searched, and sorted by one column
 - [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. Only shown with the permission `users.read`
+- [People.tsx](src/components/People.tsx) - a list like the countries (search, one-column sort) whose names can be chosen. Only shown with the permission `people.read`
+- [CreatePerson.tsx](src/components/CreatePerson.tsx) - the button and form for a new person. Only shown with the permission `people.create`
 - [SortableHeader.tsx](src/components/SortableHeader.tsx) and [Pages.tsx](src/components/Pages.tsx) - the column headers and page buttons of both lists
 - [ErrorBoundary.tsx](src/components/ErrorBoundary.tsx) - shows a message instead of a blank page when a component fails to render
 

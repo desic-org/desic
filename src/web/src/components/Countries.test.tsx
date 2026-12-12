@@ -107,6 +107,14 @@ describe('Countries', () => {
     expect(searches).toEqual([null, null, 'land', 'land', null]) // nothing was requested while typing
   })
 
+  it('names its search form, since people have one too', async () => {
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
+
+    render(<Countries />)
+
+    expect(await screen.findByRole('search', { name: 'Search countries' })).toBeInTheDocument()
+  })
+
   it('says so when no countries are found', async () => {
     const user = userEvent.setup()
     server.use(

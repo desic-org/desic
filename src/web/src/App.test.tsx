@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { getCountries, person, userWithPermission } from './test/data'
+import { getCountries, getPeople, person, userWithPermission } from './test/data'
 import { server } from './test/server'
 
 const myPerson = http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } }))
@@ -105,6 +105,64 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument()
     expect(await screen.findByText('No users found')).toBeInTheDocument()
+  })
+
+  it('only shows the people to someone who can read them, and the add button to someone who can create them', async () => {
+    let permissions: string[] = []
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions })),
+      myPerson,
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))),
+    )
+
+    const first = render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Countries' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'People' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
+
+    first.unmount()
+    permissions = ['people.create'] // creating alone shows nothing
+    const second = render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Countries' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'People' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
+
+    second.unmount()
+    permissions = ['people.read']
+    const third = render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'People' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Person 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add person' })).not.toBeInTheDocument()
+
+    third.unmount()
+    permissions = ['people.read', 'people.create']
+    render(<App />)
+
+    expect(await screen.findByRole('button', { name: 'Add person' })).toBeInTheDocument()
+  })
+
+  it('shows a person that was added in the list', async () => {
+    const user = userEvent.setup()
+    let total = 1
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: ['people.read', 'people.create'] })),
+      myPerson,
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, total))),
+      http.post('/api/v1/people', () => {
+        total = 2
+        return HttpResponse.json({ ...person, id: '2' }, { status: 201 })
+      }),
+    )
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Add person' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('button', { name: 'Person 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add person' })).toHaveFocus()
   })
 
   it('continues to the home page after registering', async () => {
