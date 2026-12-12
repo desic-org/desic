@@ -50,7 +50,7 @@ Requests with a valid token but without access get a 403 response with one of th
 | `PUT /v1/users/{id}`                 | `users.update`  | changes the username, see [below](#preventing-lost-updates) for the required `If-Match` header                   |
 | `PUT /v1/users/{id}/disabled`        | `users.disable` | disables the user, who keeps their login, roles and permissions for when they are enabled again                  |
 | `DELETE /v1/users/{id}/disabled`     | `users.disable` | enables the user again                                                                                           |
-| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user permanently: they can't be restored, and their username and login can't be used for another user |
+| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user, their person and its contact details permanently: they can't be restored, and their username and login can't be used for another user |
 
 Disabling and deleting take effect with the user's next request. Only administrators can make these changes to an administrator.
 

@@ -107,7 +107,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
         return ToActionResult(result);
     }
 
-    // permanent (disable the user instead if they may need access again): the username remains reserved and the user's login can't be registered again
+    // permanent (disable the user instead if they may need access again): the username remains reserved and the user's login can't be registered again; the user's person and its contact details are deleted too
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.Users.Delete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

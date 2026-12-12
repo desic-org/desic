@@ -2,6 +2,7 @@ using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.People;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,15 @@ public sealed class DeleteUserRequestHandler(ILogger<DeleteUserRequestHandler> l
         // soft deleted (see AuditingInterceptor in Infrastructure), which takes effect with the user's next request (see GetCurrentUserRequestHandler)
         // their login remains linked, so they can't regain access by registering again; their roles and permissions also remain, which is harmless because deleted users have no access
         _dbContext.Users.Remove(user);
+
+        // the person and its contact details (the ones that aren't deleted yet) are soft deleted in the same save; like roles and grants they remain as history, nothing is erased
+        var person = await _dbContext.People.GetEntityByIdAsync(id: user.PersonId, cancellationToken: cancellationToken);
+        if (person != null)
+        {
+            var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+            var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+            _dbContext.RemovePerson(person, emailAddresses, phoneNumbers);
+        }
 
         try
         {
