@@ -1,8 +1,11 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.People.IdentityProvider;
 using Desic.Domain.Common.Extensions;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.Users;
 using DispatchR.Abstractions.Send;
@@ -43,11 +46,17 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
             Subject = request.Identity.Subject,
             UserId = user.Id,
         };
+        var emailAddresses = new List<EmailAddress>();
+        var phoneNumbers = new List<PhoneNumber>();
+        _dbContext.Apply(person, emailAddresses, phoneNumbers, request.Profile, isNew: true);
+
         // set explicitly (instead of by the AuditingInterceptor) because the new user is the one registering
         var on = _timeProvider.GetUtcNow().UtcDateTime;
         user.SetCreatedAndModifiedBy(by: user, on: on);
         person.SetCreatedAndModifiedBy(by: user, on: on);
         identity.SetCreatedBy(by: user, on: on);
+        foreach (var emailAddress in emailAddresses) emailAddress.SetCreatedAndModifiedBy(by: user, on: on);
+        foreach (var phoneNumber in phoneNumbers) phoneNumber.SetCreatedAndModifiedBy(by: user, on: on);
 
         _dbContext.People.Add(person);
         _dbContext.Users.Add(user);

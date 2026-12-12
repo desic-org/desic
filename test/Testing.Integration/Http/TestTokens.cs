@@ -27,13 +27,17 @@ public static class TestTokens
     };
 
     // subject null: the token has no subject claim
-    public static string Create(string? subject = SubjectActiveUser, string audience = Audience, string issuer = Issuer, DateTime? expires = null, byte[]? key = null)
+    // claims are added to the token as they are, so a bool stays a JSON boolean
+    public static string Create(string? subject = SubjectActiveUser, string audience = Audience, string issuer = Issuer, DateTime? expires = null, byte[]? key = null,
+        IReadOnlyDictionary<string, object>? claims = null)
     {
         var expiresOn = expires ?? DateTime.UtcNow.AddHours(1);
+        var allClaims = claims == null ? [] : new Dictionary<string, object>(claims);
+        if (subject != null) allClaims[JwtRegisteredClaimNames.Sub] = subject;
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Audience = audience,
-            Claims = subject == null ? null : new Dictionary<string, object> { [JwtRegisteredClaimNames.Sub] = subject },
+            Claims = allClaims.Count == 0 ? null : allClaims,
             Expires = expiresOn,
             IssuedAt = expiresOn.AddHours(-2),
             Issuer = issuer,

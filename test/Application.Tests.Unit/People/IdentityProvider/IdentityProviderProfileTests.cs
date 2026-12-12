@@ -100,6 +100,20 @@ public class IdentityProviderProfileTests
         => IdentityProviderProfile.Create(null, null, null, null, null, null, false, number, false, null).PhoneNumber.Should().Be(expected);
 
     [Theory]
+    [InlineData("+44 (0)20 7946 0958")] // without the parentheses a different number: the 0 belongs to it only in some countries
+    [InlineData("+39 (0)6 1234 5678")]
+    [InlineData("+44 ( 0 )20 7946 0958")]
+    public void Create_PhoneNumberWithOptionalZero_DroppedWithItsFlag(string number)
+    {
+        // act
+        var result = IdentityProviderProfile.Create(null, null, null, null, null, null, false, number, true, null);
+
+        // assert
+        result.PhoneNumber.Should().BeNull();
+        result.PhoneNumberVerified.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("14255550100")] // no plus
     [InlineData("+0425555010")]
     [InlineData("+1425abc0100")]

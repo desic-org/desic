@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Api.Controllers.V1;
 using Desic.Application.Common;
+using Desic.Application.People.IdentityProvider;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Get;
@@ -19,6 +20,7 @@ public class MeControllerTests
 {
     private const string Location = "/location";
     private static readonly ExternalIdentity _identity = new(Issuer: "issuer", Subject: "subject");
+    private static readonly IdentityProviderProfile _profile = IdentityProviderProfile.Create("Display Name", null, null, null, null, "a@example.com", true, null, false, null);
     private readonly Mock<IMediator> _mediator = new();
 
     [Fact]
@@ -69,7 +71,7 @@ public class MeControllerTests
         result.Location.Should().Be(Location);
         result.Value.Should().Be(expected);
         controller.HttpContext.Response.Headers[Headers.Keys.EntityId].ToString().Should().Be(expected.Id.ToString());
-        _mediator.Verify(x => x.Send(It.Is<RegisterUserRequest>(r => r.Identity == _identity), It.IsAny<CancellationToken>()), Times.Once());
+        _mediator.Verify(x => x.Send(It.Is<RegisterUserRequest>(r => r.Identity == _identity && r.Profile == _profile), It.IsAny<CancellationToken>()), Times.Once());
     }
 
     [Fact]
@@ -106,6 +108,7 @@ public class MeControllerTests
     {
         var reader = new Mock<IExternalIdentityReader>();
         reader.Setup(x => x.Read(It.IsAny<ClaimsPrincipal>())).Returns(identity);
+        reader.Setup(x => x.ReadProfile(It.IsAny<ClaimsPrincipal>())).Returns(_profile);
         var urlHelper = new Mock<IUrlHelper>();
         urlHelper.Setup(x => x.Action(It.IsAny<UrlActionContext>())).Returns(Location);
         return new MeController(mediator: _mediator.Object, externalIdentityReader: reader.Object, currentUserAccessor: new CurrentUserAccessor { User = currentUser })

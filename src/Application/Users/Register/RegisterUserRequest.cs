@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.People.IdentityProvider;
 using DispatchR.Abstractions.Send;
 
 namespace Desic.Application.Users.Register;
@@ -8,4 +9,6 @@ public sealed record RegisterUserRequest : IRequest<RegisterUserRequest, Task<Re
 {
     public required ExternalIdentity Identity { get; init; }
     public required RegisterUser Model { get; init; }
+    // the values of the caller's access token (normalized), which fill the new person
+    public IdentityProviderProfile Profile { get; init; } = IdentityProviderProfile.Empty;
 }

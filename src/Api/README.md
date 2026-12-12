@@ -88,7 +88,7 @@ The values about the person (name, locale, email address, ...) are read from the
 
 The token's `iat` claim (not configurable) tells which of two tokens of one login is the newer. For example, Entra sends the locale in `xms_pl`: set `Authentication:ProfileClaimTypes:Locale` to `xms_pl`.
 
-Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is the boolean `true`. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
+Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is `true`, as a boolean or as text in any case (`"true"`, `"True"`); anything else, or no claim, is unverified. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
 
 ## Preventing Lost Updates
 

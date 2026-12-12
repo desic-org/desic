@@ -39,7 +39,7 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         var identity = _externalIdentityReader.Read(User);
         if (identity == null) return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "The access token does not identify a user");
 
-        var result = await _mediator.Send(new RegisterUserRequest { Identity = identity, Model = user }, cancellationToken);
+        var result = await _mediator.Send(new RegisterUserRequest { Identity = identity, Model = user, Profile = _externalIdentityReader.ReadProfile(User) }, cancellationToken);
         if (result.IsFailure) return Problem(result.Error);
 
         var value = result.Value;

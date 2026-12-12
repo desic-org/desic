@@ -58,13 +58,17 @@ public sealed class IdentityProviderProfile
     public string Hash { get; }
 
     // the only factory: trims, drops empty and invalid values, turns "_" in a locale into "-", removes spaces, '-', '(', ')' and '.' from a phone number;
+    // a phone number with "(0)" is dropped: without the parentheses it is a different number, and whether the 0 belongs to it differs by country (+44 (0)20 7946 0958)
     // a verified flag without its value is false
     public static IdentityProviderProfile Create(string? displayName, string? givenName, string? familyName, string? locale, string? timeZone,
         string? emailAddress, bool emailAddressVerified, string? phoneNumber, bool phoneNumberVerified, DateTime? tokenIssuedOn)
     {
         var email = Normalize(emailAddress, DomainEmailAddress.MaxLengthAddress, EmailAddressRegex);
-        var phone = Normalize(phoneNumber?.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal).Replace("(", "", StringComparison.Ordinal)
-            .Replace(")", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), DomainPhoneNumber.MaxLengthNumber, PhoneNumberRegex);
+        var withoutSpaces = phoneNumber?.Replace(" ", "", StringComparison.Ordinal);
+        var phone = withoutSpaces is not null && withoutSpaces.Contains("(0)", StringComparison.Ordinal)
+            ? null
+            : Normalize(withoutSpaces?.Replace("-", "", StringComparison.Ordinal).Replace("(", "", StringComparison.Ordinal)
+                .Replace(")", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), DomainPhoneNumber.MaxLengthNumber, PhoneNumberRegex);
         return new IdentityProviderProfile(
             Normalize(displayName, Person.MaxLengthDisplayName, NameRegex),
             Normalize(givenName, Person.MaxLengthGivenName, NameRegex),
@@ -78,7 +82,7 @@ public sealed class IdentityProviderProfile
             tokenIssuedOn);
     }
 
-    // false when the hash is the one applied last; otherwise a token that is not older than the one applied last (the hash alone decides when no issue time was stored)
+    // false when the hash is the one applied last; otherwise only a token issued later than the one applied last (the hash alone decides when no issue time was stored)
     // two tokens of one login with different values must not replace each other on every request: only a strictly later one counts
     public bool ShouldReplace(string? appliedHash, DateTime? appliedTokenIssuedOn)
     {
@@ -106,7 +110,16 @@ public sealed class IdentityProviderProfile
     private static string? Normalize(string? value, int maxLength, Regex regex)
     {
         var trimmed = value?.Trim();
-        return string.IsNullOrEmpty(trimmed) || trimmed.Length > maxLength || !regex.IsMatch(trimmed) ? null : trimmed;
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > maxLength) return null;
+        try
+        {
+            return regex.IsMatch(trimmed) ? trimmed : null;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            // a value that can't be checked in time counts as invalid, so reading a token never throws
+            return null;
+        }
     }
 
     private string ComputeHash()

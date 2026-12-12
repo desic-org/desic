@@ -1,9 +1,12 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.People.IdentityProvider;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
@@ -22,13 +25,17 @@ public class RegisterUserRequestHandlerTests
     private readonly List<User> _users = [];
     private readonly List<Person> _people = [];
     private readonly List<UserIdentity> _userIdentities = [];
+    private readonly List<EmailAddress> _emailAddresses = [];
+    private readonly List<PhoneNumber> _phoneNumbers = [];
 
     public RegisterUserRequestHandlerTests()
     {
         _dbContext.Setup(x => x.Users).ReturnsDbSet(_users);
         _dbContext.Setup(x => x.People).ReturnsDbSet(_people);
         _dbContext.Setup(x => x.UserIdentities).ReturnsDbSet(_userIdentities);
-        _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(1.ToGuid()).Returns(2.ToGuid()).Returns(3.ToGuid()); // user, person, identity
+        _dbContext.Setup(x => x.EmailAddresses).ReturnsDbSet(_emailAddresses);
+        _dbContext.Setup(x => x.PhoneNumbers).ReturnsDbSet(_phoneNumbers);
+        _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(1.ToGuid()).Returns(2.ToGuid()).Returns(3.ToGuid()).Returns(4.ToGuid()).Returns(5.ToGuid()); // user, person, identity, email address, phone number
     }
 
     [Fact]
@@ -69,6 +76,57 @@ public class RegisterUserRequestHandlerTests
         userIdentity.CreatedById.Should().Be(user.Id);
         userIdentity.CreatedOn.Should().Be(user.CreatedOn).And.NotBe(default);
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
+        _dbContext.Verify(x => x.EmailAddresses.Add(It.IsAny<EmailAddress>()), Times.Never()); // nothing in the profile
+        _dbContext.Verify(x => x.PhoneNumbers.Add(It.IsAny<PhoneNumber>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task Handle_ProfileWithValues_PersonAndRowsFilledFromIdentityProviderAndCreatedByTheUser()
+    {
+        // arrange
+        User? user = null;
+        Person? person = null;
+        _dbContext.Setup(x => x.Users.Add(It.IsAny<User>())).Callback<User>(x => user = x);
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
+        List<EmailAddress> addedEmailAddresses = [];
+        List<PhoneNumber> addedPhoneNumbers = [];
+        _dbContext.Setup(x => x.EmailAddresses.Add(It.IsAny<EmailAddress>())).Callback<EmailAddress>(addedEmailAddresses.Add);
+        _dbContext.Setup(x => x.PhoneNumbers.Add(It.IsAny<PhoneNumber>())).Callback<PhoneNumber>(addedPhoneNumbers.Add);
+        var profile = IdentityProviderProfile.Create("Ann Smith", "Ann", "Smith", "en-GB", "Europe/London", "ann@example.com", true, "+15550100", false, null);
+
+        // act
+        var result = await Handle(profile);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.DisplayName.Should().Be("Ann Smith");
+        user.Should().NotBeNull();
+        person.Should().NotBeNull();
+        person.DisplayName.Should().Be("Ann Smith");
+        person.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);
+        person.GivenName.Should().Be("Ann");
+        person.FamilyName.Should().Be("Smith");
+        person.Locale.Should().Be("en-GB");
+        person.TimeZone.Should().Be("Europe/London");
+        person.TimeZoneSource.Should().Be(ValueSource.IdentityProvider);
+        var email = addedEmailAddresses.Should().ContainSingle().Which;
+        email.Id.Should().Be(4.ToGuid());
+        email.PersonId.Should().Be(person.Id);
+        email.Address.Should().Be("ann@example.com");
+        email.IsVerified.Should().BeTrue();
+        email.IsPrimary.Should().BeTrue();
+        email.Source.Should().Be(ValueSource.IdentityProvider);
+        email.CreatedById.Should().Be(user.Id);
+        email.ModifiedById.Should().Be(user.Id);
+        email.CreatedOn.Should().Be(user.CreatedOn).And.NotBe(default);
+        var phone = addedPhoneNumbers.Should().ContainSingle().Which;
+        phone.Id.Should().Be(5.ToGuid());
+        phone.PersonId.Should().Be(person.Id);
+        phone.Number.Should().Be("+15550100");
+        phone.IsVerified.Should().BeFalse();
+        phone.IsPrimary.Should().BeTrue();
+        phone.CreatedById.Should().Be(user.Id);
+        phone.ModifiedById.Should().Be(user.Id);
     }
 
     [Fact]
@@ -130,16 +188,16 @@ public class RegisterUserRequestHandlerTests
         _dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new UniqueConstraintException("unique constraint violated"));
 
         // act
-        var act = Handle;
+        var act = () => Handle();
 
         // assert
         await act.Should().ThrowExactlyAsync<UniqueConstraintException>();
     }
 
-    private Task<Result<UserModel>> Handle()
+    private Task<Result<UserModel>> Handle(IdentityProviderProfile? profile = null)
     {
         var handler = new RegisterUserRequestHandler(logger: NullLogger<RegisterUserRequestHandler>.Instance, dbContext: _dbContext.Object, timeProvider: TimeProvider.System);
-        return handler.Handle(new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username } }, TestContext.Current.CancellationToken);
+        return handler.Handle(new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username }, Profile = profile ?? IdentityProviderProfile.Empty }, TestContext.Current.CancellationToken);
     }
 
     private static UserIdentity NewUserIdentity() => new() { Issuer = _identity.Issuer, Subject = _identity.Subject };
