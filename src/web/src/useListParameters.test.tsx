@@ -165,4 +165,27 @@ describe('useListParameters', () => {
 
     expect(read().search).toBe('')
   })
+
+  it.each(['?sort=Code&search=ada', '?search=ada&page=0', '?search=ada&sort=Unknown', '?search=ada&x=1', '?search=%20ada%20'])(
+    'adds no step to the back button when the same text is searched at %s, whatever else the address has',
+    async (query) => {
+      const user = userEvent.setup()
+      window.history.pushState(null, '', '/') // removes the steps that going back in another test left ahead, which would hide a new one
+      renderPage(<List />, `/list${query}`)
+      const steps = window.history.length
+
+      await user.click(screen.getByRole('button', { name: 'Search ada' }))
+
+      expect(window.history.length).toBe(steps)
+    },
+  )
+
+  it('goes from a page past the end to another page', async () => {
+    const user = userEvent.setup()
+    renderPage(<List />, '/list?page=5')
+
+    await user.click(screen.getByRole('button', { name: 'First' }))
+
+    expect(window.location.search).toBe('')
+  })
 })

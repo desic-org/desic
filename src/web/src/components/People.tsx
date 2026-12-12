@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { getUrl, type PersonOrderingProperty } from '../api'
 import type { PageProps } from '../pages'
@@ -26,8 +27,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 // a list that can be searched, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {
   const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const { search } = useLocation()
   const linkState: PersonLinkState = { listSearch: search }
+  const isOpen = useRef(false)
   const { change, order: [order], search: nameContains, startIndex } = useListParameters(columns, pageSize)
   const { data, error, reload } = useApi(
     getUrl('/v1/people', {
@@ -42,12 +44,22 @@ export function People({ user }: PageProps) {
     }),
   )
 
+  // true while this page is the open one; the api can answer after another page, or this one anew, was opened
+  useEffect(() => {
+    isOpen.current = true
+    return () => {
+      isOpen.current = false
+    }
+  }, [])
+
   function sortBy(property: PersonOrderingProperty) {
     change({ order: [{ ascending: property !== order.property || !order.ascending, property }] })
   }
 
   function openCreated(id: string) {
-    if (window.location.pathname === pathname) void navigate(`/people/${id}`, { state: linkState }) // not when another page was opened in the meantime
+    // not when this page was closed in the meantime: that would throw away what was started on the page opened since
+    // the person links back to the list as it is now, not as it was when it was saved
+    if (isOpen.current) void navigate(`/people/${id}`, { state: { listSearch: window.location.search } satisfies PersonLinkState })
   }
 
   const orderLabel = columns.find((column) => column.property === order.property)?.label

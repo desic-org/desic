@@ -27,15 +27,22 @@ export function useListParameters<Property extends string>(columns: readonly { p
   const page = /^[1-9]\d{0,5}$/.test(parameters.get('page') ?? '') ? Number(parameters.get('page')) : 1
   const current: ListParameters<Property> = { order, search: parameters.get('search')?.trim() ?? '', startIndex: (page - 1) * pageSize }
 
-  // the api searches and sorts the whole list, not only the items on this page, so another search text or order starts again at the first page
-  function change(changes: Partial<ListParameters<Property>>, options?: { replace: boolean }) {
-    const { order, search, startIndex } = { ...current, startIndex: 0, ...changes }
-    const next = new URLSearchParams()
-    if (search) next.set('search', search)
+  // only what is not the default
+  function toQuery({ order, search, startIndex }: ListParameters<Property>) {
+    const query = new URLSearchParams()
+    if (search) query.set('search', search)
     const sort = order.map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
-    if (sort !== columns[0].property) next.set('sort', sort)
-    if (startIndex > 0) next.set('page', String(startIndex / pageSize + 1))
-    if (next.toString() !== parameters.toString()) void setParameters(next, options)
+    if (sort !== columns[0].property) query.set('sort', sort)
+    if (startIndex > 0) query.set('page', String(startIndex / pageSize + 1))
+    return query.toString()
+  }
+
+  // the api searches and sorts the whole list, not only the items on this page, so another search text or order starts again at the first page
+  // the values are compared, not the text of the address, which can have another order, invalid values or other parameters: those are only tidied up, without a new step
+  function change(changes: Partial<ListParameters<Property>>, options?: { replace: boolean }) {
+    const next = toQuery({ ...current, startIndex: 0, ...changes })
+    const isSame = next === toQuery(current)
+    if (next !== parameters.toString()) void setParameters(next, { replace: isSame || options?.replace })
   }
 
   return { ...current, change }

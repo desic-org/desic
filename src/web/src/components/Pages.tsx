@@ -20,9 +20,9 @@ export function Pages({ data, name, onChange, pageSize, startIndex }: Props) {
   return (
     <nav className="pages" aria-label={`Pages of ${name}`}>
       <button disabled={startIndex === 0} onClick={() => onChange(startIndex - pageSize)}>Previous</button>
-      {/* screen readers read a status when it changes, e.g. after searching */}
+      {/* screen readers read a status when it changes, e.g. after searching; an empty page that doesn't start at 0 is past the end and is replaced */}
       <span role="status">
-        {data && !isPastEnd && (data.items.length > 0 ? `${data.startIndex + 1}-${data.startIndex + data.items.length} of ${totalCount}` : `No ${name} found`)}
+        {data && (data.items.length > 0 ? `${data.startIndex + 1}-${data.startIndex + data.items.length} of ${totalCount}` : data.startIndex === 0 && `No ${name} found`)}
       </span>
       <button disabled={startIndex + pageSize >= totalCount} onClick={() => onChange(startIndex + pageSize)}>Next</button>
     </nav>

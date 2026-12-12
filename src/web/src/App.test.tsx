@@ -568,11 +568,13 @@ describe('App', () => {
     const user = userEvent.setup()
     let release = () => {}
     const gate = new Promise<void>((resolve) => (release = resolve))
+    let created = false
     server.use(
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))),
       http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))),
       http.post('/api/v1/people', async () => {
         await gate
+        created = true
         return HttpResponse.json({ ...person, id: '2' }, { status: 201 })
       }),
     )
@@ -585,11 +587,78 @@ describe('App', () => {
     expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
     release()
 
-    await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'Countries' })).toBeInTheDocument())
-    expect(window.location.pathname).toBe('/countries')
-    // the answer arrived: no further change can follow
+    await vi.waitFor(() => expect(created).toBe(true))
     await act(() => Promise.resolve())
     expect(window.location.pathname).toBe('/countries')
+    expect(screen.getByRole('heading', { name: 'Countries' })).toBeInTheDocument()
+  })
+
+  it('keeps the form of a People page that was opened again when an earlier add of a person is answered', async () => {
+    const user = userEvent.setup()
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    let created = false
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))),
+      http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))),
+      http.post('/api/v1/people', async () => {
+        await gate
+        created = true
+        return HttpResponse.json({ ...person, id: '2' }, { status: 201 })
+      }),
+    )
+    signedInAs(['people.read', 'people.create', 'countries.read'])
+    renderPage(<App />, '/people')
+
+    await user.click(await screen.findByRole('button', { name: 'Add person' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('link', { name: 'Countries' }))
+    expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    await user.click(await screen.findByRole('button', { name: 'Add person' }))
+    await user.type(screen.getByLabelText('Display name'), 'Half done')
+    release()
+
+    await vi.waitFor(() => expect(created).toBe(true))
+    await act(() => Promise.resolve())
+    expect(window.location.pathname).toBe('/people')
+    expect(screen.getByLabelText('Display name')).toHaveValue('Half done')
+  })
+
+  it('links back to the list as it is when a new person is answered, not as it was when it was saved', async () => {
+    const user = userEvent.setup()
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 30))),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, displayName: 'Person 2', id: '2' }, { headers: { ETag: '"1"' } })),
+      http.post('/api/v1/people', async () => {
+        await gate
+        return HttpResponse.json({ ...person, id: '2' }, { status: 201 })
+      }),
+    )
+    signedInAs(['people.read', 'people.create'])
+    renderPage(<App />, '/people')
+
+    await user.click(await screen.findByRole('button', { name: 'Add person' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    release()
+
+    expect(await screen.findByRole('link', { name: 'Back to the list' })).toHaveAttribute('href', '/people?page=2')
+  })
+
+  it('keeps the focus on the button of a list when its next page is shown', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 30))))
+    signedInAs(['people.read'])
+    renderPage(<App />, '/people')
+
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus()
   })
 
   it('leaves the page that was opened in the meantime when deleting a person is answered later', async () => {

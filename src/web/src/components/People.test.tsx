@@ -222,6 +222,24 @@ describe('People', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 
+  it('says nothing about the people while the last page is loaded after a page past the end', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    server.use(
+      http.get('/api/v1/people', async ({ request }) => {
+        if (new URL(request.url).searchParams.get('StartIndex') === '0') await gate
+        return HttpResponse.json(getPeople(request, 10))
+      }),
+    )
+
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?page=2')
+
+    await vi.waitFor(() => expect(window.location.search).toBe(''))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    release()
+    expect(await screen.findByText('1-10 of 10')).toBeInTheDocument()
+  })
+
   it('replaces the page past the end, so that going back does not show it again', async () => {
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
     renderPage(<People {...pageProps(['people.read'])} />, '/people')
