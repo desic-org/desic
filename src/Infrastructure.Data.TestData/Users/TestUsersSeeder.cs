@@ -30,11 +30,14 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
         }
 
         var items = await TestUsers.Generate(count ?? DefaultCount, by: by, cancellationToken: cancellationToken).ToListAsync(cancellationToken: cancellationToken);
+        var people = items.Select((x, i) => TestUsers.GetPerson(x, sequentialId: i + 1)).ToList(); // Generate returns the users in the order of their sequential ids, starting at 1
         result.ReferenceCount = items.Count;
         if (!any) // fast method
         {
+            await _context.People.AddRangeAsync(people, cancellationToken);
             await dbSet.AddRangeAsync(items, cancellationToken);
-            result.Inserts = await _context.SaveChangesAsync(cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            result.Inserts = items.Count; // users only (not their people)
         }
         else // full method
         {
@@ -45,6 +48,8 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
             var existingUsernames = existing.Select(x => x.Username).ToHashSet(StringComparer.OrdinalIgnoreCase); // matches the database comparison (e.g. sql server's default case insensitive collation)
             var itemsToAdd = items.Where(x => !existingIds.Contains(x.Id) && !existingUsernames.Contains(x.Username)).ToList();
             result.Inserts = itemsToAdd.Count;
+            var personIds = itemsToAdd.Select(x => x.PersonId).ToHashSet();
+            await _context.People.AddRangeAsync(people.Where(x => personIds.Contains(x.Id)), cancellationToken);
             await dbSet.AddRangeAsync(itemsToAdd, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
 

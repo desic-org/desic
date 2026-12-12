@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Entities;
 using Desic.Domain.EntityTypes;
+using Desic.Infrastructure.Data.TestData.People;
 using Desic.Infrastructure.Data.TestData.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +28,7 @@ public class SoftDeleteQueryFilterTests : ApplicationDbContextImSqliteDependency
         var notDeleted = TestUsers.User01Active;
         var deleted = TestUsers.User03DeletedInactive;
         DbContext.EntityTypes.Add(SystemEntityTypes.Label.ToEntity()); // needed due to foreign key constraints
+        DbContext.People.AddRange(TestPeople.ForUser(notDeleted, sequentialId: 1, namePrefix: "Predefined"), TestPeople.ForUser(deleted, sequentialId: 3, namePrefix: "Predefined"));
         DbContext.Users.AddRange(notDeleted, deleted);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();

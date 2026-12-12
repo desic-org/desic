@@ -102,7 +102,7 @@ public class DisableAndEnableUserRequestHandlerTests
 
     private User AddUser(bool isActive = true, bool isAdministrator = false, bool hasLogin = true)
     {
-        var user = new User { Id = Guid.CreateVersion7(), IsActive = isActive, Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), IsActive = isActive, Username = "username" };
         _users.Add(user);
         if (hasLogin) _userIdentities.Add(new UserIdentity { Issuer = "issuer", Subject = $"{user.Id}", UserId = user.Id });
         if (isAdministrator) _userRoles.Add(new UserRole { RoleId = SystemRoles.Administrator.Id, UserId = user.Id });

@@ -16,6 +16,7 @@ public class User : SoftDeletableEntity, IStaticEntityType, IReadOnlyNameable, I
     }
     private bool? _isActive;
     public required string Username { get; set; }
+    public required Guid PersonId { get; set; }
     public Guid Version { get; set; }
 
     string IReadOnlyNameable.Name => Username;

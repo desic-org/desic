@@ -3,6 +3,7 @@ using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
+using Desic.Domain.People;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
@@ -19,13 +20,15 @@ public class RegisterUserRequestHandlerTests
     private static readonly ExternalIdentity _identity = new(Issuer: "https://issuer.test/", Subject: "subject");
     private readonly Mock<IApplicationDbContext> _dbContext = new();
     private readonly List<User> _users = [];
+    private readonly List<Person> _people = [];
     private readonly List<UserIdentity> _userIdentities = [];
 
     public RegisterUserRequestHandlerTests()
     {
         _dbContext.Setup(x => x.Users).ReturnsDbSet(_users);
+        _dbContext.Setup(x => x.People).ReturnsDbSet(_people);
         _dbContext.Setup(x => x.UserIdentities).ReturnsDbSet(_userIdentities);
-        _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(1.ToGuid()).Returns(2.ToGuid());
+        _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(1.ToGuid()).Returns(2.ToGuid()).Returns(3.ToGuid()); // user, person, identity
     }
 
     [Fact]
@@ -33,8 +36,10 @@ public class RegisterUserRequestHandlerTests
     {
         // arrange
         User? user = null;
+        Person? person = null;
         UserIdentity? userIdentity = null;
         _dbContext.Setup(x => x.Users.Add(It.IsAny<User>())).Callback<User>(x => user = x);
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
         _dbContext.Setup(x => x.UserIdentities.Add(It.IsAny<UserIdentity>())).Callback<UserIdentity>(x => userIdentity = x);
 
         // act
@@ -50,6 +55,11 @@ public class RegisterUserRequestHandlerTests
         user.CreatedByName.Should().Be(Username);
         user.CreatedByTypeId.Should().Be(User.ClassEntityType.Id);
         user.ModifiedById.Should().Be(user.Id);
+        person.Should().NotBeNull();
+        person.Id.Should().Be(2.ToGuid()).And.Be(user.PersonId);
+        person.CreatedById.Should().Be(user.Id);
+        person.ModifiedById.Should().Be(user.Id);
+        person.CreatedOn.Should().Be(user.CreatedOn).And.NotBe(default);
         userIdentity.Should().NotBeNull();
         userIdentity.UserId.Should().Be(user.Id);
         userIdentity.Issuer.Should().Be(_identity.Issuer);
@@ -78,7 +88,7 @@ public class RegisterUserRequestHandlerTests
     public async Task Handle_UsernameExists_ConflictFailureResult()
     {
         // arrange
-        _users.Add(new User { Username = Username });
+        _users.Add(new User { PersonId = Guid.CreateVersion7(), Username = Username });
 
         // act
         var result = await Handle();
@@ -99,7 +109,7 @@ public class RegisterUserRequestHandlerTests
             .Callback(() =>
             {
                 if (sameLogin) _userIdentities.Add(NewUserIdentity());
-                else _users.Add(new User { Username = Username });
+                else _users.Add(new User { PersonId = Guid.CreateVersion7(), Username = Username });
             })
             .ThrowsAsync(new UniqueConstraintException("unique constraint violated"));
 

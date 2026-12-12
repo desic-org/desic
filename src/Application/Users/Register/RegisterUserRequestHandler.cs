@@ -2,6 +2,7 @@ using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Common.Extensions;
+using Desic.Domain.People;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.Users;
 using DispatchR.Abstractions.Send;
@@ -26,11 +27,14 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         var conflict = await FindConflict(request, cancellationToken);
         if (conflict != null) return conflict;
 
+        var userId = _dbContext.CreateSequentialGuid();
+        var person = new Person { Id = _dbContext.CreateSequentialGuid() };
         var user = new User
         {
-            Id = _dbContext.CreateSequentialGuid(),
+            Id = userId,
             IsActive = true,
             Username = request.Model.Username,
+            PersonId = person.Id,
         };
         var identity = new UserIdentity
         {
@@ -42,8 +46,10 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         // set explicitly (instead of by the AuditingInterceptor) because the new user is the one registering
         var on = _timeProvider.GetUtcNow().UtcDateTime;
         user.SetCreatedAndModifiedBy(by: user, on: on);
+        person.SetCreatedAndModifiedBy(by: user, on: on);
         identity.SetCreatedBy(by: user, on: on);
 
+        _dbContext.People.Add(person);
         _dbContext.Users.Add(user);
         _dbContext.UserIdentities.Add(identity);
 

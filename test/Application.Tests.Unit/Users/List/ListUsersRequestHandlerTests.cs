@@ -16,9 +16,9 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     public ListUsersRequestHandlerTests() : base(o => new(o))
     {
         DbContext.Users.AddRange(
-            new User { Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), IsActive = true, Username = "carol" },
-            new User { Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), IsActive = false, Username = "alice" },
-            new User { Id = 3.ToGuid(), CreatedOn = _createdOn, IsActive = true, Username = "carol.ann" });
+            new User { PersonId = Guid.CreateVersion7(), Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), IsActive = true, Username = "carol" },
+            new User { PersonId = Guid.CreateVersion7(), Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), IsActive = false, Username = "alice" },
+            new User { PersonId = Guid.CreateVersion7(), Id = 3.ToGuid(), CreatedOn = _createdOn, IsActive = true, Username = "carol.ann" });
         DbContext.SaveChanges();
         _handler = new ListUsersRequestHandler(NullLogger<ListUsersRequestHandler>.Instance, DbContext);
     }
@@ -63,7 +63,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public void OrderBy_EqualValues_OrderedById()
     {
-        var users = Enumerable.Range(1, 3).Reverse().Select(x => new User { Id = x.ToGuid(), Username = $"user-{x}" }).AsQueryable();
+        var users = Enumerable.Range(1, 3).Reverse().Select(x => new User { PersonId = Guid.CreateVersion7(), Id = x.ToGuid(), Username = $"user-{x}" }).AsQueryable();
         users.OrderBy(new OrderingMethod<UsersOrderingProperty> { OrderBy = [new() { Property = UsersOrderingProperty.IsActive }] }).Select(x => x.Username).Should().Equal("user-1", "user-2", "user-3");
     }
 

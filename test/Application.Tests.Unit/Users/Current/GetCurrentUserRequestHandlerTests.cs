@@ -24,7 +24,7 @@ public class GetCurrentUserRequestHandlerTests
     public async Task Handle_ActiveUser_User()
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
 
         // act
         var result = await Handle(user);
@@ -40,7 +40,7 @@ public class GetCurrentUserRequestHandlerTests
     public async Task Handle_RolesAndDirectPermissions_PermissionsOfBothWithoutUnknownOnes()
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
         var role1 = new Role { Id = Guid.CreateVersion7(), Name = "role1" };
         var role2 = new Role { Id = Guid.CreateVersion7(), Name = "role2" };
         var otherRole = new Role { Id = Guid.CreateVersion7(), Name = "other" };
@@ -70,7 +70,7 @@ public class GetCurrentUserRequestHandlerTests
     public async Task Handle_EveryPermissionGivenDirectly_NotAdministrator()
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
 
         // act
         var result = await Handle(user, userPermissions: [.. Permissions.All.Select(x => new UserPermission { UserId = user.Id, Permission = x })]);
@@ -84,7 +84,7 @@ public class GetCurrentUserRequestHandlerTests
     public async Task Handle_Administrator_AllPermissions()
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
 
         // act
         var result = await Handle(user, roles: [SystemRoles.Administrator.ToEntity()], userRoles: [new UserRole { RoleId = SystemRoles.Administrator.Id, UserId = user.Id }]);
@@ -100,7 +100,7 @@ public class GetCurrentUserRequestHandlerTests
     public async Task Handle_InactiveOrDeletedUser_UserNotActiveError(bool isActive, bool isDeleted)
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username", IsActive = isActive, DeletedOn = isDeleted ? DateTime.UtcNow : null };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username", IsActive = isActive, DeletedOn = isDeleted ? DateTime.UtcNow : null };
 
         // act
         var result = await Handle(user);

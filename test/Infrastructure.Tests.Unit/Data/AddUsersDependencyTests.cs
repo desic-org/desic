@@ -16,6 +16,7 @@ public class AddUsersDependencyTests : ApplicationDbContextImEfCoreDependencyTes
         return new User
         {
             Id = id.Value,
+            PersonId = Guid.CreateVersion7(), // no foreign keys in the in-memory database
             Username = username,
             CreatedById = SystemLabels.System.Id,
             CreatedByTypeId = SystemLabels.System.SystemEntityType.Id,

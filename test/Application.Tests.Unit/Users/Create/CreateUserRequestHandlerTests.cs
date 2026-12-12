@@ -2,6 +2,7 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Create;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using EntityFramework.Exceptions.Common;
@@ -24,7 +25,12 @@ public class CreateUserRequestHandlerTests
     {
         // arrange
         var expectedId = 1.ToGuid();
-        Setup(createSequentialGuidResult: expectedId);
+        var expectedPersonId = 2.ToGuid();
+        Person? person = null;
+        Setup(userId: expectedId, personId: expectedPersonId);
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
+        User? user = null;
+        _dbContext.Setup(x => x.Users.Add(It.IsAny<User>())).Callback<User>(x => user = x);
         var handler = new CreateUserRequestHandler(logger: _logger, dbContext: _dbContext.Object);
         var request = new CreateUserRequest
         {
@@ -41,6 +47,11 @@ public class CreateUserRequestHandlerTests
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once());
         result.Value.Should().NotBeNull();
         result.Value.Id.Should().Be(expectedId);
+        person.Should().NotBeNull();
+        person.Id.Should().Be(expectedPersonId);
+        user.Should().NotBeNull();
+        user.PersonId.Should().Be(expectedPersonId);
+        _dbContext.Verify(x => x.People.Add(It.IsAny<Person>()), Times.Once());
         if (returnResult)
         {
             result.Value.Model.Should().NotBeNull();
@@ -67,6 +78,7 @@ public class CreateUserRequestHandlerTests
         result.IsSuccess.Should().BeFalse();
         result.Error.Should().BeOfType<ConflictError>();
         _dbContext.Verify(x => x.Users.Add(It.IsAny<User>()), Times.Never());
+        _dbContext.Verify(x => x.People.Add(It.IsAny<Person>()), Times.Never());
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
     }
 
@@ -122,12 +134,14 @@ public class CreateUserRequestHandlerTests
         return exception;
     }
 
-    private void Setup(string? usernameSeed = null, Guid? createSequentialGuidResult = null)
+    private void Setup(string? usernameSeed = null, Guid? userId = null, Guid? personId = null)
     {
-        createSequentialGuidResult ??= Guid.CreateSequentialGuid(forSqlServer: false);
+        userId ??= Guid.CreateSequentialGuid(forSqlServer: false);
+        personId ??= Guid.CreateSequentialGuid(forSqlServer: false);
         var users = new List<User>();
-        if (usernameSeed != null) users.Add(new User { Username = usernameSeed });
+        if (usernameSeed != null) users.Add(new User { PersonId = Guid.CreateVersion7(), Username = usernameSeed });
         _dbContext.Setup(x => x.Users).ReturnsDbSet(users);
-        _dbContext.Setup(x => x.CreateSequentialGuid()).Returns(createSequentialGuidResult.Value);
+        _dbContext.Setup(x => x.People).ReturnsDbSet(new List<Person>());
+        _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(userId.Value).Returns(personId.Value); // user, then person
     }
 }

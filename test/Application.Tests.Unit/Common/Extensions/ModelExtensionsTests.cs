@@ -114,7 +114,7 @@ public class ModelExtensionsTests
     {
         // arrange
         var createdBy = _by;
-        var modifiedBy = new User { Username = "user-1" };
+        var modifiedBy = new User { PersonId = Guid.CreateVersion7(), Username = "user-1" };
         var item = new TestModifiableModel();
         var entity = new TestModifiableEntity()
         {
@@ -150,8 +150,8 @@ public class ModelExtensionsTests
     {
         // arrange
         var createdBy = _by;
-        var modifiedBy = new User { Id = 1.ToGuid(), Username = "user-1" };
-        var deletedBy = new User { Id = 2.ToGuid(), Username = "user-2" };
+        var modifiedBy = new User { PersonId = Guid.CreateVersion7(), Id = 1.ToGuid(), Username = "user-1" };
+        var deletedBy = new User { PersonId = Guid.CreateVersion7(), Id = 2.ToGuid(), Username = "user-2" };
         var item = new TestSoftDeletableModel();
         var entity = new TestSoftDeletableEntity()
         {

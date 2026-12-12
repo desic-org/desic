@@ -4,6 +4,7 @@ using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.TestData.Users;
@@ -54,6 +55,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
         _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        await AssertEveryUserHasItsPerson();
     }
 
     [Fact]
@@ -93,6 +95,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
         _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
+        await AssertEveryUserHasItsPerson();
     }
 
     [Fact]
@@ -114,6 +117,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
         _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities); // _expectedEntities[0] is the updated entity
+        await AssertEveryUserHasItsPerson();
     }
 
     [Fact]
@@ -121,9 +125,11 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
     {
         // arrange
         // seed one additional non-system entity that should not be deleted
-        var seededEntity = new User { Id = Guid.AllBitsSet, Username = "username-extra" }; // should not match any system entities due to Id and Username values
+        var seededPerson = new Person { Id = Guid.AllBitsSet };
+        seededPerson.SetCreatedAndModifiedBy(_by, on: DateTime.UtcNow);
+        var seededEntity = new User { Id = Guid.AllBitsSet, Username = "username-extra", PersonId = seededPerson.Id }; // should not match any system entities due to Id and Username values
         seededEntity.SetCreatedAndModifiedBy(_by, on: DateTime.UtcNow);
-        await Setup(seededEntity: seededEntity);
+        await Setup(seededEntity: seededEntity, seededPerson: seededPerson);
         _expectedEntities.Add(seededEntity);
         var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
 
@@ -137,6 +143,24 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.ReferenceCount.Should().Be(_expectedEntities.Count - 1); // since we added one extra to expected
         result.Updates.Should().Be(0);
         _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
+        await AssertEveryUserHasItsPerson();
+    }
+
+    [Fact]
+    public async Task SeedAsync_SeedingMethodFullTwice_NoDuplicatePeople()
+    {
+        // arrange
+        await Setup();
+        var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
+        await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Fast, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+
+        // act
+        var result = await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Full, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.Inserts.Should().Be(0);
+        (await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TotalReferencedEntities);
+        await AssertEveryUserHasItsPerson();
     }
 
     private async static Task<List<User>> ExpectedEntities(int count = TotalReferencedEntities)
@@ -146,12 +170,30 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
 
     private User EntityFromIndex(int index) => _expectedEntities[index];
 
-    private async Task Setup(User? seededEntity = null)
+    private async Task Setup(User? seededEntity = null, Person? seededPerson = null)
     {
         if (seededEntity != null)
         {
+            DbContext.People.Add(seededPerson ?? TestUsers.GetPerson(seededEntity, sequentialId: _expectedEntities.IndexOf(seededEntity) + 1)); // the users to seed are the first ones of the generated sequence
             _dbSet.Add(seededEntity);
             await DbContext.SaveChangesAsync(cancellationToken: TestContext.Current.CancellationToken);
+        }
+    }
+
+    // every user has a person (the foreign key makes that certain), and the people are the generated ones: with names, and deleted when their user is
+    private async Task AssertEveryUserHasItsPerson()
+    {
+        var users = await _dbSet.IgnoreSoftDeleteFilter().ToListAsync(TestContext.Current.CancellationToken);
+        var people = await DbContext.People.IgnoreSoftDeleteFilter().ToDictionaryAsync(x => x.Id, TestContext.Current.CancellationToken);
+        users.Should().OnlyContain(x => people.ContainsKey(x.PersonId));
+        users.Select(x => x.PersonId).Should().OnlyHaveUniqueItems();
+        foreach (var user in users.Where(x => x.Username != "username-extra"))
+        {
+            var person = people[user.PersonId];
+            person.GivenName.Should().NotBeNullOrEmpty();
+            person.FamilyName.Should().NotBeNullOrEmpty();
+            person.DisplayName.Should().Be($"{person.GivenName} {person.FamilyName}");
+            person.DeletedOn.Should().Be(user.DeletedOn);
         }
     }
 }

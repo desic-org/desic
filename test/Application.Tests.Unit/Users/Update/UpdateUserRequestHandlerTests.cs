@@ -21,8 +21,8 @@ public class UpdateUserRequestHandlerTests
 {
     private const string NewUsername = "username-new";
     private readonly Mock<IApplicationDbContext> _dbContext = new();
-    private readonly User _user = new() { Id = 1.ToGuid(), Username = "username-old", Version = 10.ToGuid() };
-    private readonly User _otherUser = new() { Id = 2.ToGuid(), Username = "username-other", Version = 20.ToGuid() };
+    private readonly User _user = new() { PersonId = Guid.CreateVersion7(), Id = 1.ToGuid(), Username = "username-old", Version = 10.ToGuid() };
+    private readonly User _otherUser = new() { PersonId = Guid.CreateVersion7(), Id = 2.ToGuid(), Username = "username-other", Version = 20.ToGuid() };
     private readonly List<UserRole> _userRoles = [];
 
     public UpdateUserRequestHandlerTests()

@@ -219,7 +219,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     public async Task AddRoleAndPermission_UniqueConstraintViolatedOnSave_Success()
     {
         // arrange
-        var user = new User { Id = Guid.CreateVersion7(), Username = "username" };
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = Guid.CreateVersion7(), Username = "username" };
         var dbContext = new Mock<IApplicationDbContext>();
         dbContext.Setup(x => x.Users).ReturnsDbSet([user]);
         dbContext.Setup(x => x.Roles).ReturnsDbSet([SystemRoles.Administrator.ToEntity()]);
@@ -247,7 +247,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     private async Task<Guid> AddUser(Guid[]? roleIds = null, string[]? permissions = null, bool isActive = true, bool hasLogin = true)
     {
         var id = DbContext.CreateSequentialGuid();
-        DbContext.Users.Add(new User { Id = id, IsActive = isActive, Username = $"user-{id}" });
+        DbContext.Users.Add(new User { PersonId = Guid.CreateVersion7(), Id = id, IsActive = isActive, Username = $"user-{id}" });
         if (hasLogin) DbContext.UserIdentities.Add(new UserIdentity { Id = DbContext.CreateSequentialGuid(), Issuer = "issuer", Subject = $"{id}", UserId = id });
         DbContext.UserRoles.AddRange((roleIds ?? []).Select(x => new UserRole { Id = DbContext.CreateSequentialGuid(), RoleId = x, UserId = id }));
         DbContext.UserPermissions.AddRange((permissions ?? []).Select(x => new UserPermission { Id = DbContext.CreateSequentialGuid(), Permission = x, UserId = id }));

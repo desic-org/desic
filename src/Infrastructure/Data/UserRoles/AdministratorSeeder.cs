@@ -5,6 +5,7 @@ using Desic.Application.Users;
 using Desic.Application.Users.Register;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.Common.Interfaces;
+using Desic.Domain.People;
 using Desic.Domain.Roles;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.UserRoles;
@@ -87,7 +88,11 @@ public sealed class AdministratorSeeder(ApplicationDbContext context, ILogger<Ad
             throw new InvalidOperationException($"The configured administrator's username is already used by a user with a different login: {username}");
         }
 
-        var user = new User { Id = _context.CreateSequentialGuid(), IsActive = true, Username = username };
+        var userId = _context.CreateSequentialGuid();
+        var person = new Person { Id = _context.CreateSequentialGuid() };
+        person.SetCreatedAndModifiedBy(by, on: on);
+        _context.People.Add(person);
+        var user = new User { Id = userId, IsActive = true, Username = username, PersonId = person.Id };
         user.SetCreatedAndModifiedBy(by, on: on);
         _context.Users.Add(user);
         foreach (var identity in additionalIdentities.Prepend(request.Identity).Distinct())

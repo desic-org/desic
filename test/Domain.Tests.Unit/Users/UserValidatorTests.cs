@@ -37,6 +37,7 @@ public class UserValidatorTests
         return new User
         {
             Id = Guid.CreateVersion7(),
+            PersonId = Guid.CreateVersion7(),
             CreatedByName = ValidName,
             CreatedById = _by.Id,
             CreatedByTypeId = _by.SystemEntityType.Id,

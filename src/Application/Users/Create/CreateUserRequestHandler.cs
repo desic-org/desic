@@ -1,6 +1,7 @@
 ﻿using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
@@ -26,14 +27,18 @@ public sealed class CreateUserRequestHandler(ILogger<CreateUserRequestHandler> l
             return UsernameConflict(request.Model.Username);
         }
 
+        var userId = _dbContext.CreateSequentialGuid();
+        var person = new Person { Id = _dbContext.CreateSequentialGuid() };
         var user = new User
         {
-            Id = _dbContext.CreateSequentialGuid(),
+            Id = userId,
             IsActive = true,
-            Username = request.Model.Username
+            Username = request.Model.Username,
+            PersonId = person.Id,
         };
         // the created/modified audit values are filled in when the changes are saved (see AuditingInterceptor in Infrastructure)
 
+        _dbContext.People.Add(person);
         _dbContext.Users.Add(user);
 
         try

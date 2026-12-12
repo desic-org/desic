@@ -7,6 +7,7 @@ using Desic.Domain.Authorization;
 using Desic.Domain.Common.Entities;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.Labels;
+using Desic.Domain.People;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.UserIdentities;
@@ -118,7 +119,9 @@ public class GetCurrentUserRequestHandlerTests(SeededAppDatabase testDatabase) :
 
     private static async Task<User> AddUser(IApplicationDbContext dbContext, string subject)
     {
-        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = $"user-{subject}" };
+        var person = new Person { Id = dbContext.CreateSequentialGuid() };
+        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = $"user-{subject}", PersonId = person.Id };
+        dbContext.People.Add(person);
         dbContext.Users.Add(user);
         dbContext.UserIdentities.Add(new UserIdentity { Id = dbContext.CreateSequentialGuid(), Issuer = Issuer, Subject = subject, UserId = user.Id });
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

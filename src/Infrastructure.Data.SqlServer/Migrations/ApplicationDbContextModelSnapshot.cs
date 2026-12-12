@@ -1364,6 +1364,10 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .HasColumnOrder(8)
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(16);
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1394,6 +1398,9 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.HasIndex("ModifiedByTypeId");
 
                     b.HasIndex("ModifiedOn");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique();
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -1689,6 +1696,12 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .WithMany()
                         .HasForeignKey("ModifiedByTypeId")
                         .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Desic.Domain.People.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

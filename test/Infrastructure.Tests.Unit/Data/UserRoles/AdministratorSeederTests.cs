@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.EntityTypes;
+using Desic.Domain.People;
 using Desic.Domain.Roles;
 using Desic.Domain.UserIdentities;
 using Desic.Domain.UserRoles;
@@ -76,6 +77,10 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
         user.Username.Should().Be(Username);
         user.IsActive.Should().BeTrue();
         user.CreatedById.Should().Be(_by.Id);
+        var person = await DbContext.People.SingleAsync(TestContext.Current.CancellationToken);
+        person.Id.Should().Be(user.PersonId);
+        person.CreatedById.Should().Be(_by.Id);
+        person.ModifiedById.Should().Be(_by.Id);
         var identity = await DbContext.UserIdentities.SingleAsync(TestContext.Current.CancellationToken);
         (identity.UserId, identity.Issuer, identity.Subject).Should().Be((user.Id, Issuer, Subject));
         (await AdministratorIds()).Should().Equal(user.Id);
@@ -223,7 +228,11 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
     private async Task<Guid> AddUser(string username, string? subject, bool administrator = false, bool disabled = false, bool deleted = false, bool roleRemoved = false)
     {
         var now = DateTime.UtcNow;
-        var user = new User { Id = DbContext.CreateSequentialGuid(), IsActive = !disabled, Username = username };
+        var person = new Person { Id = DbContext.CreateSequentialGuid() };
+        person.SetCreatedAndModifiedBy(_by, on: now);
+        if (deleted) person.SetDeletedBy(_by, on: now);
+        DbContext.People.Add(person);
+        var user = new User { Id = DbContext.CreateSequentialGuid(), IsActive = !disabled, Username = username, PersonId = person.Id };
         user.SetCreatedAndModifiedBy(_by, on: now);
         if (deleted) user.SetDeletedBy(_by, on: now);
         DbContext.Users.Add(user);

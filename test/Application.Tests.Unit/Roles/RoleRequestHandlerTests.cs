@@ -117,7 +117,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     {
         // arrange
         var role = await AddRole("role");
-        var user = new User { Id = DbContext.CreateSequentialGuid(), Username = "username", IsActive = false }; // could be enabled again
+        var user = new User { PersonId = Guid.CreateVersion7(), Id = DbContext.CreateSequentialGuid(), Username = "username", IsActive = false }; // could be enabled again
         DbContext.Users.Add(user);
         DbContext.UserRoles.Add(new UserRole { Id = DbContext.CreateSequentialGuid(), RoleId = role.Id, UserId = user.Id });
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

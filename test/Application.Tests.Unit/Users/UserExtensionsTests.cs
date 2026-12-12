@@ -20,6 +20,7 @@ public class UserExtensionsTests
         {
             IsActive = expected.IsActive,
             Username = expected.Username,
+            PersonId = Guid.CreateVersion7(),
             Version = expected.Version,
         };
 

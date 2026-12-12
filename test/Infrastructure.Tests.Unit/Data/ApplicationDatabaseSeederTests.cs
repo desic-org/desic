@@ -10,6 +10,7 @@ using Desic.Infrastructure.Data.Labels;
 using Desic.Infrastructure.Data.Resources;
 using Desic.Infrastructure.Data.Roles;
 using Desic.Infrastructure.Data.TestData;
+using Desic.Infrastructure.Data.TestData.People;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Infrastructure.Data.UserRoles;
 using Microsoft.EntityFrameworkCore;
@@ -157,6 +158,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
     {
         // arrange
         await SeedProcessDependencies(entityTypeNameChange: SystemEntityTypes.Process.Name);
+        DbContext.People.Add(TestPeople.ForUser(TestUsers.User01Active, sequentialId: 1, namePrefix: "Predefined"));
         DbContext.Users.Add(TestUsers.User01Active); // existing data, so the fast method skips the table and the full method adds the others
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();

@@ -1,7 +1,9 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Create;
+using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration;
@@ -50,6 +52,29 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     }
 
     [Fact]
+    public async Task CreateUserRequestSend_ValidRequest_UserWithItsOwnPersonCreated()
+    {
+        // arrange
+        var mediator = ServiceProvider.GetRequiredService<IMediator>();
+        var request = new CreateUserRequest { Model = new CreateUser { Username = "create-valid" } };
+
+        // act
+        var result = await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var user = await dbContext.Users.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
+        user.PersonId.Should().NotBe(user.Id);
+        var person = await dbContext.People.SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
+        person.GivenName.Should().BeNull();
+        person.FamilyName.Should().BeNull();
+        person.DisplayName.Should().BeNull();
+        (await OrphanPeopleCount(dbContext)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task CreateUserRequestSend_ConcurrentRequestsWithSameUsername_OneSuccessAndOthersConflictError()
     {
         // arrange
@@ -67,6 +92,7 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         // assert
         results.Should().ContainSingle(x => x.IsSuccess);
         results.Where(x => !x.IsSuccess).Should().AllSatisfy(x => x.Error.Should().BeOfType<ConflictError>());
+        (await OrphanPeopleCount(ServiceProvider.GetRequiredService<IApplicationDbContext>())).Should().Be(0); // the conflicting requests saved neither a user nor a person
     }
 
     [Fact]
@@ -76,8 +102,10 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         // CreateUserRequestHandler relies on the provider specific exception processor identifying the violated username index
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = TestUsers.User01Active.Username }; // exists in seeded data
+        var person = new Person { Id = dbContext.CreateSequentialGuid() }; // so the username is the only violation
+        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = TestUsers.User01Active.Username, PersonId = person.Id }; // exists in seeded data
         // the audit values are filled in by the AuditingInterceptor when saving
+        dbContext.People.Add(person);
         dbContext.Users.Add(user);
 
         // act
@@ -95,4 +123,7 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
             exception.Which.ConstraintProperties.Should().Contain(nameof(User.Username));
         }
     }
+
+    private static Task<int> OrphanPeopleCount(IApplicationDbContext dbContext)
+        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
 }

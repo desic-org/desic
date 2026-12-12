@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
@@ -33,6 +34,10 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         var user = await dbContext.Users.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
         user.CreatedById.Should().Be(user.Id);
         user.CreatedByTypeId.Should().Be(User.ClassEntityType.Id); // not the actor from the AuditingInterceptor
+        var person = await dbContext.People.SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
+        person.CreatedById.Should().Be(user.Id);
+        person.CreatedByTypeId.Should().Be(User.ClassEntityType.Id);
+        person.ModifiedById.Should().Be(user.Id);
     }
 
     [Fact]
@@ -53,6 +58,7 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         result.IsFailure.Should().BeTrue();
         result.Error.Should().BeOfType<ConflictError>();
         (await dbContext.Users.AnyAsync(x => x.Username == username, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await OrphanPeopleCount(dbContext)).Should().Be(0);
     }
 
     [Theory]
@@ -68,6 +74,8 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         // assert
         results.Should().ContainSingle(x => x.IsSuccess);
         results.Where(x => !x.IsSuccess).Should().AllSatisfy(x => x.Error.Should().BeOfType<ConflictError>());
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        (await OrphanPeopleCount(scope.ServiceProvider.GetRequiredService<IApplicationDbContext>())).Should().Be(0); // the conflicting requests saved neither a user nor a person
     }
 
     private async Task<Result<UserModel>> Send(string subject, string username)
@@ -77,4 +85,7 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         var request = new RegisterUserRequest { Identity = new ExternalIdentity(Issuer: Issuer, Subject: subject), Model = new RegisterUser { Username = username } };
         return await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);
     }
+
+    private static Task<int> OrphanPeopleCount(IApplicationDbContext dbContext)
+        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
 }

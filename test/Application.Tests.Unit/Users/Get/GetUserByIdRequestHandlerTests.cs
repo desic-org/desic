@@ -62,7 +62,7 @@ public class GetUserByIdRequestHandlerTests
 
     private User DomainUser()
     {
-        return new() { Id = IdThatExists, Username = "username" };
+        return new() { PersonId = Guid.CreateVersion7(), Id = IdThatExists, Username = "username" };
     }
 
     private void Setup(bool seedUser = true)
