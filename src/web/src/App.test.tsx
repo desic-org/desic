@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
 import { getCountries, getPeople, person, userWithPermission } from './test/data'
-import { renderPage } from './test/renderPage'
+import { go, renderPage } from './test/renderPage'
 import { server } from './test/server'
 
 const myPerson = http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } }))
@@ -26,18 +26,6 @@ function recordRequests() {
     }),
   )
   return paths
-}
-
-// the browser's back and forward buttons; resolves when the application has been told
-function go(direction: 'back' | 'forward') {
-  return act(
-    () =>
-      new Promise<void>((resolve) => {
-        window.addEventListener('popstate', () => resolve(), { once: true })
-        if (direction === 'back') window.history.back()
-        else window.history.forward()
-      }),
-  )
 }
 
 function menuItems() {
@@ -339,6 +327,25 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'People' })).toHaveFocus()
   })
 
+  it('returns to the list as it was from a person that was added', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 30))),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, displayName: 'Person 2', id: '2' })),
+      http.post('/api/v1/people', () => HttpResponse.json({ ...person, id: '2' }, { status: 201 })),
+    )
+    signedInAs(['people.read', 'people.create'])
+    renderPage(<App />, '/people?search=Person&sort=-CreatedOn&page=2')
+    await user.click(await screen.findByRole('button', { name: 'Add person' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('heading', { name: 'Person 2' })
+
+    await user.click(screen.getByRole('link', { name: 'Back to the list' }))
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe('/people?search=Person&sort=-CreatedOn&page=2')
+  })
+
   it('shows the list after deleting a person, and going back does not open the deleted person again', async () => {
     const user = userEvent.setup()
     let total = 2
@@ -367,6 +374,98 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/people')
     expect(screen.queryByRole('heading', { name: 'Person 2' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'People' })).toBeInTheDocument()
+  })
+
+  // a list of people, and the pages of its people, who can be deleted
+  function useListOfPeople(total: number) {
+    const state = { total }
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, state.total))),
+      http.get('/api/v1/people/:id', ({ params }) => HttpResponse.json({ ...person, displayName: `Person ${String(params.id)}`, id: String(params.id) }, { headers: { ETag: '"1"' } })),
+      http.delete('/api/v1/people/:id', () => {
+        state.total--
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    signedInAs(['people.read', 'people.delete', 'countries.read'])
+    return state
+  }
+
+  const listAddress = '/people?search=Person&sort=-CreatedOn&page=2'
+
+  it('returns to the list with its search, order and page with the link, and the first step of the back button shows the person', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, listAddress)
+
+    await user.click(await screen.findByRole('link', { name: 'Person 12' }))
+    await user.click(await screen.findByRole('link', { name: 'Back to the list' }))
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(listAddress)
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Person')
+    expect(screen.getByRole('table', { name: 'Sorted by Created (descending)' })).toBeInTheDocument()
+
+    await go('back')
+
+    expect(await screen.findByRole('heading', { name: 'Person 12' })).toBeInTheDocument()
+  })
+
+  it('returns to the list with its search, order and page after deleting a person, and going back shows it once more', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, listAddress)
+
+    await user.click(await screen.findByRole('link', { name: 'Person 12' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete person' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('11-20 of 29')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(listAddress)
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Person')
+
+    await go('back')
+
+    expect(await screen.findByText('11-20 of 29')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Person 12' })).not.toBeInTheDocument()
+  })
+
+  it('shows the page before when the only person of the last page is deleted', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(11)
+    renderPage(<App />, '/people?page=2')
+    await user.click(await screen.findByRole('link', { name: 'Person 11' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete person' }))
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('1-10 of 10')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe('/people')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  })
+
+  it('goes back to the plain list from a person that was opened by its address', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, '/people/12')
+
+    await user.click(await screen.findByRole('link', { name: 'Back to the list' }))
+
+    expect(await screen.findByText('1-10 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe('/people')
+  })
+
+  it('starts with the plain list when People is chosen in the menu', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, listAddress)
+    await screen.findByText('11-20 of 30')
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'People' }))
+
+    expect(await screen.findByText('1-10 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe('/people')
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('')
   })
 
   // the api state that the PUT handlers change, like the real api

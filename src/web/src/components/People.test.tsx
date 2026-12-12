@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { getPeople, pageProps } from '../test/data'
-import { renderPage } from '../test/renderPage'
+import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { People } from './People'
 
@@ -131,6 +131,110 @@ describe('People', () => {
     expect(search).toBeInTheDocument()
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
     expect(searches).toEqual([null, null, 'Zoë'])
+  })
+
+  it('shows the list of the address, with its search text in the search box', async () => {
+    let query = new URLSearchParams()
+    server.use(
+      http.get('/api/v1/people', ({ request }) => {
+        query = new URL(request.url).searchParams
+        return HttpResponse.json(getPeople(request, 30))
+      }),
+    )
+
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?search=Ada&sort=-CreatedOn&page=2')
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Ada')
+    expect(screen.getByRole('table', { name: 'Sorted by Created (descending)' })).toBeInTheDocument()
+    expect([query.get('NameContains'), query.get('OrderBy'), query.get('Asc'), query.get('StartIndex')]).toEqual(['Ada', 'CreatedOn', 'false', '10'])
+  })
+
+  it('puts search, order and page in the address, and shows the previous list again when going back', async () => {
+    const user = userEvent.setup()
+    const searches: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/people', ({ request }) => {
+        const name = new URL(request.url).searchParams.get('NameContains')
+        searches.push(name)
+        return HttpResponse.json(getPeople(request, name ? 11 : 12))
+      }),
+    )
+    renderPage(<People {...pageProps(['people.read'])} />, '/people')
+    await user.click(await screen.findByRole('button', { name: 'Given name' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox'), 'Zoë{Enter}')
+    expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
+    expect(window.location.search).toBe('?search=Zo%C3%AB&sort=GivenName')
+
+    await go('back')
+
+    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
+    expect(window.location.search).toBe('?sort=GivenName&page=2')
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.getByRole('columnheader', { name: 'Given name' })).toHaveAttribute('aria-sort', 'ascending')
+    expect(searches.at(-1)).toBeNull()
+
+    await go('forward')
+
+    expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('Zoë')
+  })
+
+  it('does not change the address while a search text is typed', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?search=Ada')
+    await screen.findByText('1-10 of 12')
+
+    await user.clear(screen.getByRole('searchbox'))
+    await user.type(screen.getByRole('searchbox'), 'Grace')
+
+    expect(window.location.search).toBe('?search=Ada')
+  })
+
+  it('does not add a step to the back button when the same text is searched again', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people')
+    await screen.findByText('1-10 of 12')
+
+    await user.type(screen.getByRole('searchbox'), 'Ada{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await go('back')
+
+    expect(window.location.search).toBe('')
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+  })
+
+  it.each([
+    [12, '11-12 of 12', '?page=2'],
+    [10, '1-10 of 10', ''],
+    [0, 'No people found', ''],
+  ])('goes to the last page when the page is past the end of the %i people', async (total, status, search) => {
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, total))))
+
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?page=3')
+
+    expect(await screen.findByText(status)).toBeInTheDocument()
+    expect(window.location.search).toBe(search)
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  })
+
+  it('replaces the page past the end, so that going back does not show it again', async () => {
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people')
+    await screen.findByText('1-10 of 12')
+    window.history.pushState(null, '', '/people?page=3')
+    await go('back')
+    await go('forward')
+    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
+
+    await go('back')
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
   })
 
   it('sends text that is not ascii url encoded', async () => {

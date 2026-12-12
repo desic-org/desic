@@ -1,15 +1,16 @@
-import { useState, type SubmitEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { getUrl, type PersonOrderingProperty } from '../api'
 import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
+import { useListParameters } from '../useListParameters'
 import { CreatePerson } from './CreatePerson'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
+import type { PersonLinkState } from './PersonDetails'
 import { personName } from './personName'
+import { SearchForm } from './SearchForm'
 import { SortableHeader } from './SortableHeader'
-import { TextField } from './TextField'
 
 const pageSize = 10
 
@@ -25,11 +26,9 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 // a list that can be searched, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const [searchText, setSearchText] = useState('') // what was typed, only used after submitting it
-  const [nameContains, setNameContains] = useState('')
-  const [order, setOrder] = useState({ ascending: true, property: columns[0].property })
-  const [startIndex, setStartIndex] = useState(0)
+  const { pathname, search } = useLocation()
+  const linkState: PersonLinkState = { listSearch: search }
+  const { change, order: [order], search: nameContains, startIndex } = useListParameters(columns, pageSize)
   const { data, error, reload } = useApi(
     getUrl('/v1/people', {
       query: {
@@ -43,20 +42,12 @@ export function People({ user }: PageProps) {
     }),
   )
 
-  // the api searches and sorts all people, not only the ones on this page, so both start again at the first page
-  function search(event: SubmitEvent) {
-    event.preventDefault()
-    setNameContains(searchText.trim())
-    setStartIndex(0)
-  }
-
   function sortBy(property: PersonOrderingProperty) {
-    setOrder({ ascending: property !== order.property || !order.ascending, property })
-    setStartIndex(0)
+    change({ order: [{ ascending: property !== order.property || !order.ascending, property }] })
   }
 
   function openCreated(id: string) {
-    if (window.location.pathname === pathname) void navigate(`/people/${id}`) // not when another page was opened in the meantime
+    if (window.location.pathname === pathname) void navigate(`/people/${id}`, { state: linkState }) // not when another page was opened in the meantime
   }
 
   const orderLabel = columns.find((column) => column.property === order.property)?.label
@@ -64,10 +55,7 @@ export function People({ user }: PageProps) {
     <section>
       <PageHeading>People</PageHeading>
       {user.permissions.includes('people.create') && <CreatePerson onCreated={openCreated} />}
-      <form role="search" aria-label="Search people" onSubmit={search}>
-        <TextField label="Name contains" type="search" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
-        <button>Search</button>
-      </form>
+      <SearchForm label="Search people" search={nameContains} onSearch={(search) => change({ search })} />
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && (
@@ -92,7 +80,7 @@ export function People({ user }: PageProps) {
             {data.items.map((person) => (
               <tr key={person.id}>
                 <td>
-                  <Link to={`/people/${person.id}`}>{personName(person)}</Link>
+                  <Link to={`/people/${person.id}`} state={linkState}>{personName(person)}</Link>
                 </td>
                 <td>{person.givenName ?? ''}</td>
                 <td>{person.familyName ?? ''}</td>
@@ -103,7 +91,7 @@ export function People({ user }: PageProps) {
           </tbody>
         </table>
       )}
-      <Pages data={data} name="people" onChange={setStartIndex} pageSize={pageSize} startIndex={startIndex} />
+      <Pages data={data} name="people" onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
     </section>
   )
 }

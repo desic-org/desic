@@ -11,10 +11,14 @@ import { personName } from './personName'
 import { PersonView } from './PersonView'
 import { useEditing } from './useEditing'
 
+// given by the link in the list, missing e.g. after opening the address itself
+export type PersonLinkState = { listSearch: string } | null
+
 // one person of the list, with what the permissions allow: change the values, the contact details, or delete the person
 export function PersonDetails({ user, onPersonSaved }: PageProps) {
   const id = useParams().id!
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const list = `/people${(location.state as PersonLinkState)?.listSearch ?? ''}` // as it was when the person was chosen
   const navigate = useNavigate()
   const permissions = user.permissions // only decides what to show, the api checks them itself
   const { data: person, error, etag, reload, set } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
@@ -52,7 +56,7 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
       return
     }
     // not when another page was opened in the meantime; replace, so that going back doesn't show the deleted person
-    if (window.location.pathname === pathname) void navigate('/people', { replace: true })
+    if (window.location.pathname === location.pathname) void navigate(list, { replace: true })
   }
 
   function cancelDelete() {
@@ -77,7 +81,7 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
   return (
     <section>
       <PageHeading ref={heading}>{name}</PageHeading>
-      <Link to="/people">Back to the list</Link>
+      <Link to={list}>Back to the list</Link>
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {person && !editing && (
         <>

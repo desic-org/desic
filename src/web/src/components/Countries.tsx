@@ -1,11 +1,11 @@
-import { useState, type SubmitEvent } from 'react'
 import { getUrl, type CountryOrderingProperty } from '../api'
 import { useApi } from '../useApi'
+import { useListParameters } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
+import { SearchForm } from './SearchForm'
 import { SortableHeader } from './SortableHeader'
-import { TextField } from './TextField'
 
 const pageSize = 10
 
@@ -17,10 +17,7 @@ const columns: { label: string; property: CountryOrderingProperty }[] = [
 ]
 
 export function Countries() {
-  const [searchText, setSearchText] = useState('') // what was typed, only used after submitting it
-  const [nameContains, setNameContains] = useState('')
-  const [order, setOrder] = useState({ ascending: true, property: columns[0].property })
-  const [startIndex, setStartIndex] = useState(0)
+  const { change, order: [order], search: nameContains, startIndex } = useListParameters(columns, pageSize)
   const { data, error, reload } = useApi(
     getUrl('/v1/iso3166-countries', {
       query: {
@@ -34,25 +31,14 @@ export function Countries() {
     }),
   )
 
-  // the api searches and sorts all countries, not only the ones on this page, so both start again at the first page
-  function search(event: SubmitEvent) {
-    event.preventDefault()
-    setNameContains(searchText.trim())
-    setStartIndex(0)
-  }
-
   function sortBy(property: CountryOrderingProperty) {
-    setOrder({ ascending: property !== order.property || !order.ascending, property })
-    setStartIndex(0)
+    change({ order: [{ ascending: property !== order.property || !order.ascending, property }] })
   }
 
   return (
     <section>
       <PageHeading>Countries</PageHeading>
-      <form role="search" aria-label="Search countries" onSubmit={search}>
-        <TextField label="Name contains" type="search" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
-        <button>Search</button>
-      </form>
+      <SearchForm label="Search countries" search={nameContains} onSearch={(search) => change({ search })} />
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && (
@@ -81,7 +67,7 @@ export function Countries() {
           </tbody>
         </table>
       )}
-      <Pages data={data} name="countries" onChange={setStartIndex} pageSize={pageSize} startIndex={startIndex} />
+      <Pages data={data} name="countries" onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
     </section>
   )
 }

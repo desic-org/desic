@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
 import { getUrl, type UserOrderingProperty } from '../api'
 import { useApi } from '../useApi'
+import { useListParameters } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
@@ -19,8 +20,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 
 // can be sorted by several columns: each one decides the order of the users that have the same value in the columns before it
 export function Users() {
-  const [order, setOrder] = useState([{ ascending: true, property: columns[0].property }])
-  const [startIndex, setStartIndex] = useState(0)
+  const { change, order, startIndex } = useListParameters(columns, pageSize, maxOrderCount)
   const { data, error, reload } = useApi(
     getUrl('/v1/users', {
       query: {
@@ -37,8 +37,7 @@ export function Users() {
   function sortBy(property: UserOrderingProperty) {
     const current = order.find((x) => x.property === property) ?? { ascending: true, property }
     const clicked = current === order[0] ? { ...current, ascending: !current.ascending } : current
-    setOrder([clicked, ...order.filter((x) => x !== current)].slice(0, maxOrderCount))
-    setStartIndex(0)
+    change({ order: [clicked, ...order.filter((x) => x !== current)].slice(0, maxOrderCount) })
   }
 
   const orderDescription = order.map((x) => `${columns.find((column) => column.property === x.property)?.label} (${x.ascending ? 'ascending' : 'descending'})`)
@@ -81,7 +80,7 @@ export function Users() {
           </tbody>
         </table>
       )}
-      <Pages data={data} name="users" onChange={setStartIndex} pageSize={pageSize} startIndex={startIndex} />
+      <Pages data={data} name="users" onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
     </section>
   )
 }

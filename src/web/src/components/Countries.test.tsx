@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { getCountries } from '../test/data'
-import { renderPage } from '../test/renderPage'
+import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Countries } from './Countries'
 
@@ -194,5 +194,39 @@ describe('Countries', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
     expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', link)
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('shows the list of the address, and the previous list again when going back', async () => {
+    const user = userEvent.setup()
+    let query = new URLSearchParams()
+    server.use(
+      http.get('/api/v1/iso3166-countries', ({ request }) => {
+        query = new URL(request.url).searchParams
+        return HttpResponse.json(getCountries(request, 30))
+      }),
+    )
+    renderPage(<Countries />, '/countries?search=land&sort=-IsoId&page=2')
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('land')
+    expect(screen.getByRole('columnheader', { name: 'Number' })).toHaveAttribute('aria-sort', 'descending')
+    expect([query.get('NameContains'), query.get('OrderBy'), query.get('Asc'), query.get('StartIndex')]).toEqual(['land', 'IsoId', 'false', '10'])
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('21-30 of 30')).toBeInTheDocument()
+    expect(window.location.search).toBe('?search=land&sort=-IsoId&page=3')
+    await go('back')
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(query.get('StartIndex')).toBe('10')
+  })
+
+  it('goes to the last page when the page is past the end', async () => {
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))
+
+    renderPage(<Countries />, '/countries?page=5')
+
+    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
+    expect(window.location.search).toBe('?page=2')
   })
 })
