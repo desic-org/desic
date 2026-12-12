@@ -50,7 +50,7 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Should().Contain("\"displayName\":\"Contact Person 1001\"").And.NotContainAny("userId", "emailAddresses", "phoneNumbers");
+        response.Content.Should().Contain("\"displayName\":\"Contact Person 1000000001\"").And.NotContainAny("userId", "emailAddresses", "phoneNumbers");
     }
 
     [Fact]

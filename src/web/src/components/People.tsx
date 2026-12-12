@@ -74,7 +74,7 @@ export function People({ onSelect }: { onSelect: (id: string) => void }) {
                   onSort={() => sortBy(property)}
                 />
               ))}
-              <th>Login</th>
+              <th>User</th>
             </tr>
           </thead>
           <tbody>

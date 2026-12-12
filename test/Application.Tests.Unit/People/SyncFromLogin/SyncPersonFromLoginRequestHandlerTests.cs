@@ -128,7 +128,7 @@ public class SyncPersonFromLoginRequestHandlerTests : InMemoryEfCoreDependencyTe
     }
 
     [Fact]
-    public async Task Handle_NewHashButPersonAlreadyHasTheValues_OnlyIdentityValuesWritten()
+    public async Task Handle_NewHashButPersonAlreadyHasTheValues_ValuesKeptAndVersionRenewed()
     {
         // arrange
         _person.DisplayName = "Ann Smith";
@@ -137,13 +137,16 @@ public class SyncPersonFromLoginRequestHandlerTests : InMemoryEfCoreDependencyTe
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         DbContext.ChangeTracker.Clear();
         var profile = Profile(Issued.AddSeconds(1), displayName: "Ann Smith");
+        var version = _person.Version;
 
         // act
         var result = await Handle(profile);
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        (await DbContext.People.AsNoTracking().SingleAsync(x => x.Id == _person.Id, TestContext.Current.CancellationToken)).Version.Should().Be(_person.Version);
+        var person = await DbContext.People.AsNoTracking().SingleAsync(x => x.Id == _person.Id, TestContext.Current.CancellationToken);
+        person.DisplayName.Should().Be("Ann Smith");
+        person.Version.Should().NotBe(version); // so that an older sync that read the person before this one fails
         (await DbContext.UserIdentities.AsNoTracking().SingleAsync(x => x.Id == _identity.Id, TestContext.Current.CancellationToken)).ProfileHash.Should().Be(profile.Hash);
         _logger.LogMessageExists("already had", level: LogLevel.Debug).Should().BeTrue();
     }
@@ -212,6 +215,35 @@ public class SyncPersonFromLoginRequestHandlerTests : InMemoryEfCoreDependencyTe
         var identity = await DbContext.UserIdentities.AsNoTracking().SingleAsync(x => x.Id == _identity.Id, TestContext.Current.CancellationToken);
         identity.ProfileHash.Should().Be(expectedHash);
         identity.ProfileTokenIssuedOn.Should().Be(Issued);
+    }
+
+    [Fact]
+    public async Task Handle_ProfileWithDroppedValues_NamesLoggedWithoutTheValues()
+    {
+        // arrange
+        var profile = IdentityProviderProfile.Create("Ann Smith", null, null, null, null, "not-an-address-secret", false, "+31 (0)6 1234 5678", false, Issued.AddSeconds(1));
+
+        // act
+        var result = await Handle(profile);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        var messages = _logger.Collector.GetSnapshot().Where(x => x.Level == LogLevel.Debug && x.Message.Contains("dropped", StringComparison.Ordinal)).Select(x => x.Message).ToList();
+        messages.Should().ContainSingle().Which.Should().Contain("EmailAddress").And.Contain("PhoneNumber");
+        _logger.Collector.GetSnapshot().Should().OnlyContain(x => !x.Message.Contains("not-an-address-secret", StringComparison.Ordinal) && !x.Message.Contains("1234", StringComparison.Ordinal) && !x.Message.Contains("Ann Smith", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Handle_ProfileWithDroppedValuesNotToBeApplied_NothingLogged()
+    {
+        // arrange
+        var profile = IdentityProviderProfile.Create(null, null, null, null, null, "not-an-address", false, null, false, Issued.AddSeconds(-1)); // older than the applied one
+
+        // act
+        await Handle(profile);
+
+        // assert
+        _logger.Collector.GetSnapshot().Should().NotContain(x => x.Message.Contains("dropped", StringComparison.Ordinal));
     }
 
     private static IdentityProviderProfile Profile(DateTime? issuedOn, string? displayName = null, string? email = null)

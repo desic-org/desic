@@ -186,6 +186,24 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
     }
 
     [Fact]
+    public async Task SeedAsync_MoreThanAThousandUsers_PeopleEmailAddressesAndPhoneNumbersHaveUniqueIds()
+    {
+        // arrange
+        const int count = 1500; // more users than the contacts' first sequential id used to be
+        await Setup();
+        var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
+
+        // act
+        var result = await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Fast, count: count, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.Inserts.Should().Be(count);
+        (await DbContext.People.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().HaveCount(count + TestPeople.ContactCount).And.OnlyHaveUniqueItems();
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems().And.HaveCountGreaterThanOrEqualTo(TestPeople.ContactCount);
+        (await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
     public async Task SeedAsync_SeedingMethodFullTwice_NoDuplicateEmailAddressesOrPhoneNumbers()
     {
         // arrange

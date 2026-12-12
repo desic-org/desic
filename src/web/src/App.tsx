@@ -7,11 +7,11 @@ import { SignIn } from './components/SignIn'
 import { useApi } from './useApi'
 
 function App() {
-  const { data: user, error, reload } = useApi(getUrl('/v1/me'))
+  const { data: user, error, reload, set } = useApi(getUrl('/v1/me'))
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
 
   let content = <p>Loading...</p>
-  if (user) content = <Home user={user} />
+  if (user) content = <Home user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName })} />
   else if (error?.status === 401) content = <SignIn />
   else if (error?.type === problemTypes.userNotRegistered) content = <Register onRegistered={reload} />
   else if (error) content = <ErrorMessage error={error} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, getApiWithEtag, type ApiUrl } from './api'
+import { ApiError, getApi, type ApiUrl } from './api'
 
 interface Result<T> {
   data?: T
@@ -16,7 +16,7 @@ export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set
   useEffect(() => {
     const controller = new AbortController() // ignores the response if something else was requested in the meantime
     controllerRef.current = controller
-    getApiWithEtag(url, controller.signal).then(
+    getApi(url, controller.signal).then(
       ({ data, etag }) => {
         if (!controller.signal.aborted) setResult({ data, etag })
       },

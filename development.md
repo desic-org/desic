@@ -59,7 +59,7 @@ In development the AppHost also starts [Keycloak](https://www.keycloak.org), a l
 | `developer` | the same administrator as the default token of the script above              |
 | `newuser`   | not registered yet, to test registration and a user without any permissions  |
 
-Their names and email addresses are in the access tokens Keycloak issues, so the api uses them as the profile values when the user registers. Both have the same password: the value of the `keycloak-users-password` parameter in the Aspire dashboard. It is generated the first time the AppHost starts and then stays the same, so your browser can remember it. Aspire stores it outside of the repository, in `.aspire/secrets` in your user folder.
+Their names and email addresses are in the access tokens Keycloak issues, so the api uses them as the profile values: when the user registers, and for `developer` (seeded, so it never registers) with its first request. Both have the same password: the value of the `keycloak-users-password` parameter in the Aspire dashboard. It is generated the first time the AppHost starts and then stays the same, so your browser can remember it. Aspire stores it outside of the repository, in `.aspire/secrets` in your user folder.
 
 - Open the application at https://localhost:7077 (the `bff` resource), not with the address of the Vite dev server.
 - https://localhost:8443/realms/desic/account shows the login's own account page. The `keycloak` resource in the Aspire dashboard links to the admin console (username `admin`, the password is the `keycloak-password` parameter).

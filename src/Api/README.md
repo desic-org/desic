@@ -122,15 +122,19 @@ The values about the person (name, locale, email address, ...) are read from the
 
 The token's `iat` claim (not configurable) tells which of two tokens of one login is the newer. For example, Entra sends the locale in `xms_pl`: set `Authentication:ProfileClaimTypes:Locale` to `xms_pl`.
 
-Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is `true`, as a boolean or as text in any case (`"true"`, `"True"`); anything else, or no claim, is unverified. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
+Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is `true`, as a boolean or as text in any case (`"true"`, `"True"`); anything else, or no claim, is unverified. The same when the token has more than one value for the email address or phone number claim, or for its verified claim: the first value is stored, unverified. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
 
 A login's values are applied once, and after that only when that login's own claims change in a strictly newer token: the token's `iat` must be later than the stored one. A token with the same claims, an older token, or one issued in the same second never changes anything, so two tokens of one login with different values don't replace each other on every request. A token without a usable `iat` (missing, not a plain number, or in the future) is only applied when that login never applied a profile; the identity provider must send `iat` (RFC 9068 requires it in JWT access tokens), or a login whose values change can't refresh them. A login that never applied a profile and sends no profile claims at all changes nothing.
 
 A value that is present is set and then belongs to the identity provider; a claim that disappears releases its value to the user (an email address or phone number is kept, unverified), also when the client asked for fewer scopes, so the token carries fewer claims. A changed email address or phone number replaces the old row (soft deleted). Each login keeps its own state, so switching between two logins changes nothing while their claims stay the same. When the logins send different values, the values of the login whose claims were applied last stay. A login that stops sending a value releases it, even if the user's other login set it, and the other login sets it again only after its own claims change. A failure while refreshing is logged and never blocks the request.
 
+## Request Size
+
+A request body over 100 KB is rejected with a 413 before the action runs (`ApiControllerBase` sets the limit for every action; an action that needs more sets its own `RequestSizeLimit`).
+
 ## Preventing Lost Updates
 
-If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users` and `/v1/people/{id}`, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
+If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, `/v1/people/{id}` and its contact details, and `/v1/me/person` and its contact details, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
 
 | `If-Match`                                  | Response                                                                     |
 |---------------------------------------------|------------------------------------------------------------------------------|
@@ -138,6 +142,8 @@ If two people edit the same item, the second one to save should not unknowingly 
 | outdated `ETag`                             | 412, the client should retrieve the item again before making changes         |
 | missing                                     | 428                                                                          |
 | anything else, including `*` (any version)  | 400                                                                          |
+
+The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change (the `displayName` of a user, which belongs to the user's person) may be in the model, and a change to it elsewhere doesn't change the `ETag`.
 
 See the [new entity guide](../../new-entity.md#updates) for adding this to other entities.
 

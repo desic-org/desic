@@ -68,6 +68,44 @@ public class ExternalIdentityReaderTests
     }
 
     [Fact]
+    public void ReadProfile_SeveralValuesOfTheEmailClaim_FirstValueUnverified()
+    {
+        // act
+        var result = ReadProfile(new ExternalIdentityOptions(), new Claim("email", "ann@example.com"), new Claim("email", "other@example.com"), new Claim("email_verified", "true"));
+
+        // assert
+        result.EmailAddress.Should().Be("ann@example.com");
+        result.EmailAddressVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ReadProfile_SeveralValuesOfThePhoneNumberClaim_FirstValueUnverified()
+    {
+        // act
+        var result = ReadProfile(new ExternalIdentityOptions(), new Claim("phone_number", "+14255550100"), new Claim("phone_number", "+14255550101"), new Claim("phone_number_verified", "true"));
+
+        // assert
+        result.PhoneNumber.Should().Be("+14255550100");
+        result.PhoneNumberVerified.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ReadProfile_SeveralValuesOfTheVerifiedClaims_ValuesUnverified()
+    {
+        // act
+        var result = ReadProfile(
+            new ExternalIdentityOptions(),
+            new Claim("email", "ann@example.com"), new Claim("email_verified", "true"), new Claim("email_verified", "true"),
+            new Claim("phone_number", "+14255550100"), new Claim("phone_number_verified", "true"), new Claim("phone_number_verified", "false"));
+
+        // assert
+        result.EmailAddress.Should().Be("ann@example.com");
+        result.EmailAddressVerified.Should().BeFalse();
+        result.PhoneNumber.Should().Be("+14255550100");
+        result.PhoneNumberVerified.Should().BeFalse();
+    }
+
+    [Fact]
     public void ReadProfile_VerifiedClaimMissing_False() => ReadProfile(new ExternalIdentityOptions(), new Claim("email", "ann@example.com")).EmailAddressVerified.Should().BeFalse();
 
     [Fact]
@@ -90,7 +128,7 @@ public class ExternalIdentityReaderTests
     public void ReadProfile_EmptyClaimType_ClaimIgnored()
     {
         // arrange
-        var options = new ExternalIdentityOptions { ProfileClaimTypes = { DisplayName = "", EmailVerified = "", PhoneNumberVerified = " " } };
+        var options = new ExternalIdentityOptions { ProfileClaimTypes = { DisplayName = "", EmailVerified = null!, PhoneNumberVerified = " " } };
 
         // act
         var result = ReadProfile(options, new Claim("name", "Ann"), new Claim("email", "ann@example.com"), new Claim("email_verified", "true"),

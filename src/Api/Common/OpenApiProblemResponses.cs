@@ -10,7 +10,7 @@ using System.Net.Mime;
 namespace Desic.Api.Common;
 
 // describes the error responses as they are actually sent: always problem details (application/problem+json), including the ones
-// the framework returns by itself before an action runs (400 for input that can't be bound and 415 for an unsupported request body)
+// the framework returns by itself before an action runs (400 for input that can't be bound, 413 for a request body over the size limit and 415 for an unsupported request body)
 internal sealed class OpenApiProblemResponses : IOpenApiOperationTransformer, IOpenApiSchemaTransformer
 {
     public async Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
@@ -20,6 +20,7 @@ internal sealed class OpenApiProblemResponses : IOpenApiOperationTransformer, IO
         var parameters = context.Description.ParameterDescriptions;
         var hasBody = parameters.Any(x => x.Source == BindingSource.Body);
         if (hasBody || parameters.Any(CanFailToBind)) AddResponse(operation.Responses, StatusCodes.Status400BadRequest);
+        if (hasBody) AddResponse(operation.Responses, StatusCodes.Status413PayloadTooLarge);
         if (hasBody) AddResponse(operation.Responses, StatusCodes.Status415UnsupportedMediaType);
 
         foreach (var (statusCode, response) in operation.Responses)

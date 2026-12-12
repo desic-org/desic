@@ -18,7 +18,6 @@ public sealed class CreatePersonRequestHandler(ILogger<CreatePersonRequestHandle
         // the request has already been validated by CreatePersonRequestValidator (run by the ValidationBehavior mediator pipeline)
         var model = request.Model;
 
-        // the source of every value is the user (the default), whatever the caller sent
         var person = new Person
         {
             Id = _dbContext.CreateSequentialGuid(),

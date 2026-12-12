@@ -66,12 +66,8 @@ function fillPath(path: string, values?: Record<string, string>): string {
   return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values![name]))
 }
 
-export function getApi<T>(url: ApiUrl<T>, signal?: AbortSignal): Promise<T> {
-  return send<T>(url, { signal }).then((response) => response.data)
-}
-
-// like getApi, with the ETag of the response, which changes of the item have to send back
-export function getApiWithEtag<T>(url: ApiUrl<T>, signal?: AbortSignal): Promise<{ data: T; etag?: string }> {
+// the ETag is the one that changes of the item have to send back; none when the response has no ETag header
+export function getApi<T>(url: ApiUrl<T>, signal?: AbortSignal): Promise<{ data: T; etag?: string }> {
   return send<T>(url, { signal })
 }
 
@@ -92,7 +88,7 @@ export async function putApi<P extends PathsWith<'put'>>(
 ): Promise<{ data: PutResult<P>; etag?: string }> {
   return send<PutResult<P>>(fillPath(path, parameters as Record<string, string>), {
     body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', 'If-Match': etag, Prefer: 'return=representation' },
+    headers: { 'Content-Type': 'application/json', 'If-Match': etag },
     method: 'PUT',
   })
 }

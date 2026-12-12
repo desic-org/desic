@@ -43,15 +43,21 @@ internal sealed class ExternalIdentityReader(IOptions<ExternalIdentityOptions> o
             locale: Value(principal, types.Locale),
             timeZone: Value(principal, types.TimeZone),
             emailAddress: Value(principal, types.Email),
-            emailAddressVerified: Verified(principal, types.EmailVerified),
+            emailAddressVerified: Verified(principal, types.Email, types.EmailVerified),
             phoneNumber: Value(principal, types.PhoneNumber),
-            phoneNumberVerified: Verified(principal, types.PhoneNumberVerified),
+            phoneNumberVerified: Verified(principal, types.PhoneNumber, types.PhoneNumberVerified),
             tokenIssuedOn: ReadIssuedAt(principal));
     }
 
     private static string? Value(ClaimsPrincipal principal, string claimType) => string.IsNullOrWhiteSpace(claimType) ? null : principal.FindFirstValue(claimType);
 
-    private static bool Verified(ClaimsPrincipal principal, string claimType) => bool.TryParse(Value(principal, claimType), out var verified) && verified;
+    // with more than one value for the claim or for its verified claim it is unclear which one was verified, so the first value is kept, unverified
+    // a missing or blank claim type (the claim is turned off) is never verified
+    private static bool Verified(ClaimsPrincipal principal, string valueClaimType, string verifiedClaimType)
+        => !string.IsNullOrWhiteSpace(valueClaimType) && !string.IsNullOrWhiteSpace(verifiedClaimType)
+            && principal.FindAll(valueClaimType).Take(2).Count() == 1
+            && principal.FindAll(verifiedClaimType).Take(2).Count() == 1
+            && bool.TryParse(Value(principal, verifiedClaimType), out var verified) && verified;
 
     // only a plain integer within [Unix 0, now + tolerance] counts: anything else would make the conversion throw, or freeze the refreshes (an issue time in the future)
     private DateTime? ReadIssuedAt(ClaimsPrincipal principal)

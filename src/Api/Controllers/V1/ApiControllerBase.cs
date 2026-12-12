@@ -12,11 +12,15 @@ using System.Diagnostics.CodeAnalysis;
 namespace Desic.Api.Controllers.V1;
 
 [ApiController]
+// the largest valid body is far smaller; an action that needs more sets its own attribute
+[RequestSizeLimit(ApiControllerBase.MaxRequestBodySize)]
 // responses any action can return (authentication is required by default, see AuthenticationExtensions); inherited by every action (and so listed in the OpenAPI document)
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class ApiControllerBase : ControllerBase
 {
+    internal const long MaxRequestBodySize = 100 * 1024;
+
     // success: 200 OK with the value; failure: the matching problem response (see Problem(Error))
     protected ActionResult<T> ToActionResult<T>(Result<T> result) =>
         result.Match<ActionResult<T>>(onSuccess: r => Ok(r), onFailure: e => Problem(e));

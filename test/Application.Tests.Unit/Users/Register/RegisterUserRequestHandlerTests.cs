@@ -11,7 +11,8 @@ using Desic.Domain.UserIdentities;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using EntityFramework.Exceptions.Common;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Moq;
 using Moq.EntityFrameworkCore;
 
@@ -22,6 +23,7 @@ public class RegisterUserRequestHandlerTests
     private const string Username = "username";
     private static readonly ExternalIdentity _identity = new(Issuer: "https://issuer.test/", Subject: "subject");
     private readonly Mock<IApplicationDbContext> _dbContext = new();
+    private readonly FakeLogger<RegisterUserRequestHandler> _logger = new();
     private readonly List<User> _users = [];
     private readonly List<Person> _people = [];
     private readonly List<UserIdentity> _userIdentities = [];
@@ -36,6 +38,18 @@ public class RegisterUserRequestHandlerTests
         _dbContext.Setup(x => x.EmailAddresses).ReturnsDbSet(_emailAddresses);
         _dbContext.Setup(x => x.PhoneNumbers).ReturnsDbSet(_phoneNumbers);
         _dbContext.SetupSequence(x => x.CreateSequentialGuid()).Returns(1.ToGuid()).Returns(2.ToGuid()).Returns(3.ToGuid()).Returns(4.ToGuid()).Returns(5.ToGuid()); // user, person, identity, email address, phone number
+    }
+
+    [Fact]
+    public async Task Handle_ProfileWithDroppedValues_NamesLoggedWithoutTheValues()
+    {
+        // act
+        var result = await Handle(IdentityProviderProfile.Create("Ann Smith", null, null, null, null, "not-an-address-secret", false, null, false, null));
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        _logger.Collector.GetSnapshot().Where(x => x.Level == LogLevel.Debug && x.Message.Contains("dropped", StringComparison.Ordinal)).Should().ContainSingle().Which.Message.Should().Contain("EmailAddress");
+        _logger.Collector.GetSnapshot().Should().OnlyContain(x => !x.Message.Contains("not-an-address-secret", StringComparison.Ordinal) && !x.Message.Contains("Ann Smith", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -203,7 +217,7 @@ public class RegisterUserRequestHandlerTests
 
     private Task<Result<UserModel>> Handle(IdentityProviderProfile? profile = null)
     {
-        var handler = new RegisterUserRequestHandler(logger: NullLogger<RegisterUserRequestHandler>.Instance, dbContext: _dbContext.Object, timeProvider: TimeProvider.System);
+        var handler = new RegisterUserRequestHandler(logger: _logger, dbContext: _dbContext.Object, timeProvider: TimeProvider.System);
         return handler.Handle(new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username }, Profile = profile ?? IdentityProviderProfile.Empty }, TestContext.Current.CancellationToken);
     }
 

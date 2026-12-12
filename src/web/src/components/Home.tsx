@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CurrentUser } from '../api'
+import type { CurrentUser, Person } from '../api'
 import { Countries } from './Countries'
 import { CreatePerson } from './CreatePerson'
 import { MyDetails } from './MyDetails'
@@ -7,8 +7,9 @@ import { People } from './People'
 import { PersonDetails } from './PersonDetails'
 import { Users } from './Users'
 
-export function Home({ user }: { user: CurrentUser }) {
+export function Home({ user, onPersonSaved }: { user: CurrentUser; onPersonSaved: (person: Person) => void }) {
   const [selectedPersonId, setSelectedPersonId] = useState<string>()
+  const [myDetailsLoads, setMyDetailsLoads] = useState(0) // a new key loads "Your details" again
   const peopleHeading = useRef<HTMLHeadingElement>(null)
   const restoreFocus = useRef(false)
 
@@ -31,7 +32,7 @@ export function Home({ user }: { user: CurrentUser }) {
         <h1>Hello {user.displayName ?? user.username}</h1>
         <p>Your permissions: {user.permissions.join(', ') || 'none'}</p>
       </section>
-      <MyDetails />
+      <MyDetails key={myDetailsLoads} onSaved={onPersonSaved} />
       <section>
         <h2>Countries</h2>
         {/* only decides what to show, the api checks the permission itself */}
@@ -46,7 +47,15 @@ export function Home({ user }: { user: CurrentUser }) {
       {user.permissions.includes('people.read') &&
         (selectedPersonId ? (
           // replaces the list, so the list loads again when it is shown, without its search and page
-          <PersonDetails id={selectedPersonId} permissions={user.permissions} onClose={closeDetails} onDeleted={closeDetails} />
+          <PersonDetails id={selectedPersonId} permissions={user.permissions} onClose={closeDetails} onDeleted={closeDetails}
+            onSaved={(person) => {
+              // the same person is also shown, and its version used, under "Your details", and its name is in the greeting
+              if (selectedPersonId === user.personId) {
+                onPersonSaved(person)
+                setMyDetailsLoads((count) => count + 1)
+              }
+            }}
+          />
         ) : (
           <section>
             <h2 ref={peopleHeading} tabIndex={-1}>

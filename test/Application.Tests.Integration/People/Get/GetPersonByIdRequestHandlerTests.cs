@@ -45,7 +45,7 @@ public class GetPersonByIdRequestHandlerTests(SeededAppDatabase testDatabase) : 
         var result = await Send(_contactReader, TestPeople.GetId(TestPeople.FirstContactSequentialId));
 
         result.Value.UserId.Should().BeNull();
-        result.Value.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("contact-1001@desic.test");
+        result.Value.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("contact-1000000001@desic.test");
         result.Value.PhoneNumbers.Should().BeEmpty();
     }
 

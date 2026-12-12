@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
+using Desic.Application.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Moq;
 
 namespace Desic.Api.Tests.Unit.Common;
@@ -10,6 +12,7 @@ namespace Desic.Api.Tests.Unit.Common;
 public class GlobalExceptionHandlerTests
 {
     private readonly Mock<IProblemDetailsService> _problemDetailsService = new();
+    private readonly FakeLogger<GlobalExceptionHandler> _logger = new();
     private ProblemDetailsContext? _capturedContext;
     private const string EnvironmentNameNotDevelopment = "NotDevelopment";
 
@@ -77,12 +80,35 @@ public class GlobalExceptionHandlerTests
         _capturedContext.ProblemDetails.Extensions[GlobalExceptionHandler.ExtensionExceptionTypeKey].Should().Be(typeof(InvalidOperationException).FullName);
     }
 
+    [Fact]
+    public async Task TryHandleAsync_RequestRejectedByTheServer_UsesItsStatusAndMessage()
+    {
+        // arrange
+        var handler = NewHandler(environmentName: EnvironmentNameNotDevelopment);
+        var httpContext = new DefaultHttpContext { TraceIdentifier = "trace-123" };
+        var exception = new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge);
+
+        // act
+        var handled = await handler.TryHandleAsync(httpContext, exception, TestContext.Current.CancellationToken);
+
+        // assert
+        handled.Should().BeTrue();
+        httpContext.Response.StatusCode.Should().Be(StatusCodes.Status413PayloadTooLarge);
+        _capturedContext!.ProblemDetails.Status.Should().Be(StatusCodes.Status413PayloadTooLarge);
+        _capturedContext.ProblemDetails.Detail.Should().Be(exception.Message);
+        _capturedContext.ProblemDetails.Extensions.Should().ContainKey(GlobalExceptionHandler.ExtensionTraceIdKey);
+        var record = _logger.Collector.GetSnapshot().Should().ContainSingle().Which;
+        record.Level.Should().Be(LogLevel.Information);
+        record.Id.Id.Should().Be(LogEvents.RequestRejected);
+        record.Message.Should().Contain("413").And.Contain(exception.Message);
+    }
+
     private GlobalExceptionHandler NewHandler(string environmentName)
     {
         var environment = new Mock<IHostEnvironment>();
         environment.SetupGet(x => x.EnvironmentName).Returns(environmentName);
         return new GlobalExceptionHandler(
-            logger: NullLogger<GlobalExceptionHandler>.Instance,
+            logger: _logger,
             environment: environment.Object,
             problemDetailsService: _problemDetailsService.Object);
     }

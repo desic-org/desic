@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { deleteApi, getApi, getApiWithEtag, getUrl, postApi, putApi } from './api'
+import { deleteApi, getApi, getUrl, postApi, putApi } from './api'
 import { server } from './test/server'
 
 describe('getUrl', () => {
@@ -40,7 +40,17 @@ describe('getApi', () => {
   it('returns the body of the response', async () => {
     server.use(http.get('/api/v1/me', () => HttpResponse.json({ id: '1' })))
 
-    await expect(getApi(getUrl('/v1/me'))).resolves.toEqual({ id: '1' })
+    await expect(getApi(getUrl('/v1/me'))).resolves.toEqual({ data: { id: '1' }, etag: undefined })
+  })
+
+  it('returns the ETag header, or none', async () => {
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ id: '1' }, { headers: { ETag: '"abc"' } })),
+      http.get('/api/v1/me/person', () => HttpResponse.json({ id: '2' })),
+    )
+
+    await expect(getApi(getUrl('/v1/me'))).resolves.toEqual({ data: { id: '1' }, etag: '"abc"' })
+    await expect(getApi(getUrl('/v1/me/person'))).resolves.toEqual({ data: { id: '2' }, etag: undefined })
   })
 
   it.each([
@@ -92,18 +102,6 @@ describe('postApi', () => {
     server.use(http.post('/api/v1/roles', () => new HttpResponse(null, { status: 204 })))
 
     await expect(postApi('/v1/roles', { name: 'New' })).resolves.toBeUndefined()
-  })
-})
-
-describe('getApiWithEtag', () => {
-  it('returns the ETag header, or none', async () => {
-    server.use(
-      http.get('/api/v1/me', () => HttpResponse.json({ id: '1' }, { headers: { ETag: '"abc"' } })),
-      http.get('/api/v1/me/person', () => HttpResponse.json({ id: '2' })),
-    )
-
-    await expect(getApiWithEtag(getUrl('/v1/me'))).resolves.toEqual({ data: { id: '1' }, etag: '"abc"' })
-    await expect(getApiWithEtag(getUrl('/v1/me/person'))).resolves.toEqual({ data: { id: '2' }, etag: undefined })
   })
 })
 

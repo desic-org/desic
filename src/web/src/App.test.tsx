@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -58,6 +58,94 @@ describe('App', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Hello Ada Lovelace' })).toBeInTheDocument()
+  })
+
+  // the api state that the PUT handlers change, like the real api
+  function useChangeablePerson(permissions: string[]) {
+    const state = { etag: 1, name: 'Old Name', ifMatch: null as string | null, meRequests: 0, meFails: false }
+    const body = () => ({ ...person, displayName: state.name, displayNameSource: 'User' as const })
+    const respond = () => HttpResponse.json(body(), { headers: { ETag: `"${state.etag}"` } })
+    const save = async (request: Request) => {
+      state.ifMatch = request.headers.get('If-Match')
+      if (state.ifMatch !== `"${state.etag}"`) return HttpResponse.json({}, { status: 412 })
+      state.name = ((await request.json()) as { displayName: string }).displayName
+      state.etag++
+      return respond()
+    }
+    server.use(
+      http.get('/api/v1/me', () => {
+        state.meRequests++
+        return state.meFails ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json({ ...userWithPermission, displayName: state.name, permissions })
+      }),
+      http.get('/api/v1/me/person', respond),
+      http.put('/api/v1/me/person', ({ request }) => save(request)),
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 3))),
+      http.get('/api/v1/people/2', respond),
+      http.put('/api/v1/people/2', ({ request }) => save(request)),
+    )
+    return state
+  }
+
+  async function changeName(user: ReturnType<typeof userEvent.setup>, section: HTMLElement, formName: string) {
+    await user.click(within(section).getByRole('button', { name: 'Edit' }))
+    const form = screen.getByRole('form', { name: formName })
+    await user.clear(within(form).getByLabelText('Display name'))
+    await user.type(within(form).getByLabelText('Display name'), 'New Name')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+  }
+
+  it('shows the name saved under Your details also in the greeting', async () => {
+    const user = userEvent.setup()
+    const state = useChangeablePerson([])
+    render(<App />)
+
+    const section = (await screen.findByRole('heading', { name: 'Your details' })).closest('section')!
+    expect(await screen.findByRole('heading', { name: 'Hello Old Name' })).toBeInTheDocument()
+    await within(section).findByRole('button', { name: 'Edit' })
+    await changeName(user, section, 'Edit your details')
+
+    expect(await screen.findByRole('heading', { name: 'Hello New Name' })).toBeInTheDocument()
+    expect(within(section).getByText('New Name')).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Edit' })).toHaveFocus()
+    expect(state.meRequests).toBe(1) // the greeting takes the saved name, it does not load the user again
+  })
+
+  it('keeps the page with the new greeting when the user can no longer be loaded after saving', async () => {
+    const user = userEvent.setup()
+    const state = useChangeablePerson([])
+    render(<App />)
+
+    const section = (await screen.findByRole('heading', { name: 'Your details' })).closest('section')!
+    expect(await screen.findByRole('heading', { name: 'Hello Old Name' })).toBeInTheDocument()
+    await within(section).findByRole('button', { name: 'Edit' })
+    state.meFails = true
+    await changeName(user, section, 'Edit your details')
+
+    expect(await screen.findByRole('heading', { name: 'Hello New Name' })).toBeInTheDocument()
+    expect(within(section).getByText('New Name')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the values saved for the own person under People also in the greeting and under Your details, which saves with the new version', async () => {
+    const user = userEvent.setup()
+    const state = useChangeablePerson(['people.read', 'people.update'])
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: 'Person 2' }))
+    const details = (await screen.findByRole('heading', { name: 'Old Name', level: 2 })).closest('section')!
+    const own = () => screen.getByRole('heading', { name: 'Your details' }).closest('section')! // loaded again, so a new element
+    await changeName(user, details, 'Edit person')
+
+    expect(await screen.findByRole('heading', { name: 'Hello New Name' })).toBeInTheDocument()
+    await vi.waitFor(() => expect(within(own()).getByText('New Name')).toBeInTheDocument())
+    expect(within(details).getByRole('button', { name: 'Edit' })).toHaveFocus()
+
+    await user.click(within(own()).getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(own()).findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(state.ifMatch).toBe('"2"')
+    expect(state.etag).toBe(3)
+    expect(state.meRequests).toBe(1)
   })
 
   it('signs out with a form, since the browser has to navigate to the identity provider', async () => {

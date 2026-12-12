@@ -89,10 +89,10 @@ public class TestUsersTests
         var contacts = TestPeople.Contacts().ToList();
 
         // assert
-        contacts.Select(x => x.Id).Should().Equal(Enumerable.Range(1001, 3).Select(TestPeople.GetId));
-        contacts.Select(x => x.DisplayName).Should().Equal("Contact Person 1001", "Contact Person 1002", "Contact Person 1003");
+        contacts.Select(x => x.Id).Should().Equal(Enumerable.Range(TestPeople.FirstContactSequentialId, 3).Select(TestPeople.GetId));
+        contacts.Select(x => x.DisplayName).Should().Equal("Contact Person 1000000001", "Contact Person 1000000002", "Contact Person 1000000003");
         contacts.Should().OnlyContain(x => x.DeletedOn == null && x.CreatedById != Guid.Empty);
-        for (var i = 0; i < 3; ++i) TestPeople.EmailAddresses(contacts[i], 1001 + i).Single().Address.Should().Be($"contact-{1001 + i}@desic.test");
-        TestPeople.PhoneNumbers(contacts[0], 1001).Should().BeEmpty();
+        for (var i = 0; i < 3; ++i) TestPeople.EmailAddresses(contacts[i], TestPeople.FirstContactSequentialId + i).Single().Address.Should().Be($"contact-{TestPeople.FirstContactSequentialId + i}@desic.test");
+        TestPeople.PhoneNumbers(contacts[0], TestPeople.FirstContactSequentialId).Should().BeEmpty();
     }
 }

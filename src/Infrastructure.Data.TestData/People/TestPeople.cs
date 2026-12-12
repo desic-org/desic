@@ -17,8 +17,8 @@ public static class TestPeople
     private static readonly Guid PhoneNumberGuidTemplate = PhoneNumber.ClassEntityType.Id.ToTestData();
     private static readonly DateTime DefaultOn = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    // the contacts have no user: their sequential ids start here, far from the users' ones
-    public const int FirstContactSequentialId = 1001;
+    // the contacts have no user: their sequential ids start far above any realistic number of test users, so the person of a user and a contact never share an id
+    public const int FirstContactSequentialId = 1_000_000_001;
     public const int ContactCount = 3;
 
     public static IReadOnlyList<Guid> ContactIds { get; } = Enumerable.Range(FirstContactSequentialId, ContactCount).Select(x => GuidTemplate.ToIntBasedGuid(x)).ToList();
@@ -43,7 +43,7 @@ public static class TestPeople
         return person;
     }
 
-    // people without a user: Generate returns them in the order of their sequential ids
+    // people without a user: Contacts returns them in the order of their sequential ids
     public static IEnumerable<Person> Contacts(IReadOnlyMinimalEntity? by = null)
     {
         by ??= SystemLabels.System;

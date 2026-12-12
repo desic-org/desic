@@ -21,6 +21,8 @@ describe('name pattern of the OpenAPI document', () => {
     [true, 'a\u200D'], // a joiner after a visible character
     [true, '\u0645\u0647\u062F\u06CC\u200C\u0632\u0627\u062F\u0647'], // Persian name with a zero-width non-joiner
     [true, '\uD83D\uDC69\u200D\uD83D\uDCBB'], // emoji sequence with a zero-width joiner
+    [true, '\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F'], // the flag of England: a base character and tag characters
+    [true, '\uD83D\uDE00'], // an emoji outside the BMP
     [false, ''],
     [false, 'Ann\rSmith'],
     [false, 'a\0b'],
@@ -57,6 +59,13 @@ describe('name pattern of the OpenAPI document', () => {
     [false, 'a\uFFFAb'],
     [false, 'a\uFFFBb'],
     [false, '\u2800'],
+    [false, '\uDB40\uDC67'], // only a tag character
+    [false, '\uDB41\uDC00'], // only a character of plane 14 after the first tag block
+    [false, '\uDB43\uDFFF'], // the last character of plane 14
+    [false, '\u180B'], // only a Mongolian variation selector
+    [false, '\u180D\u180F'],
+    [false, '\uFFF0'],
+    [false, 'a\uFFF8b'],
   ])('is %s for the name %j', (expected, name) => {
     expect(new RegExp(pattern).test(name)).toBe(expected)
   })

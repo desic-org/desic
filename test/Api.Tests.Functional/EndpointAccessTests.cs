@@ -4,6 +4,8 @@ using Desic.Domain.Authorization;
 using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +43,31 @@ public class EndpointAccessTests
             ];
             ways.Count(x => x).Should().Be(1, because: $"{endpoint.DisplayName} must state who can call it in exactly one way");
             permissions.Select(x => x.Permission).Should().BeSubsetOf(Permissions.All, because: $"{endpoint.DisplayName} must use existing permissions");
+        });
+    }
+
+    // TestServer doesn't enforce the limit, so the endpoint metadata is checked instead
+    [Fact]
+    public void Endpoints_ControllerActions_LimitTheSizeOfTheRequestBody()
+    {
+        // arrange
+        using var factory = new WebApplicationFactory<Program>();
+        using var developmentFactory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            foreach (var (key, value) in TestTokens.Configuration) builder.UseSetting(key, value);
+        });
+
+        // act
+        var actions = developmentFactory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(x => x.Metadata.GetMetadata<ControllerActionDescriptor>() != null)
+            .ToList();
+
+        // assert
+        actions.Should().NotBeEmpty().And.AllSatisfy(endpoint =>
+        {
+            var limit = endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>();
+            limit.Should().NotBeNull(because: $"{endpoint.DisplayName} must limit the request body");
         });
     }
 }

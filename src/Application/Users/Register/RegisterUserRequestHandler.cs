@@ -78,6 +78,8 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         }
 
         _logger.LogInformation(LogEventId, "User {UserId} registered", user.Id);
+        // only the names of the values, never the values (personal data)
+        if (request.Profile.DroppedValues.Count > 0) _logger.LogDebug(LogEventId, "Values of the login of user {UserId} were dropped as invalid: {DroppedValues}", user.Id, string.Join(", ", request.Profile.DroppedValues));
 
         return user.ToModel(displayName: person.DisplayName);
     }

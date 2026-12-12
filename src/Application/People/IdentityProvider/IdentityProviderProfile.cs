@@ -24,7 +24,7 @@ public sealed class IdentityProviderProfile
     private static readonly Regex PhoneNumberRegex = new(DomainPhoneNumber.RegexNumber, RegexOptions.CultureInvariant, MatchTimeout);
 
     private IdentityProviderProfile(string? displayName, string? givenName, string? familyName, string? locale, string? timeZone,
-        string? emailAddress, bool emailAddressVerified, string? phoneNumber, bool phoneNumberVerified, DateTime? tokenIssuedOn)
+        string? emailAddress, bool emailAddressVerified, string? phoneNumber, bool phoneNumberVerified, DateTime? tokenIssuedOn, IReadOnlyList<string> droppedValues)
     {
         DisplayName = displayName;
         GivenName = givenName;
@@ -36,6 +36,7 @@ public sealed class IdentityProviderProfile
         PhoneNumber = phoneNumber;
         PhoneNumberVerified = phoneNumberVerified;
         TokenIssuedOn = tokenIssuedOn;
+        DroppedValues = droppedValues;
         Hash = ComputeHash();
     }
 
@@ -54,6 +55,9 @@ public sealed class IdentityProviderProfile
     // the token's "iat" (UTC); not part of Hash
     public DateTime? TokenIssuedOn { get; }
 
+    // the names of the values (e.g. nameof(PhoneNumber)) that were sent but dropped because they are invalid or too long, never the values themselves; not part of Hash
+    public IReadOnlyList<string> DroppedValues { get; }
+
     // base64 SHA-256 of the format and the values, each length-prefixed
     public string Hash { get; }
 
@@ -63,23 +67,27 @@ public sealed class IdentityProviderProfile
     public static IdentityProviderProfile Create(string? displayName, string? givenName, string? familyName, string? locale, string? timeZone,
         string? emailAddress, bool emailAddressVerified, string? phoneNumber, bool phoneNumberVerified, DateTime? tokenIssuedOn)
     {
-        var email = Normalize(emailAddress, DomainEmailAddress.MaxLengthAddress, EmailAddressRegex);
+        var dropped = new List<string>();
+        var email = Normalize(nameof(EmailAddress), emailAddress, DomainEmailAddress.MaxLengthAddress, EmailAddressRegex, dropped);
         var withoutSpaces = phoneNumber?.Replace(" ", "", StringComparison.Ordinal);
         var phone = withoutSpaces is not null && withoutSpaces.Contains("(0)", StringComparison.Ordinal)
             ? null
-            : Normalize(withoutSpaces?.Replace("-", "", StringComparison.Ordinal).Replace("(", "", StringComparison.Ordinal)
-                .Replace(")", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), DomainPhoneNumber.MaxLengthNumber, PhoneNumberRegex);
+            : Normalize(nameof(PhoneNumber), withoutSpaces?.Replace("-", "", StringComparison.Ordinal).Replace("(", "", StringComparison.Ordinal)
+                .Replace(")", "", StringComparison.Ordinal).Replace(".", "", StringComparison.Ordinal), DomainPhoneNumber.MaxLengthNumber, PhoneNumberRegex, dropped);
+        if (phone is null && !string.IsNullOrWhiteSpace(phoneNumber) && !dropped.Contains(nameof(PhoneNumber), StringComparer.Ordinal)) dropped.Add(nameof(PhoneNumber)); // "(0)", or nothing left after removing the punctuation
+
         return new IdentityProviderProfile(
-            Normalize(displayName, Person.MaxLengthDisplayName, NameRegex),
-            Normalize(givenName, Person.MaxLengthGivenName, NameRegex),
-            Normalize(familyName, Person.MaxLengthFamilyName, NameRegex),
-            Normalize(locale?.Replace('_', '-'), Person.MaxLengthLocale, LocaleRegex),
-            Normalize(timeZone, Person.MaxLengthTimeZone, TimeZoneRegex),
+            Normalize(nameof(DisplayName), displayName, Person.MaxLengthDisplayName, NameRegex, dropped),
+            Normalize(nameof(GivenName), givenName, Person.MaxLengthGivenName, NameRegex, dropped),
+            Normalize(nameof(FamilyName), familyName, Person.MaxLengthFamilyName, NameRegex, dropped),
+            Normalize(nameof(Locale), locale?.Replace('_', '-'), Person.MaxLengthLocale, LocaleRegex, dropped),
+            Normalize(nameof(TimeZone), timeZone, Person.MaxLengthTimeZone, TimeZoneRegex, dropped),
             email,
             email is not null && emailAddressVerified,
             phone,
             phone is not null && phoneNumberVerified,
-            tokenIssuedOn);
+            tokenIssuedOn,
+            dropped);
     }
 
     // false when the hash is the one applied last; otherwise only a token issued later than the one applied last (any issue time wins over none stored)
@@ -111,23 +119,26 @@ public sealed class IdentityProviderProfile
     public override string ToString() =>
         $"DisplayName: {Set(DisplayName)}, GivenName: {Set(GivenName)}, FamilyName: {Set(FamilyName)}, Locale: {Set(Locale)}, TimeZone: {Set(TimeZone)}, "
         + $"EmailAddress: {Set(EmailAddress)}, EmailAddressVerified: {EmailAddressVerified}, PhoneNumber: {Set(PhoneNumber)}, PhoneNumberVerified: {PhoneNumberVerified}, "
-        + $"TokenIssuedOn: {Set(TokenIssuedOn)}";
+        + $"TokenIssuedOn: {Set(TokenIssuedOn)}, DroppedValues: [{string.Join(", ", DroppedValues)}]";
 
     private static string Set(object? value) => value is null ? "not set" : "set";
 
-    private static string? Normalize(string? value, int maxLength, Regex regex)
+    // null for a value that is not sent (empty) and for one that is dropped; a dropped value is added to dropped
+    private static string? Normalize(string name, string? value, int maxLength, Regex regex, List<string> dropped)
     {
         var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > maxLength) return null;
+        if (string.IsNullOrEmpty(trimmed)) return null;
         try
         {
-            return regex.IsMatch(trimmed) ? trimmed : null;
+            if (trimmed.Length <= maxLength && regex.IsMatch(trimmed)) return trimmed;
         }
         catch (RegexMatchTimeoutException)
         {
             // a value that can't be checked in time counts as invalid, so reading a token never throws
-            return null;
         }
+
+        dropped.Add(name);
+        return null;
     }
 
     private string ComputeHash()

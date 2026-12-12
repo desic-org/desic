@@ -17,6 +17,24 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is BadHttpRequestException badRequest)
+        {
+            // the server rejected the request itself (e.g. a body over the size limit, 413): a client error with a message meant for the client, not an unhandled exception
+            _logger.LogInformation(LogEvents.RequestRejected, "Request {RequestMethod} {RequestPath} rejected with status {StatusCode}: {Reason}", httpContext.Request.Method, httpContext.Request.Path, badRequest.StatusCode, badRequest.Message);
+            httpContext.Response.StatusCode = badRequest.StatusCode;
+            return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = httpContext,
+                Exception = exception,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = badRequest.StatusCode,
+                    Detail = badRequest.Message,
+                    Extensions = { [ExtensionTraceIdKey] = Activity.Current?.Id ?? httpContext.TraceIdentifier },
+                },
+            });
+        }
+
         _logger.LogError(LogEvents.UnhandledException, exception, "Unhandled exception processing {RequestMethod} {RequestPath}", httpContext.Request.Method, httpContext.Request.Path);
 
         var isDevelopment = _environment.IsDevelopment();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiError, deleteApi, getUrl, putApi } from '../api'
+import { ApiError, deleteApi, getUrl, putApi, type Person } from '../api'
 import { useApi } from '../useApi'
 import { ContactDetailsForm } from './ContactDetailsForm'
 import { ErrorMessage } from './ErrorMessage'
@@ -14,11 +14,13 @@ export function PersonDetails({
   permissions,
   onClose,
   onDeleted,
+  onSaved,
 }: {
   id: string
   permissions: string[] // only decides what to show, the api checks them itself
   onClose: () => void
   onDeleted: () => void
+  onSaved: (person: Person) => void // gets the saved person after a change of the values or the contact details
 }) {
   const { data: person, error, etag, reload, set } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
   const { editing, lastEdited, open, close } = useEditing()
@@ -115,6 +117,7 @@ export function PersonDetails({
       )}
       {person && editing === 'person' && etag && (
         <PersonForm
+          key={etag} // a newer version, e.g. after Reload, opens the form again with its values instead of saving the old ones over them
           name="Edit person"
           person={person}
           providerDescription="From the identity provider"
@@ -122,6 +125,7 @@ export function PersonDetails({
             const result = await putApi('/v1/people/{id}', { id }, body, etag)
             set(result.data, result.etag)
             close()
+            onSaved(result.data)
           }}
           onCancel={() => close()}
           onReload={reloadAfterConflict}
@@ -129,12 +133,14 @@ export function PersonDetails({
       )}
       {person && editing === 'contact' && etag && (
         <ContactDetailsForm
+          key={etag} // a newer version, e.g. after Reload, opens the form again with its values instead of saving the old ones over them
           person={person}
           providerDescription="From the identity provider"
           onSave={async (body) => {
             const result = await putApi('/v1/people/{id}/contact-details', { id }, body, etag)
             set(result.data, result.etag)
             close()
+            onSaved(result.data)
           }}
           onCancel={() => close()}
           onReload={reloadAfterConflict}

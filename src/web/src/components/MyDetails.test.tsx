@@ -10,7 +10,7 @@ describe('MyDetails', () => {
   it('shows the details, with Not set for empty values', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
 
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     const section = (await screen.findByRole('heading', { name: 'Your details' })).closest('section')!
     expect(within(section).getByText('Ada Lovelace')).toBeInTheDocument()
@@ -29,7 +29,7 @@ describe('MyDetails', () => {
         return HttpResponse.json({ ...person, ...(await request.json() as object) }, { headers: { ETag: '"2"' } })
       }),
     )
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     const form = screen.getByRole('form', { name: 'Edit your details' })
@@ -51,7 +51,7 @@ describe('MyDetails', () => {
         return HttpResponse.json(person, { headers: { ETag: '"2"' } })
       }),
     )
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     for (let i = 0; i < 2; i++) {
       await user.click(await screen.findByRole('button', { name: 'Edit' }))
@@ -72,7 +72,7 @@ describe('MyDetails', () => {
         return HttpResponse.json(person, { headers: { ETag: '"2"' } })
       }),
     )
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     await user.clear(screen.getByLabelText('Time zone'))
@@ -85,7 +85,7 @@ describe('MyDetails', () => {
   it('does not offer editing without an ETag', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person)))
 
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
@@ -104,7 +104,7 @@ describe('MyDetails', () => {
           : HttpResponse.json({}, { status: 412 })
       }),
     )
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     current = { etag: '"3"', person: { ...person, givenName: 'Augusta' } } // changed by someone else
@@ -135,7 +135,7 @@ describe('MyDetails', () => {
   it('shows the email addresses and phone numbers', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(withContacts, { headers: { ETag: '"1"' } })))
 
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     expect(await screen.findByText('ada@example.com, primary, verified, from your identity provider')).toBeInTheDocument()
     expect(screen.getByText('ada@home.example')).toBeInTheDocument()
@@ -154,7 +154,7 @@ describe('MyDetails', () => {
         return HttpResponse.json({ ...withContacts, phoneNumbers: [{ id: 'p1', isPrimary: true, isVerified: false, number: '+441234', source: 'User' }] }, { headers: { ETag: '"2"' } })
       }),
     )
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: 'Edit contact details' }))
     await user.click(screen.getByRole('button', { name: 'Add phone number' }))
@@ -173,7 +173,7 @@ describe('MyDetails', () => {
   it('does not offer editing the contact details without an ETag', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(withContacts)))
 
-    render(<MyDetails />)
+    render(<MyDetails onSaved={vi.fn()} />)
 
     expect(await screen.findByText('ada@home.example')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit contact details' })).not.toBeInTheDocument()
@@ -194,12 +194,83 @@ describe('MyDetails', () => {
         how === 'reload' ? HttpResponse.json({}, { status: 412 }) : HttpResponse.json(withContacts, { headers: { ETag: '"2"' } }),
       ),
     )
-        render(<MyDetails />)
+        render(<MyDetails onSaved={vi.fn()} />)
 
     await user.click(await screen.findByRole('button', { name: opener }))
     await user.click(screen.getByRole('button', { name: how === 'cancel' ? 'Cancel' : 'Save' }))
     if (how === 'reload') await user.click(await screen.findByRole('button', { name: 'Reload' }))
 
     await vi.waitFor(() => expect(screen.getByRole('button', { name: opener })).toHaveFocus())
+  })
+  it('opens the form again with the values of the new version when Reload answers after editing started', async () => {
+    const user = userEvent.setup()
+    const old = { ...person, givenName: 'Old given', emailAddresses: [{ address: 'old@example.com', id: 'e1', isPrimary: true, isVerified: false, source: 'User' as const }] }
+    const changed = { ...person, givenName: 'Changed by someone else', emailAddresses: [{ address: 'new@example.com', id: 'e1', isPrimary: true, isVerified: false, source: 'User' as const }] }
+    let loads = 0
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const saved: unknown[] = []
+    server.use(
+      http.get('/api/v1/me/person', async () => {
+        loads++
+        if (loads === 1) return HttpResponse.json(old, { headers: { ETag: '"1"' } })
+        await gate // the answer of Reload, which arrives after the form was opened again
+        return HttpResponse.json(changed, { headers: { ETag: '"3"' } })
+      }),
+      http.put('/api/v1/me/person', async ({ request }) => {
+        if (request.headers.get('If-Match') !== '"3"') return HttpResponse.json({}, { status: 412 })
+        saved.push(await request.json())
+        return HttpResponse.json(changed, { headers: { ETag: '"4"' } })
+      }),
+    )
+    render(<MyDetails onSaved={vi.fn()} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit' })) // the old values are still shown while Reload loads
+    release()
+    await vi.waitFor(() => expect(screen.getByLabelText('Given name')).toHaveValue('Changed by someone else'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('button', { name: 'Edit' })
+    expect(saved).toHaveLength(1)
+    expect(JSON.stringify(saved[0])).toContain('Changed by someone else')
+  })
+
+  it('opens the contact details form again with the values of the new version when Reload answers after editing started', async () => {
+    const user = userEvent.setup()
+    const old = { ...person, givenName: 'Old given', emailAddresses: [{ address: 'old@example.com', id: 'e1', isPrimary: true, isVerified: false, source: 'User' as const }] }
+    const changed = { ...person, givenName: 'Changed by someone else', emailAddresses: [{ address: 'new@example.com', id: 'e1', isPrimary: true, isVerified: false, source: 'User' as const }] }
+    let loads = 0
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const saved: unknown[] = []
+    server.use(
+      http.get('/api/v1/me/person', async () => {
+        loads++
+        if (loads === 1) return HttpResponse.json(old, { headers: { ETag: '"1"' } })
+        await gate // the answer of Reload, which arrives after the form was opened again
+        return HttpResponse.json(changed, { headers: { ETag: '"3"' } })
+      }),
+      http.put('/api/v1/me/person/contact-details', async ({ request }) => {
+        if (request.headers.get('If-Match') !== '"3"') return HttpResponse.json({}, { status: 412 })
+        saved.push(await request.json())
+        return HttpResponse.json(changed, { headers: { ETag: '"4"' } })
+      }),
+    )
+    render(<MyDetails onSaved={vi.fn()} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit contact details' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit contact details' })) // the old values are still shown while Reload loads
+    release()
+    await vi.waitFor(() => expect(screen.getByDisplayValue('new@example.com')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('button', { name: 'Edit contact details' })
+    expect(saved).toHaveLength(1)
+    expect(JSON.stringify(saved[0])).toContain('new@example.com')
   })
 })

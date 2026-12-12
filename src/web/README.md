@@ -1,6 +1,6 @@
 # Frontend
 
-A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and lists of countries and users, which the api searches, sorts and divides into pages. It has no router, state management or component library, so a project can choose its own.
+A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and their own details, and lists of countries, users and people, which the api searches, sorts and divides into pages. People can be added, changed and deleted. It has no router, state management or component library, so a project can choose its own.
 
 Start the AppHost and open the address of the [BFF](../Bff/README.md), https://localhost:7077. Signing in and the api don't work with the address of the Vite dev server. See [development.md](../../development.md#keycloak) for the users to sign in with.
 
@@ -16,9 +16,9 @@ Start the AppHost and open the address of the [BFF](../Bff/README.md), https://l
 - [Countries.tsx](src/components/Countries.tsx) - a list that can be searched, and sorted by one column
 - [Users.tsx](src/components/Users.tsx) - a list that can be sorted by several columns, the most recently clicked one first. Only shown with the permission `users.read`
 - [People.tsx](src/components/People.tsx) - a list like the countries (search, one-column sort) whose names can be chosen. Only shown with the permission `people.read`
-- [PersonDetails.tsx](src/components/PersonDetails.tsx) - the chosen person, shown instead of the list: change the values (`people.update`), the contact details (also `people.read-contact-details`) and delete a person without a login (`people.delete`, after a question). There is no router: the browser's back button leaves the page, "Back to the list" shows the list again, which loads again from the first page without its search and order
+- [PersonDetails.tsx](src/components/PersonDetails.tsx) - the chosen person, shown instead of the list: change the values (`people.update`), the contact details (also `people.read-contact-details`) and delete a person without a user (`people.delete`, after a question). There is no router: the browser's back button leaves the page, "Back to the list" shows the list again, which loads again from the first page without its search and order
 - [CreatePerson.tsx](src/components/CreatePerson.tsx) - the button and form for a new person. Only shown with the permission `people.create`
-- [SortableHeader.tsx](src/components/SortableHeader.tsx) and [Pages.tsx](src/components/Pages.tsx) - the column headers and page buttons of both lists
+- [SortableHeader.tsx](src/components/SortableHeader.tsx) and [Pages.tsx](src/components/Pages.tsx) - the column headers and page buttons of the lists
 - [ErrorBoundary.tsx](src/components/ErrorBoundary.tsx) - shows a message instead of a blank page when a component fails to render
 
 Permissions are only used to decide what to show. The api always checks them itself.

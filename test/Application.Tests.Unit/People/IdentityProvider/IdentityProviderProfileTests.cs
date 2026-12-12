@@ -293,6 +293,28 @@ public class IdentityProviderProfileTests
     public void ShouldReplace_NothingAppliedAndEmptyProfileWithIssueTime_False() => IdentityProviderProfile.Create(null, null, null, null, null, null, false, null, false, new DateTime(2026, 12, 11, 10, 0, 0, DateTimeKind.Utc)).ShouldReplace(null, null).Should().BeFalse();
 
     [Fact]
+    public void Create_InvalidTooLongAndUnusablePhoneValues_DroppedValuesNamedWithoutTheValues()
+    {
+        // act
+        var result = IdentityProviderProfile.Create(new string('a', Person.MaxLengthDisplayName + 1), "\u200B", "  ", "not a locale", "Europe/Amsterdam", "no at sign", true, "+44 (0)20 7946 0958", true, Issued);
+
+        // assert
+        result.DroppedValues.Should().BeEquivalentTo(nameof(IdentityProviderProfile.DisplayName), nameof(IdentityProviderProfile.GivenName), nameof(IdentityProviderProfile.Locale), nameof(IdentityProviderProfile.EmailAddress), nameof(IdentityProviderProfile.PhoneNumber)); // not the blank family name, and not the valid time zone
+        result.TimeZone.Should().Be("Europe/Amsterdam");
+        result.ToString().Should().Contain("DroppedValues: [").And.Contain(nameof(IdentityProviderProfile.PhoneNumber)).And.NotContain("no at sign").And.NotContain("7946");
+    }
+
+    [Fact]
+    public void Create_OnlyValidValuesOrNone_NoDroppedValues()
+    {
+        Full().DroppedValues.Should().BeEmpty();
+        IdentityProviderProfile.Empty.DroppedValues.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Create_DifferentDroppedValues_SameHash() => IdentityProviderProfile.Create("\u200B", null, null, null, null, null, false, null, false, Issued).Hash.Should().Be(IdentityProviderProfile.Empty.Hash);
+
+    [Fact]
     public void ToString_FullProfile_NoValues()
     {
         // act

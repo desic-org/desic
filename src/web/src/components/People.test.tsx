@@ -7,7 +7,7 @@ import { server } from '../test/server'
 import { People } from './People'
 
 describe('People', () => {
-  it('shows the names, and whether the person can sign in', async () => {
+  it('shows the names, and whether the person belongs to a user', async () => {
     server.use(
       http.get('/api/v1/people', () =>
         HttpResponse.json({

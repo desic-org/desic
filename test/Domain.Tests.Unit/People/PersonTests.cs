@@ -17,6 +17,8 @@ public class PersonTests
     [InlineData(true, "a\u200D")] // a joiner after a visible character
     [InlineData(true, "\u0645\u0647\u062F\u06CC\u200C\u0632\u0627\u062F\u0647")] // Persian name with a zero-width non-joiner
     [InlineData(true, "\U0001F469\u200D\U0001F4BB")] // emoji sequence with a zero-width joiner
+    [InlineData(true, "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7F")] // the flag of England: a base character and tag characters
+    [InlineData(true, "\uD83D\uDE00")] // an emoji outside the BMP
     [InlineData(false, "")]
     [InlineData(false, "Ann\rSmith")]
     [InlineData(false, "a\0b")]
@@ -53,6 +55,13 @@ public class PersonTests
     [InlineData(false, "a\uFFFAb")]
     [InlineData(false, "a\uFFFBb")]
     [InlineData(false, "\u2800")]
+    [InlineData(false, "\uDB40\uDC67")] // only a tag character
+    [InlineData(false, "\uDB41\uDC00")] // only a character of plane 14 after the first tag block
+    [InlineData(false, "\uDB43\uDFFF")] // the last character of plane 14
+    [InlineData(false, "\u180B")] // only a Mongolian variation selector
+    [InlineData(false, "\u180D\u180F")]
+    [InlineData(false, "\uFFF0")]
+    [InlineData(false, "a\uFFF8b")]
     public void RegexName_Value_ExpectedResult(bool expected, string value)
     {
         Regex.IsMatch(value, Person.RegexName, RegexOptions.None, Timeout).Should().Be(expected);
@@ -91,6 +100,8 @@ public class PersonTests
     [InlineData(Person.RegexName, "a", " ")]
     [InlineData(Person.RegexName, "a", "\u200B")]
     [InlineData(Person.RegexName, "", "\u200D")] // nothing but joiners
+    [InlineData(Person.RegexName, "", "\uDB40\uDC67")] // nothing but tag characters
+    [InlineData(Person.RegexName, "\u200D ", "\uDB40\uDC67")] // joiners, a space and tag characters
     [InlineData(Person.RegexName, "", "\u200C\uFE0F ")]
     [InlineData(Person.RegexName, "\u200D", " ")]
     [InlineData(Person.RegexLocale, "en", "-")]
@@ -117,7 +128,7 @@ public class PersonTests
     [Fact]
     public void ExcludedCharacters_OnlyAsciiEscapes()
     {
-        Person.ExcludedCharacters.Should().Be(@"\x00-\x1F\x7F-\x9F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\uFFF9-\uFFFB");
+        Person.ExcludedCharacters.Should().Be(@"\x00-\x1F\x7F-\x9F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\uFFF0-\uFFFB");
         Person.JoinersAndSelectors.All(c => c < 0x80).Should().BeTrue();
         Person.ExcludedCharacters.All(c => c < 0x80).Should().BeTrue();
     }

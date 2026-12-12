@@ -13,9 +13,9 @@ internal static class UserErrors
 
     internal static ConflictError UsernameExists(string username) => new($"A user with username '{username}' already exists");
 
-    // for exceptions thrown when only a user is saved
+    // for exceptions thrown when a user is saved (together with its new person when it is created)
     // the violated constraint's properties are only identified by some providers (e.g. SqlServer, not Sqlite); when unidentified
-    // the violation is assumed to be the username since it is the only unique constraint on users other than the (generated) id
+    // the violation is assumed to be the username since the other unique constraints (the user's id and its person's id, which is unique too) are generated, so they can't be violated
     internal static bool IsUsernameViolation(this UniqueConstraintException ex)
         => ex.ConstraintProperties is null || ex.ConstraintProperties.Contains(nameof(User.Username));
 }

@@ -182,6 +182,38 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
     }
 
     [Fact]
+    public async Task Send_NewerSyncOfTheSamePersonChangesNothingOnThePerson_OlderTokensValuesDoNotWin()
+    {
+        // arrange: the person already has the values of the newer token, from another login of the same user
+        var (user, _) = await Register("sync-nothing-changed", Registered, "Old Name", null);
+        await using (var scope = ServiceProvider.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            dbContext.UserIdentities.Add(new Desic.Domain.UserIdentities.UserIdentity { Id = dbContext.CreateSequentialGuid(), Issuer = Issuer, Subject = "sync-nothing-changed-b", UserId = user.Id });
+            await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var winner = Profile(Registered.AddSeconds(20), "Winner Name", null);
+        (await Sync(await GetCurrentUser("sync-nothing-changed-b"), Profile(Registered.AddSeconds(5), "Winner Name", null))).IsSuccess.Should().BeTrue();
+        var older = Profile(Registered.AddSeconds(10), "Loser Name", null);
+        await using var racingScope = ServiceProvider.CreateAsyncScope();
+        // the winner commits after the older sync read the person and the identity: it has nothing to change on the person, only on the identity
+        var racing = BeforeFirstRead(racingScope.ServiceProvider.GetRequiredService<IApplicationDbContext>(), "get_EmailAddresses", async () => (await Sync(user, winner)).IsSuccess.Should().BeTrue());
+
+        // act
+        var result = await new SyncPersonFromLoginRequestHandler(new FakeLogger<SyncPersonFromLoginRequestHandler>(), racing)
+            .Handle(new SyncPersonFromLoginRequest { CurrentUser = user, Profile = older }, TestContext.Current.CancellationToken);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (await GetPerson(user.PersonId)).DisplayName.Should().Be("Winner Name");
+        await using var check = ServiceProvider.CreateAsyncScope();
+        var identity = await check.ServiceProvider.GetRequiredService<IApplicationDbContext>().UserIdentities.SingleAsync(x => x.Subject == "sync-nothing-changed", TestContext.Current.CancellationToken);
+        identity.ProfileHash.Should().Be(winner.Hash);
+        identity.ProfileTokenIssuedOn.Should().Be(Registered.AddSeconds(20));
+    }
+
+    [Fact]
     public async Task Send_LoginWithoutValuesAndNothingApplied_ValuesOfAnotherLoginKept()
     {
         // arrange
