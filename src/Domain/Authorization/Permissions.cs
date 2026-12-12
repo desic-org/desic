@@ -19,6 +19,15 @@ public static class Permissions
         public const string Read = "entity-types.read";
     }
 
+    public static class People
+    {
+        public const string Create = "people.create";
+        public const string Delete = "people.delete";
+        public const string Read = "people.read"; // names, locale and time zone
+        public const string ReadContactDetails = "people.read-contact-details"; // email addresses and phone numbers; also needed to change them
+        public const string Update = "people.update"; // change a person and its contact details
+    }
+
     public static class Roles
     {
         public const string Manage = "roles.manage"; // create and delete roles, and change their permissions
@@ -39,6 +48,11 @@ public static class Permissions
     public static readonly FrozenSet<string> All = FrozenSet.Create(StringComparer.Ordinal,
         Countries.Read,
         EntityTypes.Read,
+        People.Create,
+        People.Delete,
+        People.Read,
+        People.ReadContactDetails,
+        People.Update,
         Roles.Manage,
         Roles.Read,
         Users.Create,

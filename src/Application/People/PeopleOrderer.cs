@@ -1,0 +1,16 @@
+using Desic.Application.Common.Infrastructure;
+using Desic.Domain.People;
+
+namespace Desic.Application.People;
+
+internal sealed class PeopleOrderer : EnumQueryableOrderer<PeopleOrderingProperty, Person>
+{
+    public PeopleOrderer()
+    {
+        Map(PeopleOrderingProperty.CreatedOn, x => x.CreatedOn);
+        Map(PeopleOrderingProperty.DisplayName, x => x.DisplayName);
+        Map(PeopleOrderingProperty.FamilyName, x => x.FamilyName);
+        Map(PeopleOrderingProperty.GivenName, x => x.GivenName);
+        Map(PeopleOrderingProperty.Id, x => x.Id);
+    }
+}

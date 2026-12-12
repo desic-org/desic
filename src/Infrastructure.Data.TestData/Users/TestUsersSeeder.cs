@@ -1,7 +1,9 @@
 ﻿using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Interfaces;
+using Desic.Domain.People;
 using Desic.Infrastructure.Data.Common.Models;
+using Desic.Infrastructure.Data.TestData.People;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -31,10 +33,11 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
 
         var items = await TestUsers.Generate(count ?? DefaultCount, by: by, cancellationToken: cancellationToken).ToListAsync(cancellationToken: cancellationToken);
         var people = items.Select((x, i) => TestUsers.GetPerson(x, sequentialId: i + 1)).ToList(); // Generate returns the users in the order of their sequential ids, starting at 1
+        var contacts = TestPeople.Contacts(by).ToList(); // people without a user
         result.ReferenceCount = items.Count;
         if (!any) // fast method
         {
-            await _context.People.AddRangeAsync(people, cancellationToken);
+            await AddPeopleAsync(people.Select((x, i) => (x, i + 1)).Concat(contacts.Select((x, i) => (x, TestPeople.FirstContactSequentialId + i))), cancellationToken);
             await dbSet.AddRangeAsync(items, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             result.Inserts = items.Count; // users only (not their people)
@@ -49,7 +52,10 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
             var itemsToAdd = items.Where(x => !existingIds.Contains(x.Id) && !existingUsernames.Contains(x.Username)).ToList();
             result.Inserts = itemsToAdd.Count;
             var personIds = itemsToAdd.Select(x => x.PersonId).ToHashSet();
-            await _context.People.AddRangeAsync(people.Where(x => personIds.Contains(x.Id)), cancellationToken);
+            var contactIds = contacts.Select(x => x.Id).ToList();
+            var existingContactIds = (await _context.People.IgnoreSoftDeleteFilter().Where(x => contactIds.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
+            // the contact details are only added for the people that are added, so that each is saved together with its person
+            await AddPeopleAsync(people.Select((x, i) => (x, i + 1)).Where(x => personIds.Contains(x.x.Id)).Concat(contacts.Select((x, i) => (x, TestPeople.FirstContactSequentialId + i)).Where(x => !existingContactIds.Contains(x.x.Id))), cancellationToken);
             await dbSet.AddRangeAsync(itemsToAdd, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
 
@@ -59,5 +65,15 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
 
         _logger.LogInformation(LogEventId, "Seeded {TableName}: reference count = {CountReference}, inserts = {CountInserts}, updates = {CountUpdates}, deletes = {CountDeletes}", tableName, result.ReferenceCount, result.Inserts, result.Updates, result.Deletes);
         return result;
+    }
+
+    private async Task AddPeopleAsync(IEnumerable<(Person Person, int SequentialId)> people, CancellationToken cancellationToken)
+    {
+        foreach (var (person, sequentialId) in people)
+        {
+            await _context.People.AddAsync(person, cancellationToken);
+            await _context.EmailAddresses.AddRangeAsync(TestPeople.EmailAddresses(person, sequentialId), cancellationToken);
+            await _context.PhoneNumbers.AddRangeAsync(TestPeople.PhoneNumbers(person, sequentialId), cancellationToken);
+        }
     }
 }

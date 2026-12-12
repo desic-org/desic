@@ -1,0 +1,62 @@
+using Desic.Api.Common;
+using Desic.Api.Dtos;
+using Desic.Application.Common;
+using Desic.Application.Common.Models;
+using Desic.Application.People;
+using Desic.Application.People.Get;
+using Desic.Application.People.List;
+using Desic.Application.Users.Current;
+using Desic.Domain.Authorization;
+using DispatchR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Desic.Api.Controllers.V1;
+
+[Route("v1/[controller]")]
+public class PeopleController(ILogger<PeopleController> logger, IMediator mediator, CurrentUserAccessor currentUserAccessor) : ApiControllerBase
+{
+    private readonly ILogger<PeopleController> _logger = logger;
+    private readonly IMediator _mediator = mediator;
+    private readonly CurrentUserAccessor _currentUserAccessor = currentUserAccessor;
+
+    private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions require a registered user
+
+    // without ETags, since those are for a single person: retrieve the person before changing it
+    [HttpGet]
+    [RequirePermission(Permissions.People.Read)]
+    [ProducesResponseType(typeof(ListPeopleResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ListPeopleResult>> List([FromQuery] Pagination pagination, [FromQuery] PeopleFilter filter, [FromQuery] OrderingMethodFromQuery<PeopleOrderingProperty> orderingMethodFromQuery, CancellationToken cancellationToken)
+    {
+        var orderingMethod = ConvertOrderingMethod(orderingMethodFromQuery, out var problemResult, _logger, LogEvents.ListPeople);
+        if (orderingMethod == null) return problemResult!;
+
+        var request = new ListPeopleRequest
+        {
+            Pagination = pagination,
+            OrderingMethod = orderingMethod,
+            Filter = filter,
+        };
+        var result = await _mediator.Send(request, cancellationToken);
+
+        return ToActionResult(result);
+    }
+
+    // the email addresses and phone numbers are only in the response with people.read-contact-details
+    [HttpGet("{id}")]
+    [RequirePermission(Permissions.People.Read)]
+    [ReturnsETag]
+    [ProducesResponseType(typeof(PersonModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PersonModel>> Get([FromRoute] Guid id, CancellationToken cancellationToken)
+    {
+        // attaches the person id to every log written while handling the request (including the handler's)
+        using var loggerScope = _logger.BeginScope("PersonId:{PersonId}", id);
+
+        var request = new GetPersonByIdRequest { CurrentUser = CurrentUser, Id = id };
+        var result = await _mediator.Send(request, cancellationToken);
+        if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
+
+        return ToActionResult(result);
+    }
+}

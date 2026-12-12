@@ -32,6 +32,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [Theory]
     [InlineData("GET", CountriesUri, Permissions.Countries.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/entity-types", Permissions.EntityTypes.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/people", Permissions.People.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/people/00000013-000f-0000-0000-000000000001", Permissions.People.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]

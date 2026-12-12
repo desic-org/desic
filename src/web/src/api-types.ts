@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["People_List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["People_Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/permissions": {
         parameters: {
             query?: never;
@@ -235,6 +267,14 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        EmailAddress: {
+            address: string;
+            isPrimary: boolean;
+            isVerified: boolean;
+            source: components["schemas"]["ValueSource"];
+            /** Format: uuid */
+            id: string;
+        };
         EntityType: {
             key: string;
             name: string;
@@ -279,6 +319,20 @@ export interface components {
             totalCount?: null | number;
             /** @description The paginated items */
             items: components["schemas"]["Iso3166CountryView"][];
+        };
+        ListPeopleResult: {
+            /**
+             * Format: int32
+             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             */
+            startIndex: number;
+            /**
+             * Format: int32
+             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             */
+            totalCount?: null | number;
+            /** @description The paginated items */
+            items: components["schemas"]["PersonView"][];
         };
         ListPermissionsResult: {
             /**
@@ -336,6 +390,48 @@ export interface components {
             by: components["schemas"]["OptionalBy"];
             /** Format: date-time */
             on?: null | string;
+        };
+        /** @enum {unknown} */
+        PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "FamilyName" | "GivenName" | "Id";
+        Person: {
+            displayName?: null | string;
+            displayNameSource: components["schemas"]["ValueSource"];
+            givenName?: null | string;
+            givenNameSource: components["schemas"]["ValueSource"];
+            familyName?: null | string;
+            familyNameSource: components["schemas"]["ValueSource"];
+            locale?: null | string;
+            localeSource: components["schemas"]["ValueSource"];
+            timeZone?: null | string;
+            timeZoneSource: components["schemas"]["ValueSource"];
+            /** Format: uuid */
+            userId?: null | string;
+            emailAddresses?: null | components["schemas"]["EmailAddress"][];
+            phoneNumbers?: null | components["schemas"]["PhoneNumber"][];
+            deleted: components["schemas"]["OptionalOnByType"];
+            modified: components["schemas"]["RequiredOnByType"];
+            created: components["schemas"]["RequiredOnByType"];
+            /** Format: uuid */
+            id: string;
+        };
+        PersonView: {
+            /** Format: date-time */
+            createdOn: string;
+            displayName?: null | string;
+            familyName?: null | string;
+            givenName?: null | string;
+            /** Format: uuid */
+            userId?: null | string;
+            /** Format: uuid */
+            id: string;
+        };
+        PhoneNumber: {
+            number: string;
+            isPrimary: boolean;
+            isVerified: boolean;
+            source: components["schemas"]["ValueSource"];
+            /** Format: uuid */
+            id: string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -433,6 +529,8 @@ export interface components {
             /** @description Identifies the request in the logs and traces */
             traceId?: string;
         };
+        /** @enum {unknown} */
+        ValueSource: "User" | "IdentityProvider";
     };
     responses: never;
     parameters: never;
@@ -682,6 +780,132 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    People_List: {
+        parameters: {
+            query?: {
+                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                Count?: number;
+                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                IncludeTotalCount?: boolean;
+                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                StartIndex?: number;
+                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                Id?: string;
+                /** @description If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user */
+                HasUser?: boolean;
+                /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly) */
+                NameContains?: string;
+                OrderBy?: components["schemas"]["PeopleOrderingProperty"][];
+                Asc?: boolean[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ListPeopleResult"];
+                    "application/json": components["schemas"]["ListPeopleResult"];
+                    "text/json": components["schemas"]["ListPeopleResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    People_Get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["Person"];
+                    "application/json": components["schemas"]["Person"];
+                    "text/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

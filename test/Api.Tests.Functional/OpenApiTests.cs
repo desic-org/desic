@@ -31,7 +31,7 @@ public sealed class OpenApiTests : IDisposable
         var (document, diagnostic) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
         diagnostic!.Errors.Should().BeEmpty();
         document.Should().NotBeNull();
-        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/users", "/v1/users/{id}"]);
+        document.Paths.Keys.Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/me", "/v1/people", "/v1/people/{id}", "/v1/users", "/v1/users/{id}"]);
         document.Paths.Keys.Should().AllSatisfy(x => x.Split('/').Where(segment => !segment.StartsWith('{')).Should().AllSatisfy(segment => segment.Should().MatchRegex("^[a-z0-9-]*$"))); // lowercase kebab-case
         document.Paths.Values.SelectMany(x => x.Operations!.Values).Select(x => x.OperationId).Should().NotContainNulls().And.OnlyHaveUniqueItems().And.Contain("Users_Get");
         // the transformers are registered (see their unit tests for details)
@@ -39,6 +39,7 @@ public sealed class OpenApiTests : IDisposable
         document.Components.Schemas.Should().ContainKey("User").And.NotContainKey("UserModel");
         document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!.Keys.Should().Equal("201", "400", "401", "403", "409", "415");
         document.Components.Schemas["User"].Required.Should().BeEquivalentTo("id", "isActive", "personId", "username", "created", "modified", "deleted");
+        document.Components.Schemas["Person"].Required.Should().Contain(["id", "displayNameSource", "givenNameSource", "familyNameSource", "localeSource", "timeZoneSource"]).And.NotContain(["emailAddresses", "phoneNumbers", "userId", "displayName"]); // the lists are left out for callers who may not see them
         document.Components.Schemas["ListRolesResult"].Properties!["startIndex"].Type.Should().Be(JsonSchemaType.Integer); // not also a string
         document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!["201"].Headers.Should().ContainKeys("Location", "Entity-Id", "ETag");
         var update = document.Paths["/v1/users/{id}"].Operations![HttpMethod.Put];

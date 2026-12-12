@@ -7,6 +7,7 @@ using Desic.Domain.Labels;
 using Desic.Domain.People;
 using Desic.Domain.Users;
 using Desic.Infrastructure.Data;
+using Desic.Infrastructure.Data.TestData.People;
 using Desic.Infrastructure.Data.TestData.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Testing;
@@ -159,9 +160,69 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Inserts.Should().Be(0);
-        (await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TotalReferencedEntities);
+        (await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TotalReferencedEntities + TestPeople.ContactCount);
         await AssertEveryUserHasItsPerson();
     }
+
+    [Theory]
+    [InlineData(SeedApplicationDatabaseMethod.Fast)]
+    [InlineData(SeedApplicationDatabaseMethod.Full)]
+    public async Task SeedAsync_NoExistingEntities_ContactsAndContactDetailsSeeded(SeedApplicationDatabaseMethod method)
+    {
+        // arrange
+        await Setup();
+        var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
+
+        // act
+        await seeder.SeedAsync(by: _by, method: method, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        var contactIds = Enumerable.Range(TestPeople.FirstContactSequentialId, TestPeople.ContactCount).Select(TestPeople.GetId).ToList();
+        (await DbContext.People.IgnoreSoftDeleteFilter().Where(x => contactIds.Contains(x.Id)).CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestPeople.ContactCount);
+        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(x => contactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)).Should().Be(0);
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(5 + TestPeople.ContactCount); // predefined users and contacts
+        (await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.DeletedOn != null, TestContext.Current.CancellationToken)).Should().Be(1); // of the deleted user's person
+    }
+
+    [Fact]
+    public async Task SeedAsync_SeedingMethodFullTwice_NoDuplicateEmailAddressesOrPhoneNumbers()
+    {
+        // arrange
+        await Setup();
+        var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
+        await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Full, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+        var (people, emailAddresses, phoneNumbers) = await Counts();
+
+        // act
+        var result = await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Full, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.Inserts.Should().Be(0);
+        (await Counts()).Should().Be((people, emailAddresses, phoneNumbers));
+        emailAddresses.Should().BeGreaterThan(0);
+        phoneNumbers.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task SeedAsync_SeedingMethodFullWithExistingUserAndPerson_NoContactDetailsAddedForThatPerson()
+    {
+        // arrange
+        await Setup(seededEntity: _seededEntity); // the person exists without contact details
+        var seeder = new TestUsersSeeder(context: DbContext, logger: _logger);
+
+        // act
+        await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Full, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.PersonId == _seededEntity.PersonId, TestContext.Current.CancellationToken)).Should().Be(0);
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(4 + TestPeople.ContactCount);
+    }
+
+    private async Task<(int People, int EmailAddresses, int PhoneNumbers)> Counts() => (
+        await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken),
+        await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken),
+        await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken));
 
     private async static Task<List<User>> ExpectedEntities(int count = TotalReferencedEntities)
     {

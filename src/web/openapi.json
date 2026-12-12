@@ -472,6 +472,236 @@
         }
       }
     },
+    "/v1/people": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "People_List",
+        "parameters": [
+          {
+            "name": "Count",
+            "in": "query",
+            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "IncludeTotalCount",
+            "in": "query",
+            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "StartIndex",
+            "in": "query",
+            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "HasUser",
+            "in": "query",
+            "description": "If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "NameContains",
+            "in": "query",
+            "description": "If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "OrderBy",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PeopleOrderingProperty"
+              }
+            }
+          },
+          {
+            "name": "Asc",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "boolean"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPeopleResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPeopleResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPeopleResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{id}": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "People_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/permissions": {
       "get": {
         "tags": [
@@ -2306,6 +2536,34 @@
           }
         }
       },
+      "EmailAddress": {
+        "required": [
+          "address",
+          "isPrimary",
+          "isVerified",
+          "source",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "EntityType": {
         "required": [
           "key",
@@ -2418,6 +2676,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Iso3166CountryView"
+            },
+            "description": "The paginated items"
+          }
+        }
+      },
+      "ListPeopleResult": {
+        "required": [
+          "startIndex",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "startIndex": {
+            "type": "integer",
+            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonView"
             },
             "description": "The paginated items"
           }
@@ -2566,6 +2853,184 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "PeopleOrderingProperty": {
+        "enum": [
+          "DisplayName",
+          "CreatedOn",
+          "FamilyName",
+          "GivenName",
+          "Id"
+        ]
+      },
+      "Person": {
+        "required": [
+          "displayNameSource",
+          "givenNameSource",
+          "familyNameSource",
+          "localeSource",
+          "timeZoneSource",
+          "deleted",
+          "modified",
+          "created",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayNameSource": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "givenName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "givenNameSource": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "familyNameSource": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "localeSource": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZoneSource": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "emailAddresses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EmailAddress"
+            }
+          },
+          "phoneNumbers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PhoneNumber"
+            }
+          },
+          "deleted": {
+            "$ref": "#/components/schemas/OptionalOnByType"
+          },
+          "modified": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "created": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PersonView": {
+        "required": [
+          "createdOn",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "createdOn": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "familyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "givenName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PhoneNumber": {
+        "required": [
+          "number",
+          "isPrimary",
+          "isVerified",
+          "source",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ValueSource"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -2933,6 +3398,12 @@
             "description": "Identifies the request in the logs and traces"
           }
         }
+      },
+      "ValueSource": {
+        "enum": [
+          "User",
+          "IdentityProvider"
+        ]
       }
     },
     "securitySchemes": {
@@ -2958,6 +3429,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "People"
     },
     {
       "name": "Permissions"

@@ -66,6 +66,22 @@ Roles and their permissions are managed with `/v1/roles`, and the roles and dire
 
 Every endpoint must state who can call it, normally with `[RequirePermission(...)]` (see [AccessAttributes.cs](Common/AccessAttributes.cs)). A test fails for endpoints that don't.
 
+### People
+
+A person holds the personal values of a user (names, locale, time zone, email addresses and phone numbers). Every user has one person, and a person can exist without a user. Permissions:
+
+| Permission                    | Allows                                                                                                       |
+|-------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `people.read`                 | `GET /v1/people` and `GET /v1/people/{id}`: names, locale and time zone                                       |
+| `people.read-contact-details` | the email addresses and phone numbers in `GET /v1/people/{id}`; for changing them also `people.update` is needed |
+| `people.create`               | `POST /v1/people`                                                                                             |
+| `people.update`               | `PUT /v1/people/{id}` and `PUT /v1/people/{id}/contact-details`                                               |
+| `people.delete`               | `DELETE /v1/people/{id}`                                                                                      |
+
+Without `people.read-contact-details` the response has no `emailAddresses` and `phoneNumbers` at all (they are not empty lists); a person's own details are the exception. Everyone with `people.read` also sees when, and by whom, a person (including its contact details) was last changed, and the `userId` of the user the person belongs to. `/v1/users` shows a user's `personId` and `displayName` only, never contact details.
+
+Contact values never identify a login, link accounts or grant anything, and several people can have the same email address or phone number. Only rows that are verified (`isVerified`) may be used for anything security-relevant (notifications with links, recovery, invitations); `isPrimary` is only the person's preference, and not something to trust.
+
 ### Subject Claim
 
 The subject is read from the `sub` claim, which can be changed with `Authentication:SubjectClaimType`. Use `oid` for Entra because its `sub` differs per app registration. Don't change this once users are registered, otherwise their logins no longer match.

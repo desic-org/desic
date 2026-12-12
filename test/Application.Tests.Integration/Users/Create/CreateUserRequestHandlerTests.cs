@@ -5,6 +5,7 @@ using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Create;
 using Desic.Domain.People;
 using Desic.Domain.Users;
+using Desic.Infrastructure.Data.TestData.People;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration;
 using Desic.Testing.Integration.Db;
@@ -125,5 +126,5 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     }
 
     private static Task<int> OrphanPeopleCount(IApplicationDbContext dbContext)
-        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
+        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !TestPeople.ContactIds.Contains(p.Id) && !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
 }

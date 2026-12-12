@@ -237,3 +237,17 @@ Content-Type: application/json
 {
   "username": "invalid username"
 }
+
+### People
+
+// everyone whose name contains the text, who has no user, by family name
+GET {{HostAddressApi}}/v1/people?includeTotalCount=true&nameContains=Contact&hasUser=false&orderBy=FamilyName
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+// a test person, only seeded in development; the email addresses and phone numbers need people.read-contact-details
+GET {{HostAddressApi}}/v1/people/00000013-000f-0000-0000-000000000001
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
