@@ -68,6 +68,52 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Signing in did not work')
   })
 
+  // the bff validates returnUrl; the expected links are written out, not built with the code under test
+  it.each([
+    ['/', '/bff/login'],
+    ['/?signin=failed', '/bff/login'],
+    ['/?x=1', '/bff/login?returnUrl=%2F%3Fx%3D1'],
+    ['/countries', '/bff/login?returnUrl=%2Fcountries'],
+    ['/countries?signin=failed', '/bff/login?returnUrl=%2Fcountries'],
+    ['/countries?x=1&signin=failed&y=2', '/bff/login?returnUrl=%2Fcountries%3Fx%3D1%26y%3D2'],
+    ['/people?search=R%26D%3D1%25+x%2By%C3%A9', '/bff/login?returnUrl=%2Fpeople%3Fsearch%3DR%2526D%253D1%2525%2Bx%252By%25C3%25A9'],
+    ['/people?search=a%20b', '/bff/login?returnUrl=%2Fpeople%3Fsearch%3Da%2Bb'],
+  ])('signs in and returns to the page at %s', async (address, link) => {
+    server.use(http.get('/api/v1/me', () => HttpResponse.json({}, { status: 401 })))
+
+    renderPage(<App />, address)
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', link)
+  })
+
+  it.each(['/?signin=failed', '/countries?x=1&signin=failed'])(
+    'drops the failed sign-in message and returns to the home page after going home from %s',
+    async (address) => {
+      const user = userEvent.setup()
+      server.use(http.get('/api/v1/me', () => HttpResponse.json({}, { status: 401 })))
+      renderPage(<App />, address)
+      await screen.findByRole('alert')
+
+      await user.click(screen.getByRole('link', { name: 'Desic' }))
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/bff/login')
+    },
+  )
+
+  it('follows the address when going back to the page while signed out', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/me', () => HttpResponse.json({}, { status: 401 })))
+    renderPage(<App />, '/countries?x=1')
+    await screen.findByRole('link', { name: 'Sign in' })
+
+    await user.click(screen.getByRole('link', { name: 'Desic' }))
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/bff/login')
+
+    await go('back')
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/bff/login?returnUrl=%2Fcountries%3Fx%3D1')
+  })
+
   it.each([
     ['signed out', () => HttpResponse.json({}, { status: 401 })],
     ['not registered', notRegistered],

@@ -56,3 +56,11 @@ test('scripts can not read the session', async ({ context, page }) => {
   for (const cookie of cookies) expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', secure: true })
   expect(await page.evaluate(() => document.cookie + JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe('{}')
 })
+
+test('signing in returns to the page that was opened', async ({ page }) => {
+  await signIn(page, administrator, '/countries?x=1')
+
+  await expect(page).toHaveURL(/\/countries\?x=1$/)
+  await expect(page.getByRole('heading', { name: 'Countries', level: 1 })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Afghanistan AF AFG 004' })).toBeVisible()
+})

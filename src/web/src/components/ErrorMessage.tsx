@@ -1,10 +1,11 @@
 import type { ApiError } from '../api'
+import { loginUrl } from './loginUrl'
 
 export function ErrorMessage({ error, onRetry }: { error: ApiError; onRetry?: () => void }) {
   if (error.status === 401) {
     return (
       <p role="alert">
-        Your session has ended. <a href="/bff/login">Sign in again</a>
+        Your session has ended. <a href={loginUrl(window.location)}>Sign in again</a>
       </p>
     )
   }

@@ -31,8 +31,8 @@ export async function createLogin(request: APIRequestContext): Promise<string> {
   return username
 }
 
-export async function signIn(page: Page, username: string) {
-  await page.goto('/')
+export async function signIn(page: Page, username: string, address = '/') {
+  await page.goto(address)
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByLabel('Username or email').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(password)

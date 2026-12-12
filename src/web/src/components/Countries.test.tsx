@@ -183,13 +183,16 @@ describe('Countries', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('offers to sign in again when the session has ended', async () => {
+  it.each([
+    ['/countries', '/bff/login?returnUrl=%2Fcountries'],
+    ['/countries?x=1&signin=failed', '/bff/login?returnUrl=%2Fcountries%3Fx%3D1'],
+  ])('offers to sign in again at %s when the session has ended', async (address, link) => {
     server.use(http.get('/api/v1/iso3166-countries', () => HttpResponse.json({}, { status: 401 })))
 
-    renderPage(<Countries />)
+    renderPage(<Countries />, address)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended')
-    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/bff/login')
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', link)
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })
