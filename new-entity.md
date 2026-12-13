@@ -193,7 +193,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 ```
 
 ### List
-A list is its columns and a [ListPage](src/web/src/components/ListPage.tsx), which does the rest: loading, errors, sorting, pages, search, and keeping all of that in the address. Examples: [Countries.tsx](src/web/src/components/Countries.tsx) (the simplest), [Users.tsx](src/web/src/components/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/components/People.tsx) (with links and "Add").
+A list is its columns, its filters and a [ListPage](src/web/src/components/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, and keeping the filters, order and page in the address. Examples: [Countries.tsx](src/web/src/components/Countries.tsx) (the simplest), [Users.tsx](src/web/src/components/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/components/People.tsx) (with links and "Add").
 
 ```tsx
 // Invoices.tsx
@@ -203,12 +203,18 @@ const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] =
   { label: 'Created', property: 'CreatedOn', value: (invoice) => <DateTime value={invoice.createdOn} /> },
 ]
 
+const filters: FilterOf<'/v1/invoices'>[] = [
+  { kind: 'text', label: 'Number contains', property: 'NumberContains' },
+  { kind: 'yesNo', label: 'Paid', property: 'IsPaid' },
+]
+
 export function Invoices({ user }: PageProps) {
   return (
     <ListPage
       addPath={user.permissions.includes('invoices.create') ? '/invoices/new' : undefined}
       cards
       columns={columns}
+      filters={filters}
       heading="Invoices"
       name="invoices"
       path="/v1/invoices"
@@ -218,7 +224,10 @@ export function Invoices({ user }: PageProps) {
 ```
 
 - Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
-- `filters` adds a filter button, with a badge for an active filter: `filters={filters}`, with `const filters: FilterOf<'/v1/invoices'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]`, see People. Only filters that the api has for this path compile.
+- `path` is the endpoint of the list, which has to be divided into pages. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
+- Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button. Don't build a search box or another control to filter with.
+- The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. There is no kind for a date or a fixed set of values yet, although `text` compiles for them. Its label is also the start of its badge, e.g. "Number contains: 2026".
+- `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with `DateTime`.
 
 ### Pages
@@ -238,7 +247,7 @@ Shows the values, with a link to each form that the user may open. Without an `E
 // InvoiceDetails.tsx
 export function InvoiceDetails({ user }: PageProps) {
   const id = useParams().id!
-  const { listSearch } = usePageState() // the search, order and page of the list
+  const { listSearch } = usePageState() // the filters, order and page of the list
   const { data: invoice, error, etag, reload } = useApi(getUrl('/v1/invoices/{id}', { path: { id } }))
   const linkState: PageState = { listSearch, fromParent: true }
   const name = invoice?.number ?? 'Invoice' // until it is loaded
@@ -333,7 +342,7 @@ export function EditInvoice() {
 A button, or a link with the class `button`, is outlined by default. Use `primary` only for the one main action of a page (Add, Save), and `danger` for deleting. Put buttons that belong together in a `<div className="actions">`. Colors only come from the variables at the top of [index.css](src/web/src/index.css).
 
 ### Tests
-- Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. Examples: [Users.test.tsx](src/web/src/components/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/components/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/components/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/components/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/components/EditPerson.test.tsx).
+- Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, filters, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. Examples: [Users.test.tsx](src/web/src/components/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/components/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/components/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/components/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/components/EditPerson.test.tsx).
 - In [App.test.tsx](src/web/src/App.test.tsx) add the addresses to the test that shows which permissions are missing.
 - End-to-end: open each new page in [pages.spec.ts](src/web/e2e/pages.spec.ts) with `expectAccessible`, and at the width of a phone in [narrow.spec.ts](src/web/e2e/narrow.spec.ts) with `expectFits`. Their database is new and has no invoices, so add one first with the add page. In `narrow.spec.ts` give it the longest possible values without spaces, as for the person there, otherwise a page that is too wide isn't noticed.
 
