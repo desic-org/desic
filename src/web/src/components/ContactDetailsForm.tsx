@@ -222,7 +222,10 @@ export function ContactDetailsForm({
           if (structural) setPhoneErrors((errors) => ({ rows: errors.rows }))
         }}
       />
-      <button disabled={saving} ref={saveButton}>Save</button> <button type="button" onClick={onCancel}>Cancel</button>
+      <div className="actions">
+        <button className="primary" disabled={saving} ref={saveButton}>Save</button>
+        <button type="button" onClick={onCancel}>Cancel</button>
+      </div>
       {error && showGeneral && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )

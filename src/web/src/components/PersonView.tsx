@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import type { Person } from '../api'
 import type { EditingForm } from './useEditing'
 
@@ -26,7 +26,7 @@ function ContactItems({ items, providerDescription }: { items: ContactItem[]; pr
   )
 }
 
-// the values of a person and, when shown, their email addresses and phone numbers; a button is only shown when its handler is given
+// the values of a person and, when shown, their email addresses and phone numbers; a button is only shown when its handler is given; children (e.g. another button) are shown in the row of the last button
 export function PersonView({
   person,
   providerDescription,
@@ -35,6 +35,7 @@ export function PersonView({
   onEditContactDetails,
   focusButtonOf,
   focusFallback,
+  children,
 }: {
   person: Person
   providerDescription: string // why a value can't be changed, e.g. 'from your identity provider'
@@ -43,6 +44,7 @@ export function PersonView({
   onEditContactDetails?: () => void
   focusButtonOf?: EditingForm // the form that was just closed: its button takes the focus when this is shown
   focusFallback?: RefObject<HTMLElement | null> // takes the focus when that button is not there
+  children?: ReactNode
 }) {
   const editButton = useRef<HTMLButtonElement>(null)
   const contactButton = useRef<HTMLButtonElement>(null)
@@ -66,7 +68,12 @@ export function PersonView({
         <dt>Time zone</dt>
         <dd>{person.timeZone ?? 'Not set'}</dd>
       </dl>
-      {onEdit && <button ref={editButton} onClick={onEdit}>Edit</button>}
+      {(onEdit || (!showContactDetails && children)) && (
+        <div className="actions">
+          {onEdit && <button ref={editButton} onClick={onEdit}>Edit</button>}
+          {!showContactDetails && children}
+        </div>
+      )}
       {showContactDetails && (
         <>
           <h2>Email addresses</h2>
@@ -75,7 +82,12 @@ export function PersonView({
           <ContactItems items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} providerDescription={providerDescription} />
         </>
       )}
-      {onEditContactDetails && <button ref={contactButton} onClick={onEditContactDetails}>Edit contact details</button>}
+      {showContactDetails && (onEditContactDetails || children) && (
+        <div className="actions">
+          {onEditContactDetails && <button ref={contactButton} onClick={onEditContactDetails}>Edit contact details</button>}
+          {children}
+        </div>
+      )}
     </>
   )
 }

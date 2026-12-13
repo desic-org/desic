@@ -39,7 +39,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
       <p>Choose a username to finish creating your account.</p>
       <form onSubmit={register} ref={form}>
         <TextField label="Username" error={usernameError} value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoFocus required />
-        <button disabled={saving}>Register</button>
+        <button className="primary" disabled={saving}>Register</button>
       </form>
       {error && !usernameError && <ErrorMessage error={error} />}
     </section>

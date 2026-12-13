@@ -11,7 +11,7 @@ export function SignIn() {
       {failed && <p role="alert" className="error">Signing in did not work. Please try again.</p>}
       <p>Sign in to continue.</p>
       {/* a link, not fetch, because signing in continues at the identity provider */}
-      <a className="button" href={loginUrl(location)}>Sign in</a>
+      <a className="button primary" href={loginUrl(location)}>Sign in</a>
     </section>
   )
 }

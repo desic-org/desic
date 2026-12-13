@@ -86,7 +86,10 @@ export function PersonForm({
           />
         )
       })}
-      <button disabled={saving} ref={saveButton}>Save</button> <button type="button" onClick={onCancel}>Cancel</button>
+      <div className="actions">
+        <button className="primary" disabled={saving} ref={saveButton}>Save</button>
+        <button type="button" onClick={onCancel}>Cancel</button>
+      </div>
       {error && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )

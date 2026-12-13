@@ -1,11 +1,14 @@
 :root {
-  --text: #3d3846;
-  --text-strong: #08060d;
-  --background: #fff;
-  --border: #d9d7dd;
-  --accent: #7a1fc7;
-  --accent-text: #fff;
-  --error: #b3261e;
+  --text: light-dark(#3d3846, #c3c7cf);
+  --text-strong: light-dark(#08060d, #f3f4f6);
+  --background: light-dark(#fff, #16171d);
+  --border: light-dark(#d9d7dd, #3a3c48);
+  --accent: light-dark(#0f6cbd, #6cb8f6);
+  --accent-text: light-dark(#fff, #16171d);
+  --error: light-dark(#b3261e, #ffb4ab);
+  --surface: light-dark(#f6f5f8, #22232c);
+  --bar: light-dark(var(--accent), #22232c);
+  --bar-text: light-dark(#fff, #f3f4f6);
 
   font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
@@ -13,29 +16,21 @@
   background: var(--background);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #c3c7cf;
-    --text-strong: #f3f4f6;
-    --background: #16171d;
-    --border: #3a3c48;
-    --accent: #c084fc;
-    --accent-text: #16171d;
-    --error: #ffb4ab;
-  }
-}
-
 body {
   margin: 0;
 }
 
-#root {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 16px;
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 24px;
+  color: var(--bar-text);
+  background: var(--bar);
 }
 
-header,
 .pages {
   display: flex;
   align-items: center;
@@ -47,21 +42,53 @@ header,
 header .brand {
   margin-right: auto;
   font-weight: bold;
-  text-decoration: none;
-  color: var(--text-strong);
 }
 
-header {
-  border-bottom: 1px solid var(--border);
+header a {
+  text-decoration: none;
+  color: var(--bar-text);
+}
+
+header a:hover,
+header button:hover {
+  text-decoration: underline;
+}
+
+/* signing out looks like the links beside it */
+header button {
+  padding: 6px 8px;
+  border-color: transparent;
+  color: var(--bar-text);
+  background: none;
+}
+
+/* the pages without the menu: signing in, registering, loading and errors */
+main > :not(.layout) {
+  padding: 0 24px;
 }
 
 section {
-  margin: 32px 0;
+  margin: 16px 0 24px;
 }
 
-h1,
-h2 {
+h1 {
+  margin: 0;
+  font-size: 1.625rem;
+  line-height: 1.25;
   color: var(--text-strong);
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 1.2rem;
+  color: var(--text-strong);
+}
+
+dd,
+li,
+p,
+h1 {
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -72,18 +99,54 @@ button,
 .button {
   display: inline-block;
   padding: 6px 16px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
   font: inherit;
   text-decoration: none;
+  color: var(--text-strong);
+  background: var(--background);
+  cursor: pointer;
+}
+
+button:not(.primary, .sort, header *):hover:enabled,
+.button:not(.primary):hover {
+  background: var(--surface);
+}
+
+.primary {
+  border-color: var(--accent);
   color: var(--accent-text);
   background: var(--accent);
-  cursor: pointer;
+}
+
+.danger {
+  border-color: var(--error);
+  color: var(--error);
 }
 
 button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* a row of buttons */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 24px;
+  margin: 16px 0;
+}
+
+dd {
+  margin: 0;
+  color: var(--text-strong);
 }
 
 .field {
@@ -106,6 +169,16 @@ button:disabled {
   margin: 4px 0;
 }
 
+fieldset {
+  margin: 16px 0;
+  border: 1px solid var(--border);
+}
+
+/* an email address or phone number in the form for contact details */
+.contact-row {
+  margin-bottom: 16px;
+}
+
 label {
   display: block;
 }
@@ -113,7 +186,7 @@ label {
 input {
   padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 4px;
   font: inherit;
 }
 
@@ -128,22 +201,35 @@ table {
 
 caption {
   margin-bottom: 8px;
+  font-size: 0.9rem;
   text-align: left;
+}
+
+th {
+  font-size: 0.9rem;
+  font-weight: 600;
+  vertical-align: top;
+  color: var(--text-strong);
 }
 
 th,
 td {
-  padding: 6px 8px;
+  padding: 8px;
   border-bottom: 1px solid var(--border);
   text-align: left;
+}
+
+@media (hover: hover) {
+  tbody tr:hover {
+    background: var(--surface);
+  }
 }
 
 /* the header of a column that can be sorted; the arrow always takes up space, so the columns don't move when it appears */
 .sort {
   padding: 0;
   border: 0;
-  font-weight: inherit;
-  color: var(--text-strong);
+  text-align: left;
   background: none;
 }
 
@@ -156,7 +242,6 @@ td {
   min-width: 2.5em;
   margin-left: 4px;
   font-size: 0.7em;
-  text-align: left;
 }
 
 .error {
@@ -165,17 +250,21 @@ td {
 
 .layout {
   display: flex;
-  gap: 32px;
 }
 
 .content {
   flex: 1;
   min-width: 0;
+  max-width: 1200px;
+  padding: 0 24px;
 }
 
 .menu {
-  flex: 0 0 180px;
-  margin: 32px 0;
+  flex: 0 0 200px;
+  box-sizing: border-box;
+  min-height: calc(100vh - 48px);
+  padding: 16px 0;
+  border-right: 1px solid var(--border);
 }
 
 .menu ul {
@@ -186,30 +275,46 @@ td {
 
 .menu a {
   display: block;
-  padding: 6px 12px;
+  padding: 6px 12px 6px 21px;
   border-left: 3px solid transparent;
   text-decoration: none;
   color: var(--text);
 }
 
 .menu a:hover {
-  text-decoration: underline;
+  background: var(--surface);
 }
 
 .menu a[aria-current] {
   border-color: var(--accent);
   font-weight: bold;
   color: var(--text-strong);
+  background: var(--surface);
 }
 
 /* narrow screens: the menu is above the page */
 @media (max-width: 700px) {
+  header {
+    padding: 0 16px;
+  }
+
+  main > :not(.layout) {
+    padding: 0 16px;
+  }
+
   .layout {
     display: block;
   }
 
+  .content {
+    padding: 0 16px;
+  }
+
   .menu {
-    margin: 8px 0 0;
+    min-height: 0;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .menu ul {
@@ -218,7 +323,12 @@ td {
   }
 
   .menu a {
+    padding: 8px 14px;
     border-left: 0;
     border-bottom: 3px solid transparent;
+  }
+
+  .menu a[aria-current] {
+    background: none;
   }
 }

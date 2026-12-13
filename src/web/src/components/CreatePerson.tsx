@@ -21,7 +21,7 @@ export function CreatePerson({ onCreated }: { onCreated: (id: string) => void })
     setOpen(false)
   }
 
-  if (!open) return <button ref={addButton} onClick={() => setOpen(true)}>Add person</button>
+  if (!open) return <button className="primary" ref={addButton} onClick={() => setOpen(true)}>Add person</button>
 
   return (
     <PersonForm

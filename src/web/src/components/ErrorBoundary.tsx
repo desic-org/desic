@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
       <section role="alert">
         <PageHeading>Something went wrong</PageHeading>
         <p>This page could not be shown.</p>
-        <a className="button" href="/">Start again</a>
+        <a className="button primary" href="/">Start again</a>
       </section>
     )
   }

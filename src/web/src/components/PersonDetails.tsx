@@ -93,23 +93,26 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
             onEditContactDetails={canUpdate && hasContactDetails && permissions.includes('people.read-contact-details') ? () => open('contact') : undefined}
             focusButtonOf={lastEdited}
             focusFallback={heading}
-          />
-          {permissions.includes('people.delete') && !person.userId && !asking && (
-            <button ref={deleteButton} onClick={() => setAsking(true)}>
-              Delete person
-            </button>
-          )}
+          >
+            {permissions.includes('people.delete') && !person.userId && !asking && (
+              <button className="danger" ref={deleteButton} onClick={() => setAsking(true)}>
+                Delete person
+              </button>
+            )}
+          </PersonView>
           {asking && (
             <div>
               <p ref={question} tabIndex={-1}>
                 Delete {name}?
               </p>
-              <button ref={confirmButton} disabled={deleting} onClick={remove}>
-                Delete
-              </button>{' '}
-              <button disabled={deleting} onClick={cancelDelete}>
-                Cancel
-              </button>
+              <div className="actions">
+                <button className="danger" ref={confirmButton} disabled={deleting} onClick={remove}>
+                  Delete
+                </button>
+                <button disabled={deleting} onClick={cancelDelete}>
+                  Cancel
+                </button>
+              </div>
               {deleteError && <ErrorMessage error={deleteError} />}
             </div>
           )}
