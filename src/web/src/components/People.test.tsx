@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { getPeople, pageProps } from '../test/data'
@@ -138,13 +138,13 @@ describe('People', () => {
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
   })
 
-  it('searches by name when the form is submitted, starting at the first page', async () => {
+  it('filters by name with one click, typing and Enter, starting at the first page', async () => {
     const user = userEvent.setup()
-    const searches: (string | null)[] = []
+    const names: (string | null)[] = []
     server.use(
       http.get('/api/v1/people', ({ request }) => {
         const name = new URL(request.url).searchParams.get('NameContains')
-        searches.push(name)
+        names.push(name)
         return HttpResponse.json(getPeople(request, name ? 11 : 12))
       }),
     )
@@ -152,17 +152,113 @@ describe('People', () => {
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
-    const search = screen.getByRole('search', { name: 'Search people' })
-    await user.type(screen.getByRole('searchbox', { name: 'Name contains' }), ' Zoë ')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(screen.getByRole('button', { name: 'Filter', expanded: false }))
 
-    expect(search).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter', expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('search', { name: 'Filter people' })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveFocus()
+
+    await user.keyboard(' Zoë ')
+    expect(names).toEqual([null, null]) // nothing is requested while typing
+    await user.keyboard('{Enter}')
+
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
-    expect(searches).toEqual([null, null, 'Zoë'])
+    expect(names).toEqual([null, null, 'Zoë'])
     expect(window.location.search).toBe('?nameContains=Zo%C3%AB')
+    expect(screen.queryByRole('search')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter, 1 active', expanded: false })).toHaveFocus()
+    expect(within(screen.getByRole('list', { name: 'Active filters' })).getByText('Name contains: Zoë')).toBeInTheDocument()
   })
 
-  it('shows the list of the address, with its search text in the search box', async () => {
+  it('shows the current value when the panel is opened again, and an empty one removes the filter', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 11 : 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Zo%C3%AB')
+    expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('Zoë')
+    await user.clear(screen.getByRole('searchbox'))
+    await user.keyboard(' {Enter}')
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
+  it.each<[string, (user: UserEvent) => Promise<void>, boolean]>([
+    ['Escape', (user) => user.keyboard('{Escape}'), true],
+    ['Escape after a click on its padding', (user) => user.click(screen.getByRole('search')).then(() => user.keyboard('{Escape}')), true],
+    ['the filter button', (user) => user.click(screen.getByRole('button', { name: 'Filter, 1 active' })), true],
+    ['a click elsewhere', (user) => user.click(screen.getByText('1-10 of 12')), false],
+    ['Tab past "Apply"', (user) => user.tab().then(() => user.tab()), false],
+  ])('closes the panel with %s, and forgets what was typed', async (_, close, focusesFilterButton) => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada')
+    await screen.findByText('1-10 of 12')
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    await user.clear(screen.getByRole('searchbox'))
+    await user.keyboard('Grace')
+    expect(window.location.search).toBe('?nameContains=Ada') // not while typing
+
+    await close(user)
+
+    expect(screen.queryByRole('search')).not.toBeInTheDocument()
+    expect(document.activeElement === screen.getByRole('button', { name: 'Filter, 1 active' })).toBe(focusesFilterButton)
+    expect(window.location.search).toBe('?nameContains=Ada')
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+
+    expect(screen.getByRole('searchbox')).toHaveValue('Ada')
+  })
+
+  it('keeps the panel open when text is selected by dragging, and the mouse is released outside', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />)
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Ada')
+
+    await user.pointer([{ keys: '[MouseLeft>]', target: screen.getByRole('searchbox') }, { target: screen.getByRole('table') }, { keys: '[/MouseLeft]' }])
+
+    expect(screen.getByRole('searchbox')).toHaveValue('Ada')
+
+    await user.click(screen.getByRole('table'))
+
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('removes a filter with its badge, and moves the focus to the filter button', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 11 : 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&sort=GivenName&page=2')
+    expect(await screen.findByText('11-11 of 11')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Name contains: Ada' }))
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(window.location.search).toBe('?sort=GivenName')
+    expect(screen.queryByText('Name contains: Ada')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
+  it('moves the focus to the filter button when going back removes the badge that has it', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people')
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Ada{Enter}')
+    screen.getByRole('button', { name: 'Remove filter Name contains: Ada' }).focus()
+
+    await go('back')
+
+    expect(screen.queryByText('Name contains: Ada')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
+  it('shows the list of the address, with its filter as a badge', async () => {
     let query = new URLSearchParams()
     server.use(
       http.get('/api/v1/people', ({ request }) => {
@@ -174,18 +270,18 @@ describe('People', () => {
     renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&sort=-CreatedOn&page=2')
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Ada')
+    expect(screen.getByText('Name contains: Ada')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Sorted by Created (descending)' })).toBeInTheDocument()
     expect([query.get('NameContains'), query.get('OrderBy'), query.get('Asc'), query.get('StartIndex')]).toEqual(['Ada', 'CreatedOn', 'false', '10'])
   })
 
-  it('puts search, order and page in the address, and shows the previous list again when going back', async () => {
+  it('puts filters, order and page in the address, and shows the previous list again when going back', async () => {
     const user = userEvent.setup()
-    const searches: (string | null)[] = []
+    const names: (string | null)[] = []
     server.use(
       http.get('/api/v1/people', ({ request }) => {
         const name = new URL(request.url).searchParams.get('NameContains')
-        searches.push(name)
+        names.push(name)
         return HttpResponse.json(getPeople(request, name ? 11 : 12))
       }),
     )
@@ -193,7 +289,8 @@ describe('People', () => {
     await user.click(await screen.findByRole('button', { name: 'Given name' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
-    await user.type(screen.getByRole('searchbox'), 'Zoë{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.keyboard('Zoë{Enter}')
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
     expect(window.location.search).toBe('?nameContains=Zo%C3%AB&sort=GivenName')
 
@@ -201,40 +298,44 @@ describe('People', () => {
 
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
     expect(window.location.search).toBe('?sort=GivenName&page=2')
-    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.queryByText('Name contains: Zoë')).not.toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Given name' })).toHaveAttribute('aria-sort', 'ascending')
-    expect(searches.at(-1)).toBeNull()
+    expect(names.at(-1)).toBeNull()
 
     await go('forward')
 
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox')).toHaveValue('Zoë')
+    expect(screen.getByText('Name contains: Zoë')).toBeInTheDocument()
   })
 
-  it('does not change the address while a search text is typed', async () => {
+  it('shows the value of the address when going back while the panel is open', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
     renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada')
-    await screen.findByText('1-10 of 12')
-
+    await user.click(await screen.findByRole('button', { name: 'Filter, 1 active' }))
     await user.clear(screen.getByRole('searchbox'))
-    await user.type(screen.getByRole('searchbox'), 'Grace')
+    await user.keyboard('Grace{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('Grace')
 
-    expect(window.location.search).toBe('?nameContains=Ada')
+    await go('back')
+
+    expect(screen.getByRole('searchbox')).toHaveValue('Ada')
   })
 
-  it('does not add a step to the back button when the same text is searched again', async () => {
+  it('does not add a step to the back button when the same filter is applied again', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
     renderPage(<People {...pageProps(['people.read'])} />, '/people')
-    await screen.findByText('1-10 of 12')
 
-    await user.type(screen.getByRole('searchbox'), 'Ada{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Ada{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    await user.keyboard('{Enter}')
     await go('back')
 
     expect(window.location.search).toBe('')
-    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.queryByText('Name contains: Ada')).not.toBeInTheDocument()
   })
 
   it.each([
@@ -295,7 +396,8 @@ describe('People', () => {
     )
     renderPage(<People {...pageProps(['people.read'])} />)
 
-    await user.type(await screen.findByRole('searchbox'), 'Zoë Ørsted{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Zoë Ørsted{Enter}')
 
     await vi.waitFor(() => expect(url).toContain('NameContains=Zo%C3%AB+%C3%98rsted'))
   })
@@ -307,7 +409,8 @@ describe('People', () => {
     )
     renderPage(<People {...pageProps(['people.read'])} />)
 
-    await user.type(await screen.findByRole('searchbox'), 'Atlantis{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Atlantis{Enter}')
 
     expect(await screen.findByText('No people found')).toHaveRole('status')
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()

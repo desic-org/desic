@@ -218,7 +218,7 @@ export function Invoices({ user }: PageProps) {
 ```
 
 - Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
-- `filters` adds a form to search by a text: `filters={filters}`, with `const filters: FilterOf<'/v1/invoices'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]`, see People. Only filters that the api has for this path compile.
+- `filters` adds a filter button, with a badge for an active filter: `filters={filters}`, with `const filters: FilterOf<'/v1/invoices'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]`, see People. Only filters that the api has for this path compile.
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with `DateTime`.
 
 ### Pages

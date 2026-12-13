@@ -454,7 +454,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'People' })).toBeInTheDocument()
   })
 
-  it('returns to the list with its search, order and page with the link, and the first step of the back button shows the person', async () => {
+  it('returns to the list with its filters, order and page with the link, and the first step of the back button shows the person', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)
     renderPage(<App />, listAddress)
@@ -465,7 +465,7 @@ describe('App', () => {
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
     expect(window.location.pathname + window.location.search).toBe(listAddress)
-    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Person')
+    expect(screen.getByText('Name contains: Person')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Sorted by Created (descending)' })).toBeInTheDocument()
 
     await go('back')
@@ -473,7 +473,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Person 12' })).toBeInTheDocument()
   })
 
-  it('returns to the list with its search, order and page after deleting a person, and going back shows it once more', async () => {
+  it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)
     renderPage(<App />, listAddress)
@@ -484,7 +484,7 @@ describe('App', () => {
 
     expect(await screen.findByText('11-20 of 29')).toBeInTheDocument()
     expect(window.location.pathname + window.location.search).toBe(listAddress)
-    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Person')
+    expect(screen.getByText('Name contains: Person')).toBeInTheDocument()
 
     await go('back')
 
@@ -589,7 +589,7 @@ describe('App', () => {
 
     expect(await screen.findByText('1-10 of 30')).toBeInTheDocument()
     expect(window.location.pathname + window.location.search).toBe('/people')
-    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
   })
 
   // the api state that the PUT handlers change, like the real api
@@ -826,7 +826,7 @@ describe('App', () => {
     signedInAs(['countries.read'])
     renderPage(<App />, '/countries')
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
-    await user.click(screen.getByText(/First failure/)) // plain text, so nothing has the focus; react itself would give it back to e.g. the search box
+    await user.click(screen.getByText(/First failure/)) // plain text, so nothing has the focus; react itself would give it back to e.g. the filter button
 
     answer()
 

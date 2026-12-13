@@ -17,10 +17,19 @@ export type FilterOf<P extends ListPath> = {
 // by property; undefined when the list isn't filtered by it
 export type FilterValues = Record<string, string | undefined>
 
+export function activeFilters(filters: readonly Filter[], values: FilterValues): Filter[] {
+  return filters.filter((filter) => values[filter.property] !== undefined)
+}
+
 // the name in the address
 export const parameterOf = ({ property }: Filter) => property[0].toLowerCase() + property.slice(1)
 
 // a value from the address or a form; undefined when it is empty
 export function parse(text: string | null): string | undefined {
   return text?.trim() || undefined
+}
+
+// the text of its badge
+export function describe(filter: Filter, value: string): string {
+  return `${filter.label}: ${value}`
 }

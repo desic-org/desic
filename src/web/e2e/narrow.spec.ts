@@ -51,11 +51,14 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Username' })).toBeHidden()
 
-  // searching makes sure that the list contains the long name
+  // filtering makes sure that the list contains the long name, and shows the longest badge that finds something
   await page.goto('/people')
-  await page.getByRole('searchbox', { name: 'Name contains' }).fill(unique)
-  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await expectFits(page, page.getByRole('search', { name: 'Filter people' }))
+  await page.getByRole('searchbox', { name: 'Name contains' }).fill(displayName)
+  await page.getByRole('button', { name: 'Apply' }).click()
   await expect(page.getByRole('link', { name: displayName })).toBeVisible()
+  await expect(page.getByRole('button', { name: `Remove filter Name contains: ${displayName}` })).toBeVisible()
   await expectFits(page, page.getByRole('table'))
   const sortBy = page.getByRole('combobox', { name: 'Sort by' })
   await expect(sortBy).toBeVisible()

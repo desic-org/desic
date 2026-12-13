@@ -100,13 +100,13 @@ describe('Countries', () => {
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
   })
 
-  it('searches by name when the form is submitted, starting at the first page', async () => {
+  it('filters by name, starting at the first page', async () => {
     const user = userEvent.setup()
-    const searches: (string | null)[] = []
+    const names: (string | null)[] = []
     server.use(
       http.get('/api/v1/iso3166-countries', ({ request }) => {
         const name = new URL(request.url).searchParams.get('NameContains')
-        searches.push(name)
+        names.push(name)
         return HttpResponse.json(getCountries(request, name ? 11 : 12))
       }),
     )
@@ -114,8 +114,9 @@ describe('Countries', () => {
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
     await user.type(screen.getByRole('searchbox', { name: 'Name contains' }), ' land ')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
 
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
 
@@ -123,19 +124,20 @@ describe('Countries', () => {
 
     expect(await screen.findByText('11-11 of 11')).toBeInTheDocument()
 
-    await user.clear(screen.getByRole('searchbox'))
-    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Remove filter Name contains: land' }))
 
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
-    expect(searches).toEqual([null, null, 'land', 'land', null]) // nothing was requested while typing
+    expect(names).toEqual([null, null, 'land', 'land', null]) // nothing was requested while typing
   })
 
-  it('names its search form, since people have one too', async () => {
+  it('names its filter panel, since people have one too', async () => {
+    const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
-
     renderPage(<Countries />)
 
-    expect(await screen.findByRole('search', { name: 'Search countries' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+
+    expect(screen.getByRole('search', { name: 'Filter countries' })).toBeInTheDocument()
   })
 
   it('says so when no countries are found', async () => {
@@ -147,7 +149,8 @@ describe('Countries', () => {
     )
     renderPage(<Countries />)
 
-    await user.type(await screen.findByRole('searchbox'), 'Atlantis{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('Atlantis{Enter}')
 
     expect(await screen.findByText('No countries found')).toHaveRole('status')
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
@@ -230,7 +233,7 @@ describe('Countries', () => {
     renderPage(<Countries />, '/countries?nameContains=land&sort=-IsoId&page=2')
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('land')
+    expect(screen.getByText('Name contains: land')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Number' })).toHaveAttribute('aria-sort', 'descending')
     expect([query.get('NameContains'), query.get('OrderBy'), query.get('Asc'), query.get('StartIndex')]).toEqual(['land', 'IsoId', 'false', '10'])
 

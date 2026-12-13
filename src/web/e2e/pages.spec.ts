@@ -18,6 +18,17 @@ test('an administrator can open every page from the menu, a person and the profi
   }
 
   await menu.getByRole('link', { name: 'People' }).click()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await expect(page.getByRole('searchbox', { name: 'Name contains' })).toBeFocused()
+  await expectAccessible(page)
+  await page.keyboard.type('a')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Filter, 1 active' })).toBeFocused()
+  await expect(page).toHaveURL(/\/people\?nameContains=a$/)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Remove filter Name contains: a' }).click()
+  await expect(page).toHaveURL(/\/people$/)
+
   await page.getByRole('link', { name: 'Add', exact: true }).click()
   await expect(page).toHaveURL(/\/people\/new$/)
   await expect(page.getByRole('heading', { name: 'Add person', level: 1 })).toBeFocused()

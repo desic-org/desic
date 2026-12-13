@@ -3,14 +3,15 @@ import type { FilterOf } from '../filters'
 import { useApi } from '../useApi'
 import { useListParameters, type Order } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
+import { FilterBadges } from './FilterBadges'
+import { FilterButton } from './FilterButton'
 import { ListLink } from './ListLink'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
-import { SearchForm } from './SearchForm'
 import { SortBy } from './SortBy'
 import { Table, type Column } from './Table'
 
-// a whole list page: heading, optional "Add" and filters, the table with sorting, and the pages; the address keeps the filters, order and page
+// a whole list page: heading, optional filters and "Add", the table with sorting, and the pages; the address keeps the filters, order and page
 // maxOrderCount: how many columns it can be sorted by at once; each one decides the order of the items that have the same value in the columns before it
 export function ListPage<P extends ListPath>({
   addPath,
@@ -51,20 +52,16 @@ export function ListPage<P extends ListPath>({
     <section>
       <div className="page-header">
         <PageHeading>{heading}</PageHeading>
-        {addPath && (
-          <ListLink to={addPath} className="button primary" fromParent>
-            Add
-          </ListLink>
-        )}
+        <div className="header-actions">
+          {filters.length > 0 && <FilterButton filters={filters} name={name} values={filterValues} onApply={(filterValues) => change({ filterValues })} />}
+          {addPath && (
+            <ListLink to={addPath} className="button primary" fromParent>
+              Add
+            </ListLink>
+          )}
+        </div>
       </div>
-      {filters.length > 0 && (
-        <SearchForm
-          filter={filters[0]}
-          label={`Search ${name}`}
-          search={filterValues[filters[0].property]}
-          onSearch={(text) => change({ filterValues: { ...filterValues, [filters[0].property]: text } })}
-        />
-      )}
+      <FilterBadges filters={filters} values={filterValues} onChange={(filterValues) => change({ filterValues })} />
       {cards && <SortBy columns={sortable} order={order[0]} onSort={sortBy} />}
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}

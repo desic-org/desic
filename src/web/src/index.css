@@ -7,6 +7,9 @@
   --accent-text: light-dark(#fff, #16171d);
   --error: light-dark(#b3261e, #ffb4ab);
   --surface: light-dark(#f6f5f8, #22232c);
+  --badge: color-mix(in srgb, var(--accent) 12%, var(--background));
+  --badge-border: color-mix(in srgb, var(--accent) 40%, var(--background));
+  --shadow: light-dark(rgb(0 0 0 / 25%), rgb(0 0 0 / 60%));
   --bar: light-dark(var(--accent), #22232c);
   --bar-text: light-dark(#fff, #f3f4f6);
 
@@ -145,13 +148,21 @@ button:disabled {
   margin: 0 8px;
 }
 
-/* the heading of a list with its button; as high without the button */
+/* the heading of a list with its buttons; as high without them */
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   min-height: 38px;
+  margin-bottom: 12px;
+}
+
+/* the filter button and "Add" */
+.header-actions {
+  position: relative; /* for the filter panel */
+  display: flex;
+  gap: 8px;
 }
 
 /* a row of buttons */
@@ -178,16 +189,92 @@ dd {
   margin: 16px 0;
 }
 
+/* the icons */
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.filter-button svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+/* the filter panel, over the list; as wide as the page when it has little room, see @container below */
+.filters {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  box-sizing: border-box;
+  width: 20rem;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.filters .field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.filters input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 /* a field with its button next to it */
-[role='search'] {
+.filters .value {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  margin: 16px 0;
 }
 
-[role='search'] .field {
-  margin: 0;
+/* the active filters of a list */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  border: 1px solid var(--badge-border);
+  border-radius: 16px;
+  font-size: 0.9rem;
+  color: var(--text-strong);
+  background: var(--badge);
+}
+
+.badge span {
+  padding: 4px 8px 4px 12px;
+}
+
+.badge button {
+  flex: none;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--badge-border);
+  border-radius: 0 16px 16px 0;
+  background: none;
+}
+
+.badge svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
 }
 
 .field .error {
@@ -331,6 +418,10 @@ td {
 
 /* 600px is the space of the page itself (.content), not of the window: the menu beside it and the padding also take up space */
 @container (max-width: 600px) {
+  .filters {
+    width: 100cqw;
+  }
+
   .sort-by {
     display: flex;
     flex-wrap: wrap;

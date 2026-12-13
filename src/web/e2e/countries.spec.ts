@@ -28,3 +28,19 @@ test('two fast clicks on Next move two pages, and the address keeps the page', a
   await expect(page.getByText(/^21-30 of \d+$/)).toBeVisible()
   await expect(page).toHaveURL(/\/countries\?page=3$/)
 })
+
+test('one click on Next works while the filter panel is open, also when the page is scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 }) // not high enough for the list
+  await signIn(page, administrator)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()
+  const next = page.getByRole('navigation', { name: 'Pages of countries' }).getByRole('button', { name: 'Next' })
+  await expect(page.getByRole('row', { name: 'Afghanistan AF AFG 004' })).toBeVisible()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await next.scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+  await next.click()
+
+  await expect(page.getByText(/^11-20 of \d+$/)).toBeVisible()
+  await expect(page.getByRole('search')).toBeHidden()
+})

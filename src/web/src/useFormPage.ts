@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 
 // the history state of the links between a list, its items and their forms; empty e.g. after opening the address itself
 export interface PageState {
-  listSearch?: string // the search, order and page of the list, to return to it as it was
+  listSearch?: string // the filters, order and page of the list, to return to it as it was
   fromParent?: true // the page that a form returns to is the previous step of the back button
 }
 
