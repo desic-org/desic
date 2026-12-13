@@ -57,11 +57,12 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
         response.Content.Should().BeEquivalentTo(expected, x => x.WithStrictOrdering().For(x => x.Items).Exclude(x => x.Id));
     }
 
-    [Fact]
-    public async Task List_ValidRequestWithFilter_Status200OkAndExpecteItem()
+    [Theory]
+    [InlineData("alpha3", "usa")]
+    [InlineData("alpha2", "US")]
+    public async Task List_ValidRequestWithFilter_Status200OkAndExpectedItem(string filterName, string filterValue)
     {
         // arrange
-        var alpha3 = "usa";
         var expectedStatusCode = System.Net.HttpStatusCode.OK;
         var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States of America" };
         var expected = new ListIso3166CountriesResult
@@ -71,7 +72,7 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
             Items = [expectedItem],
         };
         var request = new FluentHttpRequest(HttpMethod.Get, RequestUri)
-            .AddQueryStringParameter(name: nameof(alpha3), value: $"{alpha3}");
+            .AddQueryStringParameter(name: filterName, value: filterValue);
 
         // act
         var response = await HttpClient.SendAsyncAndReadResponseAsJson<ListIso3166CountriesResult>(request: request, output: Output);

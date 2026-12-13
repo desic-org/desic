@@ -91,6 +91,23 @@ public class QueryableExtensionsTests
         result.Should().BeEquivalentTo(expected);
     }
 
+    [Theory]
+    [InlineData("EE", null)]
+    [InlineData(null, "DDD")]
+    public void ApplyFilter_FilterByCodeInCapitals_ItemsWithLowercaseCodeReturned(string? alpha2, string? alpha3)
+    {
+        // arrange
+        var expected = new List<TestItem> { ItemA2eA3dId2IsoId1NameC, ItemA2eA3dId3IsoId2NameD };
+        var items = GetItems();
+        var filter = new Iso3166CountriesFilter { Alpha2 = alpha2, Alpha3 = alpha3 };
+
+        // act
+        var result = QueryableExtensions.ApplyFilter(source: items.AsQueryable(), filter: filter).ToList();
+
+        // assert
+        result.Should().BeEquivalentTo(expected);
+    }
+
     [Fact]
     public void ApplyFilter_FilterByIdThatMatchesAnItem_MatchingItemReturned()
     {

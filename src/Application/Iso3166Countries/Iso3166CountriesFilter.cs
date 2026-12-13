@@ -6,10 +6,10 @@ namespace Desic.Application.Iso3166Countries;
 
 public sealed record Iso3166CountriesFilter : Filter
 {
-    [Description(Filters.DescriptionNonNullExact)]
+    [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Alpha2 { get; init; }
 
-    [Description(Filters.DescriptionNonNullExact)]
+    [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Alpha3 { get; init; }
 
     [Description(Filters.DescriptionNonNullExact)]

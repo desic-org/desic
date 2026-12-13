@@ -43,6 +43,21 @@ public class Iso3166CountriesCsvResourceTests
     }
 
     [Fact]
+    public async Task Read_EmbeddedResource_CodesAreLowercase()
+    {
+        // act
+        var records = await ReadAllRecords();
+
+        // assert
+        records.Should().AllSatisfy(x =>
+        {
+            // the filter of the countries relies on this
+            x.Alpha2.Should().BeLowerCased();
+            x.Alpha3.Should().BeLowerCased();
+        });
+    }
+
+    [Fact]
     public async Task Read_EmbeddedResource_InheritedEntityMembersNotMapped()
     {
         // act

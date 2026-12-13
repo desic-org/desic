@@ -685,9 +685,9 @@ export interface operations {
                 IncludeTotalCount?: boolean;
                 /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Alpha2?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Alpha3?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 Id?: string;

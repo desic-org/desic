@@ -82,8 +82,11 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
         result.Value.Should().BeEquivalentTo(expected, opt => opt.WithStrictOrderingFor(x => x.Items).For(x => x.Items).Exclude(x => x.Id));
     }
 
-    [Fact]
-    public async Task ListIso3166CountriesRequestSend_ValidRequestWithFilter_ExpectedResult()
+    [Theory]
+    [InlineData(null, "usa")]
+    [InlineData("US", null)]
+    [InlineData(null, "USA")]
+    public async Task ListIso3166CountriesRequestSend_ValidRequestWithFilter_ExpectedResult(string? alpha2, string? alpha3)
     {
         // arrange
         var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States of America" };
@@ -100,7 +103,7 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
             {
                 IncludeTotalCount = false,
             },
-            Filter = new() { Alpha3 = expectedItem.Alpha3 },
+            Filter = new() { Alpha2 = alpha2, Alpha3 = alpha3 },
         };
 
         // act
