@@ -153,10 +153,6 @@ Before migrations are in real use, `./tools/migrations-squash-all.ps1` deletes a
 
 Follow `new-entity.md` precisely — it spans Domain (`SystemEntityTypes`, entity class implementing `IStaticEntityType`), Application (`IApplicationDbContext` DbSet, `LogEvents` region), test contexts, Infrastructure (`*Configuration` + `ApplicationDbContext` registration), a migration per provider, and permissions for its endpoints. DbSet properties are kept alphabetized; `LogEvents` entries are organized in per-entity regions with offset constants.
 
-## Version control
-
-Do **not** perform git commits or any other version-control write operations (no `git commit`, `git add`, `git push`, branch/tag changes, etc.). Leave all changes uncommitted in the working tree so they can be reviewed via the source-control changes view before being committed manually.
-
 ## Conventions
 
 - Code style is enforced by a solution-wide `.editorconfig` (near-identical to Microsoft's reference). CI runs `dotnet format --verify-no-changes` and fails on any deviation — run the format verification before considering work done.
