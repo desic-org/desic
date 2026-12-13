@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { go, renderPage } from '../test/renderPage'
@@ -95,6 +95,31 @@ describe('Users', () => {
     await user.click(screen.getByRole('button', { name: 'Created' }))
 
     expect(await screen.findByText('1-1 of 6')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Username contains', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Username contains' }), 'ada'), 'UsernameContains=ada', 'Username contains: ada'],
+    ['Active', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Active' }), 'No'), 'IsActive=false', 'Active: No'],
+  ])('filters by %s, keeps the order of several columns, and starts at the first page', async (label, enter, parameter, badge) => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/users', ({ request }) => {
+        const query = new URL(request.url).searchParams
+        const filters = [...query].filter(([name]) => name === 'UsernameContains' || name === 'IsActive').map((x) => x.join('='))
+        const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
+        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
+      }),
+    )
+    renderPage(<Users />, '/users?sort=-IsActive,CreatedOn&page=2')
+    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), label)
+    await enter(user)
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByRole('cell', { name: `IsActive,CreatedOn false,true from 0 ${parameter}` })).toBeInTheDocument()
+    expect(screen.getByText(badge)).toBeInTheDocument()
   })
 
   it('keeps the order of several columns in the address, and shows the previous order again when going back', async () => {

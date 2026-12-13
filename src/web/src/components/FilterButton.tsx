@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
-import { activeFilters, parse, type Filter, type FilterValues } from '../filters'
+import { activeFilters, maxNumber, parse, type Filter, type FilterValues } from '../filters'
 import { focusFilterButton } from './focusFilterButton'
+import { SelectField } from './SelectField'
 import { TextField } from './TextField'
 
 interface Props {
@@ -62,35 +63,42 @@ export function FilterButton({ filters, name, onApply, values }: Props) {
   )
 }
 
+// one filter at a time: which one, and its value; the others stay as they are
 function FilterPanel({ filters, id, name, onApply, values }: Props & { id: string }) {
-  const filter = filters[0]
+  const [property, setProperty] = useState(filters[0].property)
+  const filter = filters.find((x) => x.property === property)!
   const field = useRef<HTMLDivElement>(null)
-  useEffect(() => field.current?.querySelector('input')?.focus(), []) // only when the panel opens
+  useEffect(() => field.current?.querySelector<HTMLElement>('input, select')?.focus(), []) // only when the panel opens
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    onApply({ ...values, [filter.property]: parse(new FormData(event.currentTarget).get(filter.property) as string) })
+    onApply({ ...values, [property]: parse(filter, new FormData(event.currentTarget).get(property) as string) })
   }
 
   // the tabIndex keeps the focus in the panel after a click on its padding, so that Escape still closes it
   return (
     <form id={id} ref={focusFilterButton} tabIndex={-1} role="search" aria-label={`Filter ${name}`} className="filters" onSubmit={submit}>
+      {filters.length > 1 && <SelectField label="Filter by" value={property} onChange={setProperty} choices={filters.map((x) => [x.property, x.label])} />}
       <div ref={field} className="value">
-        <FilterField filter={filter} value={values[filter.property] ?? ''} />
+        <FilterField key={property} filter={filter} value={String(values[property] ?? '')} />
         <button>Apply</button>
       </div>
     </form>
   )
 }
 
+const yesNo = [['', 'Any'], ['true', 'Yes'], ['false', 'No']] as const
+
 // also follows a value that changes while the panel is open, e.g. by going back
-function FilterField({ filter, value }: { filter: Filter; value: string }) {
-  const [text, setText] = useState(value) // what was typed, only used after applying it
+function FilterField({ filter: { kind, label, property }, value }: { filter: Filter; value: string }) {
+  const [text, setText] = useState(value) // what was typed or chosen, only used after applying it
   const [shownValue, setShownValue] = useState(value)
   if (shownValue !== value) {
     setShownValue(value)
     setText(value)
   }
 
-  return <TextField label={filter.label} type="search" name={filter.property} value={text} onChange={(event) => setText(event.target.value)} />
+  if (kind === 'yesNo') return <SelectField label={label} name={property} value={text} onChange={setText} choices={yesNo} />
+  const inputProps = kind === 'number' ? { max: maxNumber, min: 0, type: 'number' } : { type: 'search' }
+  return <TextField label={label} {...inputProps} name={property} value={text} onChange={(event) => setText(event.target.value)} />
 }

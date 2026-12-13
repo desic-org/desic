@@ -15,7 +15,10 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
   { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
 ]
 
-const filters: FilterOf<'/v1/people'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]
+const filters: FilterOf<'/v1/people'>[] = [
+  { kind: 'text', label: 'Name contains', property: 'NameContains' },
+  { kind: 'yesNo', label: 'Has a user', property: 'HasUser' },
+]
 
 // a list that can be filtered, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {

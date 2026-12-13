@@ -130,6 +130,65 @@ describe('Countries', () => {
     expect(names).toEqual([null, null, 'land', 'land', null]) // nothing was requested while typing
   })
 
+  it.each([
+    ['Name contains', 'searchbox', 'land', 'NameContains', 'land'],
+    ['Alpha-2', 'searchbox', 'NL', 'Alpha2', 'NL'],
+    ['Alpha-3', 'searchbox', 'NLD', 'Alpha3', 'NLD'],
+    ['Number', 'spinbutton', '036', 'IsoId', '36'],
+  ])('filters by %s', async (label, role, text, parameter, value) => {
+    const user = userEvent.setup()
+    let query = new URLSearchParams()
+    server.use(
+      http.get('/api/v1/iso3166-countries', ({ request }) => {
+        query = new URL(request.url).searchParams
+        return HttpResponse.json(getCountries(request, query.has(parameter) ? 1 : 12))
+      }),
+    )
+    renderPage(<Countries />)
+    await screen.findByText('1-10 of 12')
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), label)
+    await user.type(screen.getByRole(role, { name: label }), `${text}{Enter}`)
+
+    expect(await screen.findByText('1-1 of 1')).toBeInTheDocument()
+    expect(query.get(parameter)).toBe(value)
+    expect(screen.getByText(`${label}: ${value}`)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['1e2', '100'],
+    ['1.0', '1'],
+    ['00000000036', '36'],
+    ['0', '0'],
+    ['-1', '5'], // the browser refuses the rest, and the list stays as it is
+    ['1.5', '5'],
+    ['1000000000', '5'],
+  ])('filters by the number %s as %s', async (text, expected) => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
+    renderPage(<Countries />, '/countries?isoId=5')
+    await user.click(await screen.findByRole('button', { name: 'Filter, 1 active' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Number')
+
+    await user.clear(screen.getByRole('spinbutton', { name: 'Number' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Number' }), `${text}{Enter}`)
+
+    expect(window.location.search).toBe(`?isoId=${expected}`)
+  })
+
+  it('forgets what was typed for a filter when another one is chosen', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
+    renderPage(<Countries />)
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.keyboard('land')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Alpha-2')
+
+    expect(screen.getByRole('searchbox', { name: 'Alpha-2' })).toHaveValue('')
+  })
+
   it('names its filter panel, since people have one too', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))

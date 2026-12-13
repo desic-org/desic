@@ -9,6 +9,8 @@ const columns = [{ property: 'Name' }, { property: 'Code' }, { property: 'Size' 
 const filters: Filter[] = [
   { kind: 'text', label: 'Name contains', property: 'NameContains' },
   { kind: 'text', label: 'City', property: 'City' },
+  { kind: 'number', label: 'Iso id', property: 'IsoId' },
+  { kind: 'yesNo', label: 'Has a user', property: 'HasUser' },
 ]
 
 // shows what the hook reads from the address, and changes it with buttons
@@ -90,6 +92,24 @@ describe('useListParameters', () => {
     ['city=london&nameContains=ada', { City: 'london', NameContains: 'ada' }],
     ['NameContains=ada', {}], // case matters
     ['search=ada&code=a&nameContains=ada', { NameContains: 'ada' }], // the others aren't filters of this list
+    ['isoId=36', { IsoId: 36 }],
+    ['isoId=036', { IsoId: 36 }],
+    ['isoId=0', { IsoId: 0 }],
+    ['isoId=999999999', { IsoId: 999999999 }],
+    ['isoId=1000000000', {}], // too long
+    ['isoId=', {}],
+    ['isoId=-1', {}],
+    ['isoId=1.5', {}],
+    ['isoId=1e1', { IsoId: 10 }],
+    ['isoId=%20', {}],
+    ['isoId=abc', {}],
+    ['hasUser=true', { HasUser: true }],
+    ['hasUser=false', { HasUser: false }],
+    ['hasUser=', {}],
+    ['hasUser=maybe', {}],
+    ['hasUser=True', {}],
+    ['hasUser=1', {}],
+    ['hasUser=false&isoId=0&nameContains=0', { HasUser: false, IsoId: 0, NameContains: '0' }],
   ])('reads the filters of %s as %j', (query, expected) => {
     renderPage(<List />, `/list?${query}`)
 
@@ -109,6 +129,15 @@ describe('useListParameters', () => {
 
     expect(read().filterValues).toEqual({ City: 'london' })
     expect(window.location.search).toBe('?city=london')
+  })
+
+  it('keeps the values No and 0 in the address, and leaves out the invalid ones', async () => {
+    const user = userEvent.setup()
+    renderPage(<List />, '/list?hasUser=false&isoId=00&city=%20')
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(window.location.search).toBe('?isoId=0&hasUser=false&page=2')
   })
 
   it('keeps the values of the address as they are when it is opened', () => {

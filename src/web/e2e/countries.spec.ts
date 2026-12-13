@@ -17,6 +17,20 @@ test('a user with the permission can page through the countries', async ({ page 
   await expect(page.getByRole('row', { name: 'Afghanistan' })).toBeVisible()
 })
 
+test('a country can be found by its code as it is shown', async ({ page }) => {
+  await signIn(page, administrator)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()
+
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.getByRole('combobox', { name: 'Filter by' }).selectOption('Alpha-2')
+  await page.getByRole('searchbox', { name: 'Alpha-2' }).fill('NL')
+  await page.getByRole('button', { name: 'Apply' }).click()
+
+  await expect(page.getByText('1-1 of 1')).toBeVisible()
+  await expect(page.getByRole('row', { name: /^Netherlands.* NL NLD 528$/ })).toBeVisible()
+  await expect(page).toHaveURL(/\/countries\?alpha2=NL$/)
+})
+
 test('two fast clicks on Next move two pages, and the address keeps the page', async ({ page }) => {
   await signIn(page, administrator)
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()

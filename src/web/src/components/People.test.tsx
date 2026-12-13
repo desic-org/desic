@@ -244,6 +244,75 @@ describe('People', () => {
     expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
   })
 
+  it('adds a second filter and keeps the first one, and "Any" removes only the second one', async () => {
+    const user = userEvent.setup()
+    let query = new URLSearchParams()
+    server.use(
+      http.get('/api/v1/people', ({ request }) => {
+        query = new URL(request.url).searchParams
+        return HttpResponse.json(getPeople(request, query.has('HasUser') ? 11 : 12))
+      }),
+    )
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada')
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    const filterBy = screen.getByRole('combobox', { name: 'Filter by' })
+    expect(filterBy).toHaveDisplayValue('Name contains') // always starts with the first one
+    await user.selectOptions(filterBy, 'Has a user')
+    expect(filterBy).toHaveFocus()
+    expect(screen.getByRole('combobox', { name: 'Has a user' })).toHaveDisplayValue('Any')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Has a user' }), 'No')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
+    expect([query.get('NameContains'), query.get('HasUser')]).toEqual(['Ada', 'false'])
+    expect(window.location.search).toBe('?nameContains=Ada&hasUser=false')
+    expect(screen.getByRole('button', { name: 'Filter, 2 active' })).toHaveFocus()
+    expect(within(screen.getByRole('list', { name: 'Active filters' })).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Name contains: Ada', 'Has a user: No'])
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 2 active' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Has a user')
+    expect(screen.getByRole('combobox', { name: 'Has a user' })).toHaveDisplayValue('No')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Has a user' }), 'Any')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(query.has('HasUser')).toBe(false)
+    expect(window.location.search).toBe('?nameContains=Ada')
+  })
+
+  it('keeps the other filter when one of two badges is removed', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&hasUser=false')
+    await screen.findByText('1-10 of 12')
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Has a user: No' }))
+
+    expect(window.location.search).toBe('?nameContains=Ada')
+    expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toHaveFocus()
+  })
+
+  it('offers "Clear all" from two filters, which moves the focus to the filter button', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&hasUser=true&sort=GivenName')
+    await screen.findByText('1-10 of 12')
+
+    await user.click(screen.getByRole('button', { name: 'Clear all' }))
+
+    expect(window.location.search).toBe('?sort=GivenName')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.keyboard('Ada{Enter}')
+
+    expect(screen.getByRole('button', { name: 'Remove filter Name contains: Ada' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument() // the same as the one badge
+  })
+
   it('moves the focus to the filter button when going back removes the badge that has it', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))

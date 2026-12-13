@@ -10,7 +10,12 @@ const columns: Column<CountryList['items'][number], CountryOrderingProperty>[] =
   { label: 'Number', property: 'IsoId', value: (country) => String(country.isoId).padStart(3, '0') },
 ]
 
-const filters: FilterOf<'/v1/iso3166-countries'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]
+const filters: FilterOf<'/v1/iso3166-countries'>[] = [
+  { kind: 'text', label: 'Name contains', property: 'NameContains' },
+  { kind: 'text', label: 'Alpha-2', property: 'Alpha2' },
+  { kind: 'text', label: 'Alpha-3', property: 'Alpha3' },
+  { kind: 'number', label: 'Number', property: 'IsoId' },
+]
 
 export function Countries() {
   return <ListPage columns={columns} filters={filters} heading="Countries" name="countries" path="/v1/iso3166-countries" />

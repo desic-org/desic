@@ -226,24 +226,37 @@ svg {
   margin: 0;
 }
 
-.filters input {
+.filters :is(input, select) {
   box-sizing: border-box;
   width: 100%;
 }
 
-/* a field with its button next to it */
+/* the value with its button next to it */
 .filters .value {
   display: flex;
   align-items: flex-end;
   gap: 8px;
 }
 
+.filters .field + .value {
+  margin-top: 12px;
+}
+
 /* the active filters of a list */
-.badges {
+.badges,
+.badges ul {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
+}
+
+.badges {
+  margin-bottom: 12px;
+}
+
+.badges ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -275,6 +288,14 @@ svg {
   width: 12px;
   height: 12px;
   vertical-align: -1px;
+}
+
+/* a button that looks like a link */
+.link {
+  padding: 4px 8px;
+  border-color: transparent;
+  color: var(--accent);
+  background: none;
 }
 
 .field .error {
