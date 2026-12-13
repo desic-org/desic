@@ -231,7 +231,7 @@ describe('App', () => {
 
     const home = await screen.findByRole('heading', { name: 'Hello ada.lovelace' })
     expect(home).not.toHaveFocus()
-    expect(document.title).toBe('Hello ada.lovelace - Desic')
+    await vi.waitFor(() => expect(document.title).toBe('Hello ada.lovelace - Desic')) // set just after the heading is shown
 
     await user.click(screen.getByRole('link', { name: 'Countries' }))
 
