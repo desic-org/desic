@@ -1,14 +1,16 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../api'
+import { ApiError, type Person } from '../api'
 import { person } from '../test/data'
 import { PersonForm } from './PersonForm'
 
-function renderForm(onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn()) {
-  render(<PersonForm name="Edit" person={person} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
+function renderForm(onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn(), value = person) {
+  render(<PersonForm name="Edit" person={value} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
   return { onSave, onCancel }
 }
+
+const editable: Person = { ...person, displayNameSource: 'User' }
 
 describe('PersonForm', () => {
   it('shows the values, and does not allow changing those from the identity provider', () => {
@@ -36,6 +38,33 @@ describe('PersonForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ displayName: 'Ada Lovelace', familyName: null, givenName: null, locale: 'en-GB', timeZone: 'Europe/London' })
+  })
+
+  it('requires a display name and nothing else', () => {
+    renderForm(undefined, undefined, editable)
+
+    expect(screen.getByText('* Required')).toBeInTheDocument()
+    expect(screen.getByLabelText('Display name')).toBeRequired()
+    for (const name of ['Given name', 'Family name', 'Locale', 'Time zone']) expect(screen.getByLabelText(name)).not.toBeRequired()
+  })
+
+  it('does not mark a display name from the identity provider as required, since it can not be filled in', () => {
+    renderForm()
+
+    expect(screen.getByLabelText('Display name')).not.toBeRequired()
+  })
+
+  it('sends nothing while the display name is empty', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm(undefined, undefined, editable)
+    await user.clear(screen.getByLabelText('Display name'))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Display name'), 'Countess Ada')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ displayName: 'Countess Ada' }))
   })
 
   it('shows validation errors at the field and moves focus there', async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, type Person } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import { RequiredNote } from './RequiredNote'
 import { TextField } from './TextField'
 
 // the editable values of a person; null when empty, except the display name, which is required
@@ -13,7 +14,7 @@ export interface PersonValues {
 }
 
 const fields = [
-  { key: 'displayName', label: 'Display name', property: 'DisplayName' },
+  { key: 'displayName', label: 'Display name', property: 'DisplayName', required: true },
   { key: 'givenName', label: 'Given name', property: 'GivenName' },
   { key: 'familyName', label: 'Family name', property: 'FamilyName' },
   { key: 'locale', label: 'Locale', property: 'Locale' },
@@ -72,7 +73,8 @@ export function PersonForm({
   const fieldErrors = fields.map(({ property }) => error?.errors[property]?.join(' '))
   return (
     <form aria-label={name} onSubmit={save} ref={form}>
-      {fields.map(({ key, label }, index) => {
+      <RequiredNote />
+      {fields.map(({ key, label, ...field }, index) => {
         const fromProvider = person?.[`${key}Source`] === 'IdentityProvider'
         return (
           <TextField
@@ -81,6 +83,7 @@ export function PersonForm({
             error={fieldErrors[index]}
             value={values[key]}
             onChange={(event) => setValues({ ...values, [key]: event.target.value })}
+            required={'required' in field}
             readOnly={fromProvider}
             description={fromProvider ? providerDescription : undefined}
           />

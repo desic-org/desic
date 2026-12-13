@@ -33,6 +33,13 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(page).toHaveURL(/\/people\/new$/)
   await expect(page.getByRole('heading', { name: 'Add person', level: 1 })).toBeFocused()
   await expectAccessible(page)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByLabel('Display name')).toBeFocused()
+  await expect(page.getByLabel('Display name')).toHaveAttribute('aria-invalid', 'false') // stopped by the browser, not by an error from the api
+  const asterisk = (label: string) => page.getByText(label, { exact: true }).evaluate((element) => getComputedStyle(element, '::after').content)
+  expect(await asterisk('Display name')).toContain('*')
+  expect(await asterisk('Given name')).toBe('none')
+  await expect(page).toHaveURL(/\/people\/new$/)
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page).toHaveURL(/\/people$/)
   await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeFocused()

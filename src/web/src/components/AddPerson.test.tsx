@@ -59,6 +59,7 @@ describe('AddPerson', () => {
     server.use(http.post('/api/v1/people', () => HttpResponse.json({ errors: { Locale: ['Not a locale.'] } }, { status: 400 })))
     renderForm()
 
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.type(screen.getByLabelText('Locale'), 'xx')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -81,6 +82,7 @@ describe('AddPerson', () => {
     )
     renderForm()
 
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.dblClick(screen.getByRole('button', { name: 'Save' }))
     finish()
 

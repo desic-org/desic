@@ -316,6 +316,20 @@ label {
   display: block;
 }
 
+/* the asterisk of a required field, see RequiredNote.tsx */
+.required::after {
+  content: ' *';
+  content: ' *' / ''; /* not read by screen readers, which get it from the input; older browsers use the line above */
+}
+
+.required-note {
+  font-size: 0.9rem;
+}
+
+form:not(:has(:required)) .required-note {
+  display: none;
+}
+
 input,
 select {
   padding: 6px 8px;

@@ -276,6 +276,7 @@ export function InvoiceDetails({ user }: PageProps) {
 ### Form
 One form component for adding and editing, e.g. `InvoiceForm`. No shared component does this part for you: start from [PersonForm.tsx](src/web/src/components/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:
 - uses a [TextField](src/web/src/components/TextField.tsx) per value, which shows the api's error for that value
+- gives each required value `required`, with a [RequiredNote](src/web/src/components/RequiredNote.tsx) above the first field, and sends it as text, never as `null`: for `null` the api doesn't report the errors of the other values
 - disables Save and Cancel while saving, and leaves them disabled after it succeeded, so that a fast second click doesn't save twice
 - after an error keeps what was typed and moves the focus to the first field with an error, else to Save
 - shows any other error below the buttons, with an [ErrorMessage](src/web/src/components/ErrorMessage.tsx), e.g. a 409 for a number that is taken. After a 412, when someone else changed the item, it offers "Reload" (`onReload`)

@@ -14,6 +14,8 @@ describe('Register', () => {
       http.post('/api/v1/me', () => HttpResponse.json({}, { status: 201 })),
     )
     render(<Register onRegistered={onRegistered} />)
+    expect(screen.getByText('* Required')).toBeInTheDocument()
+    expect(screen.getByLabelText('Username')).toBeRequired()
 
     await user.type(screen.getByLabelText('Username'), 'taken')
     await user.click(screen.getByRole('button', { name: 'Register' }))

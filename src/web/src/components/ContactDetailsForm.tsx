@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, type Person, type UpdateContactDetails } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import { RequiredNote } from './RequiredNote'
 import { TextField } from './TextField'
 
 const maxRows = 10
@@ -93,6 +94,7 @@ function ContactList({
           <TextField
             label={`${kind.fieldLabel} ${index + 1}`}
             data-row={row.key}
+            required
             value={row.value}
             error={errors.rows[row.key]}
             readOnly={row.fromProvider}
@@ -204,6 +206,7 @@ export function ContactDetailsForm({
 
   return (
     <form aria-label={name} onSubmit={save} ref={form}>
+      <RequiredNote />
       <ContactList
         kind={emailKind}
         rows={emails}

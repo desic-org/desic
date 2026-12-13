@@ -352,6 +352,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('link', { name: 'Add' }))
     expect(screen.getByRole('heading', { name: 'Add person' })).toHaveFocus()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('heading', { name: 'Person 2' })).toHaveFocus()
@@ -370,6 +371,7 @@ describe('App', () => {
     useListOfPeople(30)
     renderPage(<App />, listAddress)
     await user.click(await screen.findByRole('link', { name: 'Add' }))
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('heading', { name: 'Person 99' })
 
@@ -709,6 +711,7 @@ describe('App', () => {
     renderPage(<App />, '/people')
 
     await user.click(await screen.findByRole('link', { name: 'Add' }))
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await user.click(screen.getByRole('link', { name: 'Countries' }))
     expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
@@ -738,6 +741,7 @@ describe('App', () => {
     renderPage(<App />, '/people')
 
     await user.click(await screen.findByRole('link', { name: 'Add' }))
+    await user.type(screen.getByLabelText('Display name'), 'Ada')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await user.click(screen.getByRole('link', { name: 'Countries' }))
     expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()

@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type Person } from '../api'
 import { person } from '../test/data'
@@ -56,6 +56,31 @@ describe('ContactDetailsForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ phoneNumbers: [{ number: '+441234', isPrimary: true }, { number: '+449999', isPrimary: false }] }))
+  })
+
+  it('requires the rows that can be edited, not those from the identity provider', () => {
+    renderForm()
+
+    expect(screen.getByText('* Required')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email address 1')).not.toBeRequired()
+    expect(screen.getByLabelText('Email address 2')).toBeRequired()
+    expect(screen.getByLabelText('Phone number 1')).toBeRequired()
+  })
+
+  it.each([
+    ['filled in', (user: UserEvent) => user.type(screen.getByLabelText('Phone number 2'), '+449999'), [{ number: '+441234', isPrimary: true }, { number: '+449999', isPrimary: false }]],
+    ['removed', (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Remove phone number 2' })), [{ number: '+441234', isPrimary: true }]],
+  ])('sends nothing while a row is empty, until it is %s', async (_, resolve, phoneNumbers) => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm()
+    await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).not.toHaveBeenCalled()
+
+    await resolve(user)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ phoneNumbers }))
   })
 
   it('makes a row added to an empty list primary, and shows None for an empty list', async () => {
