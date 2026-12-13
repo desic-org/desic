@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, type Person } from '../api'
@@ -170,7 +170,7 @@ describe('ContactDetailsForm', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
-  it('offers reload after a 412, and disables Save while saving', async () => {
+  it('offers reload after a 412, and disables Save and Cancel while saving', async () => {
     const user = userEvent.setup()
     const onReload = vi.fn()
     let reject: (error: ApiError) => void = () => {}
@@ -179,11 +179,25 @@ describe('ContactDetailsForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     reject(new ApiError(412, {}))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Reload' }))
     expect(onReload).toHaveBeenCalledOnce()
+  })
+
+  it('keeps Save and Cancel disabled after saving, until the page with the form is left', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm()
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await act(() => Promise.resolve())
+
+    expect(onSave).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
   })
 
   it('calls onCancel', async () => {

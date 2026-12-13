@@ -45,7 +45,7 @@ describe('People', () => {
     renderPage(<People {...pageProps(permissions)} />)
 
     await screen.findByRole('link', { name: 'Person 1' })
-    expect(screen.queryByRole('button', { name: 'Add person' }) !== null).toBe(offered)
+    expect(screen.queryByRole('link', { name: 'Add' }) !== null).toBe(offered)
   })
 
   it('goes to the next and previous page', async () => {

@@ -132,6 +132,12 @@ describe('putApi', () => {
 
     await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ message: 'The server could not be reached', status: 0 })
   })
+
+  it('has status 0 when the answer is cut off, so that a form can show it', async () => {
+    server.use(http.put('/api/v1/me/person', () => new HttpResponse('{"displayName":"A', { headers: { 'Content-Type': 'application/json' } })))
+
+    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ message: 'The answer of the server could not be read', status: 0 })
+  })
 })
 
 describe('deleteApi', () => {

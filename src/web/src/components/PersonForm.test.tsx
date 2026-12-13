@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api'
@@ -81,10 +81,25 @@ describe('PersonForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    expect(onSave).toHaveBeenCalledOnce()
     finish()
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    await act(() => Promise.resolve())
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled() // until the page with the form is left
+    expect(onSave).toHaveBeenCalledOnce()
+  })
+
+  it('can not be cancelled while saving, only after it failed', async () => {
+    const user = userEvent.setup()
+    let fail: (error: ApiError) => void = () => {}
+    const { onCancel } = renderForm(vi.fn(() => new Promise<void>((_, reject) => (fail = reject))))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    fail(new ApiError(500, {}))
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(onCancel).not.toHaveBeenCalled()
   })
 
   it('can be cancelled', async () => {

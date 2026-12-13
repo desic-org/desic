@@ -110,5 +110,10 @@ async function send<T>(url: string, init: RequestInit): Promise<{ data: T; etag?
   if (!response.ok) throw new ApiError(response.status, (await response.json().catch(() => ({}))) as Problem)
   const etag = response.headers.get('ETag') ?? undefined
   if (response.status === 204) return { data: undefined as T, etag }
-  return { data: (await response.json()) as T, etag }
+  try {
+    return { data: (await response.json()) as T, etag }
+  } catch (error) {
+    if (init.signal?.aborted) throw error
+    throw new ApiError(0, { title: 'The answer of the server could not be read' }) // e.g. the connection was lost halfway; a change can have been saved
+  }
 }

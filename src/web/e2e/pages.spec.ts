@@ -16,9 +16,17 @@ test('an administrator can open every page from the menu, a person and the profi
   }
 
   await menu.getByRole('link', { name: 'People' }).click()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
+  await expect(page).toHaveURL(/\/people\/new$/)
+  await expect(page.getByRole('heading', { name: 'Add person', level: 1 })).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page).toHaveURL(/\/people$/)
+  await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeFocused()
+
   await page.getByRole('table').getByRole('link').first().click()
   await expect(page).toHaveURL(/\/people\/[0-9a-f-]+$/)
-  await expect(page.getByRole('link', { name: 'Back to the list' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'People' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
   await expectAccessible(page)
 

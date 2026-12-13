@@ -9,8 +9,8 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
   const { pathname } = useLocation()
   const shownPathname = useRef(pathname)
   const content = useRef<HTMLDivElement>(null)
-  const isAllowed = (permission?: string) => !permission || props.user.permissions.includes(permission)
-  const menu = pages.filter((page) => page.menuLabel && isAllowed(page.permission))
+  const getMissing = (permissions: string[] = []) => permissions.filter((permission) => !props.user.permissions.includes(permission))
+  const menu = pages.filter((page) => page.menuLabel && getMissing(page.permissions).length === 0)
 
   // the browser does this itself when it loads a page, but not when only the content changes
   useEffect(() => {
@@ -36,9 +36,10 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
         {/* the key starts every page anew, also after an error and for another item of the same page */}
         <ErrorBoundary key={pathname}>
           <Routes>
-            {pages.map(({ path, Component, permission }) => (
-              <Route key={path} path={path} element={isAllowed(permission) ? <Component {...props} hasMenu={menu.length > 0} /> : <PermissionRequired permission={permission!} />} />
-            ))}
+            {pages.map(({ path, Component, permissions }) => {
+              const missing = getMissing(permissions)
+              return <Route key={path} path={path} element={missing.length > 0 ? <PermissionsRequired missing={missing} /> : <Component {...props} hasMenu={menu.length > 0} />} />
+            })}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ErrorBoundary>
@@ -47,11 +48,12 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
   )
 }
 
-function PermissionRequired({ permission }: { permission: string }) {
+function PermissionsRequired({ missing }: { missing: string[] }) {
+  const names = [missing.slice(0, -1).join(', '), ...missing.slice(-1)].filter(Boolean).join(' and ') // e.g. a, b and c
   return (
     <section>
       <PageHeading>No access</PageHeading>
-      <p>You need the permission {permission} to see this page. Ask an administrator.</p>
+      <p>You need the {missing.length > 1 ? 'permissions' : 'permission'} {names} to see this page. Ask an administrator.</p>
     </section>
   )
 }

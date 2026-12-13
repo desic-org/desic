@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError, deleteApi, getUrl, putApi, type Person } from '../api'
 import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
+import { usePageState } from '../useFormPage'
+import { Breadcrumb } from './Breadcrumb'
 import { ContactDetailsForm } from './ContactDetailsForm'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
@@ -11,14 +13,11 @@ import { personName } from './personName'
 import { PersonView } from './PersonView'
 import { useEditing } from './useEditing'
 
-// given by the link in the list, missing e.g. after opening the address itself
-export type PersonLinkState = { listSearch: string } | null
-
 // one person of the list, with what the permissions allow: change the values, the contact details, or delete the person
 export function PersonDetails({ user, onPersonSaved }: PageProps) {
   const id = useParams().id!
   const location = useLocation()
-  const list = `/people${(location.state as PersonLinkState)?.listSearch ?? ''}` // as it was when the person was chosen
+  const list = `/people${usePageState().listSearch ?? ''}` // as it was when the person was chosen
   const navigate = useNavigate()
   const permissions = user.permissions // only decides what to show, the api checks them itself
   const { data: person, error, etag, reload, set } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
@@ -80,8 +79,8 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
 
   return (
     <section>
+      <Breadcrumb items={[{ label: 'People', to: list }]} current={name} />
       <PageHeading ref={heading}>{name}</PageHeading>
-      <Link to={list}>Back to the list</Link>
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {person && !editing && (
         <>

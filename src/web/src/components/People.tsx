@@ -1,14 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { getUrl, type PersonOrderingProperty } from '../api'
 import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
+import type { PageState } from '../useFormPage'
 import { useListParameters } from '../useListParameters'
-import { CreatePerson } from './CreatePerson'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
-import type { PersonLinkState } from './PersonDetails'
 import { personName } from './personName'
 import { SearchForm } from './SearchForm'
 import { SortableHeader } from './SortableHeader'
@@ -26,10 +24,8 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 
 // a list that can be searched, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {
-  const navigate = useNavigate()
   const { search } = useLocation()
-  const linkState: PersonLinkState = { listSearch: search }
-  const isOpen = useRef(false)
+  const linkState: PageState = { listSearch: search }
   const { change, order: [order], search: nameContains, startIndex } = useListParameters(columns, pageSize)
   const { data, error, reload } = useApi(
     getUrl('/v1/people', {
@@ -44,29 +40,19 @@ export function People({ user }: PageProps) {
     }),
   )
 
-  // true while this page is the open one; the api can answer after another page, or this one anew, was opened
-  useEffect(() => {
-    isOpen.current = true
-    return () => {
-      isOpen.current = false
-    }
-  }, [])
-
   function sortBy(property: PersonOrderingProperty) {
     change({ order: [{ ascending: property !== order.property || !order.ascending, property }] })
-  }
-
-  function openCreated(id: string) {
-    // not when this page was closed in the meantime: that would throw away what was started on the page opened since
-    // the person links back to the list as it is now, not as it was when it was saved
-    if (isOpen.current) void navigate(`/people/${id}`, { state: { listSearch: window.location.search } satisfies PersonLinkState })
   }
 
   const orderLabel = columns.find((column) => column.property === order.property)?.label
   return (
     <section>
-      <PageHeading>People</PageHeading>
-      {user.permissions.includes('people.create') && <CreatePerson onCreated={openCreated} />}
+      <div className="page-header">
+        <PageHeading>People</PageHeading>
+        {user.permissions.includes('people.create') && (
+          <Link to="/people/new" state={{ ...linkState, fromParent: true } satisfies PageState} className="button primary">Add</Link>
+        )}
+      </div>
       <SearchForm label="Search people" search={nameContains} onSearch={(search) => change({ search })} />
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}

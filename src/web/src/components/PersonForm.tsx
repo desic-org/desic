@@ -65,8 +65,8 @@ export function PersonForm({
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
+      setSaving(false) // not after saving: the form is about to close, and a fast second click would save again
     }
-    setSaving(false)
   }
 
   const fieldErrors = fields.map(({ property }) => error?.errors[property]?.join(' '))
@@ -88,7 +88,7 @@ export function PersonForm({
       })}
       <div className="actions">
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
       {error && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>

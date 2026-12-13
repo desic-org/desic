@@ -56,12 +56,15 @@ describe('PersonDetails', () => {
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
 
-  it('links back to the list', async () => {
+  it('links to the list in the path', async () => {
     const user = userEvent.setup()
     load()
     renderDetails()
 
-    const link = await screen.findByRole('link', { name: 'Back to the list' })
+    await screen.findByRole('heading', { name: 'Ada Lovelace' })
+    const path = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    expect(path.getByText('Ada Lovelace')).toHaveAttribute('aria-current', 'page')
+    const link = path.getByRole('link', { name: 'People' })
     expect(link).toHaveAttribute('href', '/people')
     await user.click(link)
 
@@ -74,7 +77,7 @@ describe('PersonDetails', () => {
     renderDetails()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Person not found')
-    await user.click(screen.getByRole('link', { name: 'Back to the list' }))
+    await user.click(screen.getByRole('link', { name: 'People' }))
 
     expect(window.location.pathname).toBe('/people')
   })
