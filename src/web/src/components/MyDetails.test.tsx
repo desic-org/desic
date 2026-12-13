@@ -19,13 +19,18 @@ describe('MyDetails', () => {
   })
 
   it('shows the email addresses and phone numbers', async () => {
-    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(personWithContactDetails, { headers: { ETag: '"1"' } })))
+    const phoneNumbers = [{ id: 'p1', isPrimary: true, isVerified: false, number: '+441234', source: 'User' }]
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ ...personWithContactDetails, phoneNumbers }, { headers: { ETag: '"1"' } })))
 
     renderPage(<MyDetails />)
 
-    expect(await screen.findByText('ada@example.com, primary, verified, from your identity provider')).toBeInTheDocument()
-    expect(screen.getByText('ada@home.example')).toBeInTheDocument()
-    expect(screen.getByText('None')).toBeInTheDocument()
+    const emailTable = within(await screen.findByRole('table', { name: 'Email addresses' }))
+    expect(emailTable.getByRole('row', { name: 'ada@example.com Yes Yes Identity provider' })).toBeInTheDocument()
+    expect(emailTable.getByRole('row', { name: 'ada@home.example No No Entered here' })).toBeInTheDocument()
+    const phoneTable = within(screen.getByRole('table', { name: 'Phone numbers' }))
+    expect(phoneTable.getByRole('columnheader', { name: 'Phone number' })).toBeInTheDocument()
+    expect(phoneTable.getByRole('row', { name: '+441234 Yes No Entered here' })).toBeInTheDocument()
+    expect(screen.queryByText('None')).not.toBeInTheDocument()
   })
 
   it('links to the pages to edit the details and the contact details', async () => {

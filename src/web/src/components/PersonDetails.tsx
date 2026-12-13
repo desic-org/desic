@@ -72,7 +72,6 @@ export function PersonDetails({ user }: PageProps) {
         <>
           <PersonView
             person={person}
-            providerDescription="from the identity provider"
             showContactDetails={hasContactDetails}
             editPath={canUpdate ? `/people/${id}/edit` : undefined}
             editContactDetailsPath={canUpdate && hasContactDetails && permissions.includes('people.read-contact-details') ? `/people/${id}/contact-details/edit` : undefined}

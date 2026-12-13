@@ -289,7 +289,7 @@ td {
 }
 
 .content {
-  container-type: inline-size; /* so that a list can ask for the space of .content itself */
+  container-type: inline-size; /* so that a table can ask for the space of .content itself */
   flex: 1;
   min-width: 0;
   max-width: 1200px;
@@ -329,7 +329,7 @@ td {
   background: var(--surface);
 }
 
-/* 600px is the space of the list itself (.content), not of the window: the menu beside it and the padding also take up space */
+/* 600px is the space of the page itself (.content), not of the window: the menu beside it and the padding also take up space */
 @container (max-width: 600px) {
   .sort-by {
     display: flex;

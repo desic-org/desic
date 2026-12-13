@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '../api'
 import { usePageState, type PageState } from '../useFormPage'
+import { Table, type Column } from './Table'
 
 interface ContactItem {
   id: string
@@ -11,33 +12,32 @@ interface ContactItem {
   source: string
 }
 
-function ContactItems({ items, providerDescription }: { items: ContactItem[]; providerDescription: string }) {
-  if (items.length === 0) return <p>None</p>
+// the email addresses or the phone numbers; valueLabel is the header of the column with the address or number
+function ContactItems({ heading, items, valueLabel }: { heading: string; items: ContactItem[]; valueLabel: string }) {
+  const headingId = useId()
+  const columns: Column<ContactItem>[] = [
+    { label: valueLabel, value: (item) => item.value },
+    { label: 'Primary', value: (item) => (item.isPrimary ? 'Yes' : 'No') },
+    { label: 'Verified', value: (item) => (item.isVerified ? 'Yes' : 'No') },
+    { label: 'Source', value: (item) => (item.source === 'IdentityProvider' ? 'Identity provider' : 'Entered here') },
+  ]
   return (
-    <ul>
-      {items.map((item) => (
-        <li key={item.id}>
-          {item.value}
-          {item.isPrimary && ', primary'}
-          {item.isVerified && ', verified'}
-          {item.source === 'IdentityProvider' && `, ${providerDescription}`}
-        </li>
-      ))}
-    </ul>
+    <>
+      <h2 id={headingId}>{heading}</h2>
+      {items.length === 0 ? <p>None</p> : <Table cards columns={columns} items={items} labelledBy={headingId} />}
+    </>
   )
 }
 
 // the values of a person and, when shown, their email addresses and phone numbers; a link to a form is only shown when its address is given; children (e.g. a button) are shown in the row of the last link
 export function PersonView({
   person,
-  providerDescription,
   showContactDetails,
   editPath,
   editContactDetailsPath,
   children,
 }: {
   person: Person
-  providerDescription: string // why a value can't be changed, e.g. 'from your identity provider'
   showContactDetails: boolean
   editPath?: string
   editContactDetailsPath?: string
@@ -67,10 +67,8 @@ export function PersonView({
       )}
       {showContactDetails && (
         <>
-          <h2>Email addresses</h2>
-          <ContactItems items={(person.emailAddresses ?? []).map((x) => ({ ...x, value: x.address }))} providerDescription={providerDescription} />
-          <h2>Phone numbers</h2>
-          <ContactItems items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} providerDescription={providerDescription} />
+          <ContactItems heading="Email addresses" valueLabel="Email address" items={(person.emailAddresses ?? []).map((x) => ({ ...x, value: x.address }))} />
+          <ContactItems heading="Phone numbers" valueLabel="Phone number" items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} />
         </>
       )}
       {showContactDetails && (editContactDetailsPath || children) && (

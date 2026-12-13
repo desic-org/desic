@@ -3,6 +3,7 @@ import { administrator, signIn } from './keycloak.ts'
 import { expect, expectAccessible, test } from './test.ts'
 
 test('an administrator can open every page from the menu, a person and the profile', async ({ page }) => {
+  test.slow() // it checks every page, which takes about as long as a test may take otherwise
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })
   await expect(menu).toBeVisible()
@@ -36,6 +37,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await page.getByRole('link', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Edit contact details' })).toBeVisible() // the details are loaded after the rest
   await expectAccessible(page)
   await openAndCancel(page, 'Edit', 'Edit your details')
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')

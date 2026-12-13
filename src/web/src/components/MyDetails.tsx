@@ -15,7 +15,6 @@ export function MyDetails() {
       {person && (
         <PersonView
           person={person}
-          providerDescription="from your identity provider"
           showContactDetails
           editPath={etag && '/profile/edit'}
           editContactDetailsPath={etag && '/profile/contact-details/edit'}

@@ -14,7 +14,7 @@ async function expectFits(page: Page, content: Locator) {
   await expectAccessible(page)
 }
 
-test('no page is wider than a phone, also with long names, and the lists show cards', async ({ page }) => {
+test('no page is wider than a phone, also with long names, and the lists and contact details show cards', async ({ page }) => {
   test.slow() // it checks every page, which takes about as long as a test may take otherwise
   await page.setViewportSize({ width: 360, height: 720 })
   await signIn(page, administrator)
@@ -31,6 +31,12 @@ test('no page is wider than a phone, also with long names, and the lists show ca
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: displayName, level: 1 })).toBeVisible()
   const personAddress = new URL(page.url()).pathname
+  const emailAddress = `${longName('e', 242)}@example.com` // EmailAddress.MaxLengthAddress
+  await page.getByRole('link', { name: 'Edit contact details' }).click()
+  await page.getByRole('button', { name: 'Add email address' }).click()
+  await page.getByLabel('Email address 1', { exact: true }).fill(emailAddress)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('cell', { name: emailAddress })).toBeVisible()
 
   await page.goto('/')
   await expectFits(page, page.getByRole('navigation', { name: 'Main' }))
@@ -67,14 +73,17 @@ test('no page is wider than a phone, also with long names, and the lists show ca
   await page.goto('/people/new')
   await expectFits(page, page.getByRole('form', { name: 'Add person' }))
   await page.goto(personAddress)
-  await expectFits(page, page.getByRole('heading', { name: displayName, level: 1 }))
+  const emailAddresses = page.getByRole('table', { name: 'Email addresses' })
+  await expectFits(page, emailAddresses)
+  await expect(emailAddresses.getByRole('columnheader', { name: 'Source' })).toBeHidden()
+  await expect(emailAddresses.getByRole('cell', { name: 'Source Entered here' })).toBeVisible() // the cards show the labels
   await page.goto(`${personAddress}/edit`)
   await expectFits(page, page.getByRole('form', { name: 'Edit person' }))
   await page.goto(`${personAddress}/contact-details/edit`)
   await expectFits(page, page.getByRole('form', { name: 'Edit contact details' }))
 
   await page.goto('/profile')
-  await expectFits(page, page.getByRole('heading', { name: 'Account' }))
+  await expectFits(page, page.getByRole('link', { name: 'Edit contact details' }))
   await page.goto('/profile/edit')
   await expectFits(page, page.getByRole('form', { name: 'Edit your details' }))
   await page.goto('/profile/contact-details/edit')

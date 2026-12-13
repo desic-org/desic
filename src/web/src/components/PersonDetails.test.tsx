@@ -31,8 +31,11 @@ describe('PersonDetails', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
     expect(screen.getByText('Europe/London')).toBeInTheDocument()
-    expect(screen.getByText('ada@example.com, primary, verified, from the identity provider')).toBeInTheDocument()
-    expect(screen.getByText('ada@home.example')).toBeInTheDocument()
+    const emailTable = within(screen.getByRole('table', { name: 'Email addresses' }))
+    expect(emailTable.getAllByRole('columnheader').map((x) => x.textContent)).toEqual(['Email address', 'Primary', 'Verified', 'Source'])
+    expect(emailTable.getByRole('row', { name: 'ada@example.com Yes Yes Identity provider' })).toBeInTheDocument()
+    expect(emailTable.getByRole('row', { name: 'ada@home.example No No Entered here' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Phone numbers' })).not.toBeInTheDocument()
     expect(screen.getByText('None')).toBeInTheDocument()
   })
 
