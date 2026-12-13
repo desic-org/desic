@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.People.Create;
 using Desic.Domain.People;
@@ -31,5 +32,23 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         stored.Version.Should().Be(result.Value.Version).And.NotBe(Guid.Empty);
         new[] { stored.DisplayNameSource, stored.GivenNameSource, stored.FamilyNameSource, stored.LocaleSource, stored.TimeZoneSource }.Should().AllBeEquivalentTo(ValueSource.User);
         (await dbContext.Users.AnyAsync(x => x.PersonId == stored.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Send_DisplayNameNull_ValidationErrorAndPersonNotCreated()
+    {
+        // arrange
+        const string givenName = "Without Display Name";
+        var request = new CreatePersonRequest { Model = new CreatePerson { DisplayName = null!, GivenName = givenName } };
+        await using var scope = ServiceProvider.CreateAsyncScope();
+
+        // act
+        var result = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken);
+
+        // assert
+        // validated by the ValidationBehavior mediator pipeline before reaching the handler
+        result.Error.Should().BeOfType<ValidationError>().Which.Failures.Should().ContainKey(nameof(CreatePerson.DisplayName));
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        (await dbContext.People.AnyAsync(x => x.GivenName == givenName, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 }

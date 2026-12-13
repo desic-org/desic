@@ -21,6 +21,6 @@ public class CreatePersonRequestValidatorTests
 
         model.ToString().Should().NotContainAny("Secret").And.Contain("DisplayName = set");
         new CreatePersonRequest { Model = model }.ToString().Should().NotContainAny("Secret"); // as logged by the logging behavior
-        new CreatePerson().ToString().Should().Contain("DisplayName = not set");
+        new CreatePerson { DisplayName = "Secret Display" }.ToString().Should().Contain("GivenName = not set");
     }
 }

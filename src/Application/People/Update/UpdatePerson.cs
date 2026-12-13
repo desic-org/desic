@@ -3,10 +3,10 @@ using System.Text;
 
 namespace Desic.Application.People.Update;
 
-// replaces all of these values (null clears one); the contact details have their own endpoints, and the sources of the values can't be changed
+// replaces all of these values (null clears one, except the display name, which is required); the contact details have their own endpoints, and the sources of the values can't be changed
 public sealed record UpdatePerson
 {
-    public string? DisplayName { get; init; }
+    public required string DisplayName { get; init; }
     public string? GivenName { get; init; }
     public string? FamilyName { get; init; }
     public string? Locale { get; init; }

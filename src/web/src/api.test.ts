@@ -124,19 +124,19 @@ describe('putApi', () => {
   it('has status 412 when the item was changed', async () => {
     server.use(http.put('/api/v1/me/person', () => HttpResponse.json({}, { status: 412 })))
 
-    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ status: 412 })
+    await expect(putApi('/v1/me/person', {}, { displayName: 'Ada' }, '"old"')).rejects.toMatchObject({ status: 412 })
   })
 
   it('has status 0 when there is no response', async () => {
     server.use(http.put('/api/v1/me/person', () => HttpResponse.error()))
 
-    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ message: 'The server could not be reached', status: 0 })
+    await expect(putApi('/v1/me/person', {}, { displayName: 'Ada' }, '"old"')).rejects.toMatchObject({ message: 'The server could not be reached', status: 0 })
   })
 
   it('has status 0 when the answer is cut off, so that a form can show it', async () => {
     server.use(http.put('/api/v1/me/person', () => new HttpResponse('{"displayName":"A', { headers: { 'Content-Type': 'application/json' } })))
 
-    await expect(putApi('/v1/me/person', {}, {}, '"old"')).rejects.toMatchObject({ message: 'The answer of the server could not be read', status: 0 })
+    await expect(putApi('/v1/me/person', {}, { displayName: 'Ada' }, '"old"')).rejects.toMatchObject({ message: 'The answer of the server could not be read', status: 0 })
   })
 })
 

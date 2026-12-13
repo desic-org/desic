@@ -9,7 +9,18 @@ public class UpdatePersonValidatorTests
     private readonly UpdatePersonValidator _validator = new();
 
     [Fact]
-    public void Validate_AllValuesNull_NoValidationErrors() => _validator.TestValidate(new UpdatePerson()).ShouldNotHaveAnyValidationErrors(); // a contact with no name yet
+    public void Validate_OnlyDisplayName_NoValidationErrors() => _validator.TestValidate(new UpdatePerson { DisplayName = "Ann" }).ShouldNotHaveAnyValidationErrors();
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_DisplayNameMissing_OnlyThatItIsEmptyIsReported(string? value)
+    {
+        var result = _validator.TestValidate(new UpdatePerson { DisplayName = value!, GivenName = "Ann" });
+
+        result.ShouldHaveValidationErrorFor(x => x.DisplayName).WithErrorCode("NotEmptyValidator").Only();
+    }
 
     [Theory]
     [InlineData(nameof(UpdatePerson.DisplayName), "Ann Smith")]
@@ -78,10 +89,10 @@ public class UpdatePersonValidatorTests
     private static UpdatePerson With(string property, string value) => property switch
     {
         nameof(UpdatePerson.DisplayName) => new UpdatePerson { DisplayName = value },
-        nameof(UpdatePerson.GivenName) => new UpdatePerson { GivenName = value },
-        nameof(UpdatePerson.FamilyName) => new UpdatePerson { FamilyName = value },
-        nameof(UpdatePerson.Locale) => new UpdatePerson { Locale = value },
-        nameof(UpdatePerson.TimeZone) => new UpdatePerson { TimeZone = value },
+        nameof(UpdatePerson.GivenName) => new UpdatePerson { DisplayName = "Ann", GivenName = value },
+        nameof(UpdatePerson.FamilyName) => new UpdatePerson { DisplayName = "Ann", FamilyName = value },
+        nameof(UpdatePerson.Locale) => new UpdatePerson { DisplayName = "Ann", Locale = value },
+        nameof(UpdatePerson.TimeZone) => new UpdatePerson { DisplayName = "Ann", TimeZone = value },
         _ => throw new ArgumentOutOfRangeException(nameof(property)),
     };
 }

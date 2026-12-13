@@ -84,7 +84,7 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return Created(location, value.Model);
     }
 
-    // replaces the values that can be edited (null clears one); the values that come from the identity provider can't be changed, the same value is accepted
+    // replaces the values that can be edited (null clears one, except the display name, which is required); the values that come from the identity provider can't be changed, the same value is accepted
     [HttpPut("{id}")]
     [RequirePermission(Permissions.People.Update)]
     [ReturnsETag]

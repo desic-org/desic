@@ -51,6 +51,21 @@ public class UpdatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     [Fact]
+    public async Task Send_DisplayNameNull_ValidationErrorAndPersonUnchanged()
+    {
+        // arrange
+        var created = await Create("Update Null");
+
+        // act
+        var result = await Update(created.Id, new UpdatePerson { DisplayName = null!, GivenName = "Never" }, created.Version);
+
+        // assert
+        result.Error.Should().BeOfType<ValidationError>().Which.Failures.Should().ContainKey(nameof(UpdatePerson.DisplayName));
+        var stored = await Run(x => x.Send(new GetPersonByIdRequest { CurrentUser = _administrator, Id = created.Id }, TestContext.Current.CancellationToken));
+        (stored.Value.DisplayName, stored.Value.GivenName, stored.Value.Version).Should().Be(("Update Null", "Given", created.Version));
+    }
+
+    [Fact]
     public async Task Send_PersonWithUser_ReturnedWithUserIdAndContactDetails()
     {
         var user = TestUsers.User01Active;

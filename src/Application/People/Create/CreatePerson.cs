@@ -6,7 +6,7 @@ namespace Desic.Application.People.Create;
 // a person without a user (a contact); the values are the ones a user can enter, so their source is always the user
 public sealed record CreatePerson
 {
-    public string? DisplayName { get; init; }
+    public required string DisplayName { get; init; }
     public string? GivenName { get; init; }
     public string? FamilyName { get; init; }
     public string? Locale { get; init; }

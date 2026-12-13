@@ -160,7 +160,7 @@ public class MeControllerTests
     public async Task UpdatePerson_IfMatchMissing_Status428AndNothingSent()
     {
         // act
-        var result = (await NewController(_identity, NewUser()).UpdatePerson(new UpdatePerson(), null, TestContext.Current.CancellationToken)).Result as ObjectResult;
+        var result = (await NewController(_identity, NewUser()).UpdatePerson(new UpdatePerson { DisplayName = "New" }, null, TestContext.Current.CancellationToken)).Result as ObjectResult;
 
         // assert
         result.Should().NotBeNull();

@@ -3,9 +3,9 @@ import { ApiError, type Person } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import { TextField } from './TextField'
 
-// the editable values of a person; null when empty
+// the editable values of a person; null when empty, except the display name, which is required
 export interface PersonValues {
-  displayName: string | null
+  displayName: string
   givenName: string | null
   familyName: string | null
   locale: string | null
@@ -56,7 +56,7 @@ export function PersonForm({
     try {
       const orNull = (value: string) => (value === '' ? null : value)
       await onSave({
-        displayName: orNull(values.displayName),
+        displayName: values.displayName,
         givenName: orNull(values.givenName),
         familyName: orNull(values.familyName),
         locale: orNull(values.locale),

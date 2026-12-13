@@ -18,6 +18,7 @@ using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Text.Json.Nodes;
 
 namespace Desic.Api.Tests.Functional.Controllers.V1;
 
@@ -210,12 +211,29 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
     [InlineData(nameof(CreatePerson.TimeZone), "Europe//Amsterdam")]
     public async Task Create_InvalidValue_Status400KeyedByProperty(string property, string value)
     {
-        var body = new Dictionary<string, string> { [char.ToLowerInvariant(property[0]) + property[1..]] = value };
+        var body = new Dictionary<string, string> { ["displayName"] = "Valid", [char.ToLowerInvariant(property[0]) + property[1..]] = value };
 
         var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(body), output: Output);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content!.Errors.Should().ContainKey(property);
+    }
+
+    [Theory]
+    [InlineData("{\"givenName\":\"Not Created\"}", null)] // the framework reports it for the body ("$"), not for the property
+    [InlineData("{\"givenName\":\"Not Created\",\"displayName\":null}", nameof(CreatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Not Created\",\"displayName\":\"\"}", nameof(CreatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Not Created\",\"displayName\":\"  \"}", nameof(CreatePerson.DisplayName))]
+    public async Task Create_DisplayNameMissing_Status400AndNothingCreated(string json, string? expectedKey)
+    {
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(JsonNode.Parse(json)!), output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        if (expectedKey != null) response.Content!.Errors.Should().ContainKey(expectedKey);
+        var people = await Send<ListPeopleResult>(HttpMethod.Get, $"{RequestUri}?includeTotalCount=true&nameContains=Not%20Created");
+        people.Content!.TotalCount.Should().Be(0);
     }
 
     [Fact]
@@ -250,6 +268,28 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
         var (id, _) = await Create("Update If-Match");
 
         (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}", new UpdatePerson { DisplayName = "Never" }, etag)).StatusCode.Should().Be(expectedStatusCode);
+    }
+
+    [Theory]
+    [InlineData("{\"givenName\":\"Never\"}", null)] // the framework reports it for the body ("$"), not for the property
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":null}", nameof(UpdatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":\"\"}", nameof(UpdatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":\"  \"}", nameof(UpdatePerson.DisplayName))]
+    public async Task Update_DisplayNameMissing_Status400AndPersonUnchanged(string json, string? expectedKey)
+    {
+        // arrange
+        var (id, etag) = await Create("Update Without Name");
+        var before = await Get(id);
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}", JsonNode.Parse(json), etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        if (expectedKey != null) response.Content!.Errors.Should().ContainKey(expectedKey);
+        var after = await Get(id);
+        after.Content.Should().BeEquivalentTo(before.Content);
+        after.Message.Headers.ETag.Should().Be(before.Message.Headers.ETag);
     }
 
     // the members are named as in PersonModel's json; the request model has no such members, so they are ignored
@@ -326,7 +366,7 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
 
     [Fact]
     public async Task Update_PersonDoesNotExist_Status404()
-        => (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/a0000000-0000-0000-0000-000000000001", new UpdatePerson(), $"\"{Guid.Empty}\"")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        => (await Send<ProblemDetails>(HttpMethod.Put, $"{RequestUri}/a0000000-0000-0000-0000-000000000001", new UpdatePerson { DisplayName = "Never" }, $"\"{Guid.Empty}\"")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
     [Fact]
     public async Task UpdateContactDetails_ETagsFromPreviousResponses_Status200AndSameValuesAgainKeepTheETagAndOutdatedETagStatus412()

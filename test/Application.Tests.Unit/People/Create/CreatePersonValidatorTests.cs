@@ -8,7 +8,18 @@ public class CreatePersonValidatorTests
     private readonly CreatePersonValidator _validator = new();
 
     [Fact]
-    public void Validate_AllValuesNull_NoValidationErrors() => _validator.TestValidate(new CreatePerson()).ShouldNotHaveAnyValidationErrors(); // a contact with no name yet
+    public void Validate_OnlyDisplayName_NoValidationErrors() => _validator.TestValidate(new CreatePerson { DisplayName = "Ann" }).ShouldNotHaveAnyValidationErrors();
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_DisplayNameMissing_OnlyThatItIsEmptyIsReported(string? value)
+    {
+        var result = _validator.TestValidate(new CreatePerson { DisplayName = value!, GivenName = "Ann" });
+
+        result.ShouldHaveValidationErrorFor(x => x.DisplayName).WithErrorCode("NotEmptyValidator").Only();
+    }
 
     [Theory]
     [InlineData(nameof(CreatePerson.DisplayName), "Ann Smith")]
@@ -63,10 +74,10 @@ public class CreatePersonValidatorTests
     private static CreatePerson With(string property, string value) => property switch
     {
         nameof(CreatePerson.DisplayName) => new CreatePerson { DisplayName = value },
-        nameof(CreatePerson.GivenName) => new CreatePerson { GivenName = value },
-        nameof(CreatePerson.FamilyName) => new CreatePerson { FamilyName = value },
-        nameof(CreatePerson.Locale) => new CreatePerson { Locale = value },
-        nameof(CreatePerson.TimeZone) => new CreatePerson { TimeZone = value },
+        nameof(CreatePerson.GivenName) => new CreatePerson { DisplayName = "Ann", GivenName = value },
+        nameof(CreatePerson.FamilyName) => new CreatePerson { DisplayName = "Ann", FamilyName = value },
+        nameof(CreatePerson.Locale) => new CreatePerson { DisplayName = "Ann", Locale = value },
+        nameof(CreatePerson.TimeZone) => new CreatePerson { DisplayName = "Ann", TimeZone = value },
         _ => throw new ArgumentOutOfRangeException(nameof(property)),
     };
 }

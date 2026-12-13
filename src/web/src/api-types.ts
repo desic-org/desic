@@ -297,7 +297,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         CreatePerson: {
-            displayName?: null | string;
+            displayName: string;
             givenName?: null | string;
             familyName?: null | string;
             locale?: null | string;
@@ -541,7 +541,7 @@ export interface components {
             isPrimary?: boolean;
         };
         UpdatePerson: {
-            displayName?: null | string;
+            displayName: string;
             givenName?: null | string;
             familyName?: null | string;
             locale?: null | string;

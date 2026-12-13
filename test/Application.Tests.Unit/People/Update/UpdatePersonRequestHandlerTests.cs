@@ -66,9 +66,10 @@ public class UpdatePersonRequestHandlerTests
     [Fact]
     public async Task Handle_MissingValues_ValuesCleared()
     {
-        (await Handle(model: new UpdatePerson())).IsSuccess.Should().BeTrue();
+        (await Handle(model: new UpdatePerson { DisplayName = "New Name" })).IsSuccess.Should().BeTrue();
 
-        new[] { _person.DisplayName, _person.GivenName, _person.FamilyName, _person.Locale, _person.TimeZone }.Should().AllBeEquivalentTo((string?)null);
+        _person.DisplayName.Should().Be("New Name");
+        new[] { _person.GivenName, _person.FamilyName, _person.Locale, _person.TimeZone }.Should().AllBeEquivalentTo((string?)null);
     }
 
     [Fact]

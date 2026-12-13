@@ -22,7 +22,7 @@ public class UpdatePersonRequestValidatorTests
 
         model.ToString().Should().NotContainAny("Secret").And.Contain("DisplayName = set");
         NewRequest(model).ToString().Should().NotContainAny("Secret"); // as logged by the logging behavior
-        new UpdatePerson().ToString().Should().Contain("DisplayName = not set");
+        new UpdatePerson { DisplayName = "Secret Display" }.ToString().Should().Contain("GivenName = not set");
     }
 
     private static UpdatePersonRequest NewRequest(UpdatePerson model) => new()

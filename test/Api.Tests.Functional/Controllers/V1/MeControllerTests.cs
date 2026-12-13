@@ -22,6 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using System.Net;
+using System.Text.Json.Nodes;
 
 namespace Desic.Api.Tests.Functional.Controllers.V1;
 
@@ -497,6 +498,29 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         // assert
         missing.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
         stale.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+    }
+
+    [Theory]
+    [InlineData("{\"givenName\":\"Never\"}", null)] // the framework reports it for the body ("$"), not for the property
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":null}", nameof(UpdatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":\"\"}", nameof(UpdatePerson.DisplayName))]
+    [InlineData("{\"givenName\":\"Never\",\"displayName\":\"  \"}", nameof(UpdatePerson.DisplayName))]
+    public async Task UpdatePerson_DisplayNameMissing_Status400AndPersonUnchanged(string json, string? expectedKey)
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, Claims(), Base);
+        var before = await SendPerson<PersonModel>(HttpMethod.Get, subject);
+
+        // act
+        var response = await SendPerson<ValidationProblemDetails>(HttpMethod.Put, subject, body: JsonNode.Parse(json), etag: before.Message.Headers.ETag!.ToString());
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        if (expectedKey != null) response.Content!.Errors.Should().ContainKey(expectedKey);
+        var after = await SendPerson<PersonModel>(HttpMethod.Get, subject);
+        after.Content.Should().BeEquivalentTo(before.Content);
+        after.Message.Headers.ETag.Should().Be(before.Message.Headers.ETag);
     }
 
     [Fact]

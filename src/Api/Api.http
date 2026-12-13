@@ -44,7 +44,7 @@ Accept: application/json
 
 ###
 
-// replaces all values (a missing one is cleared); expected: 400 for a value that comes from the token, unless it is the same; 412 when sent again, since the person then has another version
+// replaces all values (a missing one is cleared, except the display name, which is required); expected: 400 for a value that comes from the token, unless it is the same; 412 when sent again, since the person then has another version
 PUT {{HostAddressApi}}/v1/me/person
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
@@ -310,7 +310,7 @@ Prefer: return=representation
 
 ###
 
-// replaces all values (a missing one is cleared); expected: 412 when sent again, since the person then has another version
+// replaces all values (a missing one is cleared, except the display name, which is required); expected: 412 when sent again, since the person then has another version
 PUT {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
