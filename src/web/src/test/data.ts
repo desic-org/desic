@@ -42,6 +42,15 @@ export const person: Person = {
   timeZoneSource: 'User',
 }
 
+export const personWithContactDetails: Person = {
+  ...person,
+  emailAddresses: [
+    { address: 'ada@example.com', id: 'e1', isPrimary: true, isVerified: true, source: 'IdentityProvider' },
+    { address: 'ada@home.example', id: 'e2', isPrimary: false, isVerified: false, source: 'User' },
+  ],
+  phoneNumbers: [],
+}
+
 // the part of a list of people (named Person 1, Person 2, ...) that the request asks for
 export function getPeople(request: Request, totalCount: number): PersonList {
   const query = new URL(request.url).searchParams

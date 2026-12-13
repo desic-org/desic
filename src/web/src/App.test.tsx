@@ -1,10 +1,10 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, type PathParams } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { getCountries, getPeople, person, userWithPermission } from './test/data'
+import { getCountries, getPeople, person, personWithContactDetails, userWithPermission } from './test/data'
 import { go, renderPage } from './test/renderPage'
 import { server } from './test/server'
 
@@ -196,6 +196,10 @@ describe('App', () => {
     ['/people/new', [], 'permissions people.read and people.create'],
     ['/people/new', ['people.read'], 'permission people.create'],
     ['/people/new', ['people.create'], 'permission people.read'],
+    ['/people/2/edit', [], 'permissions people.read and people.update'],
+    ['/people/2/edit', ['people.read'], 'permission people.update'],
+    ['/people/2/contact-details/edit', [], 'permissions people.read, people.update and people.read-contact-details'],
+    ['/people/2/contact-details/edit', ['people.read', 'people.update'], 'permission people.read-contact-details'],
     ['/users', [], 'permission users.read'],
   ])('shows which permissions are missing at %s with %j, and sends no request for its data', async (address, permissions, missing) => {
     const requests = recordRequests()
@@ -309,19 +313,23 @@ describe('App', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  // a list of people, and the pages of its people; they can be deleted, and a person that is added gets the id 99
+  // a list of people, and the pages of its people; they can be edited and deleted, and a person that is added gets the id 99
   function useListOfPeople(total: number) {
     const state = { total }
+    const respond = ({ params }: { params: PathParams }) =>
+      HttpResponse.json({ ...personWithContactDetails, displayName: `Person ${String(params.id)}`, id: String(params.id) }, { headers: { ETag: '"1"' } })
     server.use(
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, state.total))),
-      http.get('/api/v1/people/:id', ({ params }) => HttpResponse.json({ ...person, displayName: `Person ${String(params.id)}`, id: String(params.id) }, { headers: { ETag: '"1"' } })),
+      http.get('/api/v1/people/:id', respond),
+      http.put('/api/v1/people/:id', respond),
+      http.put('/api/v1/people/:id/contact-details', respond),
       http.delete('/api/v1/people/:id', () => {
         state.total--
         return new HttpResponse(null, { status: 204 })
       }),
       http.post('/api/v1/people', () => HttpResponse.json({ ...person, id: '99' }, { status: 201 })),
     )
-    signedInAs(['people.read', 'people.create', 'people.delete', 'countries.read'])
+    signedInAs(['people.read', 'people.create', 'people.update', 'people.read-contact-details', 'people.delete', 'countries.read'])
     return state
   }
 
@@ -510,6 +518,67 @@ describe('App', () => {
     expect(window.location.pathname + window.location.search).toBe('/people')
   })
 
+  it.each([
+    ['Edit', 'Edit person', 'Save'],
+    ['Edit', 'Edit person', 'Cancel'],
+    ['Edit contact details', 'Edit contact details', 'Save'],
+    ['Edit contact details', 'Edit contact details', 'Cancel'],
+  ])('shows the person again after %s (%s) and %s, and one step back from there is the list as it was', async (link, heading, button) => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, listAddress)
+    await user.click(await screen.findByRole('link', { name: 'Person 12' }))
+
+    await user.click(await screen.findByRole('link', { name: link }))
+    expect(screen.getByRole('heading', { name: heading })).toHaveFocus()
+    await user.dblClick(await screen.findByRole('button', { name: button }))
+
+    expect(await screen.findByRole('heading', { name: 'Person 12' })).toHaveFocus()
+    expect(window.location.pathname).toBe('/people/12')
+    expect(pathLink('People')).toHaveAttribute('href', listAddress)
+
+    await go('back')
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(listAddress)
+  })
+
+  it('returns to the list as it was with the path of a form, also with a stop at the person', async () => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, listAddress)
+    await user.click(await screen.findByRole('link', { name: 'Person 12' }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
+    await screen.findByRole('form', { name: 'Edit person' })
+    expect(pathLink('People')).toHaveAttribute('href', listAddress)
+
+    await user.click(pathLink('Person 12'))
+    await screen.findByRole('link', { name: 'Edit' })
+    await user.click(pathLink('People'))
+
+    expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(listAddress)
+  })
+
+  it.each([
+    ['/people/12/edit', '/people/12', 'Person 12'],
+    ['/people/12/contact-details/edit', '/people/12', 'Person 12'],
+    ['/profile/edit', '/profile', 'Profile'],
+    ['/profile/contact-details/edit', '/profile', 'Profile'],
+  ])('replaces the form at %s by %s when it is cancelled after opening its address', async (address, parent, heading) => {
+    const user = userEvent.setup()
+    useListOfPeople(30)
+    renderPage(<App />, address)
+    await screen.findByRole('form')
+    const steps = window.history.length
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('heading', { name: heading, level: 1 })).toBeInTheDocument()
+    expect(window.location.pathname).toBe(parent)
+    expect(window.history.length).toBe(steps)
+  })
+
   it('starts with the plain list when People is chosen in the menu', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)
@@ -525,7 +594,7 @@ describe('App', () => {
 
   // the api state that the PUT handlers change, like the real api
   function useChangeablePerson(permissions: string[]) {
-    const state = { etag: 1, name: 'Old Name', ifMatch: null as string | null, meRequests: 0, meFails: false }
+    const state = { etag: 1, name: 'Old Name', otherName: 'Other Person', ifMatch: null as string | null, meRequests: 0, meFails: false }
     const body = () => ({ ...person, displayName: state.name, displayNameSource: 'User' as const })
     const respond = () => HttpResponse.json(body(), { headers: { ETag: `"${state.etag}"` } })
     const save = async (request: Request) => {
@@ -544,15 +613,18 @@ describe('App', () => {
       http.put('/api/v1/me/person', ({ request }) => save(request)),
       http.get('/api/v1/people/2', respond),
       http.put('/api/v1/people/2', ({ request }) => save(request)),
-      http.get('/api/v1/people/3', () => HttpResponse.json({ ...person, displayName: 'Other Person', id: '3' }, { headers: { ETag: '"1"' } })),
-      http.put('/api/v1/people/3', () => HttpResponse.json({ ...person, displayName: 'Changed Other', id: '3' }, { headers: { ETag: '"2"' } })),
+      http.get('/api/v1/people/3', () => HttpResponse.json({ ...person, displayName: state.otherName, id: '3' }, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/people/3', () => {
+        state.otherName = 'Changed Other'
+        return HttpResponse.json({ ...person, displayName: state.otherName, id: '3' }, { headers: { ETag: '"2"' } })
+      }),
     )
     return state
   }
 
   async function changeName(user: ReturnType<typeof userEvent.setup>, formName: string) {
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    const form = screen.getByRole('form', { name: formName })
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
+    const form = await screen.findByRole('form', { name: formName })
     await user.clear(within(form).getByLabelText('Display name'))
     await user.type(within(form).getByLabelText('Display name'), 'New Name')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
@@ -567,7 +639,7 @@ describe('App', () => {
     renderPage(<App />, address)
 
     await changeName(user, formName)
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus()) // saved, the form is closed
+    expect(await screen.findByText('New Name', { selector: 'dd' })).toBeInTheDocument() // saved, and shown again
     await user.click(screen.getByRole('link', { name: 'Desic' }))
 
     expect(await screen.findByRole('heading', { name: 'Hello New Name' })).toBeInTheDocument()
@@ -580,12 +652,12 @@ describe('App', () => {
     renderPage(<App />, '/people/2')
 
     await changeName(user, 'Edit person')
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus())
+    await screen.findByText('New Name', { selector: 'dd' })
     await user.click(screen.getByRole('link', { name: 'Profile' }))
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument()
     expect(state.ifMatch).toBe('"2"')
     expect(state.etag).toBe(3)
   })
@@ -595,7 +667,7 @@ describe('App', () => {
     const state = useChangeablePerson([])
     renderPage(<App />, '/profile')
 
-    await screen.findByRole('button', { name: 'Edit' })
+    await screen.findByRole('link', { name: 'Edit' })
     state.meFails = true
     await changeName(user, 'Edit your details')
     expect(await screen.findByText('New Name')).toBeInTheDocument()
@@ -610,8 +682,8 @@ describe('App', () => {
     const state = useChangeablePerson(['people.read', 'people.update'])
     renderPage(<App />, '/people/3')
 
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('heading', { name: 'Changed Other' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Desic' }))
 

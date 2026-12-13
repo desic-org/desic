@@ -26,11 +26,11 @@ describe('useApi', () => {
     )
     const { result } = renderHook(() => useApi(getUrl('/v1/me')))
 
-    act(() => result.current.set({ ...userWithPermission, id: 'new' }, '"new"'))
+    act(() => result.current.set({ ...userWithPermission, id: 'new' }))
     answer()
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(result.current.data).toMatchObject({ id: 'new' })
-    expect(result.current.etag).toBe('"new"')
+    expect(result.current.etag).toBeUndefined()
   })
 })

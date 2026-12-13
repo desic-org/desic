@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { Person } from '../api'
-import type { EditingForm } from './useEditing'
+import { usePageState, type PageState } from '../useFormPage'
 
 interface ContactItem {
   id: string
@@ -26,33 +27,23 @@ function ContactItems({ items, providerDescription }: { items: ContactItem[]; pr
   )
 }
 
-// the values of a person and, when shown, their email addresses and phone numbers; a button is only shown when its handler is given; children (e.g. another button) are shown in the row of the last button
+// the values of a person and, when shown, their email addresses and phone numbers; a link to a form is only shown when its address is given; children (e.g. a button) are shown in the row of the last link
 export function PersonView({
   person,
   providerDescription,
   showContactDetails,
-  onEdit,
-  onEditContactDetails,
-  focusButtonOf,
-  focusFallback,
+  editPath,
+  editContactDetailsPath,
   children,
 }: {
   person: Person
   providerDescription: string // why a value can't be changed, e.g. 'from your identity provider'
   showContactDetails: boolean
-  onEdit?: () => void
-  onEditContactDetails?: () => void
-  focusButtonOf?: EditingForm // the form that was just closed: its button takes the focus when this is shown
-  focusFallback?: RefObject<HTMLElement | null> // takes the focus when that button is not there
+  editPath?: string
+  editContactDetailsPath?: string
   children?: ReactNode
 }) {
-  const editButton = useRef<HTMLButtonElement>(null)
-  const contactButton = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!focusButtonOf) return
-    const button = focusButtonOf === 'person' ? editButton.current : contactButton.current
-    ;(button ?? focusFallback?.current)?.focus()
-  }, [focusButtonOf, focusFallback])
+  const linkState: PageState = { listSearch: usePageState().listSearch, fromParent: true }
 
   return (
     <>
@@ -68,9 +59,9 @@ export function PersonView({
         <dt>Time zone</dt>
         <dd>{person.timeZone ?? 'Not set'}</dd>
       </dl>
-      {(onEdit || (!showContactDetails && children)) && (
+      {(editPath || (!showContactDetails && children)) && (
         <div className="actions">
-          {onEdit && <button ref={editButton} onClick={onEdit}>Edit</button>}
+          {editPath && <Link to={editPath} state={linkState} className="button">Edit</Link>}
           {!showContactDetails && children}
         </div>
       )}
@@ -82,9 +73,9 @@ export function PersonView({
           <ContactItems items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} providerDescription={providerDescription} />
         </>
       )}
-      {showContactDetails && (onEditContactDetails || children) && (
+      {showContactDetails && (editContactDetailsPath || children) && (
         <div className="actions">
-          {onEditContactDetails && <button ref={contactButton} onClick={onEditContactDetails}>Edit contact details</button>}
+          {editContactDetailsPath && <Link to={editContactDetailsPath} state={linkState} className="button">Edit contact details</Link>}
           {children}
         </div>
       )}

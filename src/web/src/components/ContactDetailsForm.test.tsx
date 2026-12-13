@@ -15,7 +15,7 @@ const withContacts: Person = {
 }
 
 function renderForm(value: Person = withContacts, onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn()) {
-  render(<ContactDetailsForm person={value} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
+  render(<ContactDetailsForm name="Edit contact details" person={value} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
   return { onSave, onCancel }
 }
 
@@ -175,7 +175,7 @@ describe('ContactDetailsForm', () => {
     const onReload = vi.fn()
     let reject: (error: ApiError) => void = () => {}
     const onSave = vi.fn().mockReturnValue(new Promise<void>((_, r) => (reject = r)))
-    render(<ContactDetailsForm person={withContacts} providerDescription="x" onSave={onSave} onCancel={vi.fn()} onReload={onReload} />)
+    render(<ContactDetailsForm name="Edit contact details" person={withContacts} providerDescription="x" onSave={onSave} onCancel={vi.fn()} onReload={onReload} />)
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()

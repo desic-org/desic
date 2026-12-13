@@ -1,0 +1,107 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { Route, Routes } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { pageProps, person, personWithContactDetails } from '../test/data'
+import { renderPage } from '../test/renderPage'
+import { server } from '../test/server'
+import { EditPerson, EditPersonContactDetails } from './EditPerson'
+
+function renderAt(address: string) {
+  const onPersonSaved = vi.fn()
+  const props = pageProps([], onPersonSaved)
+  renderPage(
+    <Routes>
+      <Route path="/people/:id/edit" element={<EditPerson {...props} />} />
+      <Route path="/people/:id/contact-details/edit" element={<EditPersonContactDetails {...props} />} />
+    </Routes>,
+    address,
+  )
+  return onPersonSaved
+}
+
+describe.each([
+  ['EditPerson', '/people/2/edit', '/api/v1/people/2', 'Edit person', 'Edit'],
+  ['EditPersonContactDetails', '/people/2/contact-details/edit', '/api/v1/people/2/contact-details', 'Edit contact details', 'Edit contact details'],
+])('%s', (_, address, putAddress, name, current) => {
+  it('has a form with the name of the heading, and a path to the person and the list', async () => {
+    server.use(http.get('/api/v1/people/2', () => HttpResponse.json(personWithContactDetails, { headers: { ETag: '"1"' } })))
+    renderAt(address)
+
+    expect(await screen.findByRole('form', { name })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name, level: 1 })).toBeInTheDocument()
+    const path = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    expect(path.getByRole('link', { name: 'People' })).toHaveAttribute('href', '/people')
+    expect(path.getByRole('link', { name: 'Ada Lovelace' })).toHaveAttribute('href', '/people/2')
+    expect(path.getByText(current)).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['the own person', '2', 1],
+    ['someone else', '3', 0],
+  ])('returns to the person after saving, and reports the saved person only for %s', async (_, id, reported) => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/people/2', () => HttpResponse.json(personWithContactDetails, { headers: { ETag: '"1"' } })),
+      http.put(putAddress, () => HttpResponse.json({ ...personWithContactDetails, id }, { headers: { ETag: '"2"' } })),
+    )
+    const onPersonSaved = renderAt(address)
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
+    expect(onPersonSaved).toHaveBeenCalledTimes(reported)
+  })
+
+  it('offers Reload after someone else changed the person, and then saves with the new ETag', async () => {
+    const user = userEvent.setup()
+    let etag = '"1"'
+    const sent: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/people/2', () => HttpResponse.json(personWithContactDetails, { headers: { ETag: etag } })),
+      http.put(putAddress, ({ request }) => {
+        sent.push(request.headers.get('If-Match'))
+        return sent.at(-1) === etag ? HttpResponse.json(personWithContactDetails, { headers: { ETag: '"4"' } }) : HttpResponse.json({}, { status: 412 })
+      }),
+    )
+    renderAt(address)
+
+    await screen.findByRole('form')
+    etag = '"3"'
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Reload' }))
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
+    expect(sent).toEqual(['"1"', '"3"'])
+  })
+})
+
+describe('EditPersonContactDetails', () => {
+  it('sends the contact details with the ETag', async () => {
+    const user = userEvent.setup()
+    let ifMatch: string | null = null
+    let body: unknown
+    server.use(
+      http.get('/api/v1/people/2', () => HttpResponse.json(personWithContactDetails, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/people/2/contact-details', async ({ request }) => {
+        ifMatch = request.headers.get('If-Match')
+        body = await request.json()
+        return HttpResponse.json(person, { headers: { ETag: '"2"' } })
+      }),
+    )
+    renderAt('/people/2/contact-details/edit')
+
+    await user.click(await screen.findByRole('button', { name: 'Add phone number' }))
+    await user.keyboard('+441234')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
+    expect(ifMatch).toBe('"1"')
+    expect(body).toEqual({
+      emailAddresses: [{ address: 'ada@example.com', isPrimary: true }, { address: 'ada@home.example', isPrimary: false }],
+      phoneNumbers: [{ number: '+441234', isPrimary: true }],
+    })
+  })
+})

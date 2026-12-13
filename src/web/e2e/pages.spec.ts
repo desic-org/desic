@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { administrator, signIn } from './keycloak.ts'
 import { expect, expectAccessible, test } from './test.ts'
 
@@ -29,9 +30,24 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'People' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page')
   await expectAccessible(page)
+  await openAndCancel(page, 'Edit', 'Edit person')
+  await openAndCancel(page, 'Edit contact details', 'Edit contact details')
 
   await page.getByRole('link', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
   await expectAccessible(page)
+  await openAndCancel(page, 'Edit', 'Edit your details')
+  await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
 })
+
+// a page with a form, which returns to the page with the link
+async function openAndCancel(page: Page, link: string, heading: string) {
+  const address = page.url()
+  await page.getByRole('link', { name: link, exact: true }).click()
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeFocused()
+  await expect(page.getByRole('form', { name: heading })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page).toHaveURL(address)
+}

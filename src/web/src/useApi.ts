@@ -8,7 +8,7 @@ interface Result<T> {
 }
 
 // loads the data when the component is shown and whenever the url changes; the previous data is kept until the new data arrives
-export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set: (data: T, etag?: string) => void } {
+export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set: (data: T) => void } {
   const [result, setResult] = useState<Result<T>>({})
   const [loadCount, setLoadCount] = useState(0)
   const controllerRef = useRef<AbortController>(null)
@@ -27,10 +27,10 @@ export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set
     return () => controller.abort()
   }, [url, loadCount])
 
-  // replaces the loaded value after a successful change; a load still running would overwrite it with older data
-  function set(data: T, etag?: string) {
+  // replaces the loaded value after a successful change, without an ETag, which was the one of the old value; a load still running would overwrite it with older data
+  function set(data: T) {
     controllerRef.current?.abort()
-    setResult({ data, etag })
+    setResult({ data })
   }
 
   return { ...result, reload: () => setLoadCount((count) => count + 1), set }

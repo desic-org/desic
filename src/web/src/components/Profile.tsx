@@ -1,10 +1,10 @@
 import type { PageProps } from '../pages'
 import { MyDetails } from './MyDetails'
 
-export function Profile({ user, onPersonSaved }: PageProps) {
+export function Profile({ user }: PageProps) {
   return (
     <>
-      <MyDetails onSaved={onPersonSaved} />
+      <MyDetails />
       <section>
         <h2>Account</h2>
         <dl>

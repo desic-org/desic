@@ -1,31 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { ApiError, deleteApi, getUrl, putApi, type Person } from '../api'
+import { ApiError, deleteApi, getUrl } from '../api'
 import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
 import { Breadcrumb } from './Breadcrumb'
-import { ContactDetailsForm } from './ContactDetailsForm'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
-import { PersonForm } from './PersonForm'
 import { personName } from './personName'
 import { PersonView } from './PersonView'
-import { useEditing } from './useEditing'
 
-// one person of the list, with what the permissions allow: change the values, the contact details, or delete the person
-export function PersonDetails({ user, onPersonSaved }: PageProps) {
+// one person of the list, with what the permissions allow: links to change the values and the contact details, and a button to delete the person
+export function PersonDetails({ user }: PageProps) {
   const id = useParams().id!
   const location = useLocation()
   const list = `/people${usePageState().listSearch ?? ''}` // as it was when the person was chosen
   const navigate = useNavigate()
   const permissions = user.permissions // only decides what to show, the api checks them itself
-  const { data: person, error, etag, reload, set } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
-  const { editing, lastEdited, open, close } = useEditing()
+  const { data: person, error, etag, reload } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
   const [asking, setAsking] = useState(false) // whether the question to delete is shown
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<ApiError>()
-  const heading = useRef<HTMLHeadingElement>(null)
   const question = useRef<HTMLParagraphElement>(null)
   const deleteButton = useRef<HTMLButtonElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
@@ -64,34 +59,23 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
     setAsking(false)
   }
 
-  // the name is also in the greeting, which comes from the signed-in user's own person
-  function onSaved(person: Person) {
-    if (person.id === user.personId) onPersonSaved(person)
-  }
-
   const name = person ? personName(person) : 'Person'
   const canUpdate = permissions.includes('people.update') && etag !== undefined
   const hasContactDetails = person?.emailAddresses != null || person?.phoneNumbers != null // the api leaves them out without people.read-contact-details
-  const reloadAfterConflict = () => {
-    close()
-    reload()
-  }
 
   return (
     <section>
       <Breadcrumb items={[{ label: 'People', to: list }]} current={name} />
-      <PageHeading ref={heading}>{name}</PageHeading>
+      <PageHeading>{name}</PageHeading>
       {error && <ErrorMessage error={error} onRetry={reload} />}
-      {person && !editing && (
+      {person && (
         <>
           <PersonView
             person={person}
             providerDescription="from the identity provider"
             showContactDetails={hasContactDetails}
-            onEdit={canUpdate ? () => open('person') : undefined}
-            onEditContactDetails={canUpdate && hasContactDetails && permissions.includes('people.read-contact-details') ? () => open('contact') : undefined}
-            focusButtonOf={lastEdited}
-            focusFallback={heading}
+            editPath={canUpdate ? `/people/${id}/edit` : undefined}
+            editContactDetailsPath={canUpdate && hasContactDetails && permissions.includes('people.read-contact-details') ? `/people/${id}/contact-details/edit` : undefined}
           >
             {permissions.includes('people.delete') && !person.userId && !asking && (
               <button className="danger" ref={deleteButton} onClick={() => setAsking(true)}>
@@ -116,37 +100,6 @@ export function PersonDetails({ user, onPersonSaved }: PageProps) {
             </div>
           )}
         </>
-      )}
-      {person && editing === 'person' && etag && (
-        <PersonForm
-          key={etag} // a newer version, e.g. after Reload, opens the form again with its values instead of saving the old ones over them
-          name="Edit person"
-          person={person}
-          providerDescription="From the identity provider"
-          onSave={async (body) => {
-            const result = await putApi('/v1/people/{id}', { id }, body, etag)
-            set(result.data, result.etag)
-            close()
-            onSaved(result.data)
-          }}
-          onCancel={() => close()}
-          onReload={reloadAfterConflict}
-        />
-      )}
-      {person && editing === 'contact' && etag && (
-        <ContactDetailsForm
-          key={etag} // a newer version, e.g. after Reload, opens the form again with its values instead of saving the old ones over them
-          person={person}
-          providerDescription="From the identity provider"
-          onSave={async (body) => {
-            const result = await putApi('/v1/people/{id}/contact-details', { id }, body, etag)
-            set(result.data, result.etag)
-            close()
-            onSaved(result.data)
-          }}
-          onCancel={() => close()}
-          onReload={reloadAfterConflict}
-        />
       )}
     </section>
   )

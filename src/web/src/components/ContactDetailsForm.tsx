@@ -125,12 +125,14 @@ function ContactList({
 
 // the email addresses and phone numbers of a person; values from the identity provider can't be removed or changed, but one of them can be primary
 export function ContactDetailsForm({
+  name,
   person,
   providerDescription,
   onSave,
   onCancel,
   onReload,
 }: {
+  name: string
   person: Person
   providerDescription: string
   onSave: (body: UpdateContactDetails) => Promise<void>
@@ -201,7 +203,7 @@ export function ContactDetailsForm({
   }
 
   return (
-    <form aria-label="Edit contact details" onSubmit={save} ref={form}>
+    <form aria-label={name} onSubmit={save} ref={form}>
       <ContactList
         kind={emailKind}
         rows={emails}

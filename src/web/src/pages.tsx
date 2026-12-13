@@ -2,6 +2,8 @@ import type { ComponentType } from 'react'
 import type { CurrentUser, Person } from './api'
 import { AddPerson } from './components/AddPerson'
 import { Countries } from './components/Countries'
+import { EditMyContactDetails, EditMyDetails } from './components/EditMyDetails'
+import { EditPerson, EditPersonContactDetails } from './components/EditPerson'
 import { Home } from './components/Home'
 import { People } from './components/People'
 import { PersonDetails } from './components/PersonDetails'
@@ -25,9 +27,13 @@ interface Page {
 export const pages: Page[] = [
   { path: '/', Component: Home },
   { path: '/profile', Component: Profile },
+  { path: '/profile/edit', Component: EditMyDetails },
+  { path: '/profile/contact-details/edit', Component: EditMyContactDetails },
   { path: '/countries', Component: Countries, menuLabel: 'Countries', permissions: ['countries.read'] },
   { path: '/people', Component: People, menuLabel: 'People', permissions: ['people.read'] },
   { path: '/people/new', Component: AddPerson, permissions: ['people.read', 'people.create'] },
   { path: '/people/:id', Component: PersonDetails, permissions: ['people.read'] },
+  { path: '/people/:id/edit', Component: EditPerson, permissions: ['people.read', 'people.update'] },
+  { path: '/people/:id/contact-details/edit', Component: EditPersonContactDetails, permissions: ['people.read', 'people.update', 'people.read-contact-details'] },
   { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
 ]
