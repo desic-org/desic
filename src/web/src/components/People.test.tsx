@@ -98,6 +98,34 @@ describe('People', () => {
     expect(await screen.findByRole('link', { name: 'Sorted by CreatedOn true' })).toBeInTheDocument()
   })
 
+  it('sorts with "Sort by" like the headers, and the button changes the direction and its name', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/people', ({ request }) => {
+        const query = new URL(request.url).searchParams
+        const displayName = `Sorted by ${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}`
+        return HttpResponse.json({ items: [{ createdOn: '2026-01-01T10:00:00Z', displayName, id: '1' }], startIndex: 0, totalCount: 1 })
+      }),
+    )
+    renderPage(<People {...pageProps(['people.read'])} />)
+    expect(await screen.findByRole('link', { name: 'Sorted by DisplayName true' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('DisplayName')
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Name', 'Given name', 'Family name', 'Created']) // only what can be sorted
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Family name')
+
+    expect(await screen.findByRole('link', { name: 'Sorted by FamilyName true' })).toBeInTheDocument()
+    expect(window.location.search).toBe('?sort=FamilyName')
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('FamilyName')
+    expect(screen.getByRole('table', { name: 'Sorted by Family name (ascending)' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ascending, change to descending' }))
+
+    expect(await screen.findByRole('link', { name: 'Sorted by FamilyName false' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descending, change to ascending' })).toHaveTextContent('Descending')
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('FamilyName')
+  })
+
   it('goes back to the first page when the order changes', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))

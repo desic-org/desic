@@ -29,6 +29,16 @@ describe('Countries', () => {
     expect(await screen.findByRole('table', { name: 'Sorted by Alpha-3 (ascending)' })).toBeInTheDocument()
   })
 
+  it('stays a table: no "Sort by", and the headers sort', async () => {
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
+    renderPage(<Countries />)
+
+    expect(await screen.findByRole('table', { name: 'Sorted by Name (ascending)' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Sort by' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Sort by')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Alpha-3' })).toBeInTheDocument()
+  })
+
   it('goes to the next and previous page', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))

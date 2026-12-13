@@ -208,7 +208,8 @@ label {
   display: block;
 }
 
-input {
+input,
+select {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -269,6 +270,16 @@ td {
   font-size: 0.7em;
 }
 
+/* "Sort by" of a list with cards: hidden until the list has little room, see @container below */
+.sort-by {
+  display: none;
+}
+
+/* long words break here, also while it is shown as a table; not in the other tables, where that would break names that fit */
+.cards td {
+  overflow-wrap: anywhere;
+}
+
 .error {
   color: var(--error);
 }
@@ -278,6 +289,7 @@ td {
 }
 
 .content {
+  container-type: inline-size; /* so that a list can ask for the space of .content itself */
   flex: 1;
   min-width: 0;
   max-width: 1200px;
@@ -315,6 +327,57 @@ td {
   font-weight: bold;
   color: var(--text-strong);
   background: var(--surface);
+}
+
+/* 600px is the space of the list itself (.content), not of the window: the menu beside it and the padding also take up space */
+@container (max-width: 600px) {
+  .sort-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0;
+  }
+
+  /* a card per row instead of a table row: the first column is its title, the others show their label */
+  .cards,
+  .cards tbody,
+  .cards tr,
+  .cards caption {
+    display: block;
+  }
+
+  .cards thead {
+    display: none;
+  }
+
+  .cards tr {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .cards td {
+    display: grid;
+    grid-template-columns: 8em 1fr;
+    gap: 8px;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .cards td::before {
+    content: attr(data-label);
+  }
+
+  .cards td:first-child {
+    display: block;
+    font-weight: bold;
+  }
+
+  .cards td:first-child::before {
+    content: none;
+  }
 }
 
 /* narrow screens: the menu is above the page */

@@ -12,5 +12,5 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
 
 // can be sorted by several columns (the api doesn't accept more than three)
 export function Users() {
-  return <ListPage columns={columns} getUrl={(query) => getUrl('/v1/users', { query })} heading="Users" maxOrderCount={3} name="users" pageSize={5} />
+  return <ListPage cards columns={columns} getUrl={(query) => getUrl('/v1/users', { query })} heading="Users" maxOrderCount={3} name="users" pageSize={5} />
 }

@@ -1,0 +1,100 @@
+import { randomUUID } from 'node:crypto'
+import type { Locator, Page } from '@playwright/test'
+import { administrator, signIn } from './keycloak.ts'
+import { expect, expectAccessible, test } from './test.ts'
+
+// a page that is still loading, or shows an error, is never too wide: wait for its content first
+async function expectFits(page: Page, content: Locator) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(content).toBeVisible()
+  await expect(page.getByText('Loading...')).toBeHidden()
+  await expect(page.getByRole('alert')).toBeHidden()
+  const { clientWidth, scrollWidth } = await page.evaluate(() => ({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }))
+  expect(scrollWidth, page.url()).toBeLessThanOrEqual(clientWidth)
+  await expectAccessible(page)
+}
+
+test('no page is wider than a phone, also with long names, and the lists show cards', async ({ page }) => {
+  test.slow() // it checks every page, which takes about as long as a test may take otherwise
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const unique = randomUUID().replaceAll('-', '')
+  const longName = (prefix: string, length: number) => `${prefix}${unique}`.padEnd(length, 'x')
+  const displayName = longName('D', 200) // the lengths are Person.MaxLengthDisplayName, MaxLengthGivenName and MaxLengthFamilyName in src/Domain
+  const givenName = longName('G', 100)
+
+  await page.goto('/people/new')
+  await page.getByLabel('Display name').fill(displayName)
+  await page.getByLabel('Given name').fill(givenName)
+  await page.getByLabel('Family name').fill(longName('F', 100))
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: displayName, level: 1 })).toBeVisible()
+  const personAddress = new URL(page.url()).pathname
+
+  await page.goto('/')
+  await expectFits(page, page.getByRole('navigation', { name: 'Main' }))
+
+  await page.goto('/countries')
+  await expectFits(page, page.getByRole('table'))
+  await expect(page.getByRole('columnheader', { name: 'Name' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveCount(0)
+
+  await page.goto('/users')
+  await expectFits(page, page.getByRole('table'))
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Username' })).toBeHidden()
+
+  // searching makes sure that the list contains the long name
+  await page.goto('/people')
+  await page.getByRole('searchbox', { name: 'Name contains' }).fill(unique)
+  await page.getByRole('button', { name: 'Search' }).click()
+  await expect(page.getByRole('link', { name: displayName })).toBeVisible()
+  await expectFits(page, page.getByRole('table'))
+  const sortBy = page.getByRole('combobox', { name: 'Sort by' })
+  await expect(sortBy).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Given name' })).toBeHidden()
+  await expect(page.getByRole('cell', { name: `Given name ${givenName}`, exact: true })).toBeVisible() // the cards show the labels
+  await sortBy.selectOption('Given name')
+  await expect(page).toHaveURL(/sort=GivenName/)
+  await expect(sortBy).toHaveValue('GivenName')
+  await expect(page.getByRole('table', { name: 'Sorted by Given name (ascending)' })).toBeVisible()
+  await expect(page.getByRole('link', { name: displayName })).toBeVisible()
+  await page.getByRole('button', { name: 'Ascending, change to descending' }).click()
+  await expect(page.getByRole('button', { name: 'Descending, change to ascending' })).toBeVisible()
+  await expectFits(page, page.getByRole('table'))
+
+  await page.goto('/people/new')
+  await expectFits(page, page.getByRole('form', { name: 'Add person' }))
+  await page.goto(personAddress)
+  await expectFits(page, page.getByRole('heading', { name: displayName, level: 1 }))
+  await page.goto(`${personAddress}/edit`)
+  await expectFits(page, page.getByRole('form', { name: 'Edit person' }))
+  await page.goto(`${personAddress}/contact-details/edit`)
+  await expectFits(page, page.getByRole('form', { name: 'Edit contact details' }))
+
+  await page.goto('/profile')
+  await expectFits(page, page.getByRole('heading', { name: 'Account' }))
+  await page.goto('/profile/edit')
+  await expectFits(page, page.getByRole('form', { name: 'Edit your details' }))
+  await page.goto('/profile/contact-details/edit')
+  await expectFits(page, page.getByRole('form', { name: 'Edit your contact details' }))
+})
+
+test('the lists show their column headers and no "Sort by" when they have enough room themselves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+
+  await page.goto('/people')
+  await expect(page.getByRole('columnheader', { name: 'Given name' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeHidden()
+  await page.goto('/users')
+  await expect(page.getByRole('columnheader', { name: 'Username' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeHidden()
+
+  // the space of the list decides, not the window: here the menu is beside it
+  await page.setViewportSize({ width: 800, height: 800 })
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Username' })).toBeHidden()
+})

@@ -9,22 +9,25 @@ export interface Column<Item, Property extends string> {
 }
 
 // a table whose headers sort when clicked
+// cards: each row becomes a card when the list has little room (index.css); the first column is its title
 // every element has its role explicitly: when the rows are shown as cards (CSS display), browsers can take the table roles away
 export function Table<Item extends { id: string }, Property extends string>({
   caption,
+  cards = false,
   columns,
   items,
   order,
   onSort,
 }: {
   caption: string
+  cards?: boolean
   columns: readonly Column<Item, Property>[]
   items: readonly Item[]
   order: readonly Order<Property>[]
   onSort: (property: Property) => void
 }) {
   return (
-    <table role="table">
+    <table role="table" className={cards ? 'cards' : undefined}>
       <caption>{caption}</caption>
       <thead role="rowgroup">
         <tr role="row">
@@ -47,8 +50,8 @@ export function Table<Item extends { id: string }, Property extends string>({
         {items.map((item) => (
           <tr key={item.id} role="row">
             {columns.map(({ label, value }) => (
-              <td key={label} role="cell">
-                {value(item)}
+              <td key={label} role="cell" data-label={label}>
+                <span>{value(item)}</span>
               </td>
             ))}
           </tr>

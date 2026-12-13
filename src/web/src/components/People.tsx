@@ -19,6 +19,7 @@ export function People({ user }: PageProps) {
   return (
     <ListPage
       addPath={user.permissions.includes('people.create') ? '/people/new' : undefined}
+      cards
       columns={columns}
       getUrl={(query, search) => getUrl('/v1/people', { query: { ...query, NameContains: search } })}
       heading="People"

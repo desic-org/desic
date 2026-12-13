@@ -6,6 +6,7 @@ import { ListLink } from './ListLink'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
 import { SearchForm } from './SearchForm'
+import { SortBy } from './SortBy'
 import { Table, type Column } from './Table'
 
 interface ListQuery<Property extends string> {
@@ -21,6 +22,7 @@ interface ListQuery<Property extends string> {
 // search is undefined when nothing is searched, which makes the request leave it out and return everything
 export function ListPage<Item extends { id: string }, Property extends string>({
   addPath,
+  cards = false,
   columns,
   getUrl,
   heading,
@@ -30,6 +32,7 @@ export function ListPage<Item extends { id: string }, Property extends string>({
   searchLabel,
 }: {
   addPath?: string
+  cards?: boolean // for a list whose columns don't fit on a phone: a card per row, and "Sort by" instead of the headers, when the list has little room
   columns: readonly Column<Item, Property>[]
   getUrl: (query: ListQuery<Property>, search?: string) => ApiUrl<{ items: Item[]; startIndex: number; totalCount?: number | null }>
   heading: string
@@ -63,9 +66,10 @@ export function ListPage<Item extends { id: string }, Property extends string>({
         )}
       </div>
       {searchLabel && <SearchForm label={searchLabel} search={search} onSearch={(search) => change({ search })} />}
+      {cards && <SortBy columns={sortable} order={order[0]} onSort={sortBy} />}
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
-      {data && <Table caption={`Sorted by ${orderDescription.join(', then ')}`} columns={columns} items={data.items} order={order} onSort={sortBy} />}
+      {data && <Table caption={`Sorted by ${orderDescription.join(', then ')}`} cards={cards} columns={columns} items={data.items} order={order} onSort={sortBy} />}
       <Pages data={data} name={name} onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
     </section>
   )

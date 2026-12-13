@@ -54,6 +54,32 @@ describe('Users', () => {
     expect(screen.getByRole('columnheader', { name: 'Created' })).not.toHaveAttribute('aria-sort') // only allowed for one column
   })
 
+  it('sorts with "Sort by" the first column, and keeps the earlier ones like the headers', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/users', ({ request }) => {
+        const query = new URL(request.url).searchParams
+        const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}`
+        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
+      }),
+    )
+    renderPage(<Users />)
+    expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created']) // not Name: the api can't sort by it
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Active')
+    expect(await screen.findByRole('cell', { name: 'IsActive,Username true,true' })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Created')
+    expect(await screen.findByRole('cell', { name: 'CreatedOn,IsActive,Username true,true,true' })).toBeInTheDocument()
+
+    // the button changes the direction of the first one
+    await user.click(screen.getByRole('button', { name: 'Ascending, change to descending' }))
+    expect(await screen.findByRole('cell', { name: 'CreatedOn,IsActive,Username false,true,true' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descending, change to ascending' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('CreatedOn')
+  })
+
   it('goes back to the first page when the order changes', async () => {
     const user = userEvent.setup()
     server.use(
