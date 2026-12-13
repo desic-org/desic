@@ -42,10 +42,10 @@ public class TestWebAppDependencyTests : IAsyncLifetime
         }
     }
 
-    public virtual ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
+        await _factory.DisposeAsync();
         GC.SuppressFinalize(this);
-        return ValueTask.CompletedTask;
     }
 
     private async Task<OpenApiDocument> GetOpenApiDocument()
