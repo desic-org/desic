@@ -161,6 +161,7 @@ Every endpoint must state who can call it, so before adding any for the entity a
     {
         public const string Create = "invoices.create";
         public const string Read = "invoices.read";
+        public const string Update = "invoices.update";
     }
 ```
 
@@ -177,4 +178,163 @@ Administrators have new permissions automatically, other users need to be given 
 If the entity can be edited, implement `IVersioned` (a `Guid Version` property) so that nobody can unknowingly overwrite someone else's change. The version is configured as a concurrency token and set on save automatically. Use `User` as a guide: [UpdateUserRequestHandler](src/Application/Users/Update/UpdateUserRequestHandler.cs) for the use case, and [UsersController](src/Api/Controllers/V1/UsersController.cs) for returning the version in the `ETag` header and requiring it in the `If-Match` header. The version only covers the entity's own record, so don't return an `ETag` for a model that also contains other records that can change (e.g. `RoleModel`, which includes the role's permissions). A model with child records may return an `ETag` only if every change to a child record also saves the parent, so the parent's version covers it: `Person` is the example (its email addresses and phone numbers are `IPersonDetail`s, which `AuditingInterceptor` refuses to save without a change to their person). The exception is a value shown from another record that this endpoint can't change (the `displayName` of a user, which is the person's): it may be in the model, and changing it elsewhere doesn't change the `ETag`, since no update through this endpoint could lose it.
 
 ## Entity Use Cases
-In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types). A page for the entity is one entry in the frontend's [list of pages](src/web/src/pages.tsx).
+In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types).
+
+## Frontend
+The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files are components, in `src/web/src/components`.
+
+### Api Types
+[Generate the api types](src/web/README.md#api-types), and give the ones the pages use a name in [api.ts](src/web/src/api.ts):
+
+```ts
+export type Invoice = components['schemas']['Invoice']
+export type InvoiceList = components['schemas']['ListInvoicesResult']
+export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingProperty']
+```
+
+### List
+A list is its columns and a [ListPage](src/web/src/components/ListPage.tsx), which does the rest: loading, errors, sorting, pages, search, and keeping all of that in the address. Examples: [Countries.tsx](src/web/src/components/Countries.tsx) (the simplest), [Users.tsx](src/web/src/components/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/components/People.tsx) (with links and "Add").
+
+```tsx
+// Invoices.tsx
+const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] = [
+  { label: 'Number', property: 'Number', value: (invoice) => <ListLink to={`/invoices/${invoice.id}`}>{invoice.number}</ListLink> },
+  { label: 'Description', value: (invoice) => invoice.description }, // no property: the api can't sort by it
+  { label: 'Created', property: 'CreatedOn', value: (invoice) => <DateTime value={invoice.createdOn} /> },
+]
+
+export function Invoices({ user }: PageProps) {
+  return (
+    <ListPage
+      addPath={user.permissions.includes('invoices.create') ? '/invoices/new' : undefined}
+      cards
+      columns={columns}
+      getUrl={(query) => getUrl('/v1/invoices', { query })}
+      heading="Invoices"
+      name="invoices"
+    />
+  )
+}
+```
+
+- Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
+- `searchLabel` adds a form to search by name. Then also pass the text to the api, otherwise the list isn't filtered: `getUrl={(query, search) => getUrl('/v1/invoices', { query: { ...query, NameContains: search } })}`, see People.
+- Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with `DateTime`.
+
+### Pages
+Add an entry per page to [pages.tsx](src/web/src/pages.tsx), each once its component exists. Only the list has a `menuLabel`. The add and edit pages also need the permission to read, since they return to a page that shows the entity.
+
+```tsx
+  { path: '/invoices', Component: Invoices, menuLabel: 'Invoices', permissions: ['invoices.read'] },
+  { path: '/invoices/new', Component: AddInvoice, permissions: ['invoices.read', 'invoices.create'] },
+  { path: '/invoices/:id', Component: InvoiceDetails, permissions: ['invoices.read'] },
+  { path: '/invoices/:id/edit', Component: EditInvoice, permissions: ['invoices.read', 'invoices.update'] },
+```
+
+### Page Of An Item
+Shows the values, with a link to each form that the user may open. Without an `ETag` the item can't be changed, so there is no link then either. [PersonDetails.tsx](src/web/src/components/PersonDetails.tsx) is the example, also for a button to delete the item. Other records that belong to the item are shown with a [Table](src/web/src/components/Table.tsx) that is named by its heading, as the contact details in [PersonView.tsx](src/web/src/components/PersonView.tsx).
+
+```tsx
+// InvoiceDetails.tsx
+export function InvoiceDetails({ user }: PageProps) {
+  const id = useParams().id!
+  const { listSearch } = usePageState() // the search, order and page of the list
+  const { data: invoice, error, etag, reload } = useApi(getUrl('/v1/invoices/{id}', { path: { id } }))
+  const linkState: PageState = { listSearch, fromParent: true }
+  const name = invoice?.number ?? 'Invoice' // until it is loaded
+
+  return (
+    <section>
+      <Breadcrumb items={[{ label: 'Invoices', to: `/invoices${listSearch ?? ''}` }]} current={name} />
+      <PageHeading>{name}</PageHeading>
+      {error && <ErrorMessage error={error} onRetry={reload} />}
+      {invoice && (
+        <dl>
+          <dt>Description</dt>
+          <dd>{invoice.description}</dd>
+        </dl>
+      )}
+      {etag && user.permissions.includes('invoices.update') && (
+        <div className="actions">
+          <Link to={`/invoices/${id}/edit`} state={linkState} className="button">Edit</Link>
+        </div>
+      )}
+    </section>
+  )
+}
+```
+
+### Form
+One form component for adding and editing, e.g. `InvoiceForm`. No shared component does this part for you: start from [PersonForm.tsx](src/web/src/components/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:
+- uses a [TextField](src/web/src/components/TextField.tsx) per value, which shows the api's error for that value
+- disables Save and Cancel while saving, and leaves them disabled after it succeeded, so that a fast second click doesn't save twice
+- after an error keeps what was typed and moves the focus to the first field with an error, else to Save
+- shows any other error below the buttons, with an [ErrorMessage](src/web/src/components/ErrorMessage.tsx), e.g. a 409 for a number that is taken. After a 412, when someone else changed the item, it offers "Reload" (`onReload`)
+
+### Add Page
+[useFormPage](src/web/src/useFormPage.ts) returns to the right page after saving or cancelling. Example: [AddPerson.tsx](src/web/src/components/AddPerson.tsx).
+
+```tsx
+// AddInvoice.tsx
+export function AddInvoice() {
+  const list = `/invoices${usePageState().listSearch ?? ''}` // as it was when Add was clicked
+  const { close, open } = useFormPage(list)
+
+  return (
+    <section>
+      <Breadcrumb items={[{ label: 'Invoices', to: list }]} current="Add" />
+      <PageHeading>Add invoice</PageHeading>
+      <InvoiceForm
+        name="Add invoice"
+        onSave={async (body) => {
+          const invoice = await postApi('/v1/invoices', body)
+          open(`/invoices/${invoice.id}`)
+        }}
+        onCancel={close}
+      />
+    </section>
+  )
+}
+```
+
+### Edit Page
+[EditPage](src/web/src/components/EditPage.tsx) loads the item, shows the form, saves with the `ETag` and returns. It needs an api that returns the `ETag` and requires it in `If-Match` (see [Updates](#updates)). Example: [EditPerson.tsx](src/web/src/components/EditPerson.tsx).
+
+```tsx
+// EditInvoice.tsx
+export function EditInvoice() {
+  const id = useParams().id!
+  const { listSearch } = usePageState()
+  const parent = `/invoices/${id}`
+
+  return (
+    <EditPage<Invoice, InvoiceValues>
+      heading="Edit invoice"
+      parent={parent}
+      path={(invoice) => (
+        <Breadcrumb
+          items={[
+            { label: 'Invoices', to: `/invoices${listSearch ?? ''}` },
+            { label: invoice?.number ?? 'Invoice', to: parent, state: { listSearch } },
+          ]}
+          current="Edit"
+        />
+      )}
+      save={(body, etag) => putApi('/v1/invoices/{id}', { id }, body, etag)}
+      url={getUrl('/v1/invoices/{id}', { path: { id } })}
+    >
+      {({ item, ...form }) => <InvoiceForm name="Edit invoice" invoice={item} {...form} />}
+    </EditPage>
+  )
+}
+```
+
+### Buttons
+A button, or a link with the class `button`, is outlined by default. Use `primary` only for the one main action of a page (Add, Save), and `danger` for deleting. Put buttons that belong together in a `<div className="actions">`. Colors only come from the variables at the top of [index.css](src/web/src/index.css).
+
+### Tests
+- Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. Examples: [Users.test.tsx](src/web/src/components/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/components/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/components/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/components/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/components/EditPerson.test.tsx).
+- In [App.test.tsx](src/web/src/App.test.tsx) add the addresses to the test that shows which permissions are missing.
+- End-to-end: open each new page in [pages.spec.ts](src/web/e2e/pages.spec.ts) with `expectAccessible`, and at the width of a phone in [narrow.spec.ts](src/web/e2e/narrow.spec.ts) with `expectFits`. Their database is new and has no invoices, so add one first with the add page. In `narrow.spec.ts` give it the longest possible values without spaces, as for the person there, otherwise a page that is too wide isn't noticed.
+
+Finally add the new files to the list in the [frontend's readme](src/web/README.md).

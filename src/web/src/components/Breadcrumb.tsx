@@ -7,7 +7,7 @@ interface Item {
   state?: PageState
 }
 
-// the path above the heading of a page that isn't in the menu, e.g. People › Ada Lovelace › Edit; current is the page itself, without a link
+// the path above the heading of a page that is below another one, e.g. People › Ada Lovelace › Edit; current is the page itself, without a link
 export function Breadcrumb({ items, current }: { items: Item[]; current: string }) {
   return (
     <nav className="breadcrumb" aria-label="Breadcrumb">
