@@ -1,10 +1,11 @@
 import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath } from '../api'
-import type { FilterOf } from '../filters'
+import { activeFilters, type FilterOf } from '../filters'
 import { useApi } from '../useApi'
 import { useListParameters, type Order } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
 import { FilterBadges } from './FilterBadges'
 import { FilterButton } from './FilterButton'
+import { focusFilterButton } from './focusFilterButton'
 import { ListLink } from './ListLink'
 import { PageHeading } from './PageHeading'
 import { Pages } from './Pages'
@@ -36,7 +37,7 @@ export function ListPage<P extends ListPath>({
 }) {
   const sortable = columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
   const { change, filterValues, order, startIndex } = useListParameters(sortable, pageSize, maxOrderCount, filters)
-  const { data, error, reload } = useApi(
+  const { data, error, isCurrent, reload } = useApi(
     getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...filterValues }),
   )
 
@@ -46,6 +47,11 @@ export function ListPage<P extends ListPath>({
     const clicked = current === order[0] ? { ...current, ascending: !current.ascending } : current
     change({ order: [clicked, ...order.filter((x) => x !== current)].slice(0, maxOrderCount) })
   }
+
+  const isEmpty = data !== undefined && data.items.length === 0 && data.startIndex === 0
+  const isFiltered = activeFilters(filters, filterValues).length > 0
+  // while the answer for other filters is awaited, the previous data doesn't say why the list is empty
+  const emptyText = !isCurrent ? undefined : isFiltered ? `No ${name} match your filters` : `No ${name} yet`
 
   const orderDescription = order.map((x) => `${sortable.find((column) => column.property === x.property)?.label} (${x.ascending ? 'ascending' : 'descending'})`)
   return (
@@ -63,10 +69,27 @@ export function ListPage<P extends ListPath>({
       </div>
       <FilterBadges filters={filters} values={filterValues} onChange={(filterValues) => change({ filterValues })} />
       {cards && <SortBy columns={sortable} order={order[0]} onSort={sortBy} />}
-      {!data && !error && <p>Loading...</p>}
+      {((!data && !error) || (isEmpty && !isCurrent)) && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
-      {data && <Table caption={`Sorted by ${orderDescription.join(', then ')}`} cards={cards} columns={columns} items={data.items} order={order} onSort={sortBy} />}
-      <Pages data={data} name={name} onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
+      {data && !isEmpty && (
+        <div ref={focusFilterButton}>
+          <Table caption={`Sorted by ${orderDescription.join(', then ')}`} cards={cards} columns={columns} items={data.items} order={order} onSort={sortBy} />
+        </div>
+      )}
+      <Pages
+        data={data}
+        emptyText={emptyText}
+        isEmpty={isEmpty}
+        name={name}
+        onChange={(startIndex, options) => change({ startIndex }, options)}
+        pageSize={pageSize}
+        startIndex={startIndex}
+      />
+      {isEmpty && isFiltered && (
+        <button ref={focusFilterButton} onClick={() => change({ filterValues: {} })}>
+          Clear filters
+        </button>
+      )}
     </section>
   )
 }

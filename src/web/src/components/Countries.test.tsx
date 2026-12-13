@@ -140,7 +140,7 @@ describe('Countries', () => {
     expect(screen.getByRole('search', { name: 'Filter countries' })).toBeInTheDocument()
   })
 
-  it('says so when no countries are found', async () => {
+  it('says so when no countries match the filters, instead of the table and the page buttons', async () => {
     const user = userEvent.setup()
     server.use(
       http.get('/api/v1/iso3166-countries', ({ request }) =>
@@ -152,9 +152,10 @@ describe('Countries', () => {
     await user.click(await screen.findByRole('button', { name: 'Filter' }))
     await user.keyboard('Atlantis{Enter}')
 
-    expect(await screen.findByText('No countries found')).toHaveRole('status')
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(await screen.findByText('No countries match your filters')).toHaveRole('status')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
   })
 
   it('ignores the response of a page that was skipped', async () => {

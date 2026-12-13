@@ -5,10 +5,12 @@ interface Result<T> {
   data?: T
   error?: ApiError
   etag?: string
+  url?: string // what the result belongs to
 }
 
 // loads the data when the component is shown and whenever the url changes; the previous data is kept until the new data arrives
-export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set: (data: T) => void } {
+// isCurrent: whether the result belongs to the url, and not still to the previous one
+export function useApi<T>(url: ApiUrl<T>): Omit<Result<T>, 'url'> & { isCurrent: boolean; reload: () => void; set: (data: T) => void } {
   const [result, setResult] = useState<Result<T>>({})
   const [loadCount, setLoadCount] = useState(0)
   const controllerRef = useRef<AbortController>(null)
@@ -18,10 +20,10 @@ export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set
     controllerRef.current = controller
     getApi(url, controller.signal).then(
       ({ data, etag }) => {
-        if (!controller.signal.aborted) setResult({ data, etag })
+        if (!controller.signal.aborted) setResult({ data, etag, url })
       },
       (error) => {
-        if (!controller.signal.aborted) setResult({ error: error instanceof ApiError ? error : new ApiError(0, { title: String(error) }) })
+        if (!controller.signal.aborted) setResult({ error: error instanceof ApiError ? error : new ApiError(0, { title: String(error) }), url })
       },
     )
     return () => controller.abort()
@@ -30,8 +32,8 @@ export function useApi<T>(url: ApiUrl<T>): Result<T> & { reload: () => void; set
   // replaces the loaded value after a successful change, without an ETag, which was the one of the old value; a load still running would overwrite it with older data
   function set(data: T) {
     controllerRef.current?.abort()
-    setResult({ data })
+    setResult({ data, url })
   }
 
-  return { ...result, reload: () => setLoadCount((count) => count + 1), set }
+  return { ...result, isCurrent: result.url === url, reload: () => setLoadCount((count) => count + 1), set }
 }

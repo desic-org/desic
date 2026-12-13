@@ -341,7 +341,6 @@ describe('People', () => {
   it.each([
     [12, '11-12 of 12', '?page=2'],
     [10, '1-10 of 10', ''],
-    [0, 'No people found', ''],
   ])('goes to the last page when the page is past the end of the %i people', async (total, status, search) => {
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, total))))
 
@@ -350,6 +349,15 @@ describe('People', () => {
     expect(await screen.findByText(status)).toBeInTheDocument()
     expect(window.location.search).toBe(search)
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  })
+
+  it('goes to the first page when the page is past the end of an empty list', async () => {
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 0))))
+
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?page=3')
+
+    expect(await screen.findByText('No people yet')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
   })
 
   it('says nothing about the people while the last page is loaded after a page past the end', async () => {
@@ -366,6 +374,7 @@ describe('People', () => {
 
     await vi.waitFor(() => expect(window.location.search).toBe(''))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument() // not shown as an empty list
     release()
     expect(await screen.findByText('1-10 of 10')).toBeInTheDocument()
   })
@@ -402,27 +411,63 @@ describe('People', () => {
     await vi.waitFor(() => expect(url).toContain('NameContains=Zo%C3%AB+%C3%98rsted'))
   })
 
-  it('says so when no people are found', async () => {
+  it('says so when no people match the filters, and clears them, without saying why the list is empty before that is known', async () => {
     const user = userEvent.setup()
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
     server.use(
-      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 0 : 12))),
+      http.get('/api/v1/people', async ({ request }) => {
+        if (new URL(request.url).searchParams.has('NameContains')) return HttpResponse.json(getPeople(request, 0))
+        await gate
+        return HttpResponse.json(getPeople(request, 12))
+      }),
     )
-    renderPage(<People {...pageProps(['people.read'])} />)
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Atlantis&sort=GivenName')
 
-    await user.click(await screen.findByRole('button', { name: 'Filter' }))
-    await user.keyboard('Atlantis{Enter}')
+    expect(await screen.findByText('No people match your filters')).toHaveRole('status')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toBeInTheDocument() // stays, so that it doesn't move
 
-    expect(await screen.findByText('No people found')).toHaveRole('status')
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+
+    release()
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument()
+    expect(window.location.search).toBe('?sort=GivenName')
   })
 
-  it('says so when there are no people', async () => {
+  it('says so when there are no people yet, with nothing to clear', async () => {
     server.use(http.get('/api/v1/people', () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })))
 
     renderPage(<People {...pageProps(['people.read'])} />)
 
-    expect(await screen.findByText('No people found')).toBeInTheDocument()
+    expect(await screen.findByText('No people yet')).toHaveRole('status')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+  })
+
+  it.each(['Given name', 'Next'])('moves the focus to the filter button when going back to a list without results removes "%s", which has it', async (name) => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 0 : 12))),
+    )
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Atlantis')
+    await user.click(await screen.findByRole('button', { name: 'Clear filters' }))
+    const button = await screen.findByRole('button', { name })
+    button.focus()
+
+    await go('back')
+
+    expect(await screen.findByText('No people match your filters')).toBeInTheDocument()
+    expect(button).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toHaveFocus()
   })
 
   it('can try again when the list could not be loaded', async () => {
