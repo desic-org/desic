@@ -1,8 +1,9 @@
 import { useState, type SubmitEvent } from 'react'
+import { parse, type Filter } from '../filters'
 import { TextField } from './TextField'
 
-// searches a list by name when it is submitted; also follows a search text that changes without this form, e.g. by going back
-export function SearchForm({ label, search, onSearch }: { label: string; search: string; onSearch: (search: string) => void }) {
+// filters a list by a text when it is submitted; also follows a text that changes without this form, e.g. by going back
+export function SearchForm({ filter, label, search = '', onSearch }: { filter: Filter; label: string; search?: string; onSearch: (search?: string) => void }) {
   const [text, setText] = useState(search) // what was typed, only used after submitting it
   const [shownSearch, setShownSearch] = useState(search)
   if (shownSearch !== search) {
@@ -12,12 +13,12 @@ export function SearchForm({ label, search, onSearch }: { label: string; search:
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
-    onSearch(text.trim())
+    onSearch(parse(text))
   }
 
   return (
     <form role="search" aria-label={label} onSubmit={submit}>
-      <TextField label="Name contains" type="search" value={text} onChange={(event) => setText(event.target.value)} />
+      <TextField label={filter.label} type="search" value={text} onChange={(event) => setText(event.target.value)} />
       <button>Search</button>
     </form>
   )

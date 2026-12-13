@@ -159,6 +159,7 @@ describe('People', () => {
     expect(search).toBeInTheDocument()
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
     expect(searches).toEqual([null, null, 'Zoë'])
+    expect(window.location.search).toBe('?nameContains=Zo%C3%AB')
   })
 
   it('shows the list of the address, with its search text in the search box', async () => {
@@ -170,7 +171,7 @@ describe('People', () => {
       }),
     )
 
-    renderPage(<People {...pageProps(['people.read'])} />, '/people?search=Ada&sort=-CreatedOn&page=2')
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&sort=-CreatedOn&page=2')
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('Ada')
@@ -194,7 +195,7 @@ describe('People', () => {
     expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox'), 'Zoë{Enter}')
     expect(await screen.findByText('1-10 of 11')).toBeInTheDocument()
-    expect(window.location.search).toBe('?search=Zo%C3%AB&sort=GivenName')
+    expect(window.location.search).toBe('?nameContains=Zo%C3%AB&sort=GivenName')
 
     await go('back')
 
@@ -213,13 +214,13 @@ describe('People', () => {
   it('does not change the address while a search text is typed', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
-    renderPage(<People {...pageProps(['people.read'])} />, '/people?search=Ada')
+    renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada')
     await screen.findByText('1-10 of 12')
 
     await user.clear(screen.getByRole('searchbox'))
     await user.type(screen.getByRole('searchbox'), 'Grace')
 
-    expect(window.location.search).toBe('?search=Ada')
+    expect(window.location.search).toBe('?nameContains=Ada')
   })
 
   it('does not add a step to the back button when the same text is searched again', async () => {

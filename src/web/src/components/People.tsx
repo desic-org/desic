@@ -1,4 +1,5 @@
-import { getUrl, type PersonList, type PersonOrderingProperty } from '../api'
+import type { PersonList, PersonOrderingProperty } from '../api'
+import type { FilterOf } from '../filters'
 import type { PageProps } from '../pages'
 import { DateTime } from './DateTime'
 import { ListLink } from './ListLink'
@@ -14,17 +15,19 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
   { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
 ]
 
-// a list that can be searched, and sorted by one column; a person's name links to its page
+const filters: FilterOf<'/v1/people'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]
+
+// a list that can be filtered, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {
   return (
     <ListPage
       addPath={user.permissions.includes('people.create') ? '/people/new' : undefined}
       cards
       columns={columns}
-      getUrl={(query, search) => getUrl('/v1/people', { query: { ...query, NameContains: search } })}
+      filters={filters}
       heading="People"
       name="people"
-      searchLabel="Search people"
+      path="/v1/people"
     />
   )
 }

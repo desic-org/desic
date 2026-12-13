@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { parameterOf, parse, type Filter, type FilterValues } from './filters'
 
 export interface Order<Property extends string> {
   ascending: boolean
@@ -6,14 +7,19 @@ export interface Order<Property extends string> {
 }
 
 interface ListParameters<Property extends string> {
+  filterValues: FilterValues
   order: Order<Property>[]
-  search: string
   startIndex: number
 }
 
-// the search text, order and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
-// e.g. ?search=ada&sort=-CreatedOn,DisplayName&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
-export function useListParameters<Property extends string>(columns: readonly { property: Property }[], pageSize: number, maxOrderCount = 1) {
+// the filters, order and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
+// e.g. ?nameContains=ada&sort=-CreatedOn,DisplayName&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
+export function useListParameters<Property extends string>(
+  columns: readonly { property: Property }[],
+  pageSize: number,
+  maxOrderCount = 1,
+  filters: readonly Filter[] = [],
+) {
   const [parameters, setParameters] = useSearchParams()
 
   const order: Order<Property>[] = []
@@ -25,19 +31,23 @@ export function useListParameters<Property extends string>(columns: readonly { p
   if (order.length === 0) order.push({ ascending: true, property: columns[0].property })
 
   const page = /^[1-9]\d{0,5}$/.test(parameters.get('page') ?? '') ? Number(parameters.get('page')) : 1
-  const current: ListParameters<Property> = { order, search: parameters.get('search')?.trim() ?? '', startIndex: (page - 1) * pageSize }
+  const filterValues: FilterValues = Object.fromEntries(filters.map((filter) => [filter.property, parse(parameters.get(parameterOf(filter)))]))
+  const current: ListParameters<Property> = { filterValues, order, startIndex: (page - 1) * pageSize }
 
   // only what is not the default
-  function toQuery({ order, search, startIndex }: ListParameters<Property>) {
+  function toQuery({ filterValues, order, startIndex }: ListParameters<Property>) {
     const query = new URLSearchParams()
-    if (search) query.set('search', search)
+    for (const filter of filters) {
+      const value = filterValues[filter.property]
+      if (value !== undefined) query.set(parameterOf(filter), value)
+    }
     const sort = order.map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
     if (sort !== columns[0].property) query.set('sort', sort)
     if (startIndex > 0) query.set('page', String(startIndex / pageSize + 1))
     return query.toString()
   }
 
-  // the api searches and sorts the whole list, not only the items on this page, so another search text or order starts again at the first page
+  // the api filters and sorts the whole list, not only the items on this page, so another filter or order starts again at the first page
   // the values are compared, not the text of the address, which can have another order, invalid values or other parameters: those are only tidied up, without a new step
   function change(changes: Partial<ListParameters<Property>>, options?: { replace: boolean }) {
     const next = toQuery({ ...current, startIndex: 0, ...changes })

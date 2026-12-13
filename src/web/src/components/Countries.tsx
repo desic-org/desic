@@ -1,4 +1,5 @@
-import { getUrl, type CountryList, type CountryOrderingProperty } from '../api'
+import type { CountryList, CountryOrderingProperty } from '../api'
+import type { FilterOf } from '../filters'
 import { ListPage } from './ListPage'
 import type { Column } from './Table'
 
@@ -9,14 +10,8 @@ const columns: Column<CountryList['items'][number], CountryOrderingProperty>[] =
   { label: 'Number', property: 'IsoId', value: (country) => String(country.isoId).padStart(3, '0') },
 ]
 
+const filters: FilterOf<'/v1/iso3166-countries'>[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }]
+
 export function Countries() {
-  return (
-    <ListPage
-      columns={columns}
-      getUrl={(query, search) => getUrl('/v1/iso3166-countries', { query: { ...query, NameContains: search } })}
-      heading="Countries"
-      name="countries"
-      searchLabel="Search countries"
-    />
-  )
+  return <ListPage columns={columns} filters={filters} heading="Countries" name="countries" path="/v1/iso3166-countries" />
 }

@@ -227,7 +227,7 @@ describe('Countries', () => {
         return HttpResponse.json(getCountries(request, 30))
       }),
     )
-    renderPage(<Countries />, '/countries?search=land&sort=-IsoId&page=2')
+    renderPage(<Countries />, '/countries?nameContains=land&sort=-IsoId&page=2')
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Name contains' })).toHaveValue('land')
@@ -236,7 +236,7 @@ describe('Countries', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('21-30 of 30')).toBeInTheDocument()
-    expect(window.location.search).toBe('?search=land&sort=-IsoId&page=3')
+    expect(window.location.search).toBe('?nameContains=land&sort=-IsoId&page=3')
     await go('back')
 
     expect(await screen.findByText('11-20 of 30')).toBeInTheDocument()

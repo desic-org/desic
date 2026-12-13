@@ -69,8 +69,8 @@ describe('App', () => {
     ['/countries', '/bff/login?returnUrl=%2Fcountries'],
     ['/countries?signin=failed', '/bff/login?returnUrl=%2Fcountries'],
     ['/countries?x=1&signin=failed&y=2', '/bff/login?returnUrl=%2Fcountries%3Fx%3D1%26y%3D2'],
-    ['/people?search=R%26D%3D1%25+x%2By%C3%A9', '/bff/login?returnUrl=%2Fpeople%3Fsearch%3DR%2526D%253D1%2525%2Bx%252By%25C3%25A9'],
-    ['/people?search=a%20b', '/bff/login?returnUrl=%2Fpeople%3Fsearch%3Da%2Bb'],
+    ['/people?nameContains=R%26D%3D1%25+x%2By%C3%A9', '/bff/login?returnUrl=%2Fpeople%3FnameContains%3DR%2526D%253D1%2525%2Bx%252By%25C3%25A9'],
+    ['/people?nameContains=a%20b', '/bff/login?returnUrl=%2Fpeople%3FnameContains%3Da%2Bb'],
   ])('signs in and returns to the page at %s', async (address, link) => {
     server.use(http.get('/api/v1/me', () => HttpResponse.json({}, { status: 401 })))
 
@@ -333,7 +333,7 @@ describe('App', () => {
     return state
   }
 
-  const listAddress = '/people?search=Person&sort=-CreatedOn&page=2'
+  const listAddress = '/people?nameContains=Person&sort=-CreatedOn&page=2'
 
   it('opens the page of a person that was added, and shows the list and not the form when going back', async () => {
     const user = userEvent.setup()

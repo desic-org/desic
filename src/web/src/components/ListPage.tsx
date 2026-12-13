@@ -1,4 +1,5 @@
-import type { ApiUrl } from '../api'
+import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath } from '../api'
+import type { FilterOf } from '../filters'
 import { useApi } from '../useApi'
 import { useListParameters, type Order } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
@@ -9,47 +10,38 @@ import { SearchForm } from './SearchForm'
 import { SortBy } from './SortBy'
 import { Table, type Column } from './Table'
 
-interface ListQuery<Property extends string> {
-  Asc: boolean[]
-  Count: number
-  IncludeTotalCount: true
-  OrderBy: Property[]
-  StartIndex: number
-}
-
-// a whole list page: heading, optional "Add" and search, the table with sorting, and the pages; the address keeps the search, order and page
+// a whole list page: heading, optional "Add" and filters, the table with sorting, and the pages; the address keeps the filters, order and page
 // maxOrderCount: how many columns it can be sorted by at once; each one decides the order of the items that have the same value in the columns before it
-// search is undefined when nothing is searched, which makes the request leave it out and return everything
-export function ListPage<Item extends { id: string }, Property extends string>({
+export function ListPage<P extends ListPath>({
   addPath,
   cards = false,
   columns,
-  getUrl,
+  filters = [],
   heading,
   maxOrderCount = 1,
   name,
   pageSize = 10,
-  searchLabel,
+  path,
 }: {
   addPath?: string
   cards?: boolean // for a list whose columns don't fit on a phone: a card per row, and "Sort by" instead of the headers, when the list has little room
-  columns: readonly Column<Item, Property>[]
-  getUrl: (query: ListQuery<Property>, search?: string) => ApiUrl<{ items: Item[]; startIndex: number; totalCount?: number | null }>
+  columns: readonly Column<ListItem<P>, ListOrderingProperty<P>>[]
+  filters?: readonly NoInfer<FilterOf<P>>[] // only the path decides P
   heading: string
   maxOrderCount?: number
   name: string // of the items, e.g. countries
   pageSize?: number
-  searchLabel?: string // no search form without it
+  path: P // of the api
 }) {
   const sortable = columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
-  const { change, order, search, startIndex } = useListParameters(sortable, pageSize, maxOrderCount)
+  const { change, filterValues, order, startIndex } = useListParameters(sortable, pageSize, maxOrderCount, filters)
   const { data, error, reload } = useApi(
-    getUrl({ Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex }, search || undefined),
+    getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...filterValues }),
   )
 
   // the clicked column becomes the first one, or changes direction if it already is; the columns clicked before it follow, most recent first
-  function sortBy(property: Property) {
-    const current: Order<Property> = order.find((x) => x.property === property) ?? { ascending: true, property }
+  function sortBy(property: ListOrderingProperty<P>) {
+    const current: Order<ListOrderingProperty<P>> = order.find((x) => x.property === property) ?? { ascending: true, property }
     const clicked = current === order[0] ? { ...current, ascending: !current.ascending } : current
     change({ order: [clicked, ...order.filter((x) => x !== current)].slice(0, maxOrderCount) })
   }
@@ -65,7 +57,14 @@ export function ListPage<Item extends { id: string }, Property extends string>({
           </ListLink>
         )}
       </div>
-      {searchLabel && <SearchForm label={searchLabel} search={search} onSearch={(search) => change({ search })} />}
+      {filters.length > 0 && (
+        <SearchForm
+          filter={filters[0]}
+          label={`Search ${name}`}
+          search={filterValues[filters[0].property]}
+          onSearch={(text) => change({ filterValues: { ...filterValues, [filters[0].property]: text } })}
+        />
+      )}
       {cards && <SortBy columns={sortable} order={order[0]} onSort={sortBy} />}
       {!data && !error && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}

@@ -1,4 +1,4 @@
-import { getUrl, type UserList, type UserOrderingProperty } from '../api'
+import type { UserList, UserOrderingProperty } from '../api'
 import { DateTime } from './DateTime'
 import { ListPage } from './ListPage'
 import type { Column } from './Table'
@@ -12,5 +12,5 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
 
 // can be sorted by several columns (the api doesn't accept more than three)
 export function Users() {
-  return <ListPage cards columns={columns} getUrl={(query) => getUrl('/v1/users', { query })} heading="Users" maxOrderCount={3} name="users" pageSize={5} />
+  return <ListPage cards columns={columns} heading="Users" maxOrderCount={3} name="users" pageSize={5} path="/v1/users" />
 }

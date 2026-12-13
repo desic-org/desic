@@ -2,20 +2,25 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { go, renderPage } from './test/renderPage'
+import type { Filter, FilterValues } from './filters'
 import { useListParameters } from './useListParameters'
 
 const columns = [{ property: 'Name' }, { property: 'Code' }, { property: 'Size' }]
+const filters: Filter[] = [
+  { kind: 'text', label: 'Name contains', property: 'NameContains' },
+  { kind: 'text', label: 'City', property: 'City' },
+]
 
 // shows what the hook reads from the address, and changes it with buttons
 function List() {
-  const { change, order, search, startIndex } = useListParameters(columns, 10, 2)
+  const { change, filterValues, order, startIndex } = useListParameters(columns, 10, 2, filters)
   return (
     <>
-      <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), search, startIndex })}</output>
+      <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), filterValues, startIndex })}</output>
       <button onClick={() => change({ order: [{ ascending: true, property: 'Name' }] })}>Sort by Name</button>
       <button onClick={() => change({ order: [{ ascending: false, property: 'Code' }] })}>Sort by Code descending</button>
-      <button onClick={() => change({ search: 'ada' })}>Search ada</button>
-      <button onClick={() => change({ search: '' })}>Clear search</button>
+      <button onClick={() => change({ filterValues: { ...filterValues, NameContains: 'ada' } })}>Filter by ada</button>
+      <button onClick={() => change({ filterValues: { ...filterValues, NameContains: undefined } })}>Remove ada</button>
       <button onClick={() => change({ startIndex: startIndex + 10 })}>Next</button>
       <button onClick={() => change({ startIndex: 0 })}>First</button>
     </>
@@ -23,7 +28,7 @@ function List() {
 }
 
 function read() {
-  return JSON.parse(screen.getByRole('status').textContent) as { order: string[]; search: string; startIndex: number }
+  return JSON.parse(screen.getByRole('status').textContent) as { filterValues: FilterValues; order: string[]; startIndex: number } // without the filters that are undefined
 }
 
 describe('useListParameters', () => {
@@ -77,104 +82,122 @@ describe('useListParameters', () => {
   })
 
   it.each([
-    ['', ''],
-    ['ada', 'ada'],
-    ['%20ada%20', 'ada'],
-    ['%20', ''],
-    ['ada&search=grace', 'ada'], // duplicate parameter, the first one counts
-  ])('reads the search text of search=%s as "%s"', (search, expected) => {
-    renderPage(<List />, `/list?search=${search}`)
+    ['nameContains=', {}],
+    ['nameContains=ada', { NameContains: 'ada' }],
+    ['nameContains=%20ada%20', { NameContains: 'ada' }],
+    ['nameContains=%20', {}],
+    ['nameContains=ada&nameContains=grace', { NameContains: 'ada' }], // duplicate parameter, the first one counts
+    ['city=london&nameContains=ada', { City: 'london', NameContains: 'ada' }],
+    ['NameContains=ada', {}], // case matters
+    ['search=ada&code=a&nameContains=ada', { NameContains: 'ada' }], // the others aren't filters of this list
+  ])('reads the filters of %s as %j', (query, expected) => {
+    renderPage(<List />, `/list?${query}`)
 
-    expect(read().search).toBe(expected)
+    expect(read().filterValues).toEqual(expected)
+  })
+
+  it('keeps the other filters when one changes', async () => {
+    const user = userEvent.setup()
+    renderPage(<List />, '/list?city=london')
+
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
+
+    expect(read().filterValues).toEqual({ City: 'london', NameContains: 'ada' })
+    expect(window.location.search).toBe('?nameContains=ada&city=london')
+
+    await user.click(screen.getByRole('button', { name: 'Remove ada' }))
+
+    expect(read().filterValues).toEqual({ City: 'london' })
+    expect(window.location.search).toBe('?city=london')
   })
 
   it('keeps the values of the address as they are when it is opened', () => {
-    renderPage(<List />, '/list?search=ada&sort=-Code,Name&page=3')
+    renderPage(<List />, '/list?nameContains=ada&sort=-Code,Name&page=3')
 
-    expect(read()).toEqual({ order: ['-Code', 'Name'], search: 'ada', startIndex: 20 })
-    expect(window.location.search).toBe('?search=ada&sort=-Code,Name&page=3')
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code', 'Name'], startIndex: 20 })
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code,Name&page=3')
   })
 
   it('leaves the values out of the address that are the default, and the invalid ones', async () => {
     const user = userEvent.setup()
-    renderPage(<List />, '/list?search=ada&sort=Unknown&page=0')
+    renderPage(<List />, '/list?nameContains=ada&sort=Unknown&page=0')
 
     await user.click(screen.getByRole('button', { name: 'Sort by Name' }))
 
-    expect(window.location.search).toBe('?search=ada')
+    expect(window.location.search).toBe('?nameContains=ada')
 
-    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+    await user.click(screen.getByRole('button', { name: 'Remove ada' }))
 
     expect(window.location.search).toBe('')
   })
 
-  it('starts at the first page when the search or the order changes', async () => {
+  it('starts at the first page when a filter or the order changes', async () => {
     const user = userEvent.setup()
     renderPage(<List />, '/list?page=3&sort=-Code')
 
-    await user.click(screen.getByRole('button', { name: 'Search ada' }))
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
 
-    expect(window.location.search).toBe('?search=ada&sort=-Code')
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code')
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(window.location.search).toBe('?search=ada&sort=-Code&page=2')
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code&page=2')
     await user.click(screen.getByRole('button', { name: 'Sort by Name' }))
 
-    expect(window.location.search).toBe('?search=ada')
+    expect(window.location.search).toBe('?nameContains=ada')
   })
 
-  it('keeps search and order when the page changes', async () => {
+  it('keeps filters and order when the page changes', async () => {
     const user = userEvent.setup()
-    renderPage(<List />, '/list?search=ada&sort=-Code')
+    renderPage(<List />, '/list?nameContains=ada&sort=-Code')
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(window.location.search).toBe('?search=ada&sort=-Code&page=2')
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code&page=2')
 
     await user.click(screen.getByRole('button', { name: 'First' }))
-    expect(window.location.search).toBe('?search=ada&sort=-Code')
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code')
   })
 
   it('makes each change a step of the back button', async () => {
     const user = userEvent.setup()
     renderPage(<List />, '/list')
 
-    await user.click(screen.getByRole('button', { name: 'Search ada' }))
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
     await user.click(screen.getByRole('button', { name: 'Sort by Code descending' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(read()).toEqual({ order: ['-Code'], search: 'ada', startIndex: 10 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], startIndex: 10 })
 
     await go('back')
-    expect(read()).toEqual({ order: ['-Code'], search: 'ada', startIndex: 0 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], startIndex: 0 })
     await go('back')
-    expect(read()).toEqual({ order: ['Name'], search: 'ada', startIndex: 0 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['Name'], startIndex: 0 })
     await go('back')
-    expect(read()).toEqual({ order: ['Name'], search: '', startIndex: 0 })
+    expect(read()).toEqual({ filterValues: {}, order: ['Name'], startIndex: 0 })
   })
 
-  it('adds no step to the back button when nothing changes, e.g. when the same text is searched again', async () => {
+  it('adds no step to the back button when nothing changes, e.g. when the same filter is applied again', async () => {
     const user = userEvent.setup()
     renderPage(<List />, '/list')
 
-    await user.click(screen.getByRole('button', { name: 'Search ada' }))
-    await user.click(screen.getByRole('button', { name: 'Search ada' }))
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
     await user.click(screen.getByRole('button', { name: 'Sort by Name' })) // the default, which the address doesn't have
     await user.click(screen.getByRole('button', { name: 'First' }))
-    expect(read().search).toBe('ada')
+    expect(read().filterValues).toEqual({ NameContains: 'ada' })
 
     await go('back')
 
-    expect(read().search).toBe('')
+    expect(read().filterValues).toEqual({})
   })
 
-  it.each(['?sort=Code&search=ada', '?search=ada&page=0', '?search=ada&sort=Unknown', '?search=ada&x=1', '?search=%20ada%20'])(
-    'adds no step to the back button when the same text is searched at %s, whatever else the address has',
+  it.each(['?sort=Code&nameContains=ada', '?nameContains=ada&page=0', '?nameContains=ada&sort=Unknown', '?nameContains=ada&x=1', '?nameContains=%20ada%20'])(
+    'adds no step to the back button when the same filter is applied at %s, whatever else the address has',
     async (query) => {
       const user = userEvent.setup()
       window.history.pushState(null, '', '/') // removes the steps that going back in another test left ahead, which would hide a new one
       renderPage(<List />, `/list${query}`)
       const steps = window.history.length
 
-      await user.click(screen.getByRole('button', { name: 'Search ada' }))
+      await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
 
       expect(window.history.length).toBe(steps)
     },
