@@ -764,6 +764,76 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus()
   })
 
+  // the answers of one api address in turn: a failure, then the second failure, then the given answer; call it after signedInAs, later handlers take precedence
+  function answersAfterTwoFailures(path: string, success: () => Response, secondFailure = () => HttpResponse.json({ title: 'Second failure' }, { status: 500 })) {
+    let requests = 0
+    server.use(
+      http.get(path, () => {
+        requests++
+        return requests === 1 ? HttpResponse.json({ title: 'First failure' }, { status: 500 }) : requests === 2 ? secondFailure() : success()
+      }),
+    )
+  }
+
+  const personAnswer = () => HttpResponse.json({ ...person, id: '2' }, { headers: { ETag: '"1"' } })
+  const emptyList = () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })
+  it.each([
+    ['/countries', '/api/v1/iso3166-countries', emptyList],
+    ['/people', '/api/v1/people', emptyList],
+    ['/users', '/api/v1/users', emptyList],
+    ['/people/2', '/api/v1/people/2', personAnswer],
+    ['/profile', '/api/v1/me/person', personAnswer],
+  ])('keeps the focus on "Try again" when it fails again at %s, and moves it to the heading when it works', async (address, path, success) => {
+    const user = userEvent.setup()
+    signedInAs(['countries.read', 'people.read', 'users.read'])
+    answersAfterTwoFailures(path, success)
+    renderPage(<App />, address)
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText(/Second failure/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument())
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('moves the focus to the heading when "Try again" is answered with an ended session', async () => {
+    const user = userEvent.setup()
+    signedInAs(['countries.read'])
+    answersAfterTwoFailures('/api/v1/iso3166-countries', emptyList, () => HttpResponse.json({}, { status: 401 }))
+    renderPage(<App />, '/countries')
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in again' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('does not move the focus to the heading when "Try again" works after the user clicked somewhere else', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const gate = new Promise<void>((resolve) => (answer = resolve))
+    let requests = 0
+    server.use(
+      http.get('/api/v1/iso3166-countries', async () => {
+        if (++requests === 1) return HttpResponse.json({ title: 'First failure' }, { status: 500 })
+        await gate
+        return HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })
+      }),
+    )
+    signedInAs(['countries.read'])
+    renderPage(<App />, '/countries')
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    await user.click(screen.getByText(/First failure/)) // plain text, so nothing has the focus; react itself would give it back to e.g. the search box
+
+    answer()
+
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument())
+    expect(document.body).toHaveFocus()
+  })
+
   it('leaves the page that was opened in the meantime when deleting a person is answered later', async () => {
     const user = userEvent.setup()
     let answer = () => {}

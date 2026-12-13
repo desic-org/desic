@@ -1,95 +1,29 @@
-import { Link, useLocation } from 'react-router'
-import { getUrl, type PersonOrderingProperty } from '../api'
+import { getUrl, type PersonList, type PersonOrderingProperty } from '../api'
 import type { PageProps } from '../pages'
-import { useApi } from '../useApi'
-import type { PageState } from '../useFormPage'
-import { useListParameters } from '../useListParameters'
-import { ErrorMessage } from './ErrorMessage'
-import { PageHeading } from './PageHeading'
-import { Pages } from './Pages'
+import { DateTime } from './DateTime'
+import { ListLink } from './ListLink'
+import { ListPage } from './ListPage'
 import { personName } from './personName'
-import { SearchForm } from './SearchForm'
-import { SortableHeader } from './SortableHeader'
+import type { Column } from './Table'
 
-const pageSize = 10
-
-const columns: { label: string; property: PersonOrderingProperty }[] = [
-  { label: 'Name', property: 'DisplayName' },
-  { label: 'Given name', property: 'GivenName' },
-  { label: 'Family name', property: 'FamilyName' },
-  { label: 'Created', property: 'CreatedOn' },
+const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
+  { label: 'Name', property: 'DisplayName', value: (person) => <ListLink to={`/people/${person.id}`}>{personName(person)}</ListLink> },
+  { label: 'Given name', property: 'GivenName', value: (person) => person.givenName },
+  { label: 'Family name', property: 'FamilyName', value: (person) => person.familyName },
+  { label: 'Created', property: 'CreatedOn', value: (person) => <DateTime value={person.createdOn} /> },
+  { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
 ]
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 // a list that can be searched, and sorted by one column; a person's name links to its page
 export function People({ user }: PageProps) {
-  const { search } = useLocation()
-  const linkState: PageState = { listSearch: search }
-  const { change, order: [order], search: nameContains, startIndex } = useListParameters(columns, pageSize)
-  const { data, error, reload } = useApi(
-    getUrl('/v1/people', {
-      query: {
-        Asc: [order.ascending],
-        Count: pageSize,
-        IncludeTotalCount: true,
-        NameContains: nameContains || undefined, // undefined leaves it out, which returns all people
-        OrderBy: [order.property],
-        StartIndex: startIndex,
-      },
-    }),
-  )
-
-  function sortBy(property: PersonOrderingProperty) {
-    change({ order: [{ ascending: property !== order.property || !order.ascending, property }] })
-  }
-
-  const orderLabel = columns.find((column) => column.property === order.property)?.label
   return (
-    <section>
-      <div className="page-header">
-        <PageHeading>People</PageHeading>
-        {user.permissions.includes('people.create') && (
-          <Link to="/people/new" state={{ ...linkState, fromParent: true } satisfies PageState} className="button primary">Add</Link>
-        )}
-      </div>
-      <SearchForm label="Search people" search={nameContains} onSearch={(search) => change({ search })} />
-      {!data && !error && <p>Loading...</p>}
-      {error && <ErrorMessage error={error} onRetry={reload} />}
-      {data && (
-        <table>
-          <caption>
-            Sorted by {orderLabel} ({order.ascending ? 'ascending' : 'descending'})
-          </caption>
-          <thead>
-            <tr>
-              {columns.map(({ label, property }) => (
-                <SortableHeader
-                  key={property}
-                  ascending={property === order.property ? order.ascending : undefined}
-                  label={label}
-                  onSort={() => sortBy(property)}
-                />
-              ))}
-              <th>User</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((person) => (
-              <tr key={person.id}>
-                <td>
-                  <Link to={`/people/${person.id}`} state={linkState}>{personName(person)}</Link>
-                </td>
-                <td>{person.givenName ?? ''}</td>
-                <td>{person.familyName ?? ''}</td>
-                <td>{dateFormat.format(new Date(person.createdOn))}</td>
-                <td>{person.userId ? 'Yes' : 'No'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <Pages data={data} name="people" onChange={(startIndex, options) => change({ startIndex }, options)} pageSize={pageSize} startIndex={startIndex} />
-    </section>
+    <ListPage
+      addPath={user.permissions.includes('people.create') ? '/people/new' : undefined}
+      columns={columns}
+      getUrl={(query, search) => getUrl('/v1/people', { query: { ...query, NameContains: search } })}
+      heading="People"
+      name="people"
+      searchLabel="Search people"
+    />
   )
 }

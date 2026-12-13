@@ -10,7 +10,7 @@ export function SortableHeader({ ascending, label, onSort, position }: Props) {
   // only for one column at a time; when there are several, describe the complete order in the caption of the table
   const ariaSort = ascending === undefined || (position ?? 1) > 1 ? undefined : ascending ? 'ascending' : 'descending'
   return (
-    <th aria-sort={ariaSort}>
+    <th role="columnheader" aria-sort={ariaSort}>
       <button className="sort" onClick={onSort}>
         {label}
         <span aria-hidden="true">{ascending !== undefined && `${ascending ? '▲' : '▼'}${position ?? ''}`}</span>

@@ -1,6 +1,13 @@
 import type { ApiError } from '../api'
 import { loginUrl } from './loginUrl'
 
+// the retry button is removed when it works; the focus then moves to the heading of the page, unless the user has moved on to something else
+function keepFocus(button: HTMLButtonElement) {
+  return () => {
+    if (document.activeElement === button) document.querySelector('h1')?.focus()
+  }
+}
+
 export function ErrorMessage({ error, onRetry }: { error: ApiError; onRetry?: () => void }) {
   if (error.status === 401) {
     return (
@@ -13,7 +20,7 @@ export function ErrorMessage({ error, onRetry }: { error: ApiError; onRetry?: ()
   return (
     <p role="alert" className="error">
       {message} {onRetry && (
-        <button type="button" onClick={onRetry}>
+        <button type="button" ref={keepFocus} onClick={onRetry}>
           {error.status === 412 ? 'Reload' : 'Try again'}
         </button>
       )}

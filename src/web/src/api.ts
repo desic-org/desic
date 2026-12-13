@@ -8,6 +8,7 @@ export type Person = components['schemas']['Person']
 export type PersonList = components['schemas']['ListPeopleResult']
 export type PersonOrderingProperty = components['schemas']['PeopleOrderingProperty']
 export type UpdateContactDetails = components['schemas']['UpdateContactDetails']
+export type UserList = components['schemas']['ListUsersResult']
 export type UserOrderingProperty = components['schemas']['UsersOrderingProperty']
 type Problem = components['schemas']['ValidationProblemDetails'] // the other errors have the same properties, except for errors
 

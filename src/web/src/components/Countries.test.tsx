@@ -17,6 +17,18 @@ describe('Countries', () => {
     expect(await screen.findByRole('row', { name: 'Afghanistan AF AFG 004' })).toBeInTheDocument()
   })
 
+  it('says how it is sorted', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 1))))
+    renderPage(<Countries />)
+
+    expect(await screen.findByRole('table', { name: 'Sorted by Name (ascending)' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Alpha-3' }))
+
+    expect(await screen.findByRole('table', { name: 'Sorted by Alpha-3 (ascending)' })).toBeInTheDocument()
+  })
+
   it('goes to the next and previous page', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))
