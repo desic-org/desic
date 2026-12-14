@@ -51,11 +51,35 @@ describe('Register', () => {
     expect(username).toHaveFocus()
     expect(onRegistered).not.toHaveBeenCalled()
 
+    await user.type(username, '2')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(username).toBeValid()
+
     await user.click(screen.getByRole('button', { name: 'Register' }))
 
     await vi.waitFor(() => expect(onRegistered).toHaveBeenCalledOnce())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(username).toBeValid()
+  })
+
+  it('shows an error that comes after the username was changed while saving', async () => {
+    const user = userEvent.setup()
+    let respond: () => void = () => {}
+    server.use(
+      http.post('/api/v1/me', async () => {
+        await new Promise<void>((resolve) => (respond = resolve))
+        return HttpResponse.json({ detail: 'The username is taken' }, { status: 409 })
+      }),
+    )
+    render(<Register onRegistered={vi.fn()} />)
+    const started = respond
+    await user.type(screen.getByLabelText('Username'), 'ada{Enter}')
+    await vi.waitFor(() => expect(respond).not.toBe(started))
+    await user.type(screen.getByLabelText('Username'), 'x')
+
+    respond()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The username is taken')
   })
 
   it('shows validation errors at the field', async () => {

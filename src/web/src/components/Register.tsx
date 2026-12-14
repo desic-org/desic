@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { ApiError, postApi } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
@@ -8,6 +8,7 @@ import { TextField } from './TextField'
 // shown to someone who signed in for the first time
 export function Register({ onRegistered }: { onRegistered: () => void }) {
   const [username, setUsername] = useState('')
+  const [isChanged, setIsChanged] = useState(false) // since the last error, which isn't shown at the field any more then
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -20,6 +21,11 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [error])
 
+  function changeUsername(event: ChangeEvent<HTMLInputElement>) {
+    setUsername(event.target.value)
+    setIsChanged(true)
+  }
+
   async function register(event: SubmitEvent) {
     event.preventDefault()
     setSaving(true)
@@ -31,6 +37,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
+      setIsChanged(false)
       setSaving(false)
     }
   }
@@ -41,7 +48,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
       <p>Choose a username to finish creating your account.</p>
       <form onSubmit={register} ref={form}>
         <RequiredNote />
-        <TextField label="Username" error={usernameError} value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoFocus required />
+        <TextField label="Username" error={isChanged ? undefined : usernameError} value={username} onChange={changeUsername} autoComplete="username" autoFocus required />
         <button className="primary" disabled={saving}>Register</button>
       </form>
       {error && !usernameError && <ErrorMessage error={error} />}

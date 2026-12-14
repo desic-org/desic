@@ -37,9 +37,41 @@ interface Kind {
 const emailKind: Kind = { property: 'EmailAddresses', legend: 'Email addresses', addLabel: 'Add email address', removeLabel: 'Remove email address', primaryLabel: 'Primary email address' }
 const phoneKind: Kind = { property: 'PhoneNumbers', legend: 'Phone numbers', addLabel: 'Add phone number', removeLabel: 'Remove phone number', primaryLabel: 'Primary phone number' }
 
-type Errors = { rows: Record<number, string>; list?: string }
+type Errors = { rows: Record<number, string>; list?: string } // rows by their key
+
+const noErrors: Errors = { rows: {} }
 
 const hasFieldErrors = (errors: Errors) => errors.list !== undefined || Object.keys(errors.rows).length > 0
+
+// what is sent, and why that can't be right, by the key of a row
+interface Values {
+  refused: Record<number, string>
+  sent: Record<number, string>
+}
+
+const readEmails = (rows: Row<string>[]): Values => ({ refused: {}, sent: Object.fromEntries(rows.map(({ key, value }) => [key, value])) })
+
+// what wasn't changed is never refused
+function readPhones(rows: Row<Phone>[]): Values {
+  const values: Values = { refused: {}, sent: {} }
+  for (const { key, value } of rows) {
+    const result = value.saved && isSameNumber(value, value.saved) ? { number: value.saved.number } : readPhoneNumber(value)
+    if ('error' in result) values.refused[key] = result.error
+    values.sent[key] = 'number' in result ? result.number : value.text
+  }
+  return values
+}
+
+// the errors that are left after a change: of a row until its value is another one that isn't refused, and of a list until anything in it is another one
+// a row without an error doesn't get one before the next Save, since a number is never right while it is typed
+function getErrorsLeft(errors: Errors, before: Values, after: Values): Errors {
+  const rows: Errors['rows'] = {}
+  for (const key of Object.keys(errors.rows).map(Number)) {
+    if (key in after.refused) rows[key] = after.refused[key]
+    else if (after.sent[key] === before.sent[key]) rows[key] = errors.rows[key]
+  }
+  return { list: JSON.stringify(after.sent) === JSON.stringify(before.sent) ? errors.list : undefined, rows }
+}
 
 // the api requires exactly one primary row in a list that isn't empty
 function withOnePrimary<T>(rows: Row<T>[]): Row<T>[] {
@@ -60,7 +92,7 @@ function ContactList<T>({
   rows: Row<T>[]
   errors: Errors
   newValue: T // of a row that is added
-  onChange: (rows: Row<T>[], structural: boolean) => void
+  onChange: (rows: Row<T>[]) => void
   children: (row: Row<T>, number: number, change: (value: T) => void) => ReactNode // the fields of a row, with data-row for the one that gets the focus after adding it
 }) {
   const fieldset = useRef<HTMLFieldSetElement>(null)
@@ -80,12 +112,12 @@ function ContactList<T>({
 
   function add() {
     const key = nextKey()
-    onChange([...rows, { key, value: newValue, isPrimary: rows.length === 0, fromProvider: false }], true)
+    onChange([...rows, { key, value: newValue, isPrimary: rows.length === 0, fromProvider: false }])
     focus.current = key
   }
 
   function remove(key: number) {
-    onChange(withOnePrimary(rows.filter((row) => row.key !== key)), true)
+    onChange(withOnePrimary(rows.filter((row) => row.key !== key)))
     focus.current = 'add'
   }
 
@@ -100,7 +132,7 @@ function ContactList<T>({
       {rows.length === 0 && <p>None</p>}
       {rows.map((row, index) => (
         <div key={row.key} className="contact-row">
-          {children(row, index + 1, (value) => onChange(rows.map((x) => (x.key === row.key ? { ...x, value } : x)), false))}
+          {children(row, index + 1, (value) => onChange(rows.map((x) => (x.key === row.key ? { ...x, value } : x))))}
           <div className="actions">
             <label>
               <input
@@ -108,7 +140,7 @@ function ContactList<T>({
                 name={kind.property}
                 aria-label={`${kind.primaryLabel} ${index + 1}`}
                 checked={row.isPrimary}
-                onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })), false)}
+                onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })))}
               />{' '}
               Primary
             </label>
@@ -158,8 +190,8 @@ export function ContactDetailsForm({
   // the country of a new number, or none while the list isn't there; found once, not for every key, since an old name of a time zone takes long enough to notice while typing
   const country = useMemo(() => (person.timeZone ? findCountryOfTimeZone(timeZones.data?.items ?? [], person.timeZone) : ''), [person.timeZone, timeZones.data])
   const [error, setError] = useState<ApiError>()
-  const [emailErrors, setEmailErrors] = useState<Errors>({ rows: {} })
-  const [phoneErrors, setPhoneErrors] = useState<Errors>({ rows: {} })
+  const [emailErrors, setEmailErrors] = useState(noErrors)
+  const [phoneErrors, setPhoneErrors] = useState(noErrors)
   const [saving, setSaving] = useState(false)
   const [showGeneral, setShowGeneral] = useState(false) // decided when the save fails, so that removing the rows with errors doesn't make it appear
   const saveButton = useRef<HTMLButtonElement>(null)
@@ -180,7 +212,7 @@ export function ContactDetailsForm({
     form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   })
 
-  // the errors of a row stay with the row (its key); the error of a list is only valid for the list that was sent
+  // the errors of a row stay with the row (its key)
   function mapErrors(kind: Kind, sent: Row<unknown>[], error: ApiError): Errors {
     const result: Errors = { rows: {} }
     const rowPattern = new RegExp(`^${kind.property}\\[(\\d+)\\]`)
@@ -196,45 +228,29 @@ export function ContactDetailsForm({
     return result
   }
 
-  // the numbers to send, or the errors of those that can't be right; what wasn't changed is never refused
-  function readPhones(): { numbers: string[]; errors: Errors } {
-    const errors: Errors = { rows: {} }
-    const numbers = phones.map(({ key, value }) => {
-      if (value.saved && isSameNumber(value, value.saved)) return value.saved.number
-      const result = readPhoneNumber(value)
-      if ('number' in result) return result.number
-      errors.rows[key] = result.error
-      return value.text
-    })
-    return { numbers, errors }
-  }
-
   async function save(event: SubmitEvent) {
     event.preventDefault()
-    const { numbers, errors } = readPhones()
-    if (hasFieldErrors(errors)) {
+    const { refused, sent } = readPhones(phones)
+    if (Object.keys(refused).length > 0) {
       setError(undefined)
-      setEmailErrors({ rows: {} })
-      setPhoneErrors(errors)
+      setPhoneErrors({ rows: refused })
       focusError.current = true
       return
     }
     setSaving(true)
     setError(undefined)
     setShowGeneral(false)
-    setEmailErrors({ rows: {} })
-    setPhoneErrors({ rows: {} })
-    const sentEmails = emails
-    const sentPhones = phones
+    setEmailErrors(noErrors)
+    setPhoneErrors(noErrors)
     try {
       await onSave({
-        emailAddresses: sentEmails.map((row) => ({ address: row.value, isPrimary: row.isPrimary })),
-        phoneNumbers: sentPhones.map((row, index) => ({ number: numbers[index], isPrimary: row.isPrimary })),
+        emailAddresses: emails.map((row) => ({ address: row.value, isPrimary: row.isPrimary })),
+        phoneNumbers: phones.map((row) => ({ number: sent[row.key], isPrimary: row.isPrimary })),
       })
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
-      const mappedEmails = mapErrors(emailKind, sentEmails, error)
-      const mappedPhones = mapErrors(phoneKind, sentPhones, error)
+      const mappedEmails = mapErrors(emailKind, emails, error)
+      const mappedPhones = mapErrors(phoneKind, phones, error)
       setEmailErrors(mappedEmails)
       setPhoneErrors(mappedPhones)
       setShowGeneral(error.status === 412 || !(hasFieldErrors(mappedEmails) || hasFieldErrors(mappedPhones)))
@@ -251,9 +267,9 @@ export function ContactDetailsForm({
         rows={emails}
         errors={emailErrors}
         newValue=""
-        onChange={(rows, structural) => {
+        onChange={(rows) => {
           setEmails(rows)
-          if (structural) setEmailErrors((errors) => ({ rows: errors.rows }))
+          setEmailErrors((errors) => getErrorsLeft(errors, readEmails(emails), readEmails(rows)))
         }}
       >
         {(row, number, change) => (
@@ -274,9 +290,9 @@ export function ContactDetailsForm({
         rows={phones}
         errors={phoneErrors}
         newValue={{ country, text: '' }}
-        onChange={(rows, structural) => {
+        onChange={(rows) => {
           setPhones(rows)
-          if (structural) setPhoneErrors((errors) => ({ rows: errors.rows }))
+          setPhoneErrors((errors) => getErrorsLeft(errors, readPhones(phones), readPhones(rows)))
         }}
       >
         {(row, number, change) =>

@@ -96,6 +96,50 @@ describe('PersonForm', () => {
     expect(screen.getByLabelText('Time zone')).toHaveAccessibleDescription('Unknown.')
   })
 
+  it('removes the error of a field when its value is changed, and keeps the others', async () => {
+    const user = userEvent.setup()
+    renderForm(vi.fn().mockRejectedValue(new ApiError(400, { errors: { GivenName: ['Too long.'], TimeZone: ['Unknown.'] } })))
+    await user.type(screen.getByLabelText('Given name'), 'Ada')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findAllByRole('alert')
+    expect(screen.getByLabelText('Given name')).toHaveAccessibleDescription('Too long.')
+
+    await user.type(screen.getByLabelText('Given name'), 's')
+    expect(screen.getByLabelText('Given name')).toBeValid()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unknown.')
+
+    const timeZone = screen.getByLabelText('Time zone')
+    await user.click(timeZone)
+    await user.click(await screen.findByRole('option', { name: /^Asia\/Kolkata/ }))
+    expect(timeZone).toBeValid()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument() // also no general message
+  })
+
+  it('removes the error of the suggested display name when it follows another name', async () => {
+    const user = userEvent.setup()
+    render(<PersonForm name="Add person" noValue="Not set" providerDescription="x" onSave={vi.fn().mockRejectedValue(new ApiError(400, { errors: { DisplayName: ['Too long.'] } }))} onCancel={vi.fn()} />)
+    await user.type(screen.getByLabelText('Given name'), 'Ada')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too long.')
+
+    await user.type(screen.getByLabelText('Given name'), '{Backspace}')
+
+    expect(screen.getByLabelText('Display name')).toHaveValue('Ad')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows an error that comes after the field was changed while saving', async () => {
+    const user = userEvent.setup()
+    let reject: (error: ApiError) => void = () => {}
+    renderForm(vi.fn().mockReturnValue(new Promise<void>((_, r) => (reject = r))))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.type(screen.getByLabelText('Given name'), 'Ada')
+
+    reject(new ApiError(400, { errors: { GivenName: ['Not allowed.'] } }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed.')
+  })
+
   it('tells that someone else changed the item, and keeps the values', async () => {
     const user = userEvent.setup()
     renderForm(vi.fn().mockRejectedValue(new ApiError(412, {})))

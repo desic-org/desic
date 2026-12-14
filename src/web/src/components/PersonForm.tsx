@@ -68,6 +68,7 @@ export function PersonForm({
   const [values, setValues] = useState(() => getValues(person))
   // whether the display name still follows the given and family name: until another one is typed, and never when it comes from the identity provider
   const [isSuggested, setIsSuggested] = useState(() => person?.displayNameSource !== 'IdentityProvider' && values.displayName === joinNames(values.givenName, values.familyName))
+  const [changedKeys, setChangedKeys] = useState<string[]>([]) // since the last error: the errors of these fields aren't shown any more
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -86,6 +87,7 @@ export function PersonForm({
     if (key === 'displayName') setIsSuggested(value === '')
     else if (isSuggested && (key === 'givenName' || key === 'familyName')) changed.displayName = joinNames(changed.givenName, changed.familyName)
     setValues(changed)
+    setChangedKeys([...changedKeys, ...fields.map((field) => field.key).filter((key) => changed[key] !== values[key])])
   }
 
   async function save(event: SubmitEvent) {
@@ -104,6 +106,7 @@ export function PersonForm({
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
+      setChangedKeys([])
       setSaving(false) // not after saving: the form is about to close, and a fast second click would save again
     }
   }
@@ -120,7 +123,7 @@ export function PersonForm({
               key={key}
               label={label}
               emptyText={noValue}
-              error={fieldErrors[index]}
+              error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
               {...lists[field.list]}
               value={values[key]}
               onChange={(value) => change(key, value)}
@@ -131,7 +134,7 @@ export function PersonForm({
           <TextField
             key={key}
             label={label}
-            error={fieldErrors[index]}
+            error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
             value={'list' in field ? nameOf[field.list](values[key]) : values[key]}
             onChange={(event) => change(key, event.target.value)}
             required={'required' in field}

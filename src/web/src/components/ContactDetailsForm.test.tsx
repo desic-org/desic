@@ -201,6 +201,55 @@ describe('ContactDetailsForm', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
+  it('removes the error of an email address when it is changed, and not when another one is', async () => {
+    const user = userEvent.setup()
+    renderForm(withContacts, vi.fn().mockRejectedValue(new ApiError(400, { errors: { 'EmailAddresses[1].Address': ['Not an email address.'] } })))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('alert')
+    const second = screen.getByLabelText('Email address 2')
+
+    await user.click(screen.getByRole('button', { name: 'Add email address' }))
+    await user.type(screen.getByLabelText('Email address 3'), 'x')
+    expect(second).toHaveAccessibleDescription('Not an email address.')
+
+    await user.type(second, 's')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(second).toBeValid()
+  })
+
+  it.each([
+    ['a value', (user: UserEvent) => user.type(screen.getByLabelText('Email address 2'), 's')],
+    ['the number of rows', (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Remove email address 2' }))],
+  ])('removes the error of a list when %s in it is changed, and not for another list', async (_, change) => {
+    const user = userEvent.setup()
+    renderForm(withContacts, vi.fn().mockRejectedValue(new ApiError(400, { errors: { EmailAddresses: ['Only once.'] } })))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('alert')
+
+    await user.click(screen.getByRole('button', { name: 'Remove phone number 1' }))
+    await user.click(screen.getByRole('radio', { name: 'Primary email address 2' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Only once.')
+
+    await change(user)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps an error that comes after the same row was changed while saving, until it is changed again', async () => {
+    const user = userEvent.setup()
+    let reject: (error: ApiError) => void = () => {}
+    renderForm({ ...person, emailAddresses: ['a@example.com', 'b@example.com'].map((address, i) => ({ address, id: address, isPrimary: i === 0, isVerified: false, source: 'User' })) }, vi.fn().mockReturnValue(new Promise<void>((_, r) => (reject = r))))
+    const second = screen.getByLabelText('Email address 2')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.type(second, 's')
+    reject(new ApiError(400, { errors: { 'EmailAddresses[1].Address': ['Not an email address.'] } }))
+    await screen.findByRole('alert')
+
+    await user.type(screen.getByLabelText('Email address 1'), 's')
+    expect(second).toHaveAccessibleDescription('Not an email address.')
+    await user.type(second, 's')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('offers reload after a 412, and disables Save and Cancel while saving', async () => {
     const user = userEvent.setup()
     const onReload = vi.fn()
@@ -457,14 +506,25 @@ describe('ContactDetailsForm', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it.each([
-      ['a row', new ApiError(400, { errors: { 'EmailAddresses[1].Address': ['Not an email address.'] } }), 'Not an email address.'],
-      ['the whole form', new ApiError(500, { title: 'Something is wrong.' }), 'Something is wrong.'],
-    ])('removes the earlier error of the api for %s when a number is refused before sending', async (_, failure, message) => {
+    it('keeps the error of an email address that is not changed when a number is refused before sending', async () => {
       const user = userEvent.setup()
-      renderForm(withContacts, vi.fn().mockRejectedValue(failure))
+      renderForm(withContacts, vi.fn().mockRejectedValue(new ApiError(400, { errors: { 'EmailAddresses[1].Address': ['Not an email address.'] } })))
       await user.click(screen.getByRole('button', { name: 'Save' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      await screen.findByRole('alert')
+
+      await user.type(screen.getByLabelText('Phone number 1'), '5')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(screen.getByLabelText('Phone number 1')).toHaveAccessibleDescription('This number is too short for United Kingdom')
+      expect(screen.getByLabelText('Email address 2')).toHaveAccessibleDescription('Not an email address.')
+      expect(screen.getByLabelText('Email address 2')).toHaveFocus() // the first one
+    })
+
+    it('removes the earlier error of the whole form when a number is refused before sending', async () => {
+      const user = userEvent.setup()
+      renderForm(withContacts, vi.fn().mockRejectedValue(new ApiError(500, { title: 'Something is wrong.' })))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Something is wrong.')
 
       await user.type(screen.getByLabelText('Phone number 1'), '5')
       await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -493,6 +553,83 @@ describe('ContactDetailsForm', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }))
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(onSave).toHaveBeenCalledOnce()
+    })
+
+    it('checks a refused number again until it is right, and no other number before Save', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+12025550123'), phone('+442079460959')))
+      const first = screen.getByLabelText('Phone number 1')
+      await user.clear(first)
+      await user.type(first, '202555')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(first).toHaveAccessibleDescription('This number is too short for United States')
+
+      await user.type(first, '012')
+      expect(first).toHaveAccessibleDescription('This number is too short for United States')
+      await user.clear(first)
+      await user.paste('202555012345')
+      expect(first).toHaveAccessibleDescription('This number is too long for United States')
+      await user.type(first, '{Backspace}{Backspace}')
+      expect(first).toBeValid()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+      await user.type(first, '{Backspace}') // a new error waits for Save
+      await user.clear(screen.getByLabelText('Phone number 2'))
+      await user.type(screen.getByLabelText('Phone number 2'), '020')
+      await user.tab()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getAllByRole('alert')).toHaveLength(2)
+    })
+
+    it('removes the error when choosing a country makes the number right', async () => {
+      const user = userEvent.setup()
+      renderForm({ ...person, timeZone: null })
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+      await user.type(screen.getByLabelText('Phone number 1'), '0612345678')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByRole('alert')).toHaveTextContent('Choose a country')
+
+      await user.click(screen.getByLabelText('Country 1'))
+      await user.keyboard('nether{Enter}')
+
+      expect(screen.getByLabelText('Phone number 1')).toHaveValue('06 12345678')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('keeps an error of the api when leaving the field only writes the number differently, until it is changed', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+12025550123')), vi.fn().mockRejectedValue(new ApiError(400, { errors: { 'PhoneNumbers[0].Number': ['Not accepted.'] } })))
+      const field = screen.getByLabelText('Phone number 1')
+      await user.clear(field)
+      await user.type(field, '12025550124{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not accepted.')
+
+      await user.tab()
+      expect(field).toHaveValue('(202) 555-0124')
+      expect(field).toHaveAccessibleDescription('Not accepted.')
+
+      await user.type(field, '{Backspace}')
+      expect(field).toHaveAccessibleDescription('This number is too short for United States')
+      await user.type(field, '4') // also when it is the same number again
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('keeps the error of the list when it comes while a number is being changed', async () => {
+      const user = userEvent.setup()
+      let reject: (error: ApiError) => void = () => {}
+      renderForm(withPhones(phone('+442079460958'), phone('+12025550123')), vi.fn().mockReturnValue(new Promise<void>((_, r) => (reject = r))))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      const second = screen.getByLabelText('Phone number 2')
+      await user.clear(second)
+      await user.type(second, '12025550124')
+
+      reject(new ApiError(400, { errors: { PhoneNumbers: ['Only once.'] } })) // the focus then goes from the number to the list
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Only once.')
+      await vi.waitFor(() => expect(second).toHaveValue('(202) 555-0124'))
+      expect(screen.getByRole('alert')).toHaveTextContent('Only once.')
     })
 
     it('shows a number from the identity provider complete and read-only, without a country', () => {
