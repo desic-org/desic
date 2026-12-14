@@ -19,13 +19,16 @@ Accept: application/json
 
 // Register: only needed for tokens created with another name (e.g. -Name dev2)
 // expected: 409 for the default token, since the DbUpdater already registered its user
+// the locale and time zone are optional: the ones of the browser, used where the token has none
 POST {{HostAddressApi}}/v1/me
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 Content-Type: application/json
 
 {
-  "username": "developer2"
+  "username": "developer2",
+  "locale": "en-US",
+  "timeZone": "Europe/Amsterdam"
 }
 
 ###

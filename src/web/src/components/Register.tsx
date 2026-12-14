@@ -25,7 +25,8 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     setSaving(true)
     setError(undefined)
     try {
-      await postApi('/v1/me', { username })
+      // saved once, where the identity provider doesn't give them; the user can change them afterwards
+      await postApi('/v1/me', { locale: navigator.language, timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone, username })
       onRegistered()
     } catch (error) {
       if (!(error instanceof ApiError)) throw error

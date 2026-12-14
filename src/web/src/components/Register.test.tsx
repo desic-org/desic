@@ -1,11 +1,34 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../test/server'
 import { Register } from './Register'
 
 describe('Register', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('sends the locale and time zone of the browser', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    server.use(
+      http.post('/api/v1/me', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({}, { status: 201 })
+      }),
+    )
+    const onRegistered = vi.fn()
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('nl-NL')
+    render(<Register onRegistered={onRegistered} />)
+
+    await user.type(screen.getByLabelText('Username'), 'ada{Enter}')
+
+    await vi.waitFor(() => expect(onRegistered).toHaveBeenCalledOnce())
+    expect(body).toEqual({ locale: 'nl-NL', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, username: 'ada' })
+  })
+
   it('shows why the username was rejected, and allows another try', async () => {
     const user = userEvent.setup()
     const onRegistered = vi.fn()

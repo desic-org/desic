@@ -24,6 +24,21 @@ test('someone new can sign in and register', async ({ page, request }) => {
   await expectAccessible(page)
 })
 
+test.describe('with a browser in another language and time zone', () => {
+  test.use({ locale: 'nl-NL', timezoneId: 'Asia/Kolkata' })
+
+  test('registering saves its locale and time zone', async ({ page, request }) => {
+    const username = await createLogin(request)
+    await signIn(page, username)
+    await page.getByLabel('Username').fill(username)
+    await page.getByRole('button', { name: 'Register' }).click()
+
+    await page.getByRole('link', { name: 'Profile' }).click()
+    await expect(page.getByRole('definition').filter({ hasText: 'Dutch (Netherlands)' })).toBeVisible()
+    await expect(page.getByRole('definition').filter({ hasText: /^Asia\/(Calcutta|Kolkata)$/ })).toBeVisible() // Chromium still uses the old name
+  })
+})
+
 test('a username that is taken is rejected', async ({ page, request }) => {
   await signIn(page, await createLogin(request))
 

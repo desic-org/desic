@@ -4365,6 +4365,18 @@
             "minLength": 5,
             "pattern": "^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$(?!\\n)",
             "type": "string"
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

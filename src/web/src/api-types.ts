@@ -577,6 +577,8 @@ export interface components {
         };
         RegisterUser: {
             username: string;
+            locale?: null | string;
+            timeZone?: null | string;
         };
         RequiredBy: {
             /** Format: uuid */

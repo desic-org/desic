@@ -80,8 +80,8 @@ public sealed class IdentityProviderProfile
             Normalize(nameof(DisplayName), displayName, Person.MaxLengthDisplayName, NameRegex, dropped),
             Normalize(nameof(GivenName), givenName, Person.MaxLengthGivenName, NameRegex, dropped),
             Normalize(nameof(FamilyName), familyName, Person.MaxLengthFamilyName, NameRegex, dropped),
-            Normalize(nameof(Locale), locale?.Replace('_', '-'), Person.MaxLengthLocale, LocaleRegex, dropped),
-            Normalize(nameof(TimeZone), timeZone, Person.MaxLengthTimeZone, TimeZoneRegex, dropped),
+            NormalizeLocale(locale, dropped),
+            NormalizeTimeZone(timeZone, dropped),
             email,
             email is not null && emailAddressVerified,
             phone,
@@ -122,6 +122,10 @@ public sealed class IdentityProviderProfile
         + $"TokenIssuedOn: {Set(TokenIssuedOn)}, DroppedValues: [{string.Join(", ", DroppedValues)}]";
 
     private static string Set(object? value) => value is null ? "not set" : "set";
+
+    // also for the values of the browser when registering
+    internal static string? NormalizeLocale(string? value, List<string> dropped) => Normalize(nameof(Locale), value?.Replace('_', '-'), Person.MaxLengthLocale, LocaleRegex, dropped);
+    internal static string? NormalizeTimeZone(string? value, List<string> dropped) => Normalize(nameof(TimeZone), value, Person.MaxLengthTimeZone, TimeZoneRegex, dropped);
 
     // null for a value that is not sent (empty) and for one that is dropped; a dropped value is added to dropped
     private static string? Normalize(string name, string? value, int maxLength, Regex regex, List<string> dropped)

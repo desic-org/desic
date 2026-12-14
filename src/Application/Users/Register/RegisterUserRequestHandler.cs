@@ -52,6 +52,11 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         var phoneNumbers = new List<PhoneNumber>();
         _dbContext.Apply(person, emailAddresses, phoneNumbers, request.Profile, isNew: true);
 
+        // the browser's values where the login has none; they are the user's own, so a later token can replace them and the profile's hash doesn't include them
+        var droppedBrowserValues = new List<string>();
+        person.Locale ??= IdentityProviderProfile.NormalizeLocale(request.Model.Locale, droppedBrowserValues);
+        person.TimeZone ??= IdentityProviderProfile.NormalizeTimeZone(request.Model.TimeZone, droppedBrowserValues);
+
         // set explicitly (instead of by the AuditingInterceptor) because the new user is the one registering
         var on = _timeProvider.GetUtcNow().UtcDateTime;
         user.SetCreatedAndModifiedBy(by: user, on: on);
@@ -80,6 +85,7 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         _logger.LogInformation(LogEventId, "User {UserId} registered", user.Id);
         // only the names of the values, never the values (personal data)
         if (request.Profile.DroppedValues.Count > 0) _logger.LogDebug(LogEventId, "Values of the login of user {UserId} were dropped as invalid: {DroppedValues}", user.Id, string.Join(", ", request.Profile.DroppedValues));
+        if (droppedBrowserValues.Count > 0) _logger.LogDebug(LogEventId, "Values of the browser of user {UserId} were dropped as invalid: {DroppedValues}", user.Id, string.Join(", ", droppedBrowserValues));
 
         return user.ToModel(displayName: person.DisplayName);
     }

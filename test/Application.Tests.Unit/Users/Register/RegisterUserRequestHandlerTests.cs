@@ -150,6 +150,78 @@ public class RegisterUserRequestHandlerTests
         phone.ModifiedById.Should().Be(user.Id);
     }
 
+    [Theory]
+    // the browser's value is the user's own
+    [InlineData(null, "nl-NL", "nl-NL", ValueSource.User, null, "Europe/Amsterdam", "Europe/Amsterdam", ValueSource.User)]
+    [InlineData(null, "nl_NL", "nl-NL", ValueSource.User, null, "Asia/Calcutta", "Asia/Calcutta", ValueSource.User)] // normalized as the one of a token; an old name
+    // the token wins, for each value separately
+    [InlineData("en-GB", "nl-NL", "en-GB", ValueSource.IdentityProvider, null, "Europe/Amsterdam", "Europe/Amsterdam", ValueSource.User)]
+    [InlineData(null, "nl-NL", "nl-NL", ValueSource.User, "Europe/London", "Europe/Amsterdam", "Europe/London", ValueSource.IdentityProvider)]
+    // nothing usable
+    [InlineData(null, null, null, ValueSource.User, null, null, null, ValueSource.User)]
+    [InlineData(null, "", null, ValueSource.User, null, " ", null, ValueSource.User)]
+    public async Task Handle_ValuesOfTheBrowser_UsedWhereTheTokenHasNone(string? tokenLocale, string? browserLocale, string? expectedLocale, ValueSource expectedLocaleSource, string? tokenTimeZone, string? browserTimeZone, string? expectedTimeZone, ValueSource expectedTimeZoneSource)
+    {
+        // arrange
+        Person? person = null;
+        UserIdentity? userIdentity = null;
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
+        _dbContext.Setup(x => x.UserIdentities.Add(It.IsAny<UserIdentity>())).Callback<UserIdentity>(x => userIdentity = x);
+        var profile = IdentityProviderProfile.Create(null, null, null, tokenLocale, tokenTimeZone, null, false, null, false, null);
+
+        // act
+        var result = await Handle(profile, locale: browserLocale, timeZone: browserTimeZone);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (person!.Locale, person.LocaleSource, person.TimeZone, person.TimeZoneSource).Should().Be((expectedLocale, expectedLocaleSource, expectedTimeZone, expectedTimeZoneSource));
+        userIdentity!.ProfileHash.Should().Be(profile.Hash); // without the browser's values
+        _logger.Collector.GetSnapshot().Should().NotContain(x => x.Message.Contains("dropped", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Handle_InvalidValueInTokenAndValidOneOfTheBrowser_BrowsersValueUsed()
+    {
+        // arrange
+        Person? person = null;
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
+        var profile = IdentityProviderProfile.Create(null, null, null, "not a locale!", null, null, false, null, false, null);
+
+        // act
+        var result = await Handle(profile, locale: "nl-NL");
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (person!.Locale, person.LocaleSource).Should().Be(("nl-NL", ValueSource.User));
+    }
+
+    [Fact]
+    public async Task Handle_InvalidValuesOfTheBrowser_RegisteredWithoutThemAndOnlyTheirNamesLogged()
+    {
+        // arrange
+        Person? person = null;
+        _dbContext.Setup(x => x.People.Add(It.IsAny<Person>())).Callback<Person>(x => person = x);
+        var tooLong = "Secret/" + new string('a', Person.MaxLengthTimeZone);
+
+        // act
+        var result = await Handle(locale: "secret locale!", timeZone: tooLong);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (person!.Locale, person.TimeZone).Should().Be((null, null));
+        _logger.Collector.GetSnapshot().Should().ContainSingle(x => x.Message.Contains("dropped", StringComparison.Ordinal)).Which.Message.Should().Contain("Locale, TimeZone");
+        _logger.Collector.GetSnapshot().Should().NotContain(x => x.Message.Contains("secret", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ToString_ValuesOfTheBrowser_NotContained()
+    {
+        var request = new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username, Locale = "xx-SECRET", TimeZone = "Secret/Zone" } };
+
+        request.ToString().Should().NotContainEquivalentOf("secret").And.Contain($"Username = {Username}, Locale = set, TimeZone = set"); // as logged by the logging behavior
+        new RegisterUser { Username = Username }.ToString().Should().Contain("Locale = not set, TimeZone = not set");
+    }
+
     [Fact]
     public async Task Handle_LoginAlreadyRegistered_ConflictFailureResult()
     {
@@ -215,10 +287,10 @@ public class RegisterUserRequestHandlerTests
         await act.Should().ThrowExactlyAsync<UniqueConstraintException>();
     }
 
-    private Task<Result<UserModel>> Handle(IdentityProviderProfile? profile = null)
+    private Task<Result<UserModel>> Handle(IdentityProviderProfile? profile = null, string? locale = null, string? timeZone = null)
     {
         var handler = new RegisterUserRequestHandler(logger: _logger, dbContext: _dbContext.Object, timeProvider: TimeProvider.System);
-        return handler.Handle(new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username }, Profile = profile ?? IdentityProviderProfile.Empty }, TestContext.Current.CancellationToken);
+        return handler.Handle(new RegisterUserRequest { Identity = _identity, Model = new RegisterUser { Username = Username, Locale = locale, TimeZone = timeZone }, Profile = profile ?? IdentityProviderProfile.Empty }, TestContext.Current.CancellationToken);
     }
 
     private static UserIdentity NewUserIdentity() => new() { Issuer = _identity.Issuer, Subject = _identity.Subject };

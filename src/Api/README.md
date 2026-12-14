@@ -33,7 +33,7 @@ For example as environment variables: `Authentication__Schemes__Bearer__Authorit
 
 ### Users
 
-A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user with their permissions, and the locale and time zone of their person, which the client uses to show dates.
+A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. It can also send the `locale` and `timeZone` of the browser, which are used where the token has none (see Profile Claims). The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user with their permissions, and the locale and time zone of their person, which the client uses to show dates.
 
 Requests with a valid token but without access get a 403 response with one of these problem `type` values:
 
@@ -127,6 +127,8 @@ The values about the person (name, locale, email address, ...) are read from the
 | `PhoneNumberVerified` | `phone_number_verified` |
 
 The token's `iat` claim (not configurable) tells which of two tokens of one login is the newer. For example, Entra sends the locale in `xms_pl`: set `Authentication:ProfileClaimTypes:Locale` to `xms_pl`.
+
+When registering, the `locale` and `timeZone` of the request fill in what the token doesn't have. They get the same checks as a claim: the format, but not whether they are in the lists, because a browser can report an old name such as `Asia/Calcutta`. An invalid one is ignored. They are the user's own values, so the user can change them, and a later token that has the value replaces it.
 
 Map `EmailVerified` and `PhoneNumberVerified` only to a claim that means the user proved control of that exact address or number. A value counts as verified only when the claim is `true`, as a boolean or as text in any case (`"true"`, `"True"`); anything else, or no claim, is unverified. The same when the token has more than one value for the email address or phone number claim, or for its verified claim: the first value is stored, unverified. Never use Entra's `xms_edov`: it says the domain owner was verified, not the user. Leave both empty for Entra. When several issuers are trusted, they must all give these claims the same meaning.
 

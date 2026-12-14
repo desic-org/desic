@@ -54,6 +54,27 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
     }
 
     [Fact]
+    public async Task Send_TokenWithTimeZoneAfterRegisteringWithTheOnesOfTheBrowser_OnlyTheTimeZoneReplaced()
+    {
+        // arrange
+        const string subject = "sync-browser";
+        var model = new RegisterUser { Username = subject, Locale = "nl-NL", TimeZone = "Asia/Calcutta" };
+        (await Run(x => x.Send(new RegisterUserRequest { Identity = new ExternalIdentity(Issuer, subject), Model = model, Profile = Profile(Registered, "Name", null) }, TestContext.Current.CancellationToken))).IsSuccess.Should().BeTrue();
+        var user = await GetCurrentUser(subject);
+        var before = await GetPerson(user.PersonId);
+
+        // act
+        var result = await Sync(user, IdentityProviderProfile.Create("Name", null, null, null, "Europe/London", null, false, null, false, Registered.AddSeconds(10)));
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (before.TimeZone, before.TimeZoneSource).Should().Be(("Asia/Calcutta", ValueSource.User));
+        var person = await GetPerson(user.PersonId);
+        (person.TimeZone, person.TimeZoneSource).Should().Be(("Europe/London", ValueSource.IdentityProvider));
+        (person.Locale, person.LocaleSource).Should().Be(("nl-NL", ValueSource.User));
+    }
+
+    [Fact]
     public async Task Send_SameProfileAgain_NothingWritten()
     {
         // arrange

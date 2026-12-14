@@ -147,6 +147,24 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         (await dbContext.PhoneNumbers.AnyAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("nl-NL", "Asia/Calcutta", "nl-NL", "Asia/Calcutta")] // an old name, which Chrome reports and the list doesn't have
+    [InlineData("not a locale!", "Asia//Calcutta", null, null)]
+    public async Task Register_ValuesOfTheBrowser_Status201WithTheValidOnesInMe(string locale, string timeZone, string? expectedLocale, string? expectedTimeZone)
+    {
+        // arrange
+        var subject = NewSubject();
+        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new RegisterUser { Username = subject, Locale = locale, TimeZone = timeZone }).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var me = await GetMe(subject, null);
+        (me.Locale, me.TimeZone).Should().Be((expectedLocale, expectedTimeZone));
+    }
+
     [Fact]
     public async Task Get_UserWithDisplayName_Status200WithPersonIdAndDisplayName()
     {
