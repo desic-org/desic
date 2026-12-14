@@ -68,7 +68,7 @@ The person is always the one of the caller's user (there is no id in the path), 
 
 ### Permissions
 
-A newly registered user can only use `/v1/me`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
+A newly registered user can only use `/v1/me` and `/v1/iana-time-zones`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
 
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows where a user's permissions come from, and `/v1/permissions` lists what can be given:
 
@@ -99,6 +99,10 @@ Contact values never identify a login, link accounts or grant anything, and seve
 `PUT /v1/people/{id}/contact-details` replaces all email addresses and phone numbers and needs `people.update` and `people.read-contact-details` (as for the other changes, the use case itself does not for the caller's own person), and `If-Match` for the version of the person, which also covers its contact details. A list that is not empty has exactly one primary item, and a person has at most 10 addresses and 10 numbers, none twice (a login that brings a new address can still leave a person with an 11th row, and the list can then only be sent again after the user removes one of their own). A row that comes from the identity provider (see Profile Claims) must be sent again and keeps its text, source and verified flag (only its `isPrimary` changes; an address is matched ignoring case, a number exactly), or it is a 400 for that list. A row of the user is matched exactly, so an address sent in another case replaces the row with a new one. A new item is the user's own and unverified, whatever source, verified flag or id the body has. Sending the same values again changes nothing and keeps the version.
 
 `DELETE /v1/people/{id}` deletes a person and its contact details; for a person who belongs to a user it is a 409, delete the user instead.
+
+### Time Zones
+
+`GET /v1/iana-time-zones` returns the IANA time zones to choose from, ordered by name, for every registered user. Each has its name (e.g. `Europe/Amsterdam`), the code and name of its country (`UTC` has none), and a comment where a country has several. Like every list it returns 50 by default. The maximum is 1000, which is more than there are, so `?Count=1000` returns all of them. See the [readme](../Infrastructure/Data/IanaTimeZones/README.md) of the file they come from for updating them.
 
 ### Subject Claim
 

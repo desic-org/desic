@@ -5,6 +5,7 @@ using Desic.Domain.EntityTypes;
 using Desic.Domain.Labels;
 using Desic.Domain.Processes;
 using Desic.Infrastructure.Data.EntityTypes;
+using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Iso3166Countries;
 using Desic.Infrastructure.Data.Labels;
 using Desic.Infrastructure.Data.Roles;
@@ -17,11 +18,12 @@ using Microsoft.Extensions.Options;
 namespace Desic.Infrastructure.Data;
 
 // seeds the application database (reference data and, if enabled, test data); run by EF Core seeding (see DbContextOptionsBuilderExtensions.UseApplicationDbContextSeeding)
-public sealed class ApplicationDatabaseSeeder(AdministratorSeeder administratorSeeder, ApplicationDbContext context, EntityTypesSeeder entityTypesSeeder, Iso3166CountriesSeeder iso3166CountriesSeeder, LabelsSeeder labelsSeeder, ILogger<ApplicationDatabaseSeeder> logger, RolesSeeder rolesSeeder, IOptions<SeedApplicationDatabaseOptions> seedingOptions, TimeProvider timeProvider, IApplicationDatabaseTestDataSeeder? testDataSeeder = null)
+public sealed class ApplicationDatabaseSeeder(AdministratorSeeder administratorSeeder, ApplicationDbContext context, EntityTypesSeeder entityTypesSeeder, IanaTimeZonesSeeder ianaTimeZonesSeeder, Iso3166CountriesSeeder iso3166CountriesSeeder, LabelsSeeder labelsSeeder, ILogger<ApplicationDatabaseSeeder> logger, RolesSeeder rolesSeeder, IOptions<SeedApplicationDatabaseOptions> seedingOptions, TimeProvider timeProvider, IApplicationDatabaseTestDataSeeder? testDataSeeder = null)
 {
     private readonly AdministratorSeeder _administratorSeeder = administratorSeeder;
     private readonly ApplicationDbContext _context = context;
     private readonly EntityTypesSeeder _entityTypesSeeder = entityTypesSeeder;
+    private readonly IanaTimeZonesSeeder _ianaTimeZonesSeeder = ianaTimeZonesSeeder;
     private readonly Iso3166CountriesSeeder _iso3166CountriesSeeder = iso3166CountriesSeeder;
     private readonly LabelsSeeder _labelsSeeder = labelsSeeder;
     private readonly ILogger<ApplicationDatabaseSeeder> _logger = logger;
@@ -57,6 +59,7 @@ public sealed class ApplicationDatabaseSeeder(AdministratorSeeder administratorS
 
             await _rolesSeeder.SeedAsync(by: process, cancellationToken: cancellationToken);
             await SeedIso3166Countries(options: options.Iso3166Countries, defaultMethod: defaultMethod, by: process, cancellationToken: cancellationToken);
+            await SeedIanaTimeZones(options: options.IanaTimeZones, defaultMethod: defaultMethod, by: process, cancellationToken: cancellationToken); // after the countries they refer to
 
             // test data
             await SeedTestData(options: options.Test, defaultMethod: defaultMethod, by: process, cancellationToken: cancellationToken);
@@ -156,6 +159,17 @@ public sealed class ApplicationDatabaseSeeder(AdministratorSeeder administratorS
         }
 
         await _iso3166CountriesSeeder.SeedAsync(by: by, method: options?.Method ?? defaultMethod, cancellationToken: cancellationToken);
+    }
+
+    private async Task SeedIanaTimeZones(SeedApplicationDatabaseIanaTimeZonesOptions? options, SeedApplicationDatabaseMethod defaultMethod, IReadOnlyMinimalEntity by, CancellationToken cancellationToken)
+    {
+        if (!(options?.Enabled ?? true))
+        {
+            _logger.LogDebug("Seeding {TableName} is not enabled", nameof(_context.IanaTimeZones));
+            return;
+        }
+
+        await _ianaTimeZonesSeeder.SeedAsync(by: by, method: options?.Method ?? defaultMethod, cancellationToken: cancellationToken);
     }
 
     private async Task SeedTestData(SeedApplicationDatabaseTestOptions? options, SeedApplicationDatabaseMethod defaultMethod, IReadOnlyMinimalEntity by, CancellationToken cancellationToken)

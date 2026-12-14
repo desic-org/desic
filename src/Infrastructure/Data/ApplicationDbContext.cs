@@ -1,6 +1,7 @@
 ﻿using Desic.Application.Common.Interfaces;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
+using Desic.Domain.IanaTimeZones;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
 using Desic.Domain.People;
@@ -37,6 +38,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     // alphabetized dbsets
     public DbSet<EmailAddress> EmailAddresses { get; set; }
     public DbSet<EntityType> EntityTypes { get; set; }
+    public DbSet<IanaTimeZone> IanaTimeZones { get; set; }
     public DbSet<Iso3166Country> Iso3166Countries { get; set; }
     public DbSet<Label> Labels { get; set; }
     public DbSet<Person> People { get; set; }
@@ -66,6 +68,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         // alphabetized entity configurations
         modelBuilder.ApplyConfiguration(new EmailAddressConfiguration(Database));
         modelBuilder.ApplyConfiguration(new EntityTypeConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new IanaTimeZoneConfiguration(Database));
         modelBuilder.ApplyConfiguration(new Iso3166CountryConfiguration(Database));
         modelBuilder.ApplyConfiguration(new LabelConfiguration(Database));
         modelBuilder.ApplyConfiguration(new PersonConfiguration(Database));

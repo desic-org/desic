@@ -104,6 +104,12 @@ public static class LogEvents
     internal const int StartPhoneNumbers                   = StartEmailAddresses + OffsetEntity;
     #endregion
 
+    #region IanaTimeZones
+    internal const int StartIanaTimeZones                  = StartPhoneNumbers + OffsetEntity;
+    public const int ListIanaTimeZones                     = StartIanaTimeZones + OffsetList;
+    public const int SeedIanaTimeZones                     = StartIanaTimeZones + OffsetSeed;
+    #endregion
+
     #region Offsets
     internal const int OffsetNonEntities                   = 1000000;
     internal const int OffsetEntity                        = 1000;

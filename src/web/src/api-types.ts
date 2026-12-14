@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/iana-time-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IanaTimeZones_List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/iso3166-countries": {
         parameters: {
             query?: never;
@@ -336,6 +352,12 @@ export interface components {
         };
         /** @enum {unknown} */
         EntityTypesOrderingProperty: "Name" | "Key";
+        IanaTimeZoneView: {
+            name: string;
+            countryAlpha2?: null | string;
+            countryName?: null | string;
+            comments?: null | string;
+        };
         /** @enum {unknown} */
         Iso3166CountriesOrderingProperty: "Name" | "Alpha2" | "Alpha3" | "Id" | "IsoId";
         Iso3166CountryView: {
@@ -360,6 +382,20 @@ export interface components {
             totalCount?: null | number;
             /** @description The paginated items */
             items: components["schemas"]["EntityType"][];
+        };
+        ListIanaTimeZonesResult: {
+            /**
+             * Format: int32
+             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             */
+            startIndex: number;
+            /**
+             * Format: int32
+             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             */
+            totalCount?: null | number;
+            /** @description The paginated items */
+            items: components["schemas"]["IanaTimeZoneView"][];
         };
         ListIso3166CountriesResult: {
             /**
@@ -657,6 +693,62 @@ export interface operations {
                     "text/plain": components["schemas"]["ListEntityTypesResult"];
                     "application/json": components["schemas"]["ListEntityTypesResult"];
                     "text/json": components["schemas"]["ListEntityTypesResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    IanaTimeZones_List: {
+        parameters: {
+            query?: {
+                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                Count?: number;
+                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                IncludeTotalCount?: boolean;
+                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                StartIndex?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ListIanaTimeZonesResult"];
+                    "application/json": components["schemas"]["ListIanaTimeZonesResult"];
+                    "text/json": components["schemas"]["ListIanaTimeZonesResult"];
                 };
             };
             /** @description Bad Request */

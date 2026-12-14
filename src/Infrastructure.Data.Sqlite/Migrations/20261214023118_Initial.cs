@@ -278,6 +278,53 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "IanaTimeZones",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    CreatedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CreatedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    ModifiedById = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    ModifiedByTypeId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ModifiedOn = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "DATETIME('now')"),
+                    DeletedById = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedByName = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true),
+                    DeletedByTypeId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    DeletedOn = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    IsBeingSeeded = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    CountryId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Comments = table.Column<string>(type: "TEXT", maxLength: 100, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_IanaTimeZones", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_IanaTimeZones_EntityTypes_CreatedByTypeId",
+                        column: x => x.CreatedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_IanaTimeZones_EntityTypes_DeletedByTypeId",
+                        column: x => x.DeletedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_IanaTimeZones_EntityTypes_ModifiedByTypeId",
+                        column: x => x.ModifiedByTypeId,
+                        principalTable: "EntityTypes",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_IanaTimeZones_Iso3166Countries_CountryId",
+                        column: x => x.CountryId,
+                        principalTable: "Iso3166Countries",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
                 name: "EmailAddresses",
                 columns: table => new
                 {
@@ -649,6 +696,67 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_EntityTypes_Name",
                 table: "EntityTypes",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_CountryId",
+                table: "IanaTimeZones",
+                column: "CountryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_CreatedById",
+                table: "IanaTimeZones",
+                column: "CreatedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_CreatedByTypeId",
+                table: "IanaTimeZones",
+                column: "CreatedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_CreatedOn",
+                table: "IanaTimeZones",
+                column: "CreatedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_DeletedById",
+                table: "IanaTimeZones",
+                column: "DeletedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_DeletedByTypeId",
+                table: "IanaTimeZones",
+                column: "DeletedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_DeletedOn",
+                table: "IanaTimeZones",
+                column: "DeletedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_IsBeingSeeded",
+                table: "IanaTimeZones",
+                column: "IsBeingSeeded");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_ModifiedById",
+                table: "IanaTimeZones",
+                column: "ModifiedById");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_ModifiedByTypeId",
+                table: "IanaTimeZones",
+                column: "ModifiedByTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_ModifiedOn",
+                table: "IanaTimeZones",
+                column: "ModifiedOn");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IanaTimeZones_Name",
+                table: "IanaTimeZones",
                 column: "Name",
                 unique: true);
 
@@ -1307,7 +1415,7 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 name: "EmailAddresses");
 
             migrationBuilder.DropTable(
-                name: "Iso3166Countries");
+                name: "IanaTimeZones");
 
             migrationBuilder.DropTable(
                 name: "Labels");
@@ -1332,6 +1440,9 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserRoles");
+
+            migrationBuilder.DropTable(
+                name: "Iso3166Countries");
 
             migrationBuilder.DropTable(
                 name: "Roles");

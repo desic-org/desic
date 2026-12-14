@@ -120,6 +120,13 @@ GET {{HostAddressApi}}/v1/iso3166-countries?namecontains=states
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
+### IANA time zones
+
+// every registered user can use this
+GET {{HostAddressApi}}/v1/iana-time-zones?count=1000
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
 ### Roles
 
 GET {{HostAddressApi}}/v1/permissions

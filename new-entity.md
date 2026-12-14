@@ -144,7 +144,14 @@ In [ApplicationDbContext.cs](src/Infrastructure/Data/ApplicationDbContext.cs)
 ```
 
 ### Seedability
-If seeding support is desired for the entity then that isn't currently covered by this guide. Can potentially search for `Iso3166Country / Iso3166Countries` in the `Infrastructure` project as a guide.
+For records that come from a file in the repository, and that nobody edits. `IanaTimeZones` is the example, also for referring to another seeded table. `Iso3166Countries` is the one for a csv file with a header row.
+
+- Entity: inherit from `SeedableSoftDeletableEntity`.
+- Configuration ([example](src/Infrastructure/Data/Configurations/IanaTimeZoneConfiguration.cs)): use `RefSchema`, where the database user of the api can only read, `ConfigureSeedableSoftDeletableEntity`, and a unique index on the value that identifies a record in the file.
+- In a folder below [Data](src/Infrastructure/Data/IanaTimeZones): the file as it was downloaded, the class that reads it, the seeder, and a readme with the source, the version and how to update it. Add the file to [Infrastructure.csproj](src/Infrastructure/Infrastructure.csproj) as an `EmbeddedResource`.
+- The seeder skips a table that already has records, unless the method is `Full`. Then it inserts new records, updates the changed ones, soft deletes the ones that are no longer in the file, and restores the ones that returned.
+- Add a seed event to `LogEvents`, the options to [SeedApplicationDatabaseOptions.cs](src/Infrastructure/Data/SeedApplicationDatabaseOptions.cs), and the seeder to [DependencyInjection.cs](src/Infrastructure/DependencyInjection.cs) and to [ApplicationDatabaseSeeder.cs](src/Infrastructure/Data/ApplicationDatabaseSeeder.cs), after the tables that it refers to.
+- Tests: the seeder, the file (its count, that the values are unique and fit, and that what they refer to exists), and add the table to `ApplicationDatabaseSeederTests`, `DependencyInjectionTests`, `MigrationAndSeedingTests` (for each provider) and `DbUpdaterTests`.
 
 ## Compile Solution
 At this point, if everything was done correctly, the solution should hopefully compile.

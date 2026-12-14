@@ -141,6 +141,101 @@
         }
       }
     },
+    "/v1/iana-time-zones": {
+      "get": {
+        "tags": [
+          "IanaTimeZones"
+        ],
+        "operationId": "IanaTimeZones_List",
+        "parameters": [
+          {
+            "name": "Count",
+            "in": "query",
+            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "IncludeTotalCount",
+            "in": "query",
+            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "StartIndex",
+            "in": "query",
+            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListIanaTimeZonesResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListIanaTimeZonesResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListIanaTimeZonesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/iso3166-countries": {
       "get": {
         "tags": [
@@ -3563,6 +3658,35 @@
           "Key"
         ]
       },
+      "IanaTimeZoneView": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "countryAlpha2": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "comments": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "Iso3166CountriesOrderingProperty": {
         "enum": [
           "Name",
@@ -3625,6 +3749,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EntityType"
+            },
+            "description": "The paginated items"
+          }
+        }
+      },
+      "ListIanaTimeZonesResult": {
+        "required": [
+          "startIndex",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "startIndex": {
+            "type": "integer",
+            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IanaTimeZoneView"
             },
             "description": "The paginated items"
           }
@@ -4510,6 +4663,9 @@
   "tags": [
     {
       "name": "EntityTypes"
+    },
+    {
+      "name": "IanaTimeZones"
     },
     {
       "name": "Iso3166Countries"

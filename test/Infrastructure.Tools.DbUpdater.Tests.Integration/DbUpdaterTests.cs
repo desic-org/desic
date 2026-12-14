@@ -127,6 +127,7 @@ public class DbUpdaterTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         (await context.EntityTypes.AnyAsync(cancellationToken)).Should().BeTrue();
+        (await context.IanaTimeZones.AnyAsync(x => x.CountryId != null, cancellationToken)).Should().BeTrue();
         (await context.Iso3166Countries.AnyAsync(cancellationToken)).Should().BeTrue();
         (await context.Labels.AnyAsync(cancellationToken)).Should().BeTrue();
         (await context.Users.IgnoreQueryFilters().AnyAsync(cancellationToken)).Should().BeFalse(because: "test data should not be seeded by default");

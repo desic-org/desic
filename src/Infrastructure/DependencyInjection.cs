@@ -2,6 +2,7 @@
 using Desic.Infrastructure.Common;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.EntityTypes;
+using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Interceptors;
 using Desic.Infrastructure.Data.Iso3166Countries;
 using Desic.Infrastructure.Data.Labels;
@@ -32,6 +33,7 @@ public static class DependencyInjection
             .AddScoped<AdministratorSeeder>()
             .AddScoped<ApplicationDatabaseSeeder>()
             .AddScoped<EntityTypesSeeder>()
+            .AddScoped<IanaTimeZonesSeeder>()
             .AddScoped<Iso3166CountriesSeeder>()
             .AddScoped<LabelsSeeder>()
             .AddScoped<RolesSeeder>();

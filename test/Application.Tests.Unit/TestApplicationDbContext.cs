@@ -1,6 +1,7 @@
 ﻿using Desic.Application.Common.Interfaces;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
+using Desic.Domain.IanaTimeZones;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
 using Desic.Domain.People;
@@ -34,6 +35,7 @@ public class TestApplicationDbContext : DbContext, IApplicationDbContext
     // alphabetized dbsets
     public DbSet<EmailAddress> EmailAddresses { get; set; }
     public DbSet<EntityType> EntityTypes { get; set; }
+    public DbSet<IanaTimeZone> IanaTimeZones { get; set; }
     public DbSet<Iso3166Country> Iso3166Countries { get; set; }
     public DbSet<Label> Labels { get; set; }
     public DbSet<Person> People { get; set; }

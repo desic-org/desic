@@ -145,20 +145,23 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         (await GetMe("me-new")).Permissions.Should().BeEmpty();
     }
 
-    // the own person is open to every registered user: nothing else of /v1/people is
-    [Fact]
-    public async Task GetMePerson_NewlyRegisteredUser_Status200WithoutPermissions()
+    // open to every registered user, for their own details; nothing else of /v1/people is
+    [Theory]
+    [InlineData("/v1/me/person")]
+    [InlineData("/v1/iana-time-zones")]
+    public async Task Get_NewlyRegisteredUser_Status200WithoutPermissions(string requestUri)
     {
         // arrange
-        await Register("me-person-new");
-        var request = new FluentHttpRequest(HttpMethod.Get, "/v1/me/person").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: "me-person-new"));
+        var subject = $"new-{Guid.CreateVersion7()}";
+        await Register(subject);
+        var request = new FluentHttpRequest(HttpMethod.Get, requestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
 
         // act
         var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await GetMe("me-person-new")).Permissions.Should().BeEmpty();
+        (await GetMe(subject)).Permissions.Should().BeEmpty();
     }
 
     [Fact]

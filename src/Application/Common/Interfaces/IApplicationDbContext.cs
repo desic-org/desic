@@ -1,5 +1,6 @@
 ﻿using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
+using Desic.Domain.IanaTimeZones;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
 using Desic.Domain.People;
@@ -26,6 +27,7 @@ public interface IApplicationDbContext : IBaseDbContext
     // alphabetized dbsets
     DbSet<EmailAddress> EmailAddresses { get; }
     DbSet<EntityType> EntityTypes { get; }
+    DbSet<IanaTimeZone> IanaTimeZones { get; }
     DbSet<Iso3166Country> Iso3166Countries { get; }
     DbSet<Label> Labels { get; }
     DbSet<Person> People { get; }

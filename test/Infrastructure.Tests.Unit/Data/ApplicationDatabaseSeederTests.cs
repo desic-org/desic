@@ -5,6 +5,7 @@ using Desic.Domain.Labels;
 using Desic.Domain.Roles;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.EntityTypes;
+using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Iso3166Countries;
 using Desic.Infrastructure.Data.Labels;
 using Desic.Infrastructure.Data.Resources;
@@ -23,6 +24,7 @@ namespace Desic.Infrastructure.Tests.Unit.Data;
 // provider) supports ExecuteUpdate/ExecuteDelete and enforces foreign keys
 public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDependencyTests
 {
+    private const int IanaTimeZonesCount = 419;
     private const int Iso3166CountriesCsvRecordCount = 249;
     private const int TestUsersCount = 7;
 
@@ -40,6 +42,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         (await DbContext.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Labels.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Iso3166Countries.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await DbContext.IanaTimeZones.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
@@ -59,6 +62,8 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         (await DbContext.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
         (await DbContext.Labels.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
         (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCsvRecordCount);
+        (await DbContext.IanaTimeZones.CountAsync(TestContext.Current.CancellationToken)).Should().Be(IanaTimeZonesCount);
+        (await DbContext.IanaTimeZones.CountAsync(x => x.CountryId == null, TestContext.Current.CancellationToken)).Should().Be(1); // UTC
         (await DbContext.Roles.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemRoles.All().Count());
         (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestUsersCount);
         var process = await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken);
@@ -84,14 +89,16 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
     }
 
     [Theory]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)] // test data disabled
-    [InlineData(true, true, false)]
-    public async Task SeedAsync_TableOrTestDataDisabled_OnlyEnabledTablesSeeded(bool iso3166CountriesEnabled, bool testEnabled, bool testUsersEnabled)
+    [InlineData(false, true, true, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, true, false, true)] // test data disabled
+    [InlineData(true, true, true, false)]
+    public async Task SeedAsync_TableOrTestDataDisabled_OnlyEnabledTablesSeeded(bool iso3166CountriesEnabled, bool ianaTimeZonesEnabled, bool testEnabled, bool testUsersEnabled)
     {
         // arrange
         var options = NewOptions(testEnabled: testEnabled);
         options.Value.Iso3166Countries!.Enabled = iso3166CountriesEnabled;
+        options.Value.IanaTimeZones!.Enabled = ianaTimeZonesEnabled;
         options.Value.Test!.Users!.Enabled = testUsersEnabled;
         var seeder = NewSeeder(options);
 
@@ -102,6 +109,8 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         (await DbContext.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
         (await DbContext.Labels.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
         (await DbContext.Iso3166Countries.AnyAsync(TestContext.Current.CancellationToken)).Should().Be(iso3166CountriesEnabled);
+        (await DbContext.IanaTimeZones.AnyAsync(TestContext.Current.CancellationToken)).Should().Be(ianaTimeZonesEnabled);
+        (await DbContext.IanaTimeZones.AnyAsync(x => x.CountryId != null, TestContext.Current.CancellationToken)).Should().Be(ianaTimeZonesEnabled && iso3166CountriesEnabled);
         (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().Be(testEnabled && testUsersEnabled);
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
@@ -260,6 +269,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
             administratorSeeder: new AdministratorSeeder(DbContext, NullLogger<AdministratorSeeder>.Instance, timeProvider),
             context: DbContext,
             entityTypesSeeder: new EntityTypesSeeder(DbContext, NullLogger<EntityTypesSeeder>.Instance),
+            ianaTimeZonesSeeder: new IanaTimeZonesSeeder(DbContext, NullLogger<IanaTimeZonesSeeder>.Instance, timeProvider),
             iso3166CountriesSeeder: new Iso3166CountriesSeeder(DbContext, new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), NullLogger<Iso3166CountriesSeeder>.Instance, timeProvider),
             labelsSeeder: new LabelsSeeder(DbContext, NullLogger<LabelsSeeder>.Instance, timeProvider),
             logger: NullLogger<ApplicationDatabaseSeeder>.Instance,
@@ -275,6 +285,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         {
             Enabled = enabled,
             EntityTypes = new SeedApplicationDatabaseEntityTypesOptions { Enabled = tablesEnabled, Method = method },
+            IanaTimeZones = new SeedApplicationDatabaseIanaTimeZonesOptions { Enabled = tablesEnabled, Method = method },
             Iso3166Countries = new SeedApplicationDatabaseIso3166CountriesOptions { Enabled = tablesEnabled, Method = method },
             Labels = new SeedApplicationDatabaseLabelsOptions { Enabled = tablesEnabled, Method = method },
             Test = new SeedApplicationDatabaseTestOptions

@@ -21,9 +21,32 @@ public class MigrationAndSeedingTests
 
         // assert
         (await context.EntityTypes.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.IanaTimeZones.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.Iso3166Countries.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.Labels.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.Users.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task MigrateAsync_TimeZoneWithOtherCapitalsAndMethodFull_SameRecordUpdated() // the unique index ignores case, unlike the one of Sqlite
+    {
+        // arrange
+        const string name = "Europe/Amsterdam";
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await database.InitializeAsync();
+        string[] args = ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
+        await using var contextBefore = factory.CreateDbContext(args);
+        await contextBefore.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var id = await contextBefore.IanaTimeZones.Where(x => x.Name == name).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken);
+        await contextBefore.IanaTimeZones.Where(x => x.Id == id).ExecuteUpdateAsync(x => x.SetProperty(y => y.Name, "Europe/AMSTERDAM"), TestContext.Current.CancellationToken);
+        await using var context = factory.CreateDbContext([.. args, $"--{ApplicationDatabaseConfigKeys.SectionSeeding}:IanaTimeZones:Method", "Full"]);
+
+        // act
+        await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        (await context.IanaTimeZones.Where(x => x.Id == id).Select(x => x.Name).SingleAsync(TestContext.Current.CancellationToken)).Should().Be(name);
     }
 
     [Fact]
@@ -40,6 +63,7 @@ public class MigrationAndSeedingTests
 
         // assert
         (await context.EntityTypes.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.IanaTimeZones.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
         (await context.Iso3166Countries.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
         (await context.Labels.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
         (await context.Users.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();

@@ -5,6 +5,7 @@ public sealed class SeedApplicationDatabaseOptions
     public SeedApplicationDatabaseAdministratorOptions? Administrator { get; set; }
     public bool? Enabled { get; set; }
     public SeedApplicationDatabaseEntityTypesOptions? EntityTypes { get; set; }
+    public SeedApplicationDatabaseIanaTimeZonesOptions? IanaTimeZones { get; set; }
     public SeedApplicationDatabaseIso3166CountriesOptions? Iso3166Countries { get; set; }
     public SeedApplicationDatabaseMethod? Method { get; set; }
     public SeedApplicationDatabaseLabelsOptions? Labels { get; set; }
@@ -27,6 +28,12 @@ public sealed class SeedApplicationDatabaseLoginOptions
 }
 
 public sealed class SeedApplicationDatabaseEntityTypesOptions
+{
+    public bool? Enabled { get; set; }
+    public SeedApplicationDatabaseMethod? Method { get; set; }
+}
+
+public sealed class SeedApplicationDatabaseIanaTimeZonesOptions
 {
     public bool? Enabled { get; set; }
     public SeedApplicationDatabaseMethod? Method { get; set; }
