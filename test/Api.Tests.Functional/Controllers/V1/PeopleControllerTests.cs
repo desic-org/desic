@@ -445,6 +445,23 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
         response.Content!.Errors.Keys.Should().BeEquivalentTo("EmailAddresses[1].Address", "PhoneNumbers[0].Number");
     }
 
+    [Fact]
+    public async Task UpdateContactDetails_PhoneNumberWithSpaces_Status400SaysTheFormat()
+    {
+        // arrange
+        var (id, etag) = await Create("Details Phone Format");
+        var body = new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [new UpdatePhoneNumber { Number = "+44 20 7946 0958", IsPrimary = true }] };
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}/contact-details", body, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var error = response.Content!.Errors.Should().ContainSingle().Which;
+        error.Key.Should().Be("PhoneNumbers[0].Number");
+        error.Value.Should().Equal("A phone number must start with + and the country code, followed by only digits (15 at most), e.g. +442079460958");
+    }
+
     // each failing item would add a failure, so a long list is refused as a whole
     [Fact]
     public async Task UpdateContactDetails_400000NullItems_Status400WithOnlyTheKeyOfTheList()

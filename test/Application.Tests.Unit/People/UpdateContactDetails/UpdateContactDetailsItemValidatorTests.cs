@@ -69,4 +69,12 @@ public class UpdateContactDetailsItemValidatorTests
     [InlineData("+")]
     [InlineData("+1")] // a single digit
     public void ValidatePhone_InvalidNumber_ValidationErrorKeyedByProperty(string number) => _phoneValidator.TestValidate(new UpdatePhoneNumber { Number = number }).ShouldHaveValidationErrorFor(x => x.Number);
+
+    [Theory]
+    [InlineData("020 7946 0958")]
+    [InlineData("+44 20 7946 0958")]
+    [InlineData("+44 (0)20 7946 0958")] // longer than a number can be
+    public void ValidatePhone_OtherNotation_ErrorSaysTheFormat(string number)
+        => _phoneValidator.TestValidate(new UpdatePhoneNumber { Number = number }).ShouldHaveValidationErrorFor(x => x.Number)
+            .WithErrorMessage("A phone number must start with + and the country code, followed by only digits (15 at most), e.g. +442079460958").Only();
 }
