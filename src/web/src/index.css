@@ -255,6 +255,26 @@ dd {
   font-weight: 600;
 }
 
+/* a country and a phone number, below each other when there is little room */
+.phone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 12px;
+  max-width: 34rem;
+}
+
+.phone .field {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: none;
+}
+
+.phone .field input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
 /* the icons */
 svg {
   fill: none;

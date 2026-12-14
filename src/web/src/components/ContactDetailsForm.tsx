@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { ApiError, type Person, type UpdateContactDetails } from '../api'
+import { formatPhoneNumber, getPhoneInput, isSameNumber, readPhoneNumber, type PhoneInput } from '../phoneNumbers'
 import { ErrorMessage } from './ErrorMessage'
+import { PhoneNumberField } from './PhoneNumberField'
 import { RequiredNote } from './RequiredNote'
 import { TextField } from './TextField'
 
@@ -16,6 +18,11 @@ interface Row<T> {
   value: T
   isPrimary: boolean
   fromProvider: boolean
+}
+
+// a phone number is sent as it was saved until it is changed
+interface Phone extends PhoneInput {
+  saved?: PhoneInput & { number: string }
 }
 
 interface Kind {
@@ -61,7 +68,8 @@ function ContactList<T>({
   const errorId = useId()
 
   // the new field after adding a row, the add button after removing one (the removed button can't keep the focus), or the list while the add button is disabled
-  useEffect(() => {
+  // a layout effect: useEffect can still run for the render before the click (e.g. when a list arrives at that moment), when the new row isn't there yet
+  useLayoutEffect(() => {
     const target = focus.current
     if (target === undefined) return
     focus.current = undefined
@@ -137,8 +145,13 @@ export function ContactDetailsForm({
   const [emails, setEmails] = useState<Row<string>[]>(() =>
     withOnePrimary((person.emailAddresses ?? []).map((x) => ({ key: nextKey(), value: x.address, isPrimary: x.isPrimary, fromProvider: x.source === 'IdentityProvider' }))),
   )
-  const [phones, setPhones] = useState<Row<string>[]>(() =>
-    withOnePrimary((person.phoneNumbers ?? []).map((x) => ({ key: nextKey(), value: x.number, isPrimary: x.isPrimary, fromProvider: x.source === 'IdentityProvider' }))),
+  const [phones, setPhones] = useState<Row<Phone>[]>(() =>
+    withOnePrimary(
+      (person.phoneNumbers ?? []).map(({ number, isPrimary, source }) => {
+        const input = getPhoneInput(number)
+        return { key: nextKey(), value: { ...input, saved: { ...input, number } }, isPrimary, fromProvider: source === 'IdentityProvider' }
+      }),
+    ),
   )
   const [error, setError] = useState<ApiError>()
   const [emailErrors, setEmailErrors] = useState<Errors>({ rows: {} })
@@ -147,6 +160,7 @@ export function ContactDetailsForm({
   const [showGeneral, setShowGeneral] = useState(false) // decided when the save fails, so that removing the rows with errors doesn't make it appear
   const saveButton = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
+  const focusError = useRef(false)
 
   // continue at the first field with an error, or the list with an error of its own; else at Save, which lost the focus while it was disabled
   useEffect(() => {
@@ -154,6 +168,13 @@ export function ContactDetailsForm({
     const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form.current?.querySelector<HTMLElement>('fieldset[aria-describedby]') ?? saveButton.current
     target?.focus()
   }, [error, saving])
+
+  // the same when nothing was sent, because a number can't be right
+  useLayoutEffect(() => {
+    if (!focusError.current) return
+    focusError.current = false
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  })
 
   // the errors of a row stay with the row (its key); the error of a list is only valid for the list that was sent
   function mapErrors(kind: Kind, sent: Row<unknown>[], error: ApiError): Errors {
@@ -171,8 +192,29 @@ export function ContactDetailsForm({
     return result
   }
 
+  // the numbers to send, or the errors of those that can't be right; what wasn't changed is never refused
+  function readPhones(): { numbers: string[]; errors: Errors } {
+    const errors: Errors = { rows: {} }
+    const numbers = phones.map(({ key, value }) => {
+      if (value.saved && isSameNumber(value, value.saved)) return value.saved.number
+      const result = readPhoneNumber(value)
+      if ('number' in result) return result.number
+      errors.rows[key] = result.error
+      return value.text
+    })
+    return { numbers, errors }
+  }
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
+    const { numbers, errors } = readPhones()
+    if (hasFieldErrors(errors)) {
+      setError(undefined)
+      setEmailErrors({ rows: {} })
+      setPhoneErrors(errors)
+      focusError.current = true
+      return
+    }
     setSaving(true)
     setError(undefined)
     setShowGeneral(false)
@@ -183,7 +225,7 @@ export function ContactDetailsForm({
     try {
       await onSave({
         emailAddresses: sentEmails.map((row) => ({ address: row.value, isPrimary: row.isPrimary })),
-        phoneNumbers: sentPhones.map((row) => ({ number: row.value, isPrimary: row.isPrimary })),
+        phoneNumbers: sentPhones.map((row, index) => ({ number: numbers[index], isPrimary: row.isPrimary })),
       })
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
@@ -227,24 +269,26 @@ export function ContactDetailsForm({
         kind={phoneKind}
         rows={phones}
         errors={phoneErrors}
-        newValue=""
+        newValue={{ country: '', text: '' }}
         onChange={(rows, structural) => {
           setPhones(rows)
           if (structural) setPhoneErrors((errors) => ({ rows: errors.rows }))
         }}
       >
-        {(row, number, change) => (
-          <TextField
-            label={`Phone number ${number}`}
-            data-row={row.key}
-            required
-            value={row.value}
-            error={phoneErrors.rows[row.key]}
-            readOnly={row.fromProvider}
-            description={row.fromProvider ? providerDescription : undefined}
-            onChange={(event) => change(event.target.value)}
-          />
-        )}
+        {(row, number, change) =>
+          row.fromProvider ? (
+            <TextField label={`Phone number ${number}`} value={formatPhoneNumber(row.value.saved!.number)} error={phoneErrors.rows[row.key]} readOnly description={providerDescription} />
+          ) : (
+            <PhoneNumberField
+              number={number}
+              rowKey={row.key}
+              value={row.value}
+              saved={row.value.saved}
+              error={phoneErrors.rows[row.key]}
+              onChange={(input) => change({ ...row.value, ...input })}
+            />
+          )
+        }
       </ContactList>
       <div className="actions">
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>

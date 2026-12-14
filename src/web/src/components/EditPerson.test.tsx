@@ -105,14 +105,14 @@ describe('EditPersonContactDetails', () => {
     renderAt('/people/2/contact-details/edit')
 
     await user.click(await screen.findByRole('button', { name: 'Add phone number' }))
-    await user.keyboard('+441234')
+    await user.type(screen.getByLabelText('Phone number 1'), '+442079460958')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
     expect(ifMatch).toBe('"1"')
     expect(body).toEqual({
       emailAddresses: [{ address: 'ada@example.com', isPrimary: true }, { address: 'ada@home.example', isPrimary: false }],
-      phoneNumbers: [{ number: '+441234', isPrimary: true }],
+      phoneNumbers: [{ number: '+442079460958', isPrimary: true }],
     })
   })
 })

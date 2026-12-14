@@ -91,6 +91,33 @@ test('a time zone is found in the list of the api with the keyboard, and shown o
   await expect(page.getByRole('definition').filter({ hasText: 'Asia/Kolkata' })).toBeVisible()
 })
 
+test('a phone number is added with only the keyboard, after searching for its country, and shown on the page of the person', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  await page.goto('/people/new')
+  await page.getByLabel('Display name').fill('Someone with a phone')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('link', { name: 'Edit contact details' }).click()
+
+  await page.getByRole('button', { name: 'Add phone number' }).focus()
+  await page.keyboard.press('Enter')
+  const country = page.getByRole('combobox', { name: 'Country 1' })
+  await expect(country).toBeFocused()
+  await expect(country).toHaveValue('No country')
+  await page.keyboard.type('nether')
+  await expect(page.getByRole('option', { name: 'Netherlands (+31)', exact: true })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await expect(country).toHaveValue('Netherlands (+31)')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('textbox', { name: 'Phone number 1' })).toBeFocused()
+  await page.keyboard.type('0612345678')
+  await page.keyboard.press('Enter') // saves
+
+  await expect(page.getByRole('heading', { name: 'Someone with a phone', level: 1 })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '+31 6 12345678' })).toBeVisible()
+})
+
 // the tests share this administrator and run at the same time, so no other test may depend on this time zone or on a time
 test('changing the own time zone changes the times on the pages without signing in again', async ({ page }) => {
   await signIn(page, administrator)

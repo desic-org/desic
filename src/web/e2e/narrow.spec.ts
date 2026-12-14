@@ -35,8 +35,11 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await page.getByRole('link', { name: 'Edit contact details' }).click()
   await page.getByRole('button', { name: 'Add email address' }).click()
   await page.getByLabel('Email address 1', { exact: true }).fill(emailAddress)
+  await page.getByRole('button', { name: 'Add phone number' }).click()
+  await page.getByLabel('Phone number 1', { exact: true }).fill('+2463800000') // of the country with the longest name
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('cell', { name: emailAddress })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '+246 380 0000' })).toBeVisible()
 
   await page.goto('/')
   await expectFits(page, page.getByRole('navigation', { name: 'Main' }))
@@ -87,6 +90,11 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('form', { name: 'Edit person' }))
   await page.goto(`${personAddress}/contact-details/edit`)
   await expectFits(page, page.getByRole('form', { name: 'Edit contact details' }))
+  const country = page.getByRole('combobox', { name: 'Country 1' })
+  await expect(country).toHaveValue('British Indian Ocean Territory (+246)')
+  await country.click()
+  await expect(page.getByRole('option', { name: 'British Indian Ocean Territory (+246)' })).toBeVisible()
+  await expectFits(page, page.getByRole('listbox', { name: 'Country 1 choices' }))
 
   await page.goto('/profile')
   await expectFits(page, page.getByRole('link', { name: 'Edit contact details' }))

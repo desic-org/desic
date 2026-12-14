@@ -30,7 +30,8 @@ describe('ContactDetailsForm', () => {
     expect(screen.queryByRole('button', { name: 'Remove email address 1' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Email address 2')).not.toHaveAttribute('readonly')
     expect(screen.getByRole('button', { name: 'Remove email address 2' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Phone number 1')).toHaveValue('+441234')
+    expect(screen.getByLabelText('Country 1')).toHaveValue('United Kingdom (+44)')
+    expect(screen.getByLabelText('Phone number 1')).toHaveValue('1234')
     expect(screen.getByRole('radio', { name: 'Primary email address 1' })).toBeChecked()
   })
 
@@ -51,11 +52,12 @@ describe('ContactDetailsForm', () => {
     const { onSave } = renderForm()
 
     await user.click(screen.getByRole('button', { name: 'Add phone number' }))
-    expect(screen.getByLabelText('Phone number 2')).toHaveFocus()
-    await user.keyboard('+449999')
+    expect(screen.getByLabelText('Country 2')).toHaveFocus() // chosen first
+    expect(screen.getByLabelText('Country 2')).toHaveValue('No country')
+    await user.type(screen.getByLabelText('Phone number 2'), '+442079460958')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ phoneNumbers: [{ number: '+441234', isPrimary: true }, { number: '+449999', isPrimary: false }] }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ phoneNumbers: [{ number: '+441234', isPrimary: true }, { number: '+442079460958', isPrimary: false }] }))
   })
 
   it('requires the rows that can be edited, not those from the identity provider', () => {
@@ -68,7 +70,7 @@ describe('ContactDetailsForm', () => {
   })
 
   it.each([
-    ['filled in', (user: UserEvent) => user.type(screen.getByLabelText('Phone number 2'), '+449999'), [{ number: '+441234', isPrimary: true }, { number: '+449999', isPrimary: false }]],
+    ['filled in', (user: UserEvent) => user.type(screen.getByLabelText('Phone number 2'), '+442079460958'), [{ number: '+441234', isPrimary: true }, { number: '+442079460958', isPrimary: false }]],
     ['removed', (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Remove phone number 2' })), [{ number: '+441234', isPrimary: true }]],
   ])('sends nothing while a row is empty, until it is %s', async (_, resolve, phoneNumbers) => {
     const user = userEvent.setup()
@@ -264,12 +266,13 @@ describe('ContactDetailsForm', () => {
   ])('keeps the form and values, and returns the focus to Save after %s', async (_, failure, message) => {
     const user = userEvent.setup()
     renderForm(withContacts, vi.fn().mockRejectedValue(failure))
-    await user.type(screen.getByLabelText('Phone number 1'), '9')
+    await user.clear(screen.getByLabelText('Phone number 1'))
+    await user.type(screen.getByLabelText('Phone number 1'), '02079460958')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
-    expect(screen.getByLabelText('Phone number 1')).toHaveValue('+4412349')
+    expect(screen.getByLabelText('Phone number 1')).toHaveValue('020 7946 0958')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
   })
@@ -284,5 +287,188 @@ describe('ContactDetailsForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledWith({ emailAddresses: expected.map((isPrimary, i) => ({ address: `a${i}@example.com`, isPrimary })), phoneNumbers: [] })
+  })
+
+  describe('the phone numbers', () => {
+    const phone = (number: string, source: 'IdentityProvider' | 'User' = 'User') => ({ id: number, isPrimary: false, isVerified: false, number, source })
+    const withPhones = (...phoneNumbers: ReturnType<typeof phone>[]): Person => ({ ...person, phoneNumbers: phoneNumbers.map((x, i) => ({ ...x, isPrimary: i === 0 })) })
+
+    it('formats a number while typing, and shows it as in its country after leaving the field', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(person)
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+
+      await user.type(screen.getByLabelText('Phone number 1'), '+33612345678')
+      expect(screen.getByLabelText('Phone number 1')).toHaveValue('+33 6 12 34 56 78')
+      expect(screen.getByLabelText('Country 1')).toHaveValue('France (+33)')
+      await user.tab()
+      expect(screen.getByLabelText('Phone number 1')).toHaveValue('06 12 34 56 78')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+33612345678', isPrimary: true }] })
+    })
+
+    it('does not format while changing the middle or deleting, which would move the cursor', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+442079460958')))
+      const field = screen.getByLabelText('Phone number 1')
+
+      await user.type(field, '1', { initialSelectionStart: 5, initialSelectionEnd: 5 })
+      expect(field).toHaveValue('020 71946 0958')
+      await user.clear(field)
+      await user.type(field, '02079460958{Backspace}{Backspace}{Backspace}{Backspace}')
+      expect(field).toHaveValue('020 7946 ')
+    })
+
+    it.each([
+      ['+442079460958', 'nether', '+312079460958'],
+      ['+33612345678', 'spain', '+34612345678'], // shown with a 0, which Spain doesn't have
+    ])('changes the country of %s', async (saved, country, number) => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone(saved)))
+
+      await user.click(screen.getByLabelText('Country 1'))
+      await user.keyboard(`${country}{Enter}`)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number, isPrimary: true }] })
+    })
+
+    it('sends numbers that are not changed as they were saved, also when the package would refuse or change them, and after using their fields', async () => {
+      const user = userEvent.setup()
+      const numbers = ['+441234', '+4402079460958', '+999123456', '+80012345678']
+      const { onSave } = renderForm(withPhones(...numbers.map((x) => phone(x)), phone('+33061234567', 'IdentityProvider')))
+
+      for (let i = 1; i <= numbers.length; i++) {
+        await user.click(screen.getByLabelText(`Phone number ${i}`))
+        await user.tab()
+      }
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [...numbers, '+33061234567'].map((number, i) => ({ number, isPrimary: i === 0 })) })
+    })
+
+    it('sends a number as it was saved after choosing the same country again', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+4402079460958')))
+
+      await user.click(screen.getByLabelText('Country 1'))
+      await user.keyboard('{Enter}')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+4402079460958', isPrimary: true }] })
+    })
+
+    // typed in the first country, whose notation adds or removes a 0, a 06 or a 1 when the field is left
+    it.each([
+      ['612345678', 'France', 'Spain', '+34612345678'],
+      ['3123456789', 'United Kingdom', 'Italy', '+393123456789'],
+      ['612345678', 'Hungary', 'Netherlands', '+31612345678'],
+      ['15123456789', 'United States', 'Germany', '+4915123456789'],
+    ])('uses the digits that were typed (%s in %s) after choosing %s', async (digits, first, second, number) => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(person)
+      const choose = async (country: string) => {
+        await user.click(screen.getByLabelText('Country 1'))
+        await user.keyboard(`${country}{Enter}`)
+      }
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+      await choose(first)
+      await user.type(screen.getByLabelText('Phone number 1'), digits)
+
+      await choose(second)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number, isPrimary: true }] })
+    })
+
+    it.each([
+      ['+393123456789', 'United Kingdom', 'Italy'],
+      ['+34612345678', 'France', 'Spain'],
+      ['+33061234567', 'United States', 'France'], // impossible
+      ['+80012345678', 'Netherlands', 'No country'],
+      ['+4402079460958', 'United Kingdom', 'No country'],
+    ])('sends %s as it was saved after choosing %s and then %s again', async (number, other, country) => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone(number)))
+
+      for (const x of [other, country]) {
+        await user.click(screen.getByLabelText('Country 1'))
+        await user.click(screen.getByRole('option', { name: new RegExp(`^${x}( \\(|$)`) }))
+      }
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number, isPrimary: true }] })
+    })
+
+    it('shows the complete number of the chosen country after choosing no country', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+442079460958')))
+
+      for (const x of ['Netherlands (+31)', 'No country']) {
+        await user.click(screen.getByLabelText('Country 1'))
+        await user.click(screen.getByRole('option', { name: x }))
+      }
+
+      expect(screen.getByLabelText('Phone number 1')).toHaveValue('+31 2079460958')
+    })
+
+    it('sends an impossible number as it was saved after typing and deleting again', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+33061234567')))
+
+      await user.type(screen.getByLabelText('Phone number 1'), '5{Backspace}')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+33061234567', isPrimary: true }] })
+    })
+
+    it.each([
+      ['a row', new ApiError(400, { errors: { 'EmailAddresses[1].Address': ['Not an email address.'] } }), 'Not an email address.'],
+      ['the whole form', new ApiError(500, { title: 'Something is wrong.' }), 'Something is wrong.'],
+    ])('removes the earlier error of the api for %s when a number is refused before sending', async (_, failure, message) => {
+      const user = userEvent.setup()
+      renderForm(withContacts, vi.fn().mockRejectedValue(failure))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+
+      await user.type(screen.getByLabelText('Phone number 1'), '5')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(screen.getByRole('alert')).toHaveTextContent('This number is too short for United Kingdom')
+      expect(screen.getByLabelText('Phone number 1')).toHaveFocus()
+    })
+
+    it('refuses a changed number that is impossible, at its row, and sends nothing until it is right', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+441234'), phone('+442079460958')))
+      const second = screen.getByLabelText('Phone number 2')
+      await user.clear(second)
+      await user.type(second, '0207946')
+
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert')).toHaveTextContent('This number is too short for United Kingdom')
+      expect(second).toHaveAccessibleDescription('This number is too short for United Kingdom')
+      expect(second).toHaveFocus()
+      expect(second).toHaveValue('020 7946')
+      expect(screen.getByLabelText('Country 2')).toBeValid()
+
+      await user.type(second, '0958')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(onSave).toHaveBeenCalledOnce()
+    })
+
+    it('shows a number from the identity provider complete and read-only, without a country', () => {
+      renderForm(withPhones(phone('+31612345678', 'IdentityProvider')))
+
+      const field = screen.getByLabelText('Phone number 1')
+      expect(field).toHaveValue('+31 6 12345678')
+      expect(field).toHaveAttribute('readonly')
+      expect(field).toHaveAccessibleDescription('From your identity provider')
+      expect(screen.queryByLabelText('Country 1')).not.toBeInTheDocument()
+    })
   })
 })

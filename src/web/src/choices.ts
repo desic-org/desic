@@ -5,6 +5,7 @@ export interface Choice {
   value: string
   text: string
   detail?: string
+  otherNames?: string // only to search in
 }
 
 type TimeZone = components['schemas']['ListIanaTimeZonesResult']['items'][number]
@@ -65,7 +66,7 @@ export function searchChoices(choices: readonly Choice[], text: string): readonl
   const words = normalize(text).split(' ').filter(Boolean)
   if (words.length === 0) return [] // only punctuation
   const found = choices
-    .map((choice) => ({ choice, text: ` ${normalize(`${choice.text} ${choice.detail ?? ''} ${choice.value}`)} ` }))
+    .map((choice) => ({ choice, text: ` ${normalize(`${choice.text} ${choice.detail ?? ''} ${choice.otherNames ?? ''} ${choice.value}`)} ` }))
     .filter(({ text }) => words.every((word) => text.includes(` ${word}`)))
   const rank = ({ text }: { text: string }) => (words.every((word) => text.includes(` ${word} `)) ? 0 : 2) + (text.startsWith(` ${words.join(' ')}`) ? 0 : 1)
   return found.sort((a, b) => rank(a) - rank(b)).map((x) => x.choice) // those with the same rank stay in their order
