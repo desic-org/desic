@@ -5,3 +5,4 @@ try {
 finally {
     Pop-Location
 }
+exit $LASTEXITCODE # otherwise it is 0 for whoever starts this script, also when the format is not right
