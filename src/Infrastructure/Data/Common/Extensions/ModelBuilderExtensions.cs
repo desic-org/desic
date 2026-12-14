@@ -15,10 +15,12 @@ internal static class ModelBuilderExtensions
         }
     }
 
+    private static DateTime RequireUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : throw new InvalidOperationException($"A date with a time must be in UTC, but its kind is {value.Kind}");
+
     public static void SetUtcValueConverterForAllDateTimeProperties(this ModelBuilder modelBuilder)
     {
         var utcConverter = new ValueConverter<DateTime, DateTime>(
-            v => v, // when saving: no change
+            v => RequireUtc(v), // when saving or filtering: only utc
             v => DateTime.SpecifyKind(v, DateTimeKind.Utc) // when loading: specify date as utc
         );
 

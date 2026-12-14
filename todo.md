@@ -11,4 +11,5 @@
   - [ ] Decide which ones, e.g. id, and minimum and maximum created on (and modified on)
   - [ ] Keep other consumers of the api in mind, e.g. integrations: filtering is important for them, and some filters (e.g. id) may only be used by them and not by the frontend
   - [ ] Share the matching filters between the lists of the frontend, e.g. a date (and possibly time) filter with a calendar
-  - [ ] Decide which time zone the dates of a filter are in, and if text filters should ignore case (with Sqlite they currently don't)
+  - [ ] The dates of a filter are in UTC, which the frontend converts from the time zone of the user (see [Dates](new-entity.md#dates))
+  - [ ] Decide if text filters should ignore case (with Sqlite they currently don't)

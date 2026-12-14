@@ -443,7 +443,10 @@ export interface components {
         };
         OptionalOnByType: {
             by: components["schemas"]["OptionalBy"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. 2026-12-09T15:05:00Z
+             */
             on?: null | string;
         };
         /** @enum {unknown} */
@@ -470,7 +473,10 @@ export interface components {
             id: string;
         };
         PersonView: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. 2026-12-09T15:05:00Z
+             */
             createdOn: string;
             displayName?: null | string;
             familyName?: null | string;
@@ -513,7 +519,10 @@ export interface components {
         };
         RequiredOnByType: {
             by: components["schemas"]["RequiredBy"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. 2026-12-09T15:05:00Z
+             */
             on: string;
         };
         Role: {
@@ -580,7 +589,10 @@ export interface components {
         /** @enum {unknown} */
         UsersOrderingProperty: "Username" | "CreatedOn" | "Id" | "IsActive";
         UserView: {
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. 2026-12-09T15:05:00Z
+             */
             createdOn: string;
             isActive: boolean;
             /** Format: uuid */

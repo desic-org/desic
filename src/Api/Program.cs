@@ -78,6 +78,7 @@ builder.Services.AddOpenApi(options =>
     options.AddDocumentTransformer<OpenApiBearerSecurity>();
     options.AddDocumentTransformer<OpenApiRequiredResponseProperties>();
     options.AddSchemaTransformer<OpenApiProblemResponses>();
+    options.AddSchemaTransformer<OpenApiUtcDates>();
     options.AddSchemaTransformer<OpenApiValidationRules>();
     options.AddOperationTransformer<OpenApiOperationIds>();
     options.AddOperationTransformer<OpenApiCreatedResponses>();

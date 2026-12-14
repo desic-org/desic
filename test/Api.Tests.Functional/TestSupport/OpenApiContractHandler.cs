@@ -102,8 +102,8 @@ public sealed class OpenApiContractHandler(Func<Task<OpenApiDocument>> getDocume
         {
             case JsonValueKind.String:
                 if (schema.Format == "uuid" && !value.TryGetGuid(out _)) errors.Add($"{path} is not a uuid");
-                // the offset is required by RFC 3339
-                if (schema.Format == "date-time" && !(value.TryGetDateTime(out var dateTime) && dateTime.Kind != DateTimeKind.Unspecified)) errors.Add($"{path} is not a date-time with an offset");
+                // every date in an answer is in UTC, and RFC 3339 requires to say so
+                if (schema.Format == "date-time" && !(value.TryGetDateTime(out var dateTime) && dateTime.Kind == DateTimeKind.Utc)) errors.Add($"{path} is not a date-time in UTC");
                 break;
             case JsonValueKind.Array when schema.Items != null:
                 foreach (var (index, item) in value.EnumerateArray().Index()) CheckValue(schema.Items, item, $"{path}[{index}]", errors);

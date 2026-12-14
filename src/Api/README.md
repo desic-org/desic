@@ -128,6 +128,10 @@ A login's values are applied once, and after that only when that login's own cla
 
 A value that is present is set and then belongs to the identity provider; a claim that disappears releases its value to the user (an email address or phone number is kept, unverified), also when the client asked for fewer scopes, so the token carries fewer claims. A changed email address or phone number replaces the old row (soft deleted). Each login keeps its own state, so switching between two logins changes nothing while their claims stay the same. When the logins send different values, the values of the login whose claims were applied last stay. A login that stops sending a value releases it, even if the user's other login set it, and the other login sets it again only after its own claims change. A failure while refreshing is logged and never blocks the request.
 
+## Dates
+
+Every date with a time is in UTC, e.g. `2026-12-09T15:05:00Z`. The API never converts it to another time zone, so a client that shows it to people does that itself, as the frontend does.
+
 ## Request Size
 
 A request body over 100 KB is rejected with a 413 before the action runs (`ApiControllerBase` sets the limit for every action; an action that needs more sets its own `RequestSizeLimit`).

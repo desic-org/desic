@@ -47,6 +47,16 @@ public class Invoice : SoftDeletableEntity, IStaticEntityType
 }
 ```
 
+### Dates
+A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. Only the frontend converts it, to the time zone of the user. A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
+
+- End the name of both with `On`, e.g. `PaidOn`.
+- Saving a `DateTime` that isn't marked as UTC fails, and so does comparing a column to one (see `SetUtcValueConverterForAllDateTimeProperties`). The current time comes from `TimeProvider.GetUtcNow().UtcDateTime`.
+- Compare the column itself. Nothing checks `DateTime.Now` inside a query, or with Sqlite a value that is compared to a calculated date, such as `PaidOn.Date`.
+- The columns have no time zone: everything in them is UTC, so there is nothing to store. Loading a column marks the date as UTC. A date that is calculated in the query, or read with `SqlQuery`, isn't marked, so the code has to do that itself.
+- No endpoint accepts a date with a time yet. The first one that does has to convert the date to UTC, and refuse a date without an offset. Without that, `2026-12-09T15:05+01:00` in a body becomes the local time of the server, and saving it fails.
+- The exception is a future appointment that people agree on in local time, e.g. "9:00 in Amsterdam". Store it as the local date and time with the name of the time zone. In UTC alone it would move when the country changes its rules.
+
 ## Application Project
 
 ### IApplicationDbContext
@@ -228,7 +238,7 @@ export function Invoices({ user }: PageProps) {
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button. Don't build a search box or another control to filter with.
 - The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. There is no kind for a date or a fixed set of values yet, although `text` compiles for them. Its label is also the start of its badge, e.g. "Number contains: 2026".
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
-- Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with `DateTime`.
+- Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America.
 
 ### Pages
 Add an entry per page to [pages.tsx](src/web/src/pages.tsx), each once its component exists. Only the list has a `menuLabel`. The add and edit pages also need the permission to read, since they return to a page that shows the entity.

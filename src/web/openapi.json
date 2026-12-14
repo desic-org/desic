@@ -3830,6 +3830,7 @@
               "null",
               "string"
             ],
+            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
             "format": "date-time"
           }
         }
@@ -3951,6 +3952,7 @@
         "properties": {
           "createdOn": {
             "type": "string",
+            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
             "format": "date-time"
           },
           "displayName": {
@@ -4115,6 +4117,7 @@
           },
           "on": {
             "type": "string",
+            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
             "format": "date-time"
           }
         }
@@ -4409,6 +4412,7 @@
         "properties": {
           "createdOn": {
             "type": "string",
+            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
             "format": "date-time"
           },
           "isActive": {
