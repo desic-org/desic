@@ -67,7 +67,7 @@ public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, CsvReso
         _logger.LogDebug(LogEventId, "Determining if any records need to be (soft) deleted");
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         result.Deletes = await query
-            .Where(c => c.IsBeingSeeded)
+            .Where(c => c.IsBeingSeeded && c.DeletedOn == null) // one that was already deleted keeps its values
             .ExecuteUpdateAsync(c => c
                 .SetProperty(p => p.DeletedById, p => by.Id)
                 .SetProperty(p => p.DeletedByTypeId, p => by.SystemEntityType.Id)
@@ -75,6 +75,7 @@ public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, CsvReso
                 .SetProperty(p => p.ModifiedById, p => by.Id)
                 .SetProperty(p => p.ModifiedByTypeId, p => by.SystemEntityType.Id)
                 .SetProperty(p => p.ModifiedOn, p => now), cancellationToken);
+        await query.Where(c => c.IsBeingSeeded).ExecuteUpdateAsync(c => c.SetProperty(p => p.IsBeingSeeded, p => false), cancellationToken); // the deleted ones are the only ones left
 
         _logger.LogInformation(LogEventId, "Seeded {TableName}: reference count = {CountReference}, inserts = {CountInserts}, updates = {CountUpdates}, deletes = {CountDeletes}", tableName, result.ReferenceCount, result.Inserts, result.Updates, result.Deletes);
         return result;

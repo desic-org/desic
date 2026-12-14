@@ -128,6 +128,7 @@ public class IanaTimeZonesSeederTests : ApplicationDbContextImSqliteDependencyTe
         resultDeleted.Should().BeEquivalentTo(new SeedResult { ReferenceCount = 1, Deletes = 1 });
         resultStillMissing.Should().BeEquivalentTo(new SeedResult { ReferenceCount = 1 });
         (deleted.DeletedOn, deleted.DeletedById).Should().Be((deletedOn, _by.Id));
+        deleted.IsBeingSeeded.Should().BeFalse();
         listed.Value.Items.Select(x => x.Name).Should().Equal(_utc.Name); // tested here, because the integration tests of the handler run as the database user of the api, who can't delete one
         resultRestored.Should().BeEquivalentTo(new SeedResult { ReferenceCount = 2, Updates = 1 });
         restored.IsDeleted.Should().BeFalse();

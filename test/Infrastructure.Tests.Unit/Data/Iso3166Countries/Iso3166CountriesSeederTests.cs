@@ -142,6 +142,28 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
         _dbSet.Where(x => x.DeletedOn == null).AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        (await _dbSet.IgnoreSoftDeleteFilter().AnyAsync(x => x.IsBeingSeeded, TestContext.Current.CancellationToken)).Should().BeFalse(); // also not the deleted one
+    }
+
+    [Fact]
+    public async Task SeedAsync_SeedingMethodFullWithSoftDeletedEntityThatIsNotReferenced_KeepsItsValues()
+    {
+        // arrange
+        var deletedOn = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var seededEntity = new Iso3166Country { Id = Guid.AllBitsSet, IsoId = -1, Alpha2 = "zz", Alpha3 = "zzz", Name = "Deleted" }; // nonexistent in expected entities: IsoId = -1
+        seededEntity.SetCreatedAndModifiedBy(_by, on: deletedOn);
+        seededEntity.SetDeletedAndModifiedBy(_by, on: deletedOn);
+        await Setup(seededEntity: seededEntity);
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+
+        // act
+        var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.Deletes.Should().Be(0);
+        var country = await _dbSet.IgnoreSoftDeleteFilter().SingleAsync(x => x.IsoId == -1, TestContext.Current.CancellationToken);
+        (country.DeletedOn, country.ModifiedOn).Should().Be((deletedOn, deletedOn));
+        country.IsBeingSeeded.Should().BeFalse();
     }
 
     [Fact]
