@@ -5,8 +5,8 @@ import { ApiError, type Person } from '../api'
 import { person } from '../test/data'
 import { PersonForm } from './PersonForm'
 
-function renderForm(onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn(), value = person) {
-  render(<PersonForm name="Edit" person={value} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
+function renderForm(onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn(), value: Person | null = person) {
+  render(<PersonForm name="Edit" person={value ?? undefined} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
   return { onSave, onCancel }
 }
 
@@ -154,5 +154,94 @@ describe('PersonForm', () => {
     expect(screen.getByLabelText('Locale')).toHaveValue('en')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+  })
+})
+
+describe('PersonForm, the suggested display name', () => {
+  const ada: Person = { ...person, displayNameSource: 'User', givenName: 'Ada' } // Ada Lovelace, as her given and family name
+  const displayName = () => screen.getByLabelText('Display name')
+
+  async function type(name: string, value: string) {
+    const user = userEvent.setup()
+    await user.clear(screen.getByLabelText(name))
+    if (value) await user.type(screen.getByLabelText(name), value)
+  }
+
+  it('comes after the names that it is made of', () => {
+    renderForm(undefined, undefined, null)
+
+    expect(screen.getAllByRole('textbox')).toEqual(['Given name', 'Family name', 'Display name', 'Locale', 'Time zone'].map((name) => screen.getByLabelText(name)))
+  })
+
+  it.each([
+    ['a given and a family name', 'Grace', 'Hopper', 'Grace Hopper'],
+    ['only a given name', 'Grace', '', 'Grace'],
+    ['only a family name', '', 'Hopper', 'Hopper'],
+    ['names with spaces around them', ' Grace ', ' Hopper ', 'Grace Hopper'],
+  ])('is filled in for a new person with %s', async (_, givenName, familyName, expected) => {
+    renderForm(undefined, undefined, null)
+
+    await type('Given name', givenName)
+    await type('Family name', familyName)
+
+    expect(displayName()).toHaveValue(expected)
+  })
+
+  it.each([
+    ['another one', 'Countess Ada'],
+    ['the given name', 'Ada'],
+  ])('does not replace one that was typed first: %s', async (_, typed) => {
+    renderForm(undefined, undefined, null)
+    await type('Display name', typed)
+
+    await type('Given name', 'Ada')
+    await type('Family name', 'Lovelace')
+
+    expect(displayName()).toHaveValue(typed)
+  })
+
+  it('does not replace one that was changed afterwards, until it is emptied', async () => {
+    renderForm(undefined, undefined, null)
+    await type('Given name', 'Ada')
+    await type('Family name', 'Lovelace')
+    await type('Display name', 'Countess Ada')
+
+    await type('Family name', 'King')
+    expect(displayName()).toHaveValue('Countess Ada')
+
+    await type('Display name', '')
+    expect(displayName()).toHaveValue('')
+    await type('Locale', 'en')
+    expect(displayName()).toHaveValue('') // only a change of the other names fills it in again
+    await type('Family name', 'Byron')
+    expect(displayName()).toHaveValue('Ada Byron')
+  })
+
+  it.each<[string, Partial<Person>, string]>([
+    ['follows when the saved one is the given and family name', {}, 'Ada King'],
+    ['stays when the saved one is something else', { displayName: 'Countess Ada' }, 'Countess Ada'],
+    ['stays when it comes from the identity provider', { displayName: 'Countess Ada', displayNameSource: 'IdentityProvider' }, 'Countess Ada'],
+    ['stays when it comes from the identity provider, also when it is the given and family name', { displayNameSource: 'IdentityProvider' }, 'Ada Lovelace'],
+  ])('%s', async (_, saved, expected) => {
+    renderForm(undefined, undefined, { ...ada, ...saved })
+
+    await type('Family name', 'King')
+
+    expect(displayName()).toHaveValue(expected)
+  })
+
+  it('is there when someone without a display name is edited, and is sent with Save', async () => {
+    const { onSave } = renderForm(undefined, undefined, { ...ada, displayName: undefined })
+    expect(displayName()).toHaveValue('Ada Lovelace')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ displayName: 'Ada Lovelace' }))
+  })
+
+  it('is empty for someone without any name', () => {
+    renderForm(undefined, undefined, { ...ada, displayName: undefined, givenName: undefined, familyName: undefined })
+
+    expect(displayName()).toHaveValue('')
   })
 })

@@ -36,6 +36,25 @@ describe('AddPerson', () => {
     expect(body).toEqual({ displayName: 'Grace Hopper', familyName: null, givenName: null, locale: null, timeZone: null })
   })
 
+  it('needs only a given and a family name', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    server.use(
+      http.post('/api/v1/people', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ ...person, id: '7' }, { status: 201 })
+      }),
+    )
+    renderForm()
+
+    await user.type(screen.getByLabelText('Given name'), 'Grace')
+    await user.type(screen.getByLabelText('Family name'), 'Hopper')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/people/7'))
+    expect(body).toEqual({ displayName: 'Grace Hopper', familyName: 'Hopper', givenName: 'Grace', locale: null, timeZone: null })
+  })
+
   it('goes to the list without creating anything when it is cancelled', async () => {
     const user = userEvent.setup()
     let posts = 0

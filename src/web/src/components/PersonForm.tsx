@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, type Person } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import { joinNames } from './personName'
 import { RequiredNote } from './RequiredNote'
 import { TextField } from './TextField'
 
@@ -14,12 +15,20 @@ export interface PersonValues {
 }
 
 const fields = [
-  { key: 'displayName', label: 'Display name', property: 'DisplayName', required: true },
   { key: 'givenName', label: 'Given name', property: 'GivenName' },
   { key: 'familyName', label: 'Family name', property: 'FamilyName' },
+  { key: 'displayName', label: 'Display name', property: 'DisplayName', required: true }, // after the names that it is suggested from
   { key: 'locale', label: 'Locale', property: 'Locale' },
   { key: 'timeZone', label: 'Time zone', property: 'TimeZone' },
 ] as const
+
+type Values = Record<keyof PersonValues, string>
+
+// the values at the start; someone without a display name gets the suggested one
+function getValues(person?: Person): Values {
+  const values = Object.fromEntries(fields.map(({ key }) => [key, person?.[key] ?? ''])) as Values
+  return { ...values, displayName: values.displayName || joinNames(values.givenName, values.familyName) }
+}
 
 // values whose source is the identity provider can't be changed here, since the provider sets them again at the next sign in
 export function PersonForm({
@@ -37,7 +46,9 @@ export function PersonForm({
   onCancel: () => void
   onReload?: () => void // loads the person again, shown after someone else changed it
 }) {
-  const [values, setValues] = useState(() => Object.fromEntries(fields.map(({ key }) => [key, person?.[key] ?? ''])) as Record<(typeof fields)[number]['key'], string>)
+  const [values, setValues] = useState(() => getValues(person))
+  // whether the display name still follows the given and family name: until another one is typed, and never when it comes from the identity provider
+  const [isSuggested, setIsSuggested] = useState(() => person?.displayNameSource !== 'IdentityProvider' && values.displayName === joinNames(values.givenName, values.familyName))
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const form = useRef<HTMLFormElement>(null)
@@ -49,6 +60,13 @@ export function PersonForm({
     const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? saveButton.current
     target?.focus()
   }, [error, saving])
+
+  function change(key: keyof PersonValues, value: string) {
+    const changed = { ...values, [key]: value }
+    if (key === 'displayName') setIsSuggested(value === '')
+    else if (isSuggested && (key === 'givenName' || key === 'familyName')) changed.displayName = joinNames(changed.givenName, changed.familyName)
+    setValues(changed)
+  }
 
   async function save(event: SubmitEvent) {
     event.preventDefault()
@@ -82,7 +100,7 @@ export function PersonForm({
             label={label}
             error={fieldErrors[index]}
             value={values[key]}
-            onChange={(event) => setValues({ ...values, [key]: event.target.value })}
+            onChange={(event) => change(key, event.target.value)}
             required={'required' in field}
             readOnly={fromProvider}
             description={fromProvider ? providerDescription : undefined}
