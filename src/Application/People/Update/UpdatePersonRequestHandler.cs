@@ -1,4 +1,5 @@
 using Desic.Application.Authorization;
+using Desic.Application.CldrLocales;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
@@ -11,10 +12,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Desic.Application.People.Update;
 
-public sealed class UpdatePersonRequestHandler(ILogger<UpdatePersonRequestHandler> logger, IApplicationDbContext dbContext) : IRequestHandler<UpdatePersonRequest, Task<Result<PersonModel>>>
+public sealed class UpdatePersonRequestHandler(ILogger<UpdatePersonRequestHandler> logger, IApplicationDbContext dbContext, ICldrLocales locales) : IRequestHandler<UpdatePersonRequest, Task<Result<PersonModel>>>
 {
     private readonly ILogger<UpdatePersonRequestHandler> _logger = logger;
     private readonly IApplicationDbContext _dbContext = dbContext;
+    private readonly ICldrLocales _locales = locales;
 
     private const int LogEventId = LogEvents.UpdatePerson;
     private const string ProviderValueMessage = "This value comes from the identity provider and can't be changed";
@@ -47,6 +49,9 @@ public sealed class UpdatePersonRequestHandler(ILogger<UpdatePersonRequestHandle
         CheckProviderValue(failures, nameof(UpdatePerson.FamilyName), person.FamilyNameSource, person.FamilyName, model.FamilyName);
         CheckProviderValue(failures, nameof(UpdatePerson.Locale), person.LocaleSource, person.Locale, model.Locale);
         CheckProviderValue(failures, nameof(UpdatePerson.TimeZone), person.TimeZoneSource, person.TimeZone, model.TimeZone);
+        // another value than the one from the identity provider already has its own error
+        if (person.LocaleSource == ValueSource.User) failures.CheckLocale(_locales, current: person.Locale, requested: model.Locale);
+        if (person.TimeZoneSource == ValueSource.User) await failures.CheckTimeZoneAsync(_dbContext, current: person.TimeZone, requested: model.TimeZone, cancellationToken);
         if (failures.Count > 0) return new ValidationError(failures);
 
         // the values from the identity provider are equal to the new ones here, so setting them changes nothing

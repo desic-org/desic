@@ -4,6 +4,7 @@ using FluentValidation;
 namespace Desic.Application.People;
 
 // null is valid for every value, except for a required name
+// the rules for a locale and a time zone only check the shape, PersonValueChecks checks whether they exist
 internal static class PersonValueRules
 {
     internal static IRuleBuilderOptions<T, string> ValidRequiredName<T>(this IRuleBuilderInitial<T, string> ruleBuilder, int maxLength)

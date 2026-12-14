@@ -35,6 +35,21 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     [Fact]
+    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonNotCreated() // SQL Server ignores case
+    {
+        // arrange
+        const string displayName = "Other Capitals";
+        await using var scope = ServiceProvider.CreateAsyncScope();
+
+        // act
+        var result = await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new CreatePersonRequest { Model = new CreatePerson { DisplayName = displayName, TimeZone = "europe/amsterdam" } }, TestContext.Current.CancellationToken);
+
+        // assert
+        result.Error.Should().BeOfType<ValidationError>().Which.Failures.Keys.Should().Equal(nameof(CreatePerson.TimeZone));
+        (await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().People.AnyAsync(x => x.DisplayName == displayName, TestContext.Current.CancellationToken)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Send_DisplayNameNull_ValidationErrorAndPersonNotCreated()
     {
         // arrange

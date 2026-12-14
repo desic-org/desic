@@ -462,6 +462,39 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
     }
 
     [Fact]
+    public async Task UpdatePerson_UnknownLocaleAndTimeZone_Status400KeyedByBoth()
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, Claims(), Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject)).Message.Headers.ETag!.ToString();
+
+        // act
+        var response = await SendPerson<ValidationProblemDetails>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Never", Locale = "xx-XX", TimeZone = "Europe/Nowhere" }, etag: etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().BeEquivalentTo(nameof(UpdatePerson.Locale), nameof(UpdatePerson.TimeZone));
+    }
+
+    [Fact]
+    public async Task UpdatePerson_OldTimeZoneNameFromToken_RegisteredAndOtherValuesCanBeSaved() // Asia/Calcutta is the old name of Asia/Kolkata, and not in the list
+    {
+        // arrange
+        var subject = NewSubject();
+        var claims = new Dictionary<string, object> { ["zoneinfo"] = "Asia/Calcutta" };
+        await Register(subject, claims, Base);
+        var etag = (await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: claims)).Message.Headers.ETag!.ToString();
+
+        // act
+        var response = await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Changed", TimeZone = "Asia/Calcutta" }, etag: etag, claims: claims);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (response.Content!.DisplayName, response.Content.TimeZone, response.Content.TimeZoneSource).Should().Be(("Changed", "Asia/Calcutta", ValueSource.IdentityProvider));
+    }
+
+    [Fact]
     public async Task UpdatePerson_BodyWithSourceAndOtherPersonId_ValueStoredAsUsersAndOtherPersonUnchanged()
     {
         // arrange

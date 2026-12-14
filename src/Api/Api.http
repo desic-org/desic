@@ -44,7 +44,7 @@ Accept: application/json
 
 ###
 
-// replaces all values (a missing one is cleared, except the display name, which is required); expected: 400 for a value that comes from the token, unless it is the same; 412 when sent again, since the person then has another version
+// replaces all values (a missing one is cleared, except the display name, which is required); expected: 400 for a value that comes from the token, unless it is the same, and for a new locale or time zone that isn't in its list; 412 when sent again, since the person then has another version
 PUT {{HostAddressApi}}/v1/me/person
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
@@ -306,7 +306,7 @@ Accept: application/json
 
 ###
 
-// send this before the update and delete requests below, which use the created person
+// send this before the update and delete requests below, which use the created person; expected: 400 for a locale or time zone that isn't in its list
 # @name createPerson
 POST {{HostAddressApi}}/v1/people
 Authorization: Bearer {{AccessToken}}

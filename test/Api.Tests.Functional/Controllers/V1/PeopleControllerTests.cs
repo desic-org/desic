@@ -209,6 +209,8 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
     [InlineData(nameof(CreatePerson.FamilyName), "line\nbreak")]
     [InlineData(nameof(CreatePerson.Locale), "en_US")]
     [InlineData(nameof(CreatePerson.TimeZone), "Europe//Amsterdam")]
+    [InlineData(nameof(CreatePerson.Locale), "xx-XX")] // a valid shape, but not in the list
+    [InlineData(nameof(CreatePerson.TimeZone), "Europe/Nowhere")]
     public async Task Create_InvalidValue_Status400KeyedByProperty(string property, string value)
     {
         var body = new Dictionary<string, string> { ["displayName"] = "Valid", [char.ToLowerInvariant(property[0]) + property[1..]] = value };
@@ -234,6 +236,21 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
         if (expectedKey != null) response.Content!.Errors.Should().ContainKey(expectedKey);
         var people = await Send<ListPeopleResult>(HttpMethod.Get, $"{RequestUri}?includeTotalCount=true&nameContains=Not%20Created");
         people.Content!.TotalCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Update_UnknownLocaleAndTimeZone_Status400KeyedByBoth()
+    {
+        // arrange
+        var (id, etag) = await Create("Update Unknown");
+
+        // act
+        var response = await Send<ValidationProblemDetails>(HttpMethod.Put, $"{RequestUri}/{id}", new UpdatePerson { DisplayName = "Never", Locale = "xx-XX", TimeZone = "Europe/Nowhere" }, etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Keys.Should().BeEquivalentTo(nameof(UpdatePerson.Locale), nameof(UpdatePerson.TimeZone));
+        (await Get(id)).Content!.DisplayName.Should().Be("Update Unknown");
     }
 
     [Fact]

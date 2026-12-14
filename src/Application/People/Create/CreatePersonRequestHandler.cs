@@ -1,15 +1,18 @@
+using Desic.Application.CldrLocales;
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.People;
 using DispatchR.Abstractions.Send;
+using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 
 namespace Desic.Application.People.Create;
 
-public sealed class CreatePersonRequestHandler(ILogger<CreatePersonRequestHandler> logger, IApplicationDbContext dbContext) : IRequestHandler<CreatePersonRequest, Task<Result<CreatePersonResult>>>
+public sealed class CreatePersonRequestHandler(ILogger<CreatePersonRequestHandler> logger, IApplicationDbContext dbContext, ICldrLocales locales) : IRequestHandler<CreatePersonRequest, Task<Result<CreatePersonResult>>>
 {
     private readonly ILogger<CreatePersonRequestHandler> _logger = logger;
     private readonly IApplicationDbContext _dbContext = dbContext;
+    private readonly ICldrLocales _locales = locales;
 
     private const int LogEventId = LogEvents.CreatePerson;
 
@@ -17,6 +20,11 @@ public sealed class CreatePersonRequestHandler(ILogger<CreatePersonRequestHandle
     {
         // the request has already been validated by CreatePersonRequestValidator (run by the ValidationBehavior mediator pipeline)
         var model = request.Model;
+
+        var failures = new List<ValidationFailure>();
+        failures.CheckLocale(_locales, current: null, requested: model.Locale);
+        await failures.CheckTimeZoneAsync(_dbContext, current: null, requested: model.TimeZone, cancellationToken);
+        if (failures.Count > 0) return new ValidationError(failures);
 
         var person = new Person
         {

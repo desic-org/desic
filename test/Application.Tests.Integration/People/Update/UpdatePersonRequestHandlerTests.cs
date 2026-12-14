@@ -66,6 +66,21 @@ public class UpdatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     [Fact]
+    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonUnchanged() // SQL Server ignores case
+    {
+        // arrange
+        var created = await Create("Update Capitals");
+
+        // act
+        var result = await Update(created.Id, new UpdatePerson { DisplayName = "Never", TimeZone = "europe/amsterdam" }, created.Version);
+
+        // assert
+        result.Error.Should().BeOfType<ValidationError>().Which.Failures.Keys.Should().Equal(nameof(UpdatePerson.TimeZone));
+        var stored = await Run(x => x.Send(new GetPersonByIdRequest { CurrentUser = _administrator, Id = created.Id }, TestContext.Current.CancellationToken));
+        (stored.Value.DisplayName, stored.Value.TimeZone, stored.Value.Version).Should().Be(("Update Capitals", null, created.Version));
+    }
+
+    [Fact]
     public async Task Send_PersonWithUser_ReturnedWithUserIdAndContactDetails()
     {
         var user = TestUsers.User01Active;
