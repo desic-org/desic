@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '../api'
 import { localeName, timeZoneName } from '../choices'
+import { formatPhoneNumber } from '../phoneNumbers'
 import { usePageState, type PageState } from '../useFormPage'
 import { Table, type Column } from './Table'
 
@@ -69,7 +70,7 @@ export function PersonView({
       {showContactDetails && (
         <>
           <ContactItems heading="Email addresses" valueLabel="Email address" items={(person.emailAddresses ?? []).map((x) => ({ ...x, value: x.address }))} />
-          <ContactItems heading="Phone numbers" valueLabel="Phone number" items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: x.number }))} />
+          <ContactItems heading="Phone numbers" valueLabel="Phone number" items={(person.phoneNumbers ?? []).map((x) => ({ ...x, value: formatPhoneNumber(x.number) }))} />
         </>
       )}
       {showContactDetails && (editContactDetailsPath || children) && (
