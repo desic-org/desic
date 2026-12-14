@@ -33,7 +33,7 @@ For example as environment variables: `Authentication__Schemes__Bearer__Authorit
 
 ### Users
 
-A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user and their permissions.
+A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user with their permissions, and the locale and time zone of their person, which the client uses to show dates.
 
 Requests with a valid token but without access get a 403 response with one of these problem `type` values:
 

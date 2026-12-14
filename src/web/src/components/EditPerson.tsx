@@ -16,7 +16,7 @@ function usePersonPage({ user, onPersonSaved }: PageProps, current: string) {
   return {
     id,
     page: {
-      // the name is also in the greeting, which comes from the signed-in user's own person
+      // the greeting shows the name of the signed-in user's own person, and dates use its locale and time zone
       onSaved: (person: Person) => {
         if (person.id === user.personId) onPersonSaved(person)
       },

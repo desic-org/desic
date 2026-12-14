@@ -19,5 +19,7 @@ public class CurrentUserModel : UserModel
         Version = user.Version;
         Permissions = [.. permissions.Order(StringComparer.Ordinal)];
     }
+    public string? Locale { get; set; } // how the client shows dates to the user, together with the time zone
+    public string? TimeZone { get; set; }
     public required IReadOnlyList<string> Permissions { get; set; } // e.g. for clients to hide what the user can't do
 }

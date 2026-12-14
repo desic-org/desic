@@ -91,6 +91,41 @@ test('a time zone is found in the list of the api with the keyboard, and shown o
   await expect(page.getByRole('definition').filter({ hasText: 'Asia/Kolkata' })).toBeVisible()
 })
 
+// the tests share this administrator and run at the same time, so no other test may depend on this time zone or on a time
+test('changing the own time zone changes the times on the pages without signing in again', async ({ page }) => {
+  await signIn(page, administrator)
+  const menu = page.getByRole('navigation', { name: 'Main' })
+  await expect(menu).toBeVisible()
+  const chooseTimeZone = async (text: string, option: string) => {
+    await page.getByRole('link', { name: 'Profile' }).click()
+    await page.getByRole('link', { name: 'Edit', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Time zone' }).fill(text)
+    await page.getByRole('option', { name: option }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+  }
+  // when the first user was created, in the full format: the time, and the name of the time zone
+  const getTime = async () => {
+    await menu.getByRole('link', { name: 'Users' }).click()
+    const time = page.getByRole('table').getByRole('time').first()
+    await expect(time).toBeVisible()
+    return (await time.getAttribute('title'))!
+  }
+
+  try {
+    await chooseTimeZone('tokyo', 'Asia/Tokyo Japan')
+    expect(await getTime()).toContain('Japan Standard Time')
+    await chooseTimeZone('kolkata', 'Asia/Kolkata India')
+    expect(await getTime()).toContain('India Standard Time')
+  } finally {
+    await page.goto('/profile/edit')
+    await page.getByRole('combobox', { name: 'Time zone' }).click()
+    await page.getByRole('option', { name: 'Same as my browser' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+  }
+})
+
 // a page with a form, which returns to the page with the link
 async function openAndCancel(page: Page, link: string, heading: string) {
   const address = page.url()

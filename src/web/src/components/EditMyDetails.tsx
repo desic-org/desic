@@ -8,7 +8,7 @@ import { PersonForm, type PersonValues } from './PersonForm'
 // what the two pages below have in common; current is the page itself in the path
 function getPage({ onPersonSaved }: PageProps, current: string) {
   return {
-    onSaved: onPersonSaved, // the greeting shows a name that comes from the same person
+    onSaved: onPersonSaved, // the greeting shows the name of the same person, and dates use its locale and time zone
     parent: '/profile',
     path: () => <Breadcrumb items={[{ label: 'Profile', to: '/profile' }]} current={current} />,
     url: getUrl('/v1/me/person'),

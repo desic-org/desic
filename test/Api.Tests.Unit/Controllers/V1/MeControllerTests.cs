@@ -9,7 +9,6 @@ using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
-using Desic.Application.Users.Get;
 using Desic.Application.Users.Register;
 using DispatchR;
 using Microsoft.AspNetCore.Http;
@@ -28,27 +27,27 @@ public class MeControllerTests
     private readonly Mock<IMediator> _mediator = new();
 
     [Fact]
-    public async Task Get_CurrentUser_Status200WithUserAndPermissions()
+    public async Task Get_CurrentUser_Status200WithDetails()
     {
         // arrange
-        var expected = new UserModel { Id = Guid.CreateVersion7(), IsActive = true, PersonId = Guid.CreateVersion7(), DisplayName = "Display Name", Username = "username" };
-        _mediator.Setup(x => x.Send(It.Is<GetUserByIdRequest>(r => r.Id == expected.Id), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserModel>(expected));
-        var controller = NewController(_identity, new CurrentUser(Id: expected.Id, Username: expected.Username, Permissions: new HashSet<string> { "b", "a" }));
+        var currentUser = new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string> { "a" });
+        var expected = new CurrentUserModel { Id = currentUser.Id, IsActive = true, PersonId = Guid.CreateVersion7(), Username = "username", Permissions = ["a"], Locale = "nl-NL", TimeZone = "Europe/Amsterdam" };
+        _mediator.Setup(x => x.Send(It.Is<GetCurrentUserDetailsRequest>(r => r.CurrentUser == currentUser), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<CurrentUserModel>(expected));
+        var controller = NewController(_identity, currentUser);
 
         // act
         var result = (await controller.Get(TestContext.Current.CancellationToken)).Result as OkObjectResult;
 
         // assert
         result.Should().NotBeNull();
-        result.Value.Should().BeOfType<CurrentUserModel>().Which.Permissions.Should().Equal("a", "b");
-        result.Value.Should().BeEquivalentTo(expected);
+        result.Value.Should().BeSameAs(expected);
     }
 
     [Fact]
     public async Task Get_UserNotFound_Status404() // deleted since the request was authorized
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<GetUserByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserModel>(new NotFoundError("not found")));
+        _mediator.Setup(x => x.Send(It.IsAny<GetCurrentUserDetailsRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<CurrentUserModel>(new NotFoundError("not found")));
         var controller = NewController(_identity, new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string>()));
 
         // act

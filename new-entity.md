@@ -245,7 +245,7 @@ export function Invoices({ user }: PageProps) {
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button. Don't build a search box or another control to filter with.
 - The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. There is no kind for a date or a fixed set of values yet, although `text` compiles for them. Its label is also the start of its badge, e.g. "Number contains: 2026".
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
-- Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America.
+- Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America.
 
 ### Pages
 Add an entry per page to [pages.tsx](src/web/src/pages.tsx), each once its component exists. Only the list has a `menuLabel`. The add and edit pages also need the permission to read, since they return to a page that shows the entity.

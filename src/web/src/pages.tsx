@@ -13,7 +13,7 @@ import { Users } from './components/Users'
 export interface PageProps {
   user: CurrentUser
   hasMenu: boolean // false when the user's permissions allow none of the pages in the menu
-  onPersonSaved: (person: Person) => void // gets the user's own person after each change, since the greeting shows its name
+  onPersonSaved: (person: Person) => void // gets the user's own person after each change, since the greeting shows its name, and dates use its locale and time zone
 }
 
 interface Page {

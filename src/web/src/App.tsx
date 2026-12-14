@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { getUrl, problemTypes } from './api'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -5,14 +6,16 @@ import { ErrorMessage } from './components/ErrorMessage'
 import { Layout } from './components/Layout'
 import { Register } from './components/Register'
 import { SignIn } from './components/SignIn'
+import { createDateFormats, DateFormats } from './dateFormats'
 import { useApi } from './useApi'
 
 function App() {
   const { data: user, error, reload, set } = useApi(getUrl('/v1/me'))
+  const dateFormats = useMemo(() => createDateFormats({ locale: user?.locale, timeZone: user?.timeZone }), [user?.locale, user?.timeZone])
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
 
   let content = <p>Loading...</p>
-  if (user) content = <Layout user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName })} />
+  if (user) content = <Layout user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName, locale: person.locale, timeZone: person.timeZone })} />
   else if (error?.status === 401) content = <SignIn />
   else if (error?.type === problemTypes.userNotRegistered) content = <Register onRegistered={reload} />
   else if (error) content = <ErrorMessage error={error} />
@@ -30,7 +33,9 @@ function App() {
         )}
       </header>
       <main>
-        <ErrorBoundary>{content}</ErrorBoundary>
+        <DateFormats value={dateFormats}>
+          <ErrorBoundary>{content}</ErrorBoundary>
+        </DateFormats>
       </main>
     </>
   )

@@ -1,6 +1,9 @@
-const format = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+import { use } from 'react'
+import { DateFormats } from '../dateFormats'
 
-// a moment, e.g. when something was created, in the format and time zone of the browser
+// a moment, e.g. when something was created, in the time zone and format of the user; the tooltip also says the time zone
 export function DateTime({ value }: { value: string }) {
-  return <time dateTime={value}>{format.format(new Date(value))}</time>
+  const { full, short } = use(DateFormats)
+  const date = new Date(value)
+  return <time dateTime={value} title={full.format(date)}>{short.format(date)}</time>
 }

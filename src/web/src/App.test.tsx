@@ -920,4 +920,30 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Register' })).not.toBeInTheDocument()
   })
+
+  it('shows dates in the time zone and format of the own details, also after changing them, without loading the user again', async () => {
+    const user = userEvent.setup()
+    let saved = { ...person, locale: 'nl-NL', timeZone: 'Asia/Kolkata' }
+    let meRequests = 0
+    server.use(
+      http.get('/api/v1/me', () => { meRequests++; return HttpResponse.json({ ...userWithPermission, locale: 'nl-NL', permissions: all, timeZone: 'Asia/Kolkata' }) }),
+      http.get('/api/v1/me/person', () => HttpResponse.json(saved, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/me/person', async ({ request }) => { saved = { ...saved, ...((await request.json()) as object) }; return HttpResponse.json(saved, { headers: { ETag: '"2"' } }) }),
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))),
+    )
+    renderPage(<App />, '/people')
+    expect(await screen.findByText('1 jan 2026, 15:30')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    await user.click(await screen.findByRole('link', { name: 'Edit' }))
+    await user.type(await screen.findByLabelText('Time zone'), 'london')
+    await user.click(await screen.findByRole('option', { name: /London/ }))
+    await user.type(screen.getByLabelText('Locale'), 'english')
+    await user.click(await screen.findByRole('option', { name: /English/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('link', { name: 'People' }))
+
+    expect(await screen.findByText('1 Jan 2026, 10:00')).toBeInTheDocument()
+    expect(meRequests).toBe(1)
+  })
 })

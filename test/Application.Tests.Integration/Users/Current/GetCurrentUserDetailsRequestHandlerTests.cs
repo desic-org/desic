@@ -1,0 +1,46 @@
+using AwesomeAssertions;
+using Desic.Application.Common;
+using Desic.Application.People.IdentityProvider;
+using Desic.Application.Users;
+using Desic.Application.Users.Current;
+using Desic.Application.Users.Register;
+using Desic.Testing.Integration.Db;
+using DispatchR;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Desic.Application.Tests.Integration.Users.Current;
+
+public class GetCurrentUserDetailsRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostDependencyTests(testDatabase), IClassFixture<SeededAppDatabase>
+{
+    [Theory]
+    [InlineData("details-with", "Ann Smith", "en-GB", "Europe/London")]
+    [InlineData("details-without", null, null, null)]
+    public async Task Send_RegisteredUser_UserWithValuesOfItsPerson(string username, string? displayName, string? locale, string? timeZone)
+    {
+        // arrange
+        var mediator = ServiceProvider.GetRequiredService<IMediator>();
+        var registered = (await mediator.Send(new RegisterUserRequest
+        {
+            Identity = new ExternalIdentity(Issuer: "https://issuer.test/", Subject: username),
+            Model = new RegisterUser { Username = username },
+            Profile = IdentityProviderProfile.Create(displayName, null, null, locale, timeZone, null, false, null, false, null),
+        }, TestContext.Current.CancellationToken)).Value;
+
+        // act
+        var result = await mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = new CurrentUser(Id: registered.Id, Username: username, Permissions: new HashSet<string> { "a" }) }, TestContext.Current.CancellationToken);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEquivalentTo(registered); // the same user
+        (result.Value.DisplayName, result.Value.Locale, result.Value.TimeZone).Should().Be((displayName, locale, timeZone));
+        result.Value.Permissions.Should().Equal("a");
+    }
+
+    [Fact]
+    public async Task Send_UserDoesNotExist_NotFoundError()
+    {
+        var request = new GetCurrentUserDetailsRequest { CurrentUser = new CurrentUser(Id: Guid.AllBitsSet, Username: "nobody", Permissions: new HashSet<string>()) };
+
+        (await ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<NotFoundError>();
+    }
+}

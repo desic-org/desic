@@ -5,7 +5,6 @@ using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
-using Desic.Application.Users.Get;
 using Desic.Application.Users.Register;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
@@ -28,10 +27,9 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     [ProducesResponseType(typeof(CurrentUserModel), StatusCodes.Status200OK)]
     public async Task<ActionResult<CurrentUserModel>> Get(CancellationToken cancellationToken)
     {
-        var user = _currentUserAccessor.User!; // set because this action requires a registered user
-        var result = await _mediator.Send(new GetUserByIdRequest { Id = user.Id }, cancellationToken);
-        if (result.IsFailure) return Problem(result.Error);
-        return Ok(new CurrentUserModel(result.Value, user.Permissions));
+        var result = await _mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = CurrentUser }, cancellationToken);
+
+        return ToActionResult(result);
     }
 
     // the caller's own person, with the email addresses and phone numbers; the id only comes from the token's user

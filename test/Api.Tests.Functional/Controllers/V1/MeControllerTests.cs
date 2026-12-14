@@ -495,6 +495,27 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
     }
 
     [Fact]
+    public async Task Get_LocaleAndTimeZoneFromTokenThenReleasedChangedAndCleared_CurrentValuesInMe()
+    {
+        // arrange
+        var subject = NewSubject();
+        await Register(subject, new Dictionary<string, object> { ["locale"] = "en-GB", ["zoneinfo"] = "Europe/London" }, Base);
+        var fromToken = await GetMe(subject, new Dictionary<string, object> { ["locale"] = "en-GB", ["zoneinfo"] = "Europe/London" });
+
+        // act
+        var released = await SendPerson<PersonModel>(HttpMethod.Get, subject, claims: Claims(), issuedAt: Base.AddSeconds(10)); // a newer token without the values makes them the user's own
+        var changed = await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Changed", Locale = "nl-NL", TimeZone = "Europe/Amsterdam" }, etag: released.Message.Headers.ETag!.ToString());
+        var afterChange = await GetMe(subject, null);
+        await SendPerson<PersonModel>(HttpMethod.Put, subject, body: new UpdatePerson { DisplayName = "Changed" }, etag: changed.Message.Headers.ETag!.ToString());
+        var afterClearing = await GetMe(subject, null);
+
+        // assert
+        (fromToken.Locale, fromToken.TimeZone).Should().Be(("en-GB", "Europe/London"));
+        (afterChange.Locale, afterChange.TimeZone).Should().Be(("nl-NL", "Europe/Amsterdam"));
+        (afterClearing.Locale, afterClearing.TimeZone).Should().Be((null, null));
+    }
+
+    [Fact]
     public async Task UpdatePerson_BodyWithSourceAndOtherPersonId_ValueStoredAsUsersAndOtherPersonUnchanged()
     {
         // arrange

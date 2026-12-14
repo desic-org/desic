@@ -345,6 +345,8 @@ export interface components {
             username: string;
         };
         CurrentUser: {
+            locale?: null | string;
+            timeZone?: null | string;
             permissions: string[];
             isActive: boolean;
             /** Format: uuid */
