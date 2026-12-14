@@ -12,7 +12,7 @@ const zones = getTimeZoneChoices([
 
 describe('searchChoices', () => {
   it.each([
-    ['india', ['Asia/Kolkata', 'America/Indiana/Knox', 'Indian/Reunion']], // the whole word first
+    ['india', ['Asia/Kolkata', 'Indian/Reunion', 'America/Indiana/Knox']], // the whole word first, then what starts with the text
     ['new york', ['America/New_York']],
     ['NEW_YORK', ['America/New_York']],
     ['eastern', ['America/New_York']],
@@ -23,6 +23,10 @@ describe('searchChoices', () => {
     [',', []],
   ])('finds %s', (text, values) => {
     expect(searchChoices(zones, text).map((x) => x.value)).toEqual(values)
+  })
+
+  it('puts what starts with the text first, also when the others have the whole word', () => {
+    expect(searchChoices(getLocaleChoices(['ca-FR', 'fr-FR']), 'fr').map((x) => x.value)).toEqual(['fr-FR', 'ca-FR']) // Catalan (France) has "fr" in its value
   })
 })
 

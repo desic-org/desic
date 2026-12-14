@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { ApiError, type Person, type UpdateContactDetails } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import { RequiredNote } from './RequiredNote'
@@ -11,49 +11,49 @@ let lastKey = 0
 const nextKey = () => ++lastKey
 
 // a row has its own key, so that what is typed and the errors stay with it when other rows are added or removed
-interface Row {
+interface Row<T> {
   key: number
-  value: string
+  value: T
   isPrimary: boolean
   fromProvider: boolean
 }
 
 interface Kind {
   property: 'EmailAddresses' | 'PhoneNumbers'
-  valueProperty: 'Address' | 'Number'
   legend: string
-  fieldLabel: string // followed by the number of the row
   addLabel: string
   removeLabel: string // followed by the number of the row
   primaryLabel: string // followed by the number of the row
 }
 
-const emailKind: Kind = { property: 'EmailAddresses', valueProperty: 'Address', legend: 'Email addresses', fieldLabel: 'Email address', addLabel: 'Add email address', removeLabel: 'Remove email address', primaryLabel: 'Primary email address' }
-const phoneKind: Kind = { property: 'PhoneNumbers', valueProperty: 'Number', legend: 'Phone numbers', fieldLabel: 'Phone number', addLabel: 'Add phone number', removeLabel: 'Remove phone number', primaryLabel: 'Primary phone number' }
+const emailKind: Kind = { property: 'EmailAddresses', legend: 'Email addresses', addLabel: 'Add email address', removeLabel: 'Remove email address', primaryLabel: 'Primary email address' }
+const phoneKind: Kind = { property: 'PhoneNumbers', legend: 'Phone numbers', addLabel: 'Add phone number', removeLabel: 'Remove phone number', primaryLabel: 'Primary phone number' }
 
 type Errors = { rows: Record<number, string>; list?: string }
 
 const hasFieldErrors = (errors: Errors) => errors.list !== undefined || Object.keys(errors.rows).length > 0
 
 // the api requires exactly one primary row in a list that isn't empty
-function withOnePrimary(rows: Row[]): Row[] {
+function withOnePrimary<T>(rows: Row<T>[]): Row<T>[] {
   if (rows.length === 0 || rows.filter((row) => row.isPrimary).length === 1) return rows
   const primary = rows.find((row) => row.isPrimary) ?? rows[0]
   return rows.map((row) => ({ ...row, isPrimary: row === primary }))
 }
 
-function ContactList({
+function ContactList<T>({
   kind,
   rows,
   errors,
-  providerDescription,
+  newValue,
   onChange,
+  children,
 }: {
   kind: Kind
-  rows: Row[]
+  rows: Row<T>[]
   errors: Errors
-  providerDescription: string
-  onChange: (rows: Row[], structural: boolean) => void
+  newValue: T // of a row that is added
+  onChange: (rows: Row<T>[], structural: boolean) => void
+  children: (row: Row<T>, number: number, change: (value: T) => void) => ReactNode // the fields of a row, with data-row for the one that gets the focus after adding it
 }) {
   const fieldset = useRef<HTMLFieldSetElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
@@ -71,7 +71,7 @@ function ContactList({
 
   function add() {
     const key = nextKey()
-    onChange([...rows, { key, value: '', isPrimary: rows.length === 0, fromProvider: false }], true)
+    onChange([...rows, { key, value: newValue, isPrimary: rows.length === 0, fromProvider: false }], true)
     focus.current = key
   }
 
@@ -91,31 +91,24 @@ function ContactList({
       {rows.length === 0 && <p>None</p>}
       {rows.map((row, index) => (
         <div key={row.key} className="contact-row">
-          <TextField
-            label={`${kind.fieldLabel} ${index + 1}`}
-            data-row={row.key}
-            required
-            value={row.value}
-            error={errors.rows[row.key]}
-            readOnly={row.fromProvider}
-            description={row.fromProvider ? providerDescription : undefined}
-            onChange={(event) => onChange(rows.map((x) => (x.key === row.key ? { ...x, value: event.target.value } : x)), false)}
-          />
-          <label>
-            <input
-              type="radio"
-              name={kind.property}
-              aria-label={`${kind.primaryLabel} ${index + 1}`}
-              checked={row.isPrimary}
-              onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })), false)}
-            />{' '}
-            Primary
-          </label>
-          {!row.fromProvider && (
-            <button type="button" onClick={() => remove(row.key)}>
-              {`${kind.removeLabel} ${index + 1}`}
-            </button>
-          )}
+          {children(row, index + 1, (value) => onChange(rows.map((x) => (x.key === row.key ? { ...x, value } : x)), false))}
+          <div className="actions">
+            <label>
+              <input
+                type="radio"
+                name={kind.property}
+                aria-label={`${kind.primaryLabel} ${index + 1}`}
+                checked={row.isPrimary}
+                onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })), false)}
+              />{' '}
+              Primary
+            </label>
+            {!row.fromProvider && (
+              <button type="button" onClick={() => remove(row.key)}>
+                {`${kind.removeLabel} ${index + 1}`}
+              </button>
+            )}
+          </div>
         </div>
       ))}
       <button type="button" ref={addButton} disabled={rows.length >= maxRows} onClick={add}>
@@ -141,10 +134,10 @@ export function ContactDetailsForm({
   onCancel: () => void
   onReload?: () => void // loads the person again, shown after someone else changed it
 }) {
-  const [emails, setEmails] = useState<Row[]>(() =>
+  const [emails, setEmails] = useState<Row<string>[]>(() =>
     withOnePrimary((person.emailAddresses ?? []).map((x) => ({ key: nextKey(), value: x.address, isPrimary: x.isPrimary, fromProvider: x.source === 'IdentityProvider' }))),
   )
-  const [phones, setPhones] = useState<Row[]>(() =>
+  const [phones, setPhones] = useState<Row<string>[]>(() =>
     withOnePrimary((person.phoneNumbers ?? []).map((x) => ({ key: nextKey(), value: x.number, isPrimary: x.isPrimary, fromProvider: x.source === 'IdentityProvider' }))),
   )
   const [error, setError] = useState<ApiError>()
@@ -163,7 +156,7 @@ export function ContactDetailsForm({
   }, [error, saving])
 
   // the errors of a row stay with the row (its key); the error of a list is only valid for the list that was sent
-  function mapErrors(kind: Kind, sent: Row[], error: ApiError): Errors {
+  function mapErrors(kind: Kind, sent: Row<unknown>[], error: ApiError): Errors {
     const result: Errors = { rows: {} }
     const rowPattern = new RegExp(`^${kind.property}\\[(\\d+)\\]`)
     for (const [property, messages] of Object.entries(error.errors)) {
@@ -211,22 +204,48 @@ export function ContactDetailsForm({
         kind={emailKind}
         rows={emails}
         errors={emailErrors}
-        providerDescription={providerDescription}
+        newValue=""
         onChange={(rows, structural) => {
           setEmails(rows)
           if (structural) setEmailErrors((errors) => ({ rows: errors.rows }))
         }}
-      />
+      >
+        {(row, number, change) => (
+          <TextField
+            label={`Email address ${number}`}
+            data-row={row.key}
+            required
+            value={row.value}
+            error={emailErrors.rows[row.key]}
+            readOnly={row.fromProvider}
+            description={row.fromProvider ? providerDescription : undefined}
+            onChange={(event) => change(event.target.value)}
+          />
+        )}
+      </ContactList>
       <ContactList
         kind={phoneKind}
         rows={phones}
         errors={phoneErrors}
-        providerDescription={providerDescription}
+        newValue=""
         onChange={(rows, structural) => {
           setPhones(rows)
           if (structural) setPhoneErrors((errors) => ({ rows: errors.rows }))
         }}
-      />
+      >
+        {(row, number, change) => (
+          <TextField
+            label={`Phone number ${number}`}
+            data-row={row.key}
+            required
+            value={row.value}
+            error={phoneErrors.rows[row.key]}
+            readOnly={row.fromProvider}
+            description={row.fromProvider ? providerDescription : undefined}
+            onChange={(event) => change(event.target.value)}
+          />
+        )}
+      </ContactList>
       <div className="actions">
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>

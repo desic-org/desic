@@ -375,7 +375,17 @@ fieldset {
 
 /* an email address or phone number in the form for contact details */
 .contact-row {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.contact-row .field {
+  margin: 8px 0;
+}
+
+.contact-row .actions {
+  align-items: center;
+  gap: 4px 12px;
+  margin: 8px 0;
 }
 
 label {

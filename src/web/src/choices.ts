@@ -59,13 +59,14 @@ export function withSaved(choices: readonly Choice[], saved: string | null | und
 // lower case, without accents, and with spaces for punctuation
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-// the choices in which every typed word starts a word; first those with the whole words, so that "india" finds India before Indiana
+// the choices in which every typed word starts a word; first those with the whole words, so that "india" finds India before Indiana,
+// and in both groups first those that start with the text, so that "nether" finds Netherlands before Caribbean Netherlands
 export function searchChoices(choices: readonly Choice[], text: string): readonly Choice[] {
   const words = normalize(text).split(' ').filter(Boolean)
   if (words.length === 0) return [] // only punctuation
   const found = choices
     .map((choice) => ({ choice, text: ` ${normalize(`${choice.text} ${choice.detail ?? ''} ${choice.value}`)} ` }))
     .filter(({ text }) => words.every((word) => text.includes(` ${word}`)))
-  const isWhole = ({ text }: { text: string }) => words.every((word) => text.includes(` ${word} `))
-  return [...found.filter(isWhole), ...found.filter((x) => !isWhole(x))].map((x) => x.choice)
+  const rank = ({ text }: { text: string }) => (words.every((word) => text.includes(` ${word} `)) ? 0 : 2) + (text.startsWith(` ${words.join(' ')}`) ? 0 : 1)
+  return found.sort((a, b) => rank(a) - rank(b)).map((x) => x.choice) // those with the same rank stay in their order
 }
