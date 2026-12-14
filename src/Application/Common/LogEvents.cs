@@ -110,6 +110,11 @@ public static class LogEvents
     public const int SeedIanaTimeZones                     = StartIanaTimeZones + OffsetSeed;
     #endregion
 
+    #region CldrLocales
+    internal const int StartCldrLocales                    = StartIanaTimeZones + OffsetEntity;
+    public const int ListCldrLocales                       = StartCldrLocales + OffsetList;
+    #endregion
+
     #region Offsets
     internal const int OffsetNonEntities                   = 1000000;
     internal const int OffsetEntity                        = 1000;

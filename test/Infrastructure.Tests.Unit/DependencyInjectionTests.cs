@@ -1,4 +1,5 @@
 ﻿using AwesomeAssertions;
+using Desic.Application.CldrLocales;
 using Desic.Application.Common.Interfaces;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.EntityTypes;
@@ -33,6 +34,7 @@ public class DependencyInjectionTests
         serviceCollection.SingleOrDefault(d => d.ServiceType == typeof(AuditingInterceptor)).Should().NotBeNull();
         serviceCollection.SingleOrDefault(d => d.ServiceType == typeof(ICurrentActor)).Should().NotBeNull();
         serviceCollection.SingleOrDefault(d => d.ServiceType == typeof(TimeProvider)).Should().NotBeNull();
+        serviceCollection.Should().ContainSingle(d => d.ServiceType == typeof(ICldrLocales)).Which.Lifetime.Should().Be(ServiceLifetime.Singleton); // reads its files only once
         // the seeders run by EF Core seeding
         serviceCollection.Should().Contain(d => d.ServiceType == typeof(CsvResourceReader) && d.Lifetime == ServiceLifetime.Singleton);
         foreach (var type in new[] { typeof(AdministratorSeeder), typeof(ApplicationDatabaseSeeder), typeof(EntityTypesSeeder), typeof(IanaTimeZonesSeeder), typeof(Iso3166CountriesSeeder), typeof(LabelsSeeder), typeof(RolesSeeder) })

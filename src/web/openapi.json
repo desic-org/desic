@@ -10,6 +10,101 @@
     }
   ],
   "paths": {
+    "/v1/cldr-locales": {
+      "get": {
+        "tags": [
+          "CldrLocales"
+        ],
+        "operationId": "CldrLocales_List",
+        "parameters": [
+          {
+            "name": "Count",
+            "in": "query",
+            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "IncludeTotalCount",
+            "in": "query",
+            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "StartIndex",
+            "in": "query",
+            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCldrLocalesResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCldrLocalesResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCldrLocalesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/entity-types": {
       "get": {
         "tags": [
@@ -3482,6 +3577,17 @@
   },
   "components": {
     "schemas": {
+      "CldrLocaleView": {
+        "required": [
+          "tag"
+        ],
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          }
+        }
+      },
       "CreatePerson": {
         "required": [
           "displayName"
@@ -3722,6 +3828,35 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "ListCldrLocalesResult": {
+        "required": [
+          "startIndex",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "startIndex": {
+            "type": "integer",
+            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CldrLocaleView"
+            },
+            "description": "The paginated items"
           }
         }
       },
@@ -4661,6 +4796,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "CldrLocales"
+    },
     {
       "name": "EntityTypes"
     },

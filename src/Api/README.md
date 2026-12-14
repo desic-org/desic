@@ -68,7 +68,7 @@ The person is always the one of the caller's user (there is no id in the path), 
 
 ### Permissions
 
-A newly registered user can only use `/v1/me` and `/v1/iana-time-zones`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
+A newly registered user can only use `/v1/me`, `/v1/iana-time-zones` and `/v1/cldr-locales`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
 
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows where a user's permissions come from, and `/v1/permissions` lists what can be given:
 
@@ -100,9 +100,11 @@ Contact values never identify a login, link accounts or grant anything, and seve
 
 `DELETE /v1/people/{id}` deletes a person and its contact details; for a person who belongs to a user it is a 409, delete the user instead.
 
-### Time Zones
+### Time Zones and Locales
 
 `GET /v1/iana-time-zones` returns the IANA time zones to choose from, ordered by name, for every registered user. Each has its name (e.g. `Europe/Amsterdam`), the code and name of its country (`UTC` has none), and a comment where a country has several. Like every list it returns 50 by default. The maximum is 1000, which is more than there are, so `?Count=1000` returns all of them. See the [readme](../Infrastructure/Data/IanaTimeZones/README.md) of the file they come from for updating them.
+
+`GET /v1/cldr-locales` does the same for the locales, ordered by tag (e.g. `nl-NL`). Only locales with a region are in it, because the region decides how dates are shown. They come from files in the API, not from the database ([readme](../Infrastructure/Data/CldrLocales/README.md)).
 
 ### Subject Claim
 

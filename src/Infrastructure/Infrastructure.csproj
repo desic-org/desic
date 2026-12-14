@@ -6,6 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data\CldrLocales\availableLocales.json" />
+    <EmbeddedResource Include="Data\CldrLocales\defaultContent.json" />
+    <EmbeddedResource Include="Data\CldrLocales\LICENSE.txt" />
     <EmbeddedResource Include="Data\IanaTimeZones\zone.tab" />
     <EmbeddedResource Include="Data\Iso3166Countries\iso-3166-countries.csv" />
   </ItemGroup>

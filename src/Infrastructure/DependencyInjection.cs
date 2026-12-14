@@ -1,6 +1,8 @@
-﻿using Desic.Application.Common.Interfaces;
+﻿using Desic.Application.CldrLocales;
+using Desic.Application.Common.Interfaces;
 using Desic.Infrastructure.Common;
 using Desic.Infrastructure.Data;
+using Desic.Infrastructure.Data.CldrLocales;
 using Desic.Infrastructure.Data.EntityTypes;
 using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Interceptors;
@@ -22,6 +24,7 @@ public static class DependencyInjection
         services
             .AddApplicationDbContextInterceptors()
             .AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>())
+            .AddSingleton<ICldrLocales, CldrLocalesReader>()
             .AddApplicationDatabaseSeeding();
         return services;
     }
