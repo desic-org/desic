@@ -13,3 +13,8 @@
   - [ ] Share the matching filters between the lists of the frontend, e.g. a date (and possibly time) filter with a calendar
   - [ ] The dates of a filter are in UTC, which the frontend converts from the time zone of the user (see [Dates](new-entity.md#dates))
   - [ ] Decide if text filters should ignore case (with Sqlite they currently don't)
+- [ ] Consider adding the country of a [PhoneNumber](src/Domain/PhoneNumbers/PhoneNumber.cs), e.g. for reports by country: its prefix isn't enough, because countries share prefixes (+1 is also Canada)
+  - [ ] Use an optional foreign key to `Iso3166Countries`, as `CountryId` of [IanaTimeZone](src/Domain/IanaTimeZones/IanaTimeZone.cs): not every number belongs to a country (e.g. +800), and some belong to one that isn't in ISO 3166 (Kosovo, Ascension Island and Tristan da Cunha)
+  - [ ] Let the api determine it from the number, also for numbers from the identity provider, which needs a package (e.g. `libphonenumber-csharp`), and fill it in for the numbers that were already saved
+- [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
+  - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
