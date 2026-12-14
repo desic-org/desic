@@ -1,4 +1,5 @@
 ﻿using Desic.Infrastructure.Data;
+using Desic.Infrastructure.Data.Sqlite;
 using Desic.Infrastructure.Data.SqlServer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -49,7 +50,15 @@ public class WorkerService(IConfiguration config, IHostApplicationLifetime hostA
         {
             using var scope = _serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await context.Database.MigrateAsync(stoppingToken);
+            try
+            {
+                await context.Database.MigrateAsync(stoppingToken);
+            }
+            catch when (dbProvider == DbProviders.Sqlite && !stoppingToken.IsCancellationRequested) // when stopped it can still be waiting for the lock of another process
+            {
+                await context.Database.ReleaseMigrationsLockAsync(_logger); // only needed because of a bug in EF Core, see ReleaseMigrationsLockAsync
+                throw;
+            }
             migrationsPerformed = true;
         }
         else

@@ -55,6 +55,27 @@ public class DbUpdaterTests
     }
 
     [Fact]
+    public async Task Run_SqliteAfterSeedingFailed_Succeeds() // also shows whether EF Core still needs ReleaseMigrationsLockAsync, see the README of Infrastructure.Data.Sqlite
+    {
+        // arrange
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString()];
+        string[] argsIncompleteAdministrator = [.. args, "--Databases:Application:Seeding:Administrator:Username", "first-admin"];
+
+        // act
+        var first = await DbUpdaterProcess.Run(args); // the lock only remained in a database without pending migrations
+        var failed = await DbUpdaterProcess.Run(argsIncompleteAdministrator);
+        var last = await DbUpdaterProcess.Run(args);
+
+        // assert
+        first.ExitCode.Should().Be(0, because: first.Output);
+        failed.ExitCode.Should().NotBe(0);
+        failed.Output.Should().Contain("Administrator", because: "the original error is reported");
+        last.ExitCode.Should().Be(0, because: last.Output);
+    }
+
+    [Fact]
     public async Task Run_SqlServerAndRepeated_InitializesMigratesAndSeedsDatabase()
     {
         // arrange
