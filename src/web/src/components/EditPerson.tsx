@@ -40,7 +40,7 @@ export function EditPerson(props: PageProps) {
   const { id, page } = usePersonPage(props, 'Edit')
   return (
     <EditPage<Person, PersonValues> {...page} heading="Edit person" save={(body, etag) => putApi('/v1/people/{id}', { id }, body, etag)}>
-      {({ item, ...form }) => <PersonForm name="Edit person" person={item} providerDescription="From the identity provider" {...form} />}
+      {({ item, ...form }) => <PersonForm name="Edit person" noValue="Not set" person={item} providerDescription="From the identity provider" {...form} />}
     </EditPage>
   )
 }

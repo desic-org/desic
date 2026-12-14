@@ -2,11 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import { pageProps, person, personWithContactDetails } from '../test/data'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { choiceLists, pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { EditPerson, EditPersonContactDetails } from './EditPerson'
+
+beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 function renderAt(address: string) {
   const onPersonSaved = vi.fn()
@@ -75,6 +77,15 @@ describe.each([
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
     expect(sent).toEqual(['"1"', '"3"'])
+  })
+})
+
+describe('EditPerson', () => {
+  it('says Not set for no locale', async () => {
+    server.use(http.get('/api/v1/people/2', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
+    renderAt('/people/2/edit')
+
+    expect(await screen.findByRole('combobox', { name: 'Locale' })).toHaveValue('Not set')
   })
 })
 

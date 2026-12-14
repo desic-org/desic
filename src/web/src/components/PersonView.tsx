@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '../api'
+import { localeName, timeZoneName } from '../choices'
 import { usePageState, type PageState } from '../useFormPage'
 import { Table, type Column } from './Table'
 
@@ -55,9 +56,9 @@ export function PersonView({
         <dt>Family name</dt>
         <dd>{person.familyName ?? 'Not set'}</dd>
         <dt>Locale</dt>
-        <dd>{person.locale ?? 'Not set'}</dd>
+        <dd>{person.locale ? localeName(person.locale) : 'Not set'}</dd>
         <dt>Time zone</dt>
-        <dd>{person.timeZone ?? 'Not set'}</dd>
+        <dd>{person.timeZone ? timeZoneName(person.timeZone) : 'Not set'}</dd>
       </dl>
       {(editPath || (!showContactDetails && children)) && (
         <div className="actions">

@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw'
 import type { CountryList, CurrentUser, Person, PersonList } from '../api'
 import type { PageProps } from '../pages'
 
@@ -67,3 +68,9 @@ export function getPeople(request: Request, totalCount: number): PersonList {
 export function pageProps(permissions: string[] = [], onPersonSaved: PageProps['onPersonSaved'] = () => {}): PageProps {
   return { hasMenu: true, onPersonSaved, user: { ...userWithPermission, permissions } }
 }
+
+// the lists of the form for a person
+export const choiceLists = [
+  http.get('/api/v1/cldr-locales', () => HttpResponse.json({ startIndex: 0, items: [{ tag: 'de-DE' }, { tag: 'en-GB' }, { tag: 'nl-NL' }] })),
+  http.get('/api/v1/iana-time-zones', () => HttpResponse.json({ startIndex: 0, items: [{ countryAlpha2: 'in', countryName: 'India', name: 'Asia/Kolkata' }, { countryAlpha2: 'gb', countryName: 'United Kingdom', name: 'Europe/London' }] })),
+]

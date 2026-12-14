@@ -2,11 +2,13 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import { person } from '../test/data'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { choiceLists, person } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { AddPerson } from './AddPerson'
+
+beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 function renderForm() {
   renderPage(
@@ -29,6 +31,8 @@ describe('AddPerson', () => {
     )
     renderForm()
 
+    expect(screen.getByLabelText('Locale')).toHaveValue('Not set')
+    expect(screen.getByLabelText('Time zone')).toHaveValue('Not set')
     await user.type(screen.getByLabelText('Display name'), 'Grace Hopper')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -79,11 +83,12 @@ describe('AddPerson', () => {
     renderForm()
 
     await user.type(screen.getByLabelText('Display name'), 'Ada')
-    await user.type(screen.getByLabelText('Locale'), 'xx')
+    await user.type(screen.getByLabelText('Locale'), 'dutch')
+    await user.click(await screen.findByRole('option', { name: 'Dutch (Netherlands)' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await vi.waitFor(() => expect(screen.getByLabelText('Locale')).toHaveAccessibleDescription('Not a locale.'))
-    expect(screen.getByLabelText('Locale')).toHaveValue('xx')
+    expect(screen.getByLabelText('Locale')).toHaveValue('Dutch (Netherlands)')
     expect(window.location.pathname).toBe('/people/new')
   })
 

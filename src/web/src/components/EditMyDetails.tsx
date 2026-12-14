@@ -19,7 +19,7 @@ function getPage({ onPersonSaved }: PageProps, current: string) {
 export function EditMyDetails(props: PageProps) {
   return (
     <EditPage<Person, PersonValues> {...getPage(props, 'Edit')} heading="Edit your details" save={(body, etag) => putApi('/v1/me/person', {}, body, etag)}>
-      {({ item, ...form }) => <PersonForm name="Edit your details" person={item} providerDescription="From your identity provider" {...form} />}
+      {({ item, ...form }) => <PersonForm name="Edit your details" noValue="Same as my browser" person={item} providerDescription="From your identity provider" {...form} />}
     </EditPage>
   )
 }

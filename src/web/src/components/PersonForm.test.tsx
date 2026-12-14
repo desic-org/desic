@@ -1,12 +1,16 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, type Person } from '../api'
-import { person } from '../test/data'
+import { choiceLists, person } from '../test/data'
+import { server } from '../test/server'
 import { PersonForm } from './PersonForm'
 
+beforeEach(() => server.use(...choiceLists))
+
 function renderForm(onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn(), value: Person | null = person) {
-  render(<PersonForm name="Edit" person={value ?? undefined} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
+  render(<PersonForm name="Edit" noValue="Not set" person={value ?? undefined} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
   return { onSave, onCancel }
 }
 
@@ -34,7 +38,8 @@ describe('PersonForm', () => {
     const { onSave } = renderForm()
 
     await user.clear(screen.getByLabelText('Family name'))
-    await user.type(screen.getByLabelText('Locale'), 'en-GB')
+    await user.type(screen.getByLabelText('Locale'), 'english')
+    await user.click(await screen.findByRole('option', { name: 'English (United Kingdom)' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ displayName: 'Ada Lovelace', familyName: null, givenName: null, locale: 'en-GB', timeZone: 'Europe/London' })
@@ -95,11 +100,11 @@ describe('PersonForm', () => {
     const user = userEvent.setup()
     renderForm(vi.fn().mockRejectedValue(new ApiError(412, {})))
 
-    await user.type(screen.getByLabelText('Locale'), 'en')
+    await user.type(screen.getByLabelText('Given name'), 'Grace')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this in the meantime. Reload to see their changes.')
-    expect(screen.getByLabelText('Locale')).toHaveValue('en')
+    expect(screen.getByLabelText('Given name')).toHaveValue('Grace')
   })
 
   it('can only be saved once at a time', async () => {
@@ -146,12 +151,12 @@ describe('PersonForm', () => {
   ])('keeps the values, and returns the focus to Save after %s', async (_, failure, message) => {
     const user = userEvent.setup()
     renderForm(vi.fn().mockRejectedValue(failure))
-    await user.type(screen.getByLabelText('Locale'), 'en')
+    await user.type(screen.getByLabelText('Given name'), 'Grace')
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
-    expect(screen.getByLabelText('Locale')).toHaveValue('en')
+    expect(screen.getByLabelText('Given name')).toHaveValue('Grace')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
   })
@@ -170,7 +175,7 @@ describe('PersonForm, the suggested display name', () => {
   it('comes after the names that it is made of', () => {
     renderForm(undefined, undefined, null)
 
-    expect(screen.getAllByRole('textbox')).toEqual(['Given name', 'Family name', 'Display name', 'Locale', 'Time zone'].map((name) => screen.getByLabelText(name)))
+    expect(screen.getAllByRole('textbox')).toEqual(['Given name', 'Family name', 'Display name'].map((name) => screen.getByLabelText(name)))
   })
 
   it.each([
@@ -211,7 +216,8 @@ describe('PersonForm, the suggested display name', () => {
 
     await type('Display name', '')
     expect(displayName()).toHaveValue('')
-    await type('Locale', 'en')
+    await userEvent.type(screen.getByLabelText('Locale'), 'english')
+    await userEvent.click(await screen.findByRole('option', { name: 'English (United Kingdom)' }))
     expect(displayName()).toHaveValue('') // only a change of the other names fills it in again
     await type('Family name', 'Byron')
     expect(displayName()).toHaveValue('Ada Byron')
@@ -243,5 +249,87 @@ describe('PersonForm, the suggested display name', () => {
     renderForm(undefined, undefined, { ...ada, displayName: undefined, givenName: undefined, familyName: undefined })
 
     expect(displayName()).toHaveValue('')
+  })
+})
+
+describe('PersonForm, the lists', () => {
+  const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Save' }))
+
+  it('saves the chosen entries, and null for no value', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm(undefined, undefined, { ...person, locale: 'nl-NL' })
+    expect(screen.getByLabelText('Locale')).toHaveValue('Dutch (Netherlands)')
+
+    await user.click(screen.getByLabelText('Locale'))
+    await user.click(screen.getByRole('option', { name: 'Not set' }))
+    await user.type(screen.getByLabelText('Time zone'), 'india')
+    await user.click(await screen.findByRole('option', { name: /Kolkata/ }))
+    await save(user)
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ locale: null, timeZone: 'Asia/Kolkata' }))
+  })
+
+  it.each([
+    ['another name of an entry', 'de', 'German (Germany)', 'Europe/Belfast', 'Europe/London'],
+    ['not in the list', 'fr-CA', 'French (Canada)', 'Etc/GMT+5', 'Etc/GMT+5'],
+  ])('keeps a saved value that is %s', async (_, locale, localeText, timeZone, timeZoneText) => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm(undefined, undefined, { ...person, locale, timeZone })
+    await user.click(screen.getByLabelText('Time zone'))
+    expect(await screen.findByRole('option', { name: new RegExp(timeZoneText.replace('+', '\\+')), selected: true })).toBeInTheDocument()
+    expect(screen.getByLabelText('Time zone')).toHaveValue(timeZoneText)
+    await user.click(screen.getByLabelText('Locale'))
+    expect(await screen.findByRole('option', { name: localeText, selected: true })).toBeInTheDocument()
+    expect(screen.getByLabelText('Locale')).toHaveValue(localeText)
+    await save(user)
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ locale, timeZone }))
+  })
+
+  it('shows a value from the identity provider with its name, without a list', () => {
+    renderForm(undefined, undefined, { ...person, locale: 'nl-NL', localeSource: 'IdentityProvider' })
+    const locale = screen.getByRole('textbox', { name: 'Locale' })
+    expect(locale).toHaveValue('Dutch (Netherlands)')
+    expect(locale).toHaveAttribute('readonly')
+  })
+
+  it('asks for the complete lists, and not only for their first page', async () => {
+    const user = userEvent.setup()
+    const page = <T,>(request: Request, items: T[]) => HttpResponse.json({ items: items.slice(0, Number(new URL(request.url).searchParams.get('Count') ?? 50)), startIndex: 0 })
+    const zones = Array.from({ length: 60 }, (_, index) => ({ name: `Test/Zone${index}` }))
+    server.use(
+      http.get('/api/v1/iana-time-zones', ({ request }) => page(request, zones)),
+      http.get('/api/v1/cldr-locales', ({ request }) => page(request, [...Array.from({ length: 60 }, () => ({ tag: 'en-a' })), { tag: 'nl-NL' }])),
+    )
+    renderForm()
+
+    await user.type(screen.getByLabelText('Time zone'), 'zone59')
+    expect(await screen.findByRole('option', { name: 'Test/Zone59' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Locale'), 'dutch')
+    expect(await screen.findByRole('option', { name: 'Dutch (Netherlands)' })).toBeInTheDocument()
+  })
+
+  it('says that a list is loaded, until it is', async () => {
+    const user = userEvent.setup()
+    let load = () => {}
+    const loaded = new Promise<void>((resolve) => (load = resolve))
+    server.use(http.get('/api/v1/iana-time-zones', async () => void (await loaded))) // then the next handler answers
+    renderForm()
+    await user.click(screen.getByLabelText('Time zone'))
+    expect(screen.getByRole('option')).toHaveTextContent('Loading...')
+    load()
+    expect(await screen.findByRole('option', { name: /Kolkata/ })).toBeInTheDocument()
+  })
+
+  it('can still save the other values when a list can not be loaded', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/iana-time-zones', () => HttpResponse.error()))
+    const { onSave } = renderForm()
+    await user.click(screen.getByLabelText('Time zone'))
+    expect(await screen.findByRole('option', { name: 'The list could not be loaded' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Given name'), 'Ada')
+    await save(user)
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ givenName: 'Ada', timeZone: 'Europe/London' }))
   })
 })

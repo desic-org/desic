@@ -14,6 +14,7 @@ export function AddPerson() {
       <Breadcrumb items={[{ label: 'People', to: list }]} current="Add" />
       <PageHeading>Add person</PageHeading>
       <PersonForm
+        noValue="Not set"
         name="Add person"
         providerDescription="From the identity provider"
         onSave={async (body) => {

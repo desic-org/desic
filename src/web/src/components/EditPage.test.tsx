@@ -2,13 +2,15 @@ import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Link, Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getUrl, putApi, type Person } from '../api'
-import { person } from '../test/data'
+import { choiceLists, person } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { EditPage } from './EditPage'
 import { PersonForm, type PersonValues } from './PersonForm'
+
+beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 // a person as the real api keeps it: a change needs the current version, and creates another one
 function usePerson() {
@@ -41,7 +43,7 @@ function renderEditPage() {
       save={(body, etag) => putApi('/v1/people/{id}', { id: '2' }, body, etag)}
       url={getUrl('/v1/people/{id}', { path: { id: '2' } })}
     >
-      {({ item, ...form }) => <PersonForm name="Edit person" person={item} providerDescription="" {...form} />}
+      {({ item, ...form }) => <PersonForm name="Edit person" noValue="Not set" person={item} providerDescription="" {...form} />}
     </EditPage>
   )
   renderPage(
@@ -116,7 +118,7 @@ describe('EditPage', () => {
     const state = usePerson()
     renderEditPage()
 
-    await user.type(await screen.findByLabelText('Locale'), 'en')
+    await user.type(await screen.findByLabelText('Family name'), ' King')
     state.etag = 3
     state.person = { ...person, givenName: 'Changed by someone else' }
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -129,7 +131,7 @@ describe('EditPage', () => {
     expect(screen.queryByRole('form')).not.toBeInTheDocument() // the old values can't be edited while loading
     release()
     expect(await screen.findByLabelText('Given name')).toHaveValue('Changed by someone else')
-    expect(screen.getByLabelText('Locale')).toHaveValue('')
+    expect(screen.getByLabelText('Family name')).toHaveValue('Lovelace')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Edit person' })).toHaveFocus()
 

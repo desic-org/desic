@@ -2,11 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import { pageProps, personWithContactDetails } from '../test/data'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { choiceLists, pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { EditMyContactDetails, EditMyDetails } from './EditMyDetails'
+
+beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 function renderAt(address: string) {
   const onPersonSaved = vi.fn()
@@ -86,5 +88,14 @@ describe.each([
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/profile'))
     expect(sent).toEqual(['"1"', '"3"'])
+  })
+})
+
+describe('EditMyDetails', () => {
+  it('says Same as my browser for no locale', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
+    renderAt('/profile/edit')
+
+    expect(await screen.findByRole('combobox', { name: 'Locale' })).toHaveValue('Same as my browser')
   })
 })

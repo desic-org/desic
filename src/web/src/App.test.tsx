@@ -1,12 +1,14 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse, type PathParams } from 'msw'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { getCountries, getPeople, person, personWithContactDetails, userWithPermission } from './test/data'
+import { choiceLists, getCountries, getPeople, person, personWithContactDetails, userWithPermission } from './test/data'
 import { go, renderPage } from './test/renderPage'
 import { server } from './test/server'
+
+beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 const myPerson = http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } }))
 const notRegistered = () => HttpResponse.json({ type: problemTypes.userNotRegistered }, { status: 403 })

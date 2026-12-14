@@ -39,6 +39,18 @@ describe('PersonDetails', () => {
     expect(screen.getByText('None')).toBeInTheDocument()
   })
 
+  it.each([
+    ['their names', 'nl-NL', 'America/New_York', ['Dutch (Netherlands)', 'America/New York']],
+    ['as they are, when the browser has no name for them', 'en-a', 'Secret/Zone', ['en-a', 'Secret/Zone']],
+    ['as not set', null, null, ['Not set', 'Not set']],
+  ])('shows the locale and time zone with %s', async (_, locale, timeZone, expected) => {
+    load({ ...person, givenName: 'Ada', locale, timeZone })
+    renderDetails([])
+
+    const valueOf = async (name: string) => (await screen.findByText(name)).nextElementSibling?.textContent
+    expect([await valueOf('Locale'), await valueOf('Time zone')]).toEqual(expected)
+  })
+
   it('names a person without values Unnamed person, and one without a display name by the other names', async () => {
     load({ ...person, displayName: null, givenName: null, familyName: null })
     const first = renderDetails([])

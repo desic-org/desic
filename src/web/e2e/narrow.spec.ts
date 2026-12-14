@@ -75,6 +75,9 @@ test('no page is wider than a phone, also with long names, and the lists and con
 
   await page.goto('/people/new')
   await expectFits(page, page.getByRole('form', { name: 'Add person' }))
+  await page.getByRole('combobox', { name: 'Time zone' }).click()
+  await expect(page.getByRole('option', { name: 'Africa/Abidjan' })).toBeVisible()
+  await expectFits(page, page.getByRole('listbox', { name: 'Time zone choices' }))
   await page.goto(personAddress)
   const emailAddresses = page.getByRole('table', { name: 'Email addresses' })
   await expectFits(page, emailAddresses)

@@ -189,6 +189,72 @@ dd {
   margin: 16px 0;
 }
 
+/* a text field that searches in a long list */
+.choice {
+  max-width: 26rem;
+}
+
+.choice-input {
+  position: relative; /* for the list */
+}
+
+.choice input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 34px;
+}
+
+.choice svg {
+  position: absolute;
+  top: 11px;
+  right: 10px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.choice ul {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 18rem;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--background);
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.choice li {
+  padding: 6px 12px;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.choice li small {
+  display: block;
+  color: var(--text);
+}
+
+.choice li:hover {
+  background: var(--surface);
+}
+
+.choice li[data-active] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  background: var(--badge);
+}
+
+.choice li[aria-selected='true'] {
+  font-weight: 600;
+}
+
 /* the icons */
 svg {
   fill: none;
@@ -336,6 +402,13 @@ select {
   border: 1px solid var(--border);
   border-radius: 4px;
   font: inherit;
+}
+
+/* a read-only value with the width of .choice, since the names can be long */
+input.wide {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 26rem;
 }
 
 input[aria-invalid='true'] {

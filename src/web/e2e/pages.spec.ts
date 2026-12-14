@@ -61,6 +61,36 @@ test('an administrator can open every page from the menu, a person and the profi
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
 })
 
+test('a time zone is found in the list of the api with the keyboard, and shown on the page of the person', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  await page.goto('/people/new')
+  await page.getByLabel('Display name').fill('Someone in India')
+  const timeZone = page.getByRole('combobox', { name: 'Time zone' })
+  await timeZone.focus()
+  await expect(timeZone).toHaveValue('Not set')
+
+  // things that only a real browser does: the list scrolls but isn't a stop for Tab, and a click selects the text
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('option', { name: 'Africa/Abidjan' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Save' })).toBeFocused()
+  await timeZone.click()
+  await page.getByRole('option', { name: 'Africa/Abidjan' }).click()
+  await timeZone.click()
+
+  await page.keyboard.type('india')
+  await expect(page.getByRole('option', { name: 'Asia/Kolkata India' })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await expect(timeZone).toHaveValue('Asia/Kolkata')
+  await expect(page.getByRole('listbox')).toBeHidden()
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Someone in India', level: 1 })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: 'Asia/Kolkata' })).toBeVisible()
+})
+
 // a page with a form, which returns to the page with the link
 async function openAndCancel(page: Page, link: string, heading: string) {
   const address = page.url()
