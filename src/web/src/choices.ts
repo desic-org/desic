@@ -8,7 +8,7 @@ export interface Choice {
   otherNames?: string // only to search in
 }
 
-type TimeZone = components['schemas']['ListIanaTimeZonesResult']['items'][number]
+export type TimeZone = components['schemas']['ListIanaTimeZonesResult']['items'][number]
 
 const languageNames = new Intl.DisplayNames('en', { fallback: 'none', languageDisplay: 'standard', type: 'language' })
 

@@ -91,19 +91,25 @@ test('a time zone is found in the list of the api with the keyboard, and shown o
   await expect(page.getByRole('definition').filter({ hasText: 'Asia/Kolkata' })).toBeVisible()
 })
 
-test('a phone number is added with only the keyboard, after searching for its country, and shown on the page of the person', async ({ page }) => {
+test('a phone number starts with the country of the time zone, and is added with only the keyboard after searching for another one', async ({ page }) => {
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   await page.goto('/people/new')
   await page.getByLabel('Display name').fill('Someone with a phone')
+  await page.getByRole('combobox', { name: 'Time zone' }).fill('london')
+  await page.getByRole('option', { name: 'Europe/London United Kingdom' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
+  const timeZones = page.waitForResponse((response) => response.url().includes('/iana-time-zones'))
   await page.getByRole('link', { name: 'Edit contact details' }).click()
+  await (await timeZones).finished() // without them a new number has no country
 
   await page.getByRole('button', { name: 'Add phone number' }).focus()
   await page.keyboard.press('Enter')
   const country = page.getByRole('combobox', { name: 'Country 1' })
+  await expect(page.getByRole('textbox', { name: 'Phone number 1' })).toBeFocused()
+  await expect(country).toHaveValue('United Kingdom (+44)')
+  await page.keyboard.press('Shift+Tab')
   await expect(country).toBeFocused()
-  await expect(country).toHaveValue('No country')
   await page.keyboard.type('nether')
   await expect(page.getByRole('option', { name: 'Netherlands (+31)', exact: true })).toBeVisible()
   await expectAccessible(page)

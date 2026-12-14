@@ -2,7 +2,7 @@ import { getCountries, getExampleNumber } from 'libphonenumber-js/min'
 import examples from 'libphonenumber-js/mobile/examples'
 import { describe, expect, it } from 'vitest'
 import { searchChoices } from './choices'
-import { chooseCountry, countryChoices, formatPhoneNumber, getPhoneInput, isSameNumber, leavePhoneNumber, readPhoneNumber, typePhoneNumber, type PhoneInput } from './phoneNumbers'
+import { chooseCountry, countryChoices, findCountryOfTimeZone, formatPhoneNumber, getPhoneInput, isSameNumber, leavePhoneNumber, readPhoneNumber, typePhoneNumber, type PhoneInput } from './phoneNumbers'
 
 describe('formatPhoneNumber', () => {
   it.each([
@@ -76,6 +76,8 @@ describe('chooseCountry', () => {
     ['formats a number that was typed without a country', { country: '', text: '0612345678' }, 'NL', { country: 'NL', text: '06 12345678' }],
     ["replaces the country's own code after 00", { country: 'NL', text: '0031612345678' }, 'FR', { country: 'FR', text: '06 12 34 56 78' }],
     ['keeps the 0 as part of the number, also where a 0 is for calling abroad', { country: 'CV', text: '0501234567' }, 'AE', { country: 'AE', text: '050 123 4567' }],
+    ['keeps digits that are for calling abroad in the first country', { country: 'SG', text: '01512 3456789' }, 'DE', { country: 'DE', text: '01512 3456789' }],
+    ['keeps them also when they are shorter', { country: 'SG', text: '012-345 6789' }, 'MY', { country: 'MY', text: '012-345 6789' }],
     ['replaces the code after 00', { country: 'NL', text: '0044 612345678' }, 'FR', { country: 'FR', text: '06 12 34 56 78' }],
     ['shows the complete number without a country', { country: 'GB', text: '020 7946 0958' }, '', { country: '', text: '+44 20 7946 0958' }],
     ['keeps an extension, so that saving can refuse it', { country: '', text: '+44 20 7946 0958 ext. 12' }, 'GB', { country: 'GB', text: '+44 20 7946 0958 ext. 12' }],
@@ -141,6 +143,20 @@ describe('isSameNumber', () => {
     ['nothing, for a saved text that is no number', { country: '', text: 'x' }, { country: '', text: 'x' }, true],
   ])('compares with %s', (_, input, saved, expected) => {
     expect(isSameNumber(input, saved)).toBe(expected)
+  })
+})
+
+describe('findCountryOfTimeZone', () => {
+  const timeZones = [{ countryAlpha2: 'aq', name: 'Antarctica/Troll' }, { countryAlpha2: 'in', name: 'Asia/Kolkata' }, { countryAlpha2: 'nl', name: 'Europe/Amsterdam' }, { name: 'UTC' }]
+
+  it.each([
+    ['Europe/Amsterdam', 'NL'],
+    ['Asia/Calcutta', 'IN'], // the old name, which Chromium reports
+    ['UTC', ''],
+    ['Antarctica/Troll', ''], // without phone numbers of its own
+    ['Europe/Nowhere', ''],
+  ])('finds the one of %s', (timeZone, country) => {
+    expect(findCountryOfTimeZone(timeZones, timeZone)).toBe(country)
   })
 })
 

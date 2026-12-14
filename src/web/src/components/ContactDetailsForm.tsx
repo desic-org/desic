@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
-import { ApiError, type Person, type UpdateContactDetails } from '../api'
-import { formatPhoneNumber, getPhoneInput, isSameNumber, readPhoneNumber, type PhoneInput } from '../phoneNumbers'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { ApiError, getUrl, type Person, type UpdateContactDetails } from '../api'
+import { findCountryOfTimeZone, formatPhoneNumber, getPhoneInput, isSameNumber, readPhoneNumber, type PhoneInput } from '../phoneNumbers'
+import { useApi } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { PhoneNumberField } from './PhoneNumberField'
 import { RequiredNote } from './RequiredNote'
@@ -153,6 +154,9 @@ export function ContactDetailsForm({
       }),
     ),
   )
+  const timeZones = useApi(getUrl('/v1/iana-time-zones', { query: { Count: 1000 } })) // all of them, as in PersonForm
+  // the country of a new number, or none while the list isn't there; found once, not for every key, since an old name of a time zone takes long enough to notice while typing
+  const country = useMemo(() => (person.timeZone ? findCountryOfTimeZone(timeZones.data?.items ?? [], person.timeZone) : ''), [person.timeZone, timeZones.data])
   const [error, setError] = useState<ApiError>()
   const [emailErrors, setEmailErrors] = useState<Errors>({ rows: {} })
   const [phoneErrors, setPhoneErrors] = useState<Errors>({ rows: {} })
@@ -269,7 +273,7 @@ export function ContactDetailsForm({
         kind={phoneKind}
         rows={phones}
         errors={phoneErrors}
-        newValue={{ country: '', text: '' }}
+        newValue={{ country, text: '' }}
         onChange={(rows, structural) => {
           setPhones(rows)
           if (structural) setPhoneErrors((errors) => ({ rows: errors.rows }))

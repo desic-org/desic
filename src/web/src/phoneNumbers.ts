@@ -1,5 +1,5 @@
 import { AsYouType, getCountries, getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString, validatePhoneNumberLength, type CountryCode, type PhoneNumber } from 'libphonenumber-js/min'
-import type { Choice } from './choices'
+import { canonicalTimeZone, type Choice, type TimeZone } from './choices'
 
 // what is shown in the two fields of a phone number: a country (its ISO 3166 code, empty for none) and the number as people in that country write it, or the complete number with "+"
 export interface PhoneInput {
@@ -101,7 +101,7 @@ export function chooseCountry(input: PhoneInput, country: string): PhoneInput {
   if (!parsed) return leavePhoneNumber({ country, text: input.text }) // typed without a country, or not a number
   const hasPlus = digits.startsWith('+')
   if (!country) return { country, text: hasPlus ? input.text : parsed.formatInternational() }
-  const isComplete = hasPlus || digits.length > parsed.number.length // with 00 and the country code it is longer than with +
+  const isComplete = hasPlus || digits.startsWith('00') // the other prefixes for calling abroad are also how national numbers start, e.g. 015 in Singapore and Germany
   return leavePhoneNumber({ country, text: isComplete ? parsed.nationalNumber : input.text })
 }
 
@@ -130,4 +130,18 @@ export function readPhoneNumber({ country, text }: PhoneInput): { number: string
   // the last check: the package leaves out digits of a few unusual numbers again when it reads its own result, e.g. 0860456689 in Lithuania, which would then be saved as another number than is shown
   if (problem || !parsed || parse(parsed.number)?.number !== parsed.number) return { error: `This isn't a phone number${of}` }
   return { number: parsed.number }
+}
+
+// the country of a time zone, for a new number; empty when it has none, e.g. UTC
+export function findCountryOfTimeZone(timeZones: readonly TimeZone[], timeZone: string): string {
+  const canonical = (name: string) => {
+    try {
+      return canonicalTimeZone(name)
+    } catch {
+      return name // a name that the browser doesn't know
+    }
+  }
+  const saved = canonical(timeZone)
+  const match = timeZones.find((x) => x.name === timeZone) ?? timeZones.find((x) => canonical(x.name) === saved)
+  return asCountry(match?.countryAlpha2?.toUpperCase() ?? '') ?? ''
 }

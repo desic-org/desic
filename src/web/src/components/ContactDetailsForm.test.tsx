@@ -1,8 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, type Person } from '../api'
-import { person } from '../test/data'
+import { choiceLists, person } from '../test/data'
+import { server } from '../test/server'
 import { ContactDetailsForm } from './ContactDetailsForm'
 
 const withContacts: Person = {
@@ -13,6 +15,8 @@ const withContacts: Person = {
   ],
   phoneNumbers: [{ id: 'p1', isPrimary: true, isVerified: false, number: '+441234', source: 'User' }],
 }
+
+beforeEach(() => server.use(...choiceLists)) // the country of a new number is the one of the person's time zone
 
 function renderForm(value: Person = withContacts, onSave = vi.fn().mockResolvedValue(undefined), onCancel = vi.fn()) {
   render(<ContactDetailsForm name="Edit contact details" person={value} providerDescription="From your identity provider" onSave={onSave} onCancel={onCancel} />)
@@ -49,7 +53,7 @@ describe('ContactDetailsForm', () => {
 
   it('adds a row, focuses it, and sends it', async () => {
     const user = userEvent.setup()
-    const { onSave } = renderForm()
+    const { onSave } = renderForm({ ...withContacts, timeZone: null }) // without a country to start with
 
     await user.click(screen.getByRole('button', { name: 'Add phone number' }))
     expect(screen.getByLabelText('Country 2')).toHaveFocus() // chosen first
@@ -421,6 +425,36 @@ describe('ContactDetailsForm', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
       expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+33061234567', isPrimary: true }] })
+    })
+
+    it.each([
+      ["with the country of the person's time zone", 'Europe/London', 'United Kingdom (+44)', 'Phone number 1'],
+      ['without a country when there is no time zone, and then continues there', null, 'No country', 'Country 1'],
+    ])('adds a row %s', async (_, timeZone, country, focused) => {
+      const user = userEvent.setup()
+      renderForm({ ...person, timeZone })
+      await vi.waitFor(async () => {
+        await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+        const added = screen.getAllByLabelText(/^Country/).at(-1)
+        expect(added).toHaveValue(country) // the list of time zones is loaded first
+      })
+
+      const number = screen.getAllByLabelText(/^Country/).length
+      expect(screen.getByLabelText(focused.replace('1', String(number)))).toHaveFocus()
+    })
+
+    it('adds and sends a number without a country when the time zones can not be loaded', async () => {
+      const user = userEvent.setup()
+      server.use(http.get('/api/v1/iana-time-zones', () => HttpResponse.json({}, { status: 500 })))
+      const { onSave } = renderForm(person)
+
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+      expect(screen.getByLabelText('Country 1')).toHaveValue('No country')
+      await user.type(screen.getByLabelText('Phone number 1'), '+442079460958')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+442079460958', isPrimary: true }] })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     it.each([
