@@ -1,4 +1,5 @@
 import { getUrl, putApi, type Person, type UpdateContactDetails } from '../api'
+import { getBrowserTimeZone } from '../choices'
 import type { PageProps } from '../pages'
 import { Breadcrumb } from './Breadcrumb'
 import { ContactDetailsForm } from './ContactDetailsForm'
@@ -28,7 +29,7 @@ export function EditMyDetails(props: PageProps) {
 export function EditMyContactDetails(props: PageProps) {
   return (
     <EditPage<Person, UpdateContactDetails> {...getPage(props, 'Edit contact details')} heading="Edit your contact details" save={(body, etag) => putApi('/v1/me/person/contact-details', {}, body, etag)}>
-      {({ item, ...form }) => <ContactDetailsForm name="Edit your contact details" person={item} providerDescription="From your identity provider" {...form} />}
+      {({ item, ...form }) => <ContactDetailsForm name="Edit your contact details" person={item} providerDescription="From your identity provider" timeZoneIfNotSet={getBrowserTimeZone()} {...form} />}
     </EditPage>
   )
 }

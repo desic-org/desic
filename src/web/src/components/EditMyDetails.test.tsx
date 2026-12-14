@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getBrowserTimeZone } from '../choices'
 import { choiceLists, pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
@@ -88,6 +89,32 @@ describe.each([
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/profile'))
     expect(sent).toEqual(['"1"', '"3"'])
+  })
+})
+
+describe('EditMyContactDetails', () => {
+  const timeZone = getBrowserTimeZone()
+  afterEach(() => {
+    vi.stubEnv('TZ', timeZone) // unstubAllEnvs alone doesn't bring it back
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ["the browser's time zone when none is saved", null, 'India (+91)'],
+    ['the saved time zone', 'Europe/London', 'United Kingdom (+44)'],
+    ['a saved time zone without a country', 'UTC', 'No country'],
+  ])('starts a new phone number with the country of %s', async (_, timeZone, country) => {
+    const user = userEvent.setup()
+    vi.stubEnv('TZ', 'Asia/Kolkata')
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ ...person, timeZone }, { headers: { ETag: '"1"' } })))
+    renderAt('/profile/contact-details/edit')
+    await screen.findByRole('form')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100))) // the list of time zones; nothing shows when it is there
+
+    await vi.waitFor(async () => {
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+      expect(screen.getAllByLabelText(/^Country/).at(-1)).toHaveValue(country)
+    })
   })
 })
 

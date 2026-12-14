@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { ApiError, postApi } from '../api'
+import { getBrowserTimeZone } from '../choices'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
 import { RequiredNote } from './RequiredNote'
@@ -32,7 +33,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     setError(undefined)
     try {
       // saved once, where the identity provider doesn't give them; the user can change them afterwards
-      await postApi('/v1/me', { locale: navigator.language, timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone, username })
+      await postApi('/v1/me', { locale: navigator.language, timeZone: getBrowserTimeZone(), username })
       onRegistered()
     } catch (error) {
       if (!(error instanceof ApiError)) throw error

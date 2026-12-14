@@ -42,6 +42,8 @@ export function getTimeZoneChoices(timeZones: readonly TimeZone[]): Choice[] {
 export const canonicalLocale = (tag: string) => new Intl.Locale(tag).maximize().toString()
 export const canonicalTimeZone = (timeZone: string) => new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone
 
+export const getBrowserTimeZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone
+
 // the list with an entry for the saved value, which can be another name of one of the entries (from the browser at registration, or from the identity provider) or not be in the list at all
 // the entry gets the saved value, so that saving the form without choosing something else doesn't change it
 export function withSaved(choices: readonly Choice[], saved: string | null | undefined, canonical: (value: string) => string, name: (value: string) => string): readonly Choice[] {

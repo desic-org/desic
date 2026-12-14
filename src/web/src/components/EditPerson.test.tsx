@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getBrowserTimeZone } from '../choices'
 import { choiceLists, pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
@@ -90,6 +91,25 @@ describe('EditPerson', () => {
 })
 
 describe('EditPersonContactDetails', () => {
+  const timeZone = getBrowserTimeZone()
+  afterEach(() => {
+    vi.stubEnv('TZ', timeZone) // unstubAllEnvs alone doesn't bring it back
+    vi.unstubAllEnvs()
+  })
+
+  it('starts a new phone number without a country for someone without a time zone, since the one of the browser is not theirs', async () => {
+    const user = userEvent.setup()
+    vi.stubEnv('TZ', 'Asia/Kolkata')
+    server.use(http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, timeZone: null }, { headers: { ETag: '"1"' } })))
+    renderAt('/people/2/contact-details/edit')
+    await screen.findByRole('form')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100))) // the list of time zones; nothing shows when it is there
+
+    await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+
+    expect(screen.getByLabelText('Country 1')).toHaveValue('No country')
+  })
+
   it('sends the contact details with the ETag', async () => {
     const user = userEvent.setup()
     let ifMatch: string | null = null

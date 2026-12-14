@@ -164,6 +164,7 @@ export function ContactDetailsForm({
   name,
   person,
   providerDescription,
+  timeZoneIfNotSet,
   onSave,
   onCancel,
   onReload,
@@ -171,6 +172,7 @@ export function ContactDetailsForm({
   name: string
   person: Person
   providerDescription: string
+  timeZoneIfNotSet?: string // the one of the browser, only for the user's own person: it says nothing about where someone else is
   onSave: (body: UpdateContactDetails) => Promise<void>
   onCancel: () => void
   onReload?: () => void // loads the person again, shown after someone else changed it
@@ -187,8 +189,9 @@ export function ContactDetailsForm({
     ),
   )
   const timeZones = useApi(getUrl('/v1/iana-time-zones', { query: { Count: 1000 } })) // all of them, as in PersonForm
+  const timeZone = person.timeZone ?? timeZoneIfNotSet
   // the country of a new number, or none while the list isn't there; found once, not for every key, since an old name of a time zone takes long enough to notice while typing
-  const country = useMemo(() => (person.timeZone ? findCountryOfTimeZone(timeZones.data?.items ?? [], person.timeZone) : ''), [person.timeZone, timeZones.data])
+  const country = useMemo(() => (timeZone ? findCountryOfTimeZone(timeZones.data?.items ?? [], timeZone) : ''), [timeZone, timeZones.data])
   const [error, setError] = useState<ApiError>()
   const [emailErrors, setEmailErrors] = useState(noErrors)
   const [phoneErrors, setPhoneErrors] = useState(noErrors)
