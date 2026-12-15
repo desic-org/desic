@@ -72,6 +72,41 @@ describe('PersonForm', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ displayName: 'Countess Ada' }))
   })
 
+  it('says what is wrong with a name, also with the suggested display name', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm(undefined, undefined, null)
+
+    await user.click(screen.getByLabelText('Given name'))
+    await user.paste('a'.repeat(100))
+    await user.click(screen.getByLabelText('Family name'))
+    await user.paste('b'.repeat(100)) // both are right, but not together with the space between them
+    expect(screen.getByRole('alert')).toHaveTextContent('Display name can have at most 200 characters')
+    expect(screen.getByLabelText('Display name')).toBeInvalid()
+    expect(screen.getByLabelText('Family name')).toHaveFocus()
+
+    await user.clear(screen.getByLabelText('Family name'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Given name'))
+    await user.paste('A\u200Bda')
+    expect(screen.getByLabelText('Given name')).toHaveAccessibleDescription('Given name has a hidden character, probably copied with the text. Type it again')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('removes the general message of an earlier Save when the form refuses the next one', async () => {
+    const user = userEvent.setup()
+    renderForm(vi.fn().mockRejectedValue(new ApiError(500, { title: 'Something is wrong.' })), undefined, editable)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something is wrong.')
+
+    await user.clear(screen.getByLabelText('Display name'))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a display name')
+    await user.type(screen.getByLabelText('Display name'), 'Ada{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something is wrong.') // of this Save
+  })
+
   it('shows validation errors at the field and moves focus there', async () => {
     const user = userEvent.setup()
     renderForm(vi.fn().mockRejectedValue(new ApiError(400, { errors: { Locale: ['Not a locale.'] } })))

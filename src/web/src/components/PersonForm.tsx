@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, getUrl, type Person } from '../api'
+import { UpdatePerson } from '../api-rules'
 import { canonicalLocale, canonicalTimeZone, getLocaleChoices, getTimeZoneChoices, localeName, timeZoneName, withSaved } from '../choices'
 import { useApi } from '../useApi'
 import { ChoiceField } from './ChoiceField'
@@ -71,6 +72,7 @@ export function PersonForm({
   const [changedKeys, setChangedKeys] = useState<string[]>([]) // since the last error: the errors of these fields aren't shown any more
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
+  const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
   const form = useRef<HTMLFormElement>(null)
   const lists = useChoices(person)
   const saveButton = useRef<HTMLButtonElement>(null)
@@ -94,6 +96,7 @@ export function PersonForm({
     event.preventDefault()
     setSaving(true)
     setError(undefined)
+    setIsRefused(false)
     try {
       const orNull = (value: string) => (value === '' ? null : value)
       await onSave({
@@ -113,7 +116,7 @@ export function PersonForm({
 
   const fieldErrors = fields.map(({ property }) => error?.errors[property]?.join(' '))
   return (
-    <form aria-label={name} onSubmit={save} ref={form}>
+    <form onInvalidCapture={() => setIsRefused(true)} aria-label={name} onSubmit={save} ref={form}>
       <RequiredNote />
       {fields.map(({ key, label, ...field }, index) => {
         const fromProvider = person?.[`${key}Source`] === 'IdentityProvider'
@@ -135,6 +138,8 @@ export function PersonForm({
             key={key}
             label={label}
             error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
+            patternText={'list' in field ? undefined : 'has a hidden character, probably copied with the text. Type it again'}
+            rules={'list' in field ? undefined : UpdatePerson[key]}
             value={'list' in field ? nameOf[field.list](values[key]) : values[key]}
             onChange={(text) => change(key, text)}
             required={'required' in field}
@@ -148,7 +153,7 @@ export function PersonForm({
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
-      {error && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
+      {error && !isRefused && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )
 }
