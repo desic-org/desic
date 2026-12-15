@@ -106,7 +106,8 @@ test('a phone number starts with the country of the time zone, and is added with
   await page.getByRole('button', { name: 'Add phone number' }).focus()
   await page.keyboard.press('Enter')
   const country = page.getByRole('combobox', { name: 'Country 1' })
-  await expect(page.getByRole('textbox', { name: 'Phone number 1' })).toBeFocused()
+  const phone = page.getByRole('textbox', { name: 'Phone number 1' })
+  await expect(phone).toBeFocused()
   await expect(country).toHaveValue('United Kingdom (+44)')
   await page.keyboard.press('Shift+Tab')
   await expect(country).toBeFocused()
@@ -116,8 +117,12 @@ test('a phone number starts with the country of the time zone, and is added with
   await page.keyboard.press('Enter')
   await expect(country).toHaveValue('Netherlands (+31)')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('textbox', { name: 'Phone number 1' })).toBeFocused()
+  await expect(phone).toBeFocused()
   await page.keyboard.type('0612345678')
+  await page.keyboard.type('x')
+  await expect(phone).toHaveAccessibleDescription('Phone number 1 can only have digits, without an extension or other text')
+  await page.keyboard.press('Backspace')
+  await expect(phone).toHaveAttribute('aria-invalid', 'false')
   await page.keyboard.press('Enter') // saves
 
   await expect(page.getByRole('heading', { name: 'Someone with a phone', level: 1 })).toBeVisible()

@@ -1,7 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { ApiError, getUrl, type Person, type UpdateContactDetails } from '../api'
-import { findCountryOfTimeZone, formatPhoneNumber, getPhoneInput, isSameNumber, readPhoneNumber, type PhoneInput } from '../phoneNumbers'
+import { UpdateEmailAddress } from '../api-rules'
+import type { FieldProblem } from '../fieldProblems'
+import { findCountryOfTimeZone, formatPhoneNumber, getPhoneInput, getSentNumber, type PhoneInput, type SavedPhone } from '../phoneNumbers'
 import { useApi } from '../useApi'
+import { useErrorUntilChanged } from '../useErrorUntilChanged'
 import { ErrorMessage } from './ErrorMessage'
 import { PhoneNumberField } from './PhoneNumberField'
 import { RequiredNote } from './RequiredNote'
@@ -23,7 +26,7 @@ interface Row<T> {
 
 // a phone number is sent as it was saved until it is changed
 interface Phone extends PhoneInput {
-  saved?: PhoneInput & { number: string }
+  saved?: SavedPhone
 }
 
 interface Kind {
@@ -43,34 +46,11 @@ const noErrors: Errors = { rows: {} }
 
 const hasFieldErrors = (errors: Errors) => errors.list !== undefined || Object.keys(errors.rows).length > 0
 
-// what is sent, and why that can't be right, by the key of a row
-interface Values {
-  refused: Record<number, string>
-  sent: Record<number, string>
-}
-
-const readEmails = (rows: Row<string>[]): Values => ({ refused: {}, sent: Object.fromEntries(rows.map(({ key, value }) => [key, value])) })
-
-// what wasn't changed is never refused
-function readPhones(rows: Row<Phone>[]): Values {
-  const values: Values = { refused: {}, sent: {} }
-  for (const { key, value } of rows) {
-    const result = value.saved && isSameNumber(value, value.saved) ? { number: value.saved.number } : readPhoneNumber(value)
-    if ('error' in result) values.refused[key] = result.error
-    values.sent[key] = 'number' in result ? result.number : value.text
-  }
-  return values
-}
-
-// the errors that are left after a change: of a row until its value is another one that isn't refused, and of a list until anything in it is another one
-// a row without an error doesn't get one before the next Save, since a number is never right while it is typed
-function getErrorsLeft(errors: Errors, before: Values, after: Values): Errors {
-  const rows: Errors['rows'] = {}
-  for (const key of Object.keys(errors.rows).map(Number)) {
-    if (key in after.refused) rows[key] = after.refused[key]
-    else if (after.sent[key] === before.sent[key]) rows[key] = errors.rows[key]
-  }
-  return { list: JSON.stringify(after.sent) === JSON.stringify(before.sent) ? errors.list : undefined, rows }
+// the api refuses a list that has the same value twice; the numbers are those of the rows, and only changed rows are checked
+// only one of the two rows gets the error: the later one, unless the other one wasn't changed
+function findDuplicate(name: string, values: string[], isUnchanged: boolean[], number: number): FieldProblem | undefined {
+  const other = values.findIndex((value, index) => index !== number - 1 && value === values[number - 1] && (index < number - 1 || isUnchanged[index])) // never the row itself; a later row only if it wasn't changed
+  return other < 0 ? undefined : { kind: 'duplicate', text: `${name} ${number} is the same as ${name.toLowerCase()} ${other + 1}` }
 }
 
 // the api requires exactly one primary row in a list that isn't empty
@@ -85,6 +65,7 @@ function ContactList<T>({
   rows,
   errors,
   newValue,
+  sent,
   onChange,
   children,
 }: {
@@ -92,6 +73,7 @@ function ContactList<T>({
   rows: Row<T>[]
   errors: Errors
   newValue: T // of a row that is added
+  sent: string[] // the values of the rows that the api gets
   onChange: (rows: Row<T>[]) => void
   children: (row: Row<T>, number: number, change: (value: T) => void) => ReactNode // the fields of a row, with data-row for the one that gets the focus after adding it
 }) {
@@ -99,6 +81,7 @@ function ContactList<T>({
   const addButton = useRef<HTMLButtonElement>(null)
   const focus = useRef<number | 'add' | undefined>(undefined)
   const errorId = useId()
+  const error = useErrorUntilChanged(errors.list, JSON.stringify(sent))
 
   // the new field after adding a row, the add button after removing one (the removed button can't keep the focus), or the list while the add button is disabled
   // a layout effect: useEffect can still run for the render before the click (e.g. when a list arrives at that moment), when the new row isn't there yet
@@ -122,11 +105,11 @@ function ContactList<T>({
   }
 
   return (
-    <fieldset ref={fieldset} tabIndex={-1} aria-describedby={errors.list ? errorId : undefined}>
+    <fieldset ref={fieldset} tabIndex={-1} aria-describedby={error ? errorId : undefined}>
       <legend>{kind.legend}</legend>
-      {errors.list && (
+      {error && (
         <p id={errorId} role="alert" className="error">
-          {errors.list}
+          {error}
         </p>
       )}
       {rows.length === 0 && <p>None</p>}
@@ -197,7 +180,9 @@ export function ContactDetailsForm({
   const [showGeneral, setShowGeneral] = useState(false) // decided when the save fails, so that removing the rows with errors doesn't make it appear
   const saveButton = useRef<HTMLButtonElement>(null)
   const form = useRef<HTMLFormElement>(null)
-  const focusError = useRef(false)
+  const [savedEmails] = useState(() => new Map(emails.map((row) => [row.key, row.value]))) // the api saves them without spaces at the start or the end
+  const sentEmails = emails.map((row) => row.value.trim())
+  const sentPhones = phones.map((row) => getSentNumber(row.value, row.value.saved))
 
   // continue at the first field with an error, or the list with an error of its own; else at Save, which lost the focus while it was disabled
   useEffect(() => {
@@ -205,13 +190,6 @@ export function ContactDetailsForm({
     const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form.current?.querySelector<HTMLElement>('fieldset[aria-describedby]') ?? saveButton.current
     target?.focus()
   }, [error, saving])
-
-  // the same when nothing was sent, because a number can't be right
-  useLayoutEffect(() => {
-    if (!focusError.current) return
-    focusError.current = false
-    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  })
 
   // the errors of a row stay with the row (its key)
   function mapErrors(kind: Kind, sent: Row<unknown>[], error: ApiError): Errors {
@@ -231,13 +209,6 @@ export function ContactDetailsForm({
 
   async function save(event: SubmitEvent) {
     event.preventDefault()
-    const { refused, sent } = readPhones(phones)
-    if (Object.keys(refused).length > 0) {
-      setError(undefined)
-      setPhoneErrors({ rows: refused })
-      focusError.current = true
-      return
-    }
     setSaving(true)
     setError(undefined)
     setShowGeneral(false)
@@ -245,8 +216,8 @@ export function ContactDetailsForm({
     setPhoneErrors(noErrors)
     try {
       await onSave({
-        emailAddresses: emails.map((row) => ({ address: row.value, isPrimary: row.isPrimary })),
-        phoneNumbers: phones.map((row) => ({ number: sent[row.key], isPrimary: row.isPrimary })),
+        emailAddresses: emails.map((row, index) => ({ address: sentEmails[index], isPrimary: row.isPrimary })),
+        phoneNumbers: phones.map((row, index) => ({ number: sentPhones[index], isPrimary: row.isPrimary })),
       })
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
@@ -261,17 +232,15 @@ export function ContactDetailsForm({
   }
 
   return (
-    <form aria-label={name} onSubmit={save} ref={form}>
+    <form aria-label={name} onSubmit={save} onInvalidCapture={() => setShowGeneral(false)} ref={form}>
       <RequiredNote />
       <ContactList
         kind={emailKind}
         rows={emails}
         errors={emailErrors}
         newValue=""
-        onChange={(rows) => {
-          setEmails(rows)
-          setEmailErrors((errors) => getErrorsLeft(errors, readEmails(emails), readEmails(rows)))
-        }}
+        sent={sentEmails}
+        onChange={setEmails}
       >
         {(row, number, change) => (
           <TextField
@@ -282,6 +251,9 @@ export function ContactDetailsForm({
             error={emailErrors.rows[row.key]}
             readOnly={row.fromProvider}
             description={row.fromProvider ? providerDescription : undefined}
+            patternText="must be one address without spaces, like name@example.com"
+            rules={UpdateEmailAddress.address}
+            check={() => findDuplicate('Email address', sentEmails.map((x) => x.toLowerCase()), emails.map((x, i) => savedEmails.get(x.key) === sentEmails[i]), number)}
             onChange={change}
           />
         )}
@@ -291,10 +263,8 @@ export function ContactDetailsForm({
         rows={phones}
         errors={phoneErrors}
         newValue={{ country, text: '' }}
-        onChange={(rows) => {
-          setPhones(rows)
-          setPhoneErrors((errors) => getErrorsLeft(errors, readPhones(phones), readPhones(rows)))
-        }}
+        sent={sentPhones}
+        onChange={setPhones}
       >
         {(row, number, change) =>
           row.fromProvider ? (
@@ -306,6 +276,7 @@ export function ContactDetailsForm({
               value={row.value}
               saved={row.value.saved}
               error={phoneErrors.rows[row.key]}
+              check={() => findDuplicate('Phone number', sentPhones, phones.map((x, i) => sentPhones[i] === x.value.saved?.number), number)}
               onChange={(input) => change({ ...row.value, ...input })}
             />
           )

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -211,7 +211,7 @@ describe('ContactDetailsForm', () => {
     const second = screen.getByLabelText('Email address 2')
 
     await user.click(screen.getByRole('button', { name: 'Add email address' }))
-    await user.type(screen.getByLabelText('Email address 3'), 'x')
+    await user.type(screen.getByLabelText('Email address 3'), 'x@example.com')
     expect(second).toHaveAccessibleDescription('Not an email address.')
 
     await user.type(second, 's')
@@ -236,6 +236,22 @@ describe('ContactDetailsForm', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['Email address 2', 'EmailAddresses', ' ', true], // only spaces at the end, which are not sent
+    ['Email address 2', 'EmailAddresses', 's', false],
+    ['Phone number 1', 'PhoneNumbers', '1', false],
+  ])('after typing in %s, keeps the error of its list: %s', async (label, property, keys, isKept) => {
+    const user = userEvent.setup()
+    renderForm(withContacts, vi.fn().mockRejectedValue(new ApiError(400, { errors: { [property]: ['Only once.'] } })))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('alert')
+
+    await user.type(screen.getByLabelText(label), keys)
+
+    if (isKept) expect(screen.getByRole('alert')).toHaveTextContent('Only once.')
+    else expect(screen.queryByText('Only once.')).not.toBeInTheDocument()
+  })
+
   it('keeps an error that comes after the same row was changed while saving, until it is changed again', async () => {
     const user = userEvent.setup()
     let reject: (error: ApiError) => void = () => {}
@@ -250,6 +266,58 @@ describe('ContactDetailsForm', () => {
     expect(second).toHaveAccessibleDescription('Not an email address.')
     await user.type(second, 's')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['an email address', 'Email address', 'ADA@home.example ', 'Email address 3 is the same as email address 2'],
+    ['a phone number, also when it is written differently', 'Phone number', '+44 1234', 'Phone number 2 is the same as phone number 1'],
+  ])('refuses %s that is already in the list, at the row that was added, until one of them is changed', async (_, name, text, error) => {
+    const user = userEvent.setup()
+    const { onSave } = renderForm({ ...withContacts, phoneNumbers: [{ id: 'p1', isPrimary: true, isVerified: false, number: '+441234', source: 'User' }] })
+    await user.click(screen.getByRole('button', { name: `Add ${name.toLowerCase()}` }))
+    const added = screen.getAllByLabelText(new RegExp(`^${name} \\d$`)).at(-1)!
+    const other = screen.getAllByLabelText(new RegExp(`^${name} \\d$`)).at(-2)!
+    if (name === 'Phone number') {
+      await user.clear(other)
+      await user.type(other, '+442079460958')
+    }
+    await user.type(added, name === 'Phone number' ? '020 7946 0958' : text)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(added).toHaveAccessibleDescription(error)
+    expect(onSave).not.toHaveBeenCalled()
+
+    await user.type(other, '{Backspace}')
+    expect(added).toBeValid()
+  })
+
+  it('checks an email address after leaving it', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await user.click(screen.getByRole('button', { name: 'Add email address' }))
+    await user.keyboard('ada')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    await user.tab()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email address 3 must be one address without spaces, like name@example.com')
+  })
+
+  it('gives the error of the same value twice only to the row that was changed', async () => {
+    const user = userEvent.setup()
+    renderForm({ ...person, emailAddresses: ['a@example.com', 'b@example.com'].map((address, i) => ({ address, id: address, isPrimary: i === 0, isVerified: false, source: 'User' })) })
+    await user.click(screen.getByRole('button', { name: 'Add email address' }))
+    await user.click(screen.getByRole('button', { name: 'Add email address' }))
+    await user.type(screen.getByLabelText('Email address 3'), 'x@example.com')
+    await user.type(screen.getByLabelText('Email address 4'), 'X@example.com')
+    await user.clear(screen.getByLabelText('Email address 1'))
+    await user.type(screen.getByLabelText('Email address 1'), 'b@example.com') // the same as one that wasn't changed, below it
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getAllByRole('alert').map((x) => x.textContent)).toEqual(['Email address 1 is the same as email address 2', 'Email address 4 is the same as email address 3'])
+    expect(screen.getByLabelText('Email address 1')).toHaveFocus()
   })
 
   it('offers reload after a 412, and disables Save and Cancel while saving', async () => {
@@ -517,7 +585,7 @@ describe('ContactDetailsForm', () => {
       await user.type(screen.getByLabelText('Phone number 1'), '5')
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
-      expect(screen.getByLabelText('Phone number 1')).toHaveAccessibleDescription('This number is too short for United Kingdom')
+      expect(screen.getByLabelText('Phone number 1')).toHaveAccessibleDescription('Phone number 1 is too short for United Kingdom')
       expect(screen.getByLabelText('Email address 2')).toHaveAccessibleDescription('Not an email address.')
       expect(screen.getByLabelText('Email address 2')).toHaveFocus() // the first one
     })
@@ -531,7 +599,7 @@ describe('ContactDetailsForm', () => {
       await user.type(screen.getByLabelText('Phone number 1'), '5')
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
-      expect(screen.getByRole('alert')).toHaveTextContent('This number is too short for United Kingdom')
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone number 1 is too short for United Kingdom')
       expect(screen.getByLabelText('Phone number 1')).toHaveFocus()
     })
 
@@ -545,8 +613,8 @@ describe('ContactDetailsForm', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
       expect(onSave).not.toHaveBeenCalled()
-      expect(screen.getByRole('alert')).toHaveTextContent('This number is too short for United Kingdom')
-      expect(second).toHaveAccessibleDescription('This number is too short for United Kingdom')
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone number 2 is too short for United Kingdom')
+      expect(second).toHaveAccessibleDescription('Phone number 2 is too short for United Kingdom')
       expect(second).toHaveFocus()
       expect(second).toHaveValue('020 7946')
       expect(screen.getByLabelText('Country 2')).toBeValid()
@@ -557,32 +625,43 @@ describe('ContactDetailsForm', () => {
       expect(onSave).toHaveBeenCalledOnce()
     })
 
-    it('checks a refused number again until it is right, and no other number before Save', async () => {
+    it('checks a refused number again until it is right, and starts over then', async () => {
       const user = userEvent.setup()
       renderForm(withPhones(phone('+12025550123'), phone('+442079460959')))
       const first = screen.getByLabelText('Phone number 1')
       await user.clear(first)
       await user.type(first, '202555')
       await user.click(screen.getByRole('button', { name: 'Save' }))
-      expect(first).toHaveAccessibleDescription('This number is too short for United States')
+      expect(first).toHaveAccessibleDescription('Phone number 1 is too short for United States')
 
       await user.type(first, '012')
-      expect(first).toHaveAccessibleDescription('This number is too short for United States')
+      expect(first).toHaveAccessibleDescription('Phone number 1 is too short for United States')
       await user.clear(first)
       await user.paste('202555012345')
-      expect(first).toHaveAccessibleDescription('This number is too long for United States')
+      expect(first).toHaveAccessibleDescription('Phone number 1 is too long for United States')
       await user.type(first, '{Backspace}{Backspace}')
       expect(first).toBeValid()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-      await user.type(first, '{Backspace}') // a new error waits for Save
-      await user.clear(screen.getByLabelText('Phone number 2'))
-      await user.type(screen.getByLabelText('Phone number 2'), '020')
-      await user.tab()
+      await user.type(first, '{Backspace}')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(first).toHaveAccessibleDescription('Phone number 1 is too short for United States')
+    })
+
+    it('checks a number after leaving it, but not when going to its country', async () => {
+      const user = userEvent.setup()
+      renderForm({ ...person, timeZone: null })
+      await user.click(screen.getByRole('button', { name: 'Add phone number' }))
+      await user.type(screen.getByLabelText('Phone number 1'), '612345678')
+
+      await user.click(screen.getByLabelText('Country 1'))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Save' }))
-      expect(screen.getAllByRole('alert')).toHaveLength(2)
+      await user.click(screen.getByRole('button', { name: 'Add email address' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Choose a country for phone number 1, or start it with + and the country code')
+      expect(screen.getByLabelText('Email address 1')).toHaveFocus()
     })
 
     it('removes the error when choosing a country makes the number right', async () => {
@@ -613,7 +692,7 @@ describe('ContactDetailsForm', () => {
       expect(field).toHaveAccessibleDescription('Not accepted.')
 
       await user.type(field, '{Backspace}')
-      expect(field).toHaveAccessibleDescription('This number is too short for United States')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       await user.type(field, '4') // also when it is the same number again
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
@@ -632,6 +711,76 @@ describe('ContactDetailsForm', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Only once.')
       await vi.waitFor(() => expect(second).toHaveValue('(202) 555-0124'))
       expect(screen.getByRole('alert')).toHaveTextContent('Only once.')
+    })
+
+    it('removes spaces at the start and the end of a number when leaving it, also of one that is refused', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+442079460958')))
+      const field = screen.getByLabelText('Phone number 1')
+      await user.clear(field)
+
+      await user.type(field, ' 020 7946 ext ')
+      await user.tab()
+
+      expect(field).toHaveValue('020 7946ext') // formatted while typing
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone number 1 can only have digits, without an extension or other text')
+    })
+
+    it('removes a space at the start of a saved number when leaving it, without writing it differently', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+442079460958')))
+      const field = screen.getByLabelText('Phone number 1')
+      const written = (field as HTMLInputElement).value
+
+      await user.type(field, ' ', { initialSelectionStart: 0, initialSelectionEnd: 0 })
+      expect(field).toHaveValue(` ${written}`)
+      await user.tab()
+
+      expect(field).toHaveValue(written)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ phoneNumbers: [{ number: '+442079460958', isPrimary: true }] }))
+    })
+
+    it('refuses the same number twice, also when the other one was saved and only its country was changed', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+12025550123'), phone('+442079460958')))
+      await user.click(screen.getByLabelText('Country 2'))
+      await user.click(screen.getByRole('option', { name: 'No country' }))
+      const first = screen.getByLabelText('Phone number 1')
+      await user.clear(first)
+
+      await user.type(first, '+442079460958')
+      await user.tab()
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone number 1 is the same as phone number 2')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+      expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it('does not change a number when going to another window', async () => {
+      const user = userEvent.setup()
+      renderForm(withPhones(phone('+442079460958')))
+      const field = screen.getByLabelText('Phone number 1')
+      await user.clear(field)
+      await user.type(field, '12 x ')
+
+      fireEvent.blur(field) // the focus stays where it is in the page
+
+      expect(field).toHaveValue('12x ') // formatted while typing, but not trimmed
+    })
+
+    it('sends a number with a space at the start that was typed in the middle', async () => {
+      const user = userEvent.setup()
+      const { onSave } = renderForm(withPhones(phone('+442079460958')))
+      const field = screen.getByLabelText('Phone number 1')
+      await user.clear(field)
+      await user.type(field, '020 7946 0959')
+
+      await user.type(field, ' ', { initialSelectionStart: 0, initialSelectionEnd: 0 })
+      expect(field).toHaveValue(' 020 7946 0959')
+      await user.keyboard('{Enter}')
+
+      expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ phoneNumbers: [{ number: '+442079460959', isPrimary: true }] }))
     })
 
     it('shows a number from the identity provider complete and read-only, without a country', () => {

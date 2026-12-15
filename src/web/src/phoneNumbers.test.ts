@@ -103,25 +103,48 @@ describe('readPhoneNumber', () => {
   })
 
   it.each([
-    ['GB', '020 7946', 'This number is too short for United Kingdom'],
-    ['FR', '06 12 34 56 7', 'This number is too short for France'], // the package accepts it, with the 0
-    ['US', '06 1234 5678', 'This number is too short for United States'], // a Dutch number
-    ['US', '1 202 555 012', 'This number is too short for United States'],
-    ['GB', '020 7946 0958 999', 'This number is too long for United Kingdom'],
-    ['DE', '030 123456789012', 'This number is too long for Germany'], // possible in Germany, but too long for the api
-    ['', '0612345678', 'Choose a country, or start the number with + and the country code'],
-    ['GB', '+999 123456', 'No country has this code after the +'],
-    ['GB', '020 7946 0958 ext. 12', 'Use only digits, without an extension or other text'],
-    ['GB', '020 7946 0958#12', 'Use only digits, without an extension or other text'],
-    ['GB', '020 7946 0958 | 020 7946 0959', 'Use only digits, without an extension or other text'],
-    ['DE', '030 123456 ~12', 'Use only digits, without an extension or other text'], // the package would add the 12
-    ['IN', '091234567\u096E\u096F', 'Use only digits, without an extension or other text'], // Devanagari digits, which the package would leave out
-    ['LT', '0860456689', "This isn't a phone number for Lithuania"], // the package would leave out the 8 when it reads the result
-    ['GB', 'hello', 'Use only digits, without an extension or other text'],
-    ['GB', '+', "This isn't a phone number"],
-    ['GB', '9'.repeat(100_000), 'This number is too long'],
+    ['GB', '020 7946', 'Phone number is too short for United Kingdom'],
+    ['FR', '06 12 34 56 7', 'Phone number is too short for France'], // the package accepts it, with the 0
+    ['US', '06 1234 5678', 'Phone number is too short for United States'], // a Dutch number
+    ['US', '1 202 555 012', 'Phone number is too short for United States'],
+    ['GB', '020 7946 0958 999', 'Phone number is too long for United Kingdom'],
+    ['DE', '030 123456789012', 'Phone number is too long for Germany'], // possible in Germany, but too long for the api
+    ['', '0612345678', 'Choose a country for a phone number, or start it with + and the country code'],
+    ['GB', '+999 123456', 'Phone number has a code after the + that no country has'],
+    ['GB', '+210 1234', 'Phone number has a code after the + that no country has'], // +212 is Morocco
+    ['GB', '+999', 'Phone number has a code after the + that no country has'],
+    ['GB', '00 35', 'Phone number has a code after the + that no country has'], // 00 358 is Finland
+    ['US', '011 3', 'Phone number has a code after the + that no country has'], // 011 353 is Ireland
+    ['GB', '020 7946 0958 ext. 12', 'Phone number can only have digits, without an extension or other text'],
+    ['GB', '020 7946 0958#12', 'Phone number can only have digits, without an extension or other text'],
+    ['GB', '020 7946 0958 | 020 7946 0959', 'Phone number can only have digits, without an extension or other text'],
+    ['DE', '030 123456 ~12', 'Phone number can only have digits, without an extension or other text'], // the package would add the 12
+    ['IN', '091234567\u096E\u096F', 'Phone number can only have digits, without an extension or other text'], // Devanagari digits, which the package would leave out
+    ['LT', '0860456689', "Phone number isn't a possible number for Lithuania"], // the package would leave out the 8 when it reads the result
+    ['GB', 'hello', 'Phone number can only have digits, without an extension or other text'],
+    ['GB', '+', "Phone number isn't a possible number"],
+    ['GB', '9'.repeat(100_000), 'Phone number is too long'],
   ])('refuses %s %s', (country, text, error) => {
-    expect(readPhoneNumber({ country, text })).toEqual({ error })
+    const result = readPhoneNumber({ country, text })
+
+    expect(result).toMatchObject({ problem: { text: error } })
+    expect('problem' in result && result.problem.isFinal).toBe(/too long|only have digits/.test(error) || /^\+\d/.test(text)) // more digits don't solve it
+  })
+
+  it('names the field', () => {
+    expect(readPhoneNumber({ country: '', text: '06' }, 'Phone number 2')).toMatchObject({ problem: { text: 'Choose a country for phone number 2, or start it with + and the country code' } })
+  })
+
+  it('never calls a number too long while a right one is typed', () => {
+    const tooLong = getCountries().flatMap((country) => {
+      const example = getExampleNumber(country, examples)!
+      const texts = [example.formatNational(), example.number, example.formatInternational()]
+      return texts.flatMap((text) => Array.from(text, (_, i) => text.slice(0, i + 1))).filter((text) => {
+        const result = readPhoneNumber({ country, text })
+        return 'problem' in result && result.problem.isFinal
+      })
+    })
+    expect(tooLong).toEqual([])
   })
 
   it('accepts the example number of every country', () => {

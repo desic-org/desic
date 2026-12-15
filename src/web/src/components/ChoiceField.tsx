@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { searchChoices, type Choice } from '../choices'
+import { useErrorUntilChanged } from '../useErrorUntilChanged'
 
 interface Props {
   choices: readonly Choice[]
   'data-row'?: number // of the text field, to find it for the focus
   emptyText: string // of the first entry, which is for no value
-  error?: string
+  error?: string // of the api
   label: string
   onChange: (value: string) => void
   status?: string // shown instead of the entries, e.g. while they are loaded
@@ -16,8 +17,9 @@ const pageSize = 8 // entries that Page Up and Page Down move by
 
 // a text field to search in a long list; only an entry of the list can be chosen, and leaving the field without choosing keeps the value
 // the combobox pattern of the W3C: the focus stays in the text field, and aria-activedescendant says which entry is active
-export function ChoiceField({ choices, 'data-row': dataRow, emptyText, error, label, onChange, status, value }: Props) {
+export function ChoiceField({ choices, 'data-row': dataRow, emptyText, error: apiError, label, onChange, status, value }: Props) {
   const id = useId()
+  const error = useErrorUntilChanged(apiError, value)
   const list = useRef<HTMLUListElement>(null)
   const [typed, setTyped] = useState<string>() // undefined until something is typed
   const [isOpen, setIsOpen] = useState(false)

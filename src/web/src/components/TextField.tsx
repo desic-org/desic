@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, 
 import { flushSync } from 'react-dom'
 import { afterClick } from '../afterClick'
 import { findProblem, nameOf, type FieldProblem, type FieldRules } from '../fieldProblems'
+import { useErrorUntilChanged } from '../useErrorUntilChanged'
 
 interface Props extends Omit<ComponentProps<'input'>, 'onChange' | 'pattern' | 'value'> {
   check?: (text: string) => FieldProblem | undefined // what the rules can't say, for a text that isn't empty
@@ -33,6 +34,7 @@ export function TextField({ check, description, error, group, label, onChange, p
   const text = value.trim()
   const sentText = sent ?? text
   const [savedText] = useState(sentText)
+  const apiError = useErrorUntilChanged(error, sentText)
   const problem = getProblem()
 
   function getProblem(): FieldProblem | undefined {
@@ -44,7 +46,7 @@ export function TextField({ check, description, error, group, label, onChange, p
   if (problem?.isFinal && !isComposing) {
     if (shownKind !== problem.kind) setShownKind(problem.kind)
   } else if (shownKind !== undefined && shownKind !== problem?.kind) setShownKind(undefined)
-  const shownError = (problem && problem.kind === shownKind ? problem.text : undefined) ?? error
+  const shownError = (problem && problem.kind === shownKind ? problem.text : undefined) ?? apiError
 
   useLayoutEffect(() => input.current!.setCustomValidity(problem?.text ?? ''))
 

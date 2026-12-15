@@ -1,10 +1,16 @@
 import { AsYouType, getCountries, getCountryCallingCode, isSupportedCountry, parsePhoneNumberFromString, validatePhoneNumberLength, type CountryCode, type PhoneNumber } from 'libphonenumber-js/min'
 import { canonicalTimeZone, type Choice, type TimeZone } from './choices'
+import { nameOf, type FieldProblem } from './fieldProblems'
 
 // what is shown in the two fields of a phone number: a country (its ISO 3166 code, empty for none) and the number as people in that country write it, or the complete number with "+"
 export interface PhoneInput {
   country: string
   text: string
+}
+
+// the fields of a saved number, and the number as it was saved
+export interface SavedPhone extends PhoneInput {
+  number: string
 }
 
 const maxLength = 16 // PhoneNumber.MaxLengthNumber in src/Domain: the "+" and 15 digits; some countries have numbers that are longer, which the api refuses
@@ -91,7 +97,7 @@ export function typePhoneNumber({ country, text }: PhoneInput, format: boolean):
 // the fields after leaving the field with the number; one that can't be right stays as it was typed
 export function leavePhoneNumber(input: PhoneInput): PhoneInput {
   const result = readPhoneNumber(input)
-  return 'number' in result ? getPhoneInput(result.number, input.country) : input
+  return 'number' in result ? getPhoneInput(result.number, input.country) : { ...input, text: input.text.trim() }
 }
 
 // the fields after choosing another country: the digits stay, the prefix changes
@@ -115,21 +121,29 @@ function findProblem(parsed: PhoneNumber) {
   return validatePhoneNumberLength(`+${countryCallingCode}${nationalNumber.slice(1)}`) ?? 'NOT_A_NUMBER'
 }
 
-// what the api needs, or why the number can't be right
-export function readPhoneNumber({ country, text }: PhoneInput): { number: string } | { error: string } {
+// what the api needs, or why the number can't be right; the label is the one of the field, for the text
+export function readPhoneNumber({ country, text }: PhoneInput, label = 'Phone number'): { number: string } | { problem: FieldProblem } {
+  const refuse = (kind: string, text: string, isFinal = false) => ({ problem: { isFinal, kind, text } })
   const digits = getDigits(text)
-  if (digits === undefined) return { error: 'Use only digits, without an extension or other text' }
+  if (digits === undefined) return refuse('TEXT', `${label} can only have digits, without an extension or other text`, true)
   const parsed = parse(text, country)
-  if (!parsed && !country && !digits.startsWith('+')) return { error: 'Choose a country, or start the number with + and the country code' }
+  if (!parsed && !country && !digits.startsWith('+')) return refuse('NO_COUNTRY', `Choose a country for ${nameOf(label)}, or start it with + and the country code`)
   const problem = parsed ? findProblem(parsed) : validatePhoneNumberLength(digits, asCountry(country))
-  if (problem === 'INVALID_COUNTRY') return { error: 'No country has this code after the +' }
+  if (problem === 'INVALID_COUNTRY') return refuse('INVALID_COUNTRY', `${label} has a code after the + that no country has`, digits.startsWith('+')) // after a +, the package only says so once the 3 digits of the longest code don't match; not after 00 and other prefixes for calling abroad, which more digits can make right
   const where = parsed && findCountry(parsed, country)
   const of = where ? ` for ${countryName(where)}` : ''
-  if (problem === 'TOO_SHORT') return { error: `This number is too short${of}` }
-  if (problem === 'TOO_LONG' || (parsed && parsed.number.length > maxLength)) return { error: `This number is too long${of}` }
+  if (problem === 'TOO_SHORT') return refuse('TOO_SHORT', `${label} is too short${of}`)
+  if (problem === 'TOO_LONG' || (parsed && parsed.number.length > maxLength)) return refuse('TOO_LONG', `${label} is too long${of}`, true)
   // the last check: the package leaves out digits of a few unusual numbers again when it reads its own result, e.g. 0860456689 in Lithuania, which would then be saved as another number than is shown
-  if (problem || !parsed || parse(parsed.number)?.number !== parsed.number) return { error: `This isn't a phone number${of}` }
+  if (problem || !parsed || parse(parsed.number)?.number !== parsed.number) return refuse('NOT_A_NUMBER', `${label} isn't a possible number${of}`)
   return { number: parsed.number }
+}
+
+// a saved number is sent as it was saved until it is changed, and one that can't be right as it is written
+export function getSentNumber(input: PhoneInput, saved?: SavedPhone): string {
+  if (saved && isSameNumber(input, saved)) return saved.number
+  const result = readPhoneNumber(input)
+  return 'number' in result ? result.number : input.text.trim()
 }
 
 // the country of a time zone, for a new number; empty when it has none, e.g. UTC
