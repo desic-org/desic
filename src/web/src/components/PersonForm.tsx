@@ -136,7 +136,7 @@ export function PersonForm({
             label={label}
             error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
             value={'list' in field ? nameOf[field.list](values[key]) : values[key]}
-            onChange={(event) => change(key, event.target.value)}
+            onChange={(text) => change(key, text)}
             required={'required' in field}
             readOnly={fromProvider}
             className={'list' in field ? 'wide' : undefined}

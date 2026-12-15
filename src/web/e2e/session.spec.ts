@@ -41,11 +41,20 @@ test.describe('with a browser in another language and time zone', () => {
 
 test('a username that is taken is rejected', async ({ page, request }) => {
   await signIn(page, await createLogin(request))
+  const registrations: string[] = []
+  page.on('request', (sent) => {
+    if (sent.method() === 'POST' && sent.url().endsWith('/api/v1/me')) registrations.push(sent.url())
+  })
+
+  await page.getByLabel('Username').fill('ab')
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Username must have at least 5 characters')
+  expect(registrations).toEqual([])
 
   await page.getByLabel('Username').fill(administrator)
   await page.getByRole('button', { name: 'Register' }).click()
 
-  await expect(page.getByLabel('Username')).toHaveAccessibleDescription(`A user with username '${administrator}' already exists`)
+  await expect(page.getByLabel('Username')).toHaveAccessibleDescription(`At least 5 characters: letters, digits, and . _ - between them A user with username '${administrator}' already exists`)
   await expect(page.getByLabel('Username')).toBeFocused()
   await expectAccessible(page)
 })

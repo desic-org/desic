@@ -48,7 +48,7 @@ export function PhoneNumberField({ error, number, onChange, rowKey, saved, value
         value={value.text}
         error={error}
         onBlur={() => !(saved && isSameNumber(value, saved)) && onChange(leavePhoneNumber(value))}
-        onChange={type}
+        onChange={(_, event) => event && type(event)} // not when the text field removes spaces at the start or the end: they don't matter until it is left
         data-row={value.country ? rowKey : undefined}
       />
     </div>

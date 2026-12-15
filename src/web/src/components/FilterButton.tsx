@@ -100,5 +100,5 @@ function FilterField({ filter: { kind, label, property }, value }: { filter: Fil
 
   if (kind === 'yesNo') return <SelectField label={label} name={property} value={text} onChange={setText} choices={yesNo} />
   const inputProps = kind === 'number' ? { max: maxNumber, min: 0, type: 'number' } : { type: 'search' }
-  return <TextField label={label} {...inputProps} name={property} value={text} onChange={(event) => setText(event.target.value)} />
+  return <TextField label={label} {...inputProps} name={property} value={text} onChange={setText} />
 }

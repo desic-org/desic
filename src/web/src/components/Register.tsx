@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { ApiError, postApi } from '../api'
+import { RegisterUser } from '../api-rules'
 import { getBrowserTimeZone } from '../choices'
 import { ErrorMessage } from './ErrorMessage'
 import { PageHeading } from './PageHeading'
@@ -12,6 +13,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
   const [isChanged, setIsChanged] = useState(false) // since the last error, which isn't shown at the field any more then
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
+  const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
   const form = useRef<HTMLFormElement>(null)
 
   // a conflict (409) doesn't state the property; here it's about the username, except when the login was registered in the meantime (e.g. in another tab)
@@ -22,8 +24,8 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [error])
 
-  function changeUsername(event: ChangeEvent<HTMLInputElement>) {
-    setUsername(event.target.value)
+  function changeUsername(text: string) {
+    setUsername(text)
     setIsChanged(true)
   }
 
@@ -31,6 +33,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     event.preventDefault()
     setSaving(true)
     setError(undefined)
+    setIsRefused(false)
     try {
       // saved once, where the identity provider doesn't give them; the user can change them afterwards
       await postApi('/v1/me', { locale: navigator.language, timeZone: getBrowserTimeZone(), username })
@@ -47,12 +50,23 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     <section>
       <PageHeading>Register</PageHeading>
       <p>Choose a username to finish creating your account.</p>
-      <form onSubmit={register} ref={form}>
+      <form onSubmit={register} onInvalidCapture={() => setIsRefused(true)} ref={form}>
         <RequiredNote />
-        <TextField label="Username" error={isChanged ? undefined : usernameError} value={username} onChange={changeUsername} autoComplete="username" autoFocus required />
+        <TextField
+          label="Username"
+          description={`At least ${RegisterUser.username.minLength} characters: letters, digits, and . _ - between them`}
+          error={isChanged ? undefined : usernameError}
+          patternText="can only have letters (a-z), digits, and . _ - between them"
+          rules={RegisterUser.username}
+          value={username}
+          onChange={changeUsername}
+          autoComplete="username"
+          autoFocus
+          required
+        />
         <button className="primary" disabled={saving}>Register</button>
       </form>
-      {error && !usernameError && <ErrorMessage error={error} />}
+      {error && !isRefused && !usernameError && <ErrorMessage error={error} />}
     </section>
   )
 }

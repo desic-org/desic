@@ -23,10 +23,10 @@ describe('Register', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('nl-NL')
     render(<Register onRegistered={onRegistered} />)
 
-    await user.type(screen.getByLabelText('Username'), 'ada{Enter}')
+    await user.type(screen.getByLabelText('Username'), 'ada.l{Enter}')
 
     await vi.waitFor(() => expect(onRegistered).toHaveBeenCalledOnce())
-    expect(body).toEqual({ locale: 'nl-NL', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, username: 'ada' })
+    expect(body).toEqual({ locale: 'nl-NL', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, username: 'ada.l' })
   })
 
   it('shows why the username was rejected, and allows another try', async () => {
@@ -47,7 +47,7 @@ describe('Register', () => {
     const username = screen.getByLabelText('Username')
     expect(username).toHaveValue('taken')
     expect(username).toBeInvalid()
-    expect(username).toHaveAccessibleDescription('The username is taken')
+    expect(username).toHaveAccessibleDescription('At least 5 characters: letters, digits, and . _ - between them The username is taken')
     expect(username).toHaveFocus()
     expect(onRegistered).not.toHaveBeenCalled()
 
@@ -73,7 +73,7 @@ describe('Register', () => {
     )
     render(<Register onRegistered={vi.fn()} />)
     const started = respond
-    await user.type(screen.getByLabelText('Username'), 'ada{Enter}')
+    await user.type(screen.getByLabelText('Username'), 'ada.l{Enter}')
     await vi.waitFor(() => expect(respond).not.toBe(started))
     await user.type(screen.getByLabelText('Username'), 'x')
 
@@ -87,10 +87,41 @@ describe('Register', () => {
     server.use(http.post('/api/v1/me', () => HttpResponse.json({ errors: { Username: ['Too short.', 'Invalid.'] } }, { status: 400 })))
     render(<Register onRegistered={vi.fn()} />)
 
-    await user.type(screen.getByLabelText('Username'), '-{Enter}')
+    await user.type(screen.getByLabelText('Username'), 'ada.l{Enter}')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Too short. Invalid.')
-    expect(screen.getByLabelText('Username')).toHaveAccessibleDescription('Too short. Invalid.')
+    expect(screen.getByLabelText('Username')).toBeInvalid()
+    expect(screen.getByLabelText('Username')).toHaveAccessibleDescription('At least 5 characters: letters, digits, and . _ - between them Too short. Invalid.')
+  })
+
+  it.each([
+    ['{Enter}', 'Enter a username'],
+    ['ada{Enter}', 'Username must have at least 5 characters'],
+    ['ada l', 'Username can only have letters (a-z), digits, and . _ - between them'],
+    ['a'.repeat(101), 'Username can have at most 100 characters'],
+  ])('says what is wrong with %s without asking the api', async (keys, error) => {
+    const user = userEvent.setup()
+    render(<Register onRegistered={vi.fn()} />)
+
+    await user.type(screen.getByLabelText('Username'), keys)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(error)
+    expect(screen.getByLabelText('Username')).toHaveFocus()
+  })
+
+  it('removes the general message of an earlier Save when the form refuses the next one', async () => {
+    const user = userEvent.setup()
+    server.use(http.post('/api/v1/me', () => HttpResponse.json({ title: 'Something is wrong.' }, { status: 500 })))
+    render(<Register onRegistered={vi.fn()} />)
+    await user.type(screen.getByLabelText('Username'), 'ada.l{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something is wrong.')
+
+    await user.clear(screen.getByLabelText('Username'))
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a username')
+    await user.keyboard('ada.l{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something is wrong.') // of this Save
   })
 
   it('does not blame the field for other errors', async () => {

@@ -35,7 +35,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByLabel('Display name')).toBeFocused()
-  await expect(page.getByLabel('Display name')).toHaveAttribute('aria-invalid', 'false') // stopped by the browser, not by an error from the api
+  await expect(page.getByLabel('Display name')).toHaveAccessibleDescription('Enter a display name') // the form's own message: Save did not reach the api
   const asterisk = (label: string) => page.getByText(label, { exact: true }).evaluate((element) => getComputedStyle(element, '::after').content)
   expect(await asterisk('Display name')).toContain('*')
   expect(await asterisk('Given name')).toBe('none')

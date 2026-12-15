@@ -282,7 +282,7 @@ export function ContactDetailsForm({
             error={emailErrors.rows[row.key]}
             readOnly={row.fromProvider}
             description={row.fromProvider ? providerDescription : undefined}
-            onChange={(event) => change(event.target.value)}
+            onChange={change}
           />
         )}
       </ContactList>
@@ -298,7 +298,7 @@ export function ContactDetailsForm({
       >
         {(row, number, change) =>
           row.fromProvider ? (
-            <TextField label={`Phone number ${number}`} value={formatPhoneNumber(row.value.saved!.number)} error={phoneErrors.rows[row.key]} readOnly description={providerDescription} />
+            <TextField label={`Phone number ${number}`} value={formatPhoneNumber(row.value.saved!.number)} error={phoneErrors.rows[row.key]} readOnly description={providerDescription} onChange={() => {}} />
           ) : (
             <PhoneNumberField
               number={number}
