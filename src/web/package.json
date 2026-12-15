@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . && npm run generate -- --check",
-    "generate": "openapi-typescript openapi.json --output src/api-types.ts",
+    "lint": "eslint . && npm run generate:types -- --check && npm run generate:rules -- --check",
+    "generate": "npm run generate:types && npm run generate:rules",
+    "generate:rules": "node generate-rules.mjs",
+    "generate:types": "openapi-typescript openapi.json --output src/api-types.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

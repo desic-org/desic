@@ -201,7 +201,7 @@ In the Application project can add use cases for the entity, e.g. `CreateInvoice
 The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files are components, in `src/web/src/components`.
 
 ### Api Types
-[Generate the api types](src/web/README.md#api-types), and give the ones the pages use a name in [api.ts](src/web/src/api.ts):
+[Generate the api types and rules](src/web/README.md#api-types), and give the types the pages use a name in [api.ts](src/web/src/api.ts):
 
 ```ts
 export type Invoice = components['schemas']['Invoice']

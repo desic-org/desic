@@ -55,7 +55,7 @@ Permissions are only used to decide what to show. The api always checks them its
 The router needs `useTransitions={false}` ([main.tsx](src/main.tsx) and [renderPage.tsx](src/test/renderPage.tsx)): by default it applies changes of the address with a delay, so a fast second click would still see the old address. Only a real browser notices when it is missing.
 
 ```powershell
-npm run lint            # also finds e.g. a missing await, and outdated api types
+npm run lint            # also finds e.g. a missing await, and outdated api types and rules
 npm run build
 npm test                # all tests once
 npm run test:watch      # runs the affected tests again after each change
@@ -67,12 +67,12 @@ When deployed, the [BFF](../Bff/README.md#deployment) serves the built files.
 
 ## Api types
 
-[api-types.ts](src/api-types.ts) is generated from the api's OpenAPI document, so the build fails if the frontend uses something that the api doesn't have. Don't change it or [openapi.json](openapi.json) yourself. After changing the api:
+[api-types.ts](src/api-types.ts) is generated from the api's OpenAPI document, so the build fails if the frontend uses something that the api doesn't have. [api-rules.ts](src/api-rules.ts) is generated from the same document by [generate-rules.mjs](generate-rules.mjs): the lengths and patterns of the texts, with a constant per schema (`RegisterUser.username`), so that a form can check a text before it is sent. Don't change the generated files or [openapi.json](openapi.json) yourself. After changing the api:
 
 1. Run the functional tests of the api (`OpenApiTests` is enough, it needs no database). One fails and updates `openapi.json`.
-2. Run `npm run generate`, fix any errors shown by `npm run build`, and commit both files.
+2. Run `npm run generate` (it writes both files), fix any errors shown by `npm run build`, and commit the three files.
 
-The workflow fails if either file is outdated.
+The workflow fails if any of them is outdated.
 
 ## Packages
 
