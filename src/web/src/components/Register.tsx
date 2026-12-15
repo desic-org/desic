@@ -10,7 +10,6 @@ import { TextField } from './TextField'
 // shown to someone who signed in for the first time
 export function Register({ onRegistered }: { onRegistered: () => void }) {
   const [username, setUsername] = useState('')
-  const [isChanged, setIsChanged] = useState(false) // since the last error, which isn't shown at the field any more then
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
@@ -24,11 +23,6 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [error])
 
-  function changeUsername(text: string) {
-    setUsername(text)
-    setIsChanged(true)
-  }
-
   async function register(event: SubmitEvent) {
     event.preventDefault()
     setSaving(true)
@@ -41,7 +35,6 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
-      setIsChanged(false)
       setSaving(false)
     }
   }
@@ -55,11 +48,11 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
         <TextField
           label="Username"
           description={`At least ${RegisterUser.username.minLength} characters: letters, digits, and . _ - between them`}
-          error={isChanged ? undefined : usernameError}
+          error={usernameError}
           patternText="can only have letters (a-z), digits, and . _ - between them"
           rules={RegisterUser.username}
           value={username}
-          onChange={changeUsername}
+          onChange={setUsername}
           autoComplete="username"
           autoFocus
           required

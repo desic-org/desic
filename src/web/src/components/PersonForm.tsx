@@ -69,7 +69,6 @@ export function PersonForm({
   const [values, setValues] = useState(() => getValues(person))
   // whether the display name still follows the given and family name: until another one is typed, and never when it comes from the identity provider
   const [isSuggested, setIsSuggested] = useState(() => person?.displayNameSource !== 'IdentityProvider' && values.displayName === joinNames(values.givenName, values.familyName))
-  const [changedKeys, setChangedKeys] = useState<string[]>([]) // since the last error: the errors of these fields aren't shown any more
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
@@ -89,7 +88,6 @@ export function PersonForm({
     if (key === 'displayName') setIsSuggested(value === '')
     else if (isSuggested && (key === 'givenName' || key === 'familyName')) changed.displayName = joinNames(changed.givenName, changed.familyName)
     setValues(changed)
-    setChangedKeys([...changedKeys, ...fields.map((field) => field.key).filter((key) => changed[key] !== values[key])])
   }
 
   async function save(event: SubmitEvent) {
@@ -109,7 +107,6 @@ export function PersonForm({
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
-      setChangedKeys([])
       setSaving(false) // not after saving: the form is about to close, and a fast second click would save again
     }
   }
@@ -126,7 +123,7 @@ export function PersonForm({
               key={key}
               label={label}
               emptyText={noValue}
-              error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
+              error={fieldErrors[index]}
               {...lists[field.list]}
               value={values[key]}
               onChange={(value) => change(key, value)}
@@ -137,7 +134,7 @@ export function PersonForm({
           <TextField
             key={key}
             label={label}
-            error={changedKeys.includes(key) ? undefined : fieldErrors[index]}
+            error={fieldErrors[index]}
             patternText={'list' in field ? undefined : 'has a hidden character, probably copied with the text. Type it again'}
             rules={'list' in field ? undefined : UpdatePerson[key]}
             value={'list' in field ? nameOf[field.list](values[key]) : values[key]}

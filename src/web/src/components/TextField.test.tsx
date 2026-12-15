@@ -60,6 +60,17 @@ describe('TextField', () => {
     expectError('Code can have at most 8 characters')
   })
 
+  it('keeps an error of the api until what is sent changes, not for a space at the end', async () => {
+    const user = userEvent.setup()
+    render(<Form start="abc" error="Code is taken" />)
+    expectError('Code is taken')
+
+    await user.type(code(), ' ')
+    expectError('Code is taken')
+    fireEvent.change(code(), { target: { value: 'abcd' } })
+    expectNoError()
+  })
+
   it('shows every problem after leaving it, and starts over when it is solved', async () => {
     const user = userEvent.setup()
     render(<Form />)
