@@ -359,6 +359,8 @@ export function EditInvoice() {
 ### Buttons
 A button, or a link with the class `button`, is outlined by default. Use `primary` only for the one main action of a page (Add, Save), and `danger` for deleting. Put buttons that belong together in a `<div className="actions">`. Colors only come from the variables at the top of [index.css](src/web/src/index.css).
 
+A button is only an icon, without a word, when all three are true: nearly everyone knows the icon, it is right next to what it applies to, and a wrong click is easy to undo or the site asks first. The trash can that removes a row in [ContactDetailsForm.tsx](src/web/src/components/ContactDetailsForm.tsx) is the example: it has the class `icon`, and its text in `aria-label` for screen readers and in `title` for the tooltip. Save, Cancel, "Add phone number" and "Delete person" keep their words.
+
 ### Tests
 - Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, filters, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. Examples: [Users.test.tsx](src/web/src/components/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/components/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/components/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/components/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/components/EditPerson.test.tsx).
 - In [App.test.tsx](src/web/src/App.test.tsx) add the addresses to the test that shows which permissions are missing.

@@ -133,23 +133,21 @@ function ContactList<T>({
       {rows.map((row, index) => (
         <div key={row.key} className="contact-row">
           {children(row, index + 1, (value) => onChange(rows.map((x) => (x.key === row.key ? { ...x, value } : x))))}
-          <div className="actions">
-            <label>
-              <input
-                type="radio"
-                name={kind.property}
-                aria-label={`${kind.primaryLabel} ${index + 1}`}
-                checked={row.isPrimary}
-                onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })))}
-              />{' '}
-              Primary
-            </label>
-            {!row.fromProvider && (
-              <button type="button" onClick={() => remove(row.key)}>
-                {`${kind.removeLabel} ${index + 1}`}
-              </button>
-            )}
-          </div>
+          <label className="primary-choice">
+            <input
+              type="radio"
+              name={kind.property}
+              aria-label={`${kind.primaryLabel} ${index + 1}`}
+              checked={row.isPrimary}
+              onChange={() => onChange(rows.map((x) => ({ ...x, isPrimary: x.key === row.key })))}
+            />{' '}
+            Primary
+          </label>
+          {!row.fromProvider && (
+            <button type="button" className="icon" aria-label={`${kind.removeLabel} ${index + 1}`} title={`${kind.removeLabel} ${index + 1}`} onClick={() => remove(row.key)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.7 7v4M9.3 7v4" /></svg>
+            </button>
+          )}
         </div>
       ))}
       <button type="button" ref={addButton} disabled={rows.length >= maxRows} onClick={add}>

@@ -255,26 +255,6 @@ dd {
   font-weight: 600;
 }
 
-/* a country and a phone number, below each other when there is little room */
-.phone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0 12px;
-  max-width: 34rem;
-}
-
-.phone .field {
-  flex: 1 1 14rem;
-  min-width: 0;
-  max-width: none;
-}
-
-.phone .field input {
-  box-sizing: border-box;
-  width: 100%;
-}
-
 /* the icons */
 svg {
   fill: none;
@@ -384,6 +364,7 @@ svg {
   background: none;
 }
 
+.field .description,
 .field .error {
   margin: 4px 0;
 }
@@ -393,19 +374,60 @@ fieldset {
   border: 1px solid var(--border);
 }
 
-/* an email address or phone number in the form for contact details */
+/* an email address or phone number in the form for contact details: the fields, whether it is the primary one and the button to remove it, on one line; see @container below for little room */
 .contact-row {
-  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 17rem)) auto 38px;
+  align-items: start;
+  justify-content: start;
+  gap: 0 12px;
+  margin: 8px 0 16px;
+}
+
+/* a country and a phone number are two fields of the row */
+.contact-row .phone {
+  display: contents;
 }
 
 .contact-row .field {
-  margin: 8px 0;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
 }
 
-.contact-row .actions {
-  align-items: center;
-  gap: 4px 12px;
-  margin: 8px 0;
+/* an email address, or a phone number from the identity provider (it has no country field), spans both text box tracks */
+.contact-row > .field {
+  grid-column: 1 / 3;
+}
+
+.contact-row .field input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* level with the text box, below the line of its label, also when there is an error below it */
+.contact-row .primary-choice,
+.contact-row .icon {
+  margin-top: 1.5rem;
+}
+
+.primary-choice {
+  padding: 7px 0;
+}
+
+/* a button with only an icon, as high as a text box; its name is an aria-label and a title */
+.icon {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 label {
@@ -566,6 +588,30 @@ td {
     align-items: center;
     gap: 8px;
     margin: 16px 0;
+  }
+
+  /* the country, then the number or email address with the button to remove it, then whether it is the primary one */
+  .contact-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .contact-row > .field {
+    grid-column: 1;
+  }
+
+  /* also a row that can't be removed */
+  .contact-row .choice,
+  .contact-row > .field:not(:has(~ .icon)) {
+    grid-column: 1 / -1;
+  }
+
+  .contact-row .primary-choice {
+    order: 1;
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
   }
 
   /* a card per row instead of a table row: the first column is its title, the others show their label */

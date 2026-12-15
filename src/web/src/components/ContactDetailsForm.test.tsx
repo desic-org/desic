@@ -33,7 +33,9 @@ describe('ContactDetailsForm', () => {
     expect(provider).toHaveAccessibleDescription('From your identity provider')
     expect(screen.queryByRole('button', { name: 'Remove email address 1' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Email address 2')).not.toHaveAttribute('readonly')
-    expect(screen.getByRole('button', { name: 'Remove email address 2' })).toBeInTheDocument()
+    const remove = screen.getByRole('button', { name: 'Remove email address 2' })
+    expect(remove).toHaveAttribute('title', 'Remove email address 2')
+    expect(remove).toHaveTextContent(/^$/) // only an icon
     expect(screen.getByLabelText('Country 1')).toHaveValue('United Kingdom (+44)')
     expect(screen.getByLabelText('Phone number 1')).toHaveValue('1234')
     expect(screen.getByRole('radio', { name: 'Primary email address 1' })).toBeChecked()
