@@ -235,8 +235,10 @@ describe('People', () => {
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 11 : 12))))
     renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Ada&sort=GivenName&page=2')
     expect(await screen.findByText('11-11 of 11')).toBeInTheDocument()
+    const remove = screen.getByRole('button', { name: 'Remove filter Name contains: Ada' })
+    expect(remove).toHaveAttribute('title', 'Remove filter Name contains: Ada')
 
-    await user.click(screen.getByRole('button', { name: 'Remove filter Name contains: Ada' }))
+    await user.click(remove)
 
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
     expect(window.location.search).toBe('?sort=GivenName')
