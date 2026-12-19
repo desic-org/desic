@@ -57,6 +57,13 @@ describe('typePhoneNumber', () => {
   it('leaves the text as it is when it must not be formatted, but does switch the country', () => {
     expect(typePhoneNumber({ country: 'GB', text: '+3361234' }, false)).toEqual({ country: 'FR', text: '+3361234' })
   })
+
+  it.each<[string, PhoneInput, string]>([
+    ['the saved number again', { country: 'US', text: '+1 2 ' }, ''],
+    ['another number', { country: '', text: '+123' }, 'US'],
+  ])('has the right country for %s, when the saved one has none', (_, input, country) => {
+    expect(typePhoneNumber(input, false, { country: '', text: '+12' })).toEqual({ ...input, country })
+  })
 })
 
 describe('leavePhoneNumber', () => {

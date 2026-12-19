@@ -31,7 +31,7 @@ export function PhoneNumberField({ check, error, number, onChange, rowKey, saved
   function type(event: ChangeEvent<HTMLInputElement>) {
     const { selectionStart, value: text } = event.target
     const { inputType, isComposing } = event.nativeEvent as InputEvent
-    typed.current = typePhoneNumber({ country: value.country, text }, !isComposing && selectionStart === text.length && (inputType ?? 'insert').startsWith('insert'))
+    typed.current = typePhoneNumber({ country: value.country, text }, !isComposing && selectionStart === text.length && (inputType ?? 'insert').startsWith('insert'), saved)
     onChange(typed.current)
   }
 

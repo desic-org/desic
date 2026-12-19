@@ -536,14 +536,20 @@ describe('ContactDetailsForm', () => {
       expect(screen.getByLabelText('Phone number 1')).toHaveValue('+31 2079460958')
     })
 
-    it('sends an impossible number as it was saved after typing and deleting again', async () => {
+    it.each([
+      ['+33061234567', '5{Backspace}'],
+      ['+12', '3{Backspace}'], // shown without a country, but +1 has one
+      ['+4402079460958', ' '], // the package would leave out the 0
+    ])('sends the impossible number %s as it was saved after typing "%s"', async (number, keys) => {
       const user = userEvent.setup()
-      const { onSave } = renderForm(withPhones(phone('+33061234567')))
+      const { onSave } = renderForm(withPhones(phone(number)))
+      const country = screen.getByLabelText<HTMLInputElement>('Country 1').value
 
-      await user.type(screen.getByLabelText('Phone number 1'), '5{Backspace}')
+      await user.type(screen.getByLabelText('Phone number 1'), keys)
       await user.click(screen.getByRole('button', { name: 'Save' }))
 
-      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number: '+33061234567', isPrimary: true }] })
+      expect(onSave).toHaveBeenCalledWith({ emailAddresses: [], phoneNumbers: [{ number, isPrimary: true }] })
+      expect(screen.getByLabelText('Country 1')).toHaveValue(country)
     })
 
     it.each([

@@ -76,8 +76,8 @@ export function isSameNumber(input: PhoneInput, saved: PhoneInput): boolean {
   return input.country === saved.country && (input.text === saved.text || (digits !== undefined && digits === getDigits(saved.text)))
 }
 
-// the fields while typing: "+" and a country code choose the country; other text than a number stays as it is, so that saving can refuse it
-export function typePhoneNumber({ country, text }: PhoneInput, format: boolean): PhoneInput {
+// the fields while typing: "+" and a country code choose the country, except for the saved number, which can be shown without one; other text than a number stays as it is, so that saving can refuse it
+export function typePhoneNumber({ country, text }: PhoneInput, format: boolean, saved?: PhoneInput): PhoneInput {
   const digits = getDigits(text)
   if (!digits) return { country, text }
   const typing = new AsYouType(asCountry(country))
@@ -88,8 +88,10 @@ export function typePhoneNumber({ country, text }: PhoneInput, format: boolean):
     // a mistake in the package, e.g. for "09" in Cape Verde and Samoa
   }
   const callingCode = typing.getCallingCode()
+  const found = callingCode ? findCountry({ country: typing.getCountry(), countryCallingCode: callingCode }, country) : country
+  const complete = saved && digits === getDigits(saved.text) ? saved.country : found
   return {
-    country: digits.startsWith('+') && callingCode ? findCountry({ country: typing.getCountry(), countryCallingCode: callingCode }, country) : country,
+    country: digits.startsWith('+') ? complete : country,
     text: format && getDigits(formatted) === digits ? formatted : text,
   }
 }
