@@ -39,7 +39,7 @@ Passwords that already exist are kept. Use `-Force` to replace them, and then de
   - see the [.http files documentation](https://learn.microsoft.com/en-us/aspnet/core/test/http-files) for more information
   - most endpoints require an access token, see below
 
-### Visual Studio Pauses On A TaskCanceledException
+### Visual Studio Pauses On A Cancelled Request
 While debugging, Visual Studio can pause in the code of the api on a `TaskCanceledException` or `OperationCanceledException` that is "user-unhandled", usually just after a page of the frontend was opened. This is harmless: choose Continue (F5).
 
 The frontend cancels requests it no longer needs, which also cancels the api's database query. During development this happens a lot, because React's [StrictMode](https://react.dev/reference/react/StrictMode) runs every effect twice: each request of a page that opens is sent, cancelled and sent again. ASP.NET Core handles the exception, but Visual Studio [pauses](https://devblogs.microsoft.com/visualstudio/break-for-async-user-unhandled-exceptions-in-the-visual-studio-debugger/) because it passes through our code first.
