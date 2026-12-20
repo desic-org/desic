@@ -1,6 +1,11 @@
 using AwesomeAssertions;
+using Desic.Api.Common;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using System.Net;
 using System.Text.Json.Nodes;
@@ -10,7 +15,7 @@ namespace Desic.Api.Tests.Functional;
 public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelper output) : TestWebAppDependencyTests(testDatabase, output), IClassFixture<SeededAppDatabase>
 {
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
-    private static readonly string[] _filters = ["Id"];
+    private static readonly string[] _filters = ["Id", "CreatedOnMax", "CreatedOnMin", "ModifiedOnMax", "ModifiedOnMin"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
 
     // each common filter of every list in the OpenAPI document is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data)
@@ -31,6 +36,11 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
             total.Should().BePositive(because: $"{uri} needs an item in the seeded data to check its filters");
 
             await Check("Id", matches: $"Id={id}", expected: 1, matchesNothing: $"Id={AnyId}", invalid: $"Id[]={AnyId}");
+            foreach (var name in new[] { "Created", "Modified" })
+            {
+                await Check($"{name}OnMax", matches: $"{name}OnMax=2999-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMax=1900-01-01T00:00:00Z", invalid: $"{name}OnMax=2026-12-09");
+                await Check($"{name}OnMin", matches: $"{name}OnMin=1900-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMin=2999-01-01T00:00:00Z", invalid: $"{name}OnMin=2026-12-09");
+            }
 
             async Task Check(string filter, string matches, int expected, string matchesNothing, string invalid)
             {
@@ -59,6 +69,62 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [InlineData(51, HttpStatusCode.BadRequest)]
     public async Task List_ManyIds_AtMost50(int count, HttpStatusCode expected)
         => (await Send($"/v1/roles?{string.Join('&', Enumerable.Repeat($"Id={AnyId}", count))}")).StatusCode.Should().Be(expected);
+
+    [Theory]
+    [InlineData("2026-12-09T15:05:00")] // no offset
+    [InlineData("2026-12-09")]
+    [InlineData("2026-12-09T15:05Z")] // no seconds
+    [InlineData("2026-12-09t15:05:00z")]
+    [InlineData("2026-12-09T15:05:00+01:00")] // a + in an address is a space
+    [InlineData("09/12/2026 15:00Z")]
+    [InlineData("15:05Z")]
+    [InlineData("2026-02-30T00:00:00Z")]
+    [InlineData("9999-12-31T23:59:59-01:00")] // doesn't exist in UTC
+    [InlineData("nonsense")]
+    [InlineData("")]
+    [InlineData("%20")]
+    [InlineData("2026-12-09T15:05:00Z&CreatedOnMin=2026-12-10T15:05:00Z")]
+    public async Task List_InvalidDate_Status400KeyedByFilterWithExample(string value)
+    {
+        var response = await Send($"/v1/roles?CreatedOnMin={value}");
+        AssertInvalid(response, filter: "CreatedOnMin", because: value);
+        JsonNode.Parse(response.Content!)!["errors"]!["CreatedOnMin"]![0]!.GetValue<string>().Should().Contain("2026-12-09T15:05:00Z").And.Contain("%2B");
+    }
+
+    [Theory]
+    [InlineData("2999-12-09T15:05:00.0000000Z", 0)]
+    [InlineData("1999-12-31T23:59:59.9999999Z", 1)]
+    [InlineData("2000-01-01T01:00:00%2B01:00", 1)] // exactly the moment at which the user was created
+    [InlineData("1999-12-31T19:00:00-05:00", 1)]
+    [InlineData("2000-01-01T00:00:00.000000001Z", 1)] // more decimals than are stored
+    [InlineData("2000-01-01T00:00:00.0000001Z", 0)]
+    [InlineData("2000-01-01T00:00:00-00:01", 0)] // a minute later
+    public async Task List_DateWithOffset_ComparedInUtc(string createdOnMin, int expected)
+        => (await Count("/v1/users", $"username=predefined-1&createdOnMin={createdOnMin}")).Total.Should().Be(expected);
+
+    // no endpoint has a date in a header yet, so nothing else would notice that it is missing when the binder for dates goes before the one for headers
+    [Fact]
+    public void ModelBinderProviders_BinderForDates_AfterTheOneForHeadersAndBeforeTheOneOfTheFramework()
+    {
+        var providers = Services.GetRequiredService<IOptions<MvcOptions>>().Value.ModelBinderProviders.Select(x => x.GetType()).ToList();
+
+        providers.IndexOf(typeof(UtcDateTimeModelBinderProvider)).Should().BeGreaterThan(providers.IndexOf(typeof(HeaderModelBinderProvider)))
+            .And.Be(providers.IndexOf(typeof(DateTimeModelBinderProvider)) - 1);
+    }
+
+    // the dates of an answer can be used as a filter, with all their decimals
+    [Fact]
+    public async Task List_DatesOfAnAnswerAsFilter_SameItemFound()
+    {
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, "/v1/roles").SetJsonContent(new { name = "dates-of-an-answer" }).AddHeader("Prefer", "return=representation"), output: Output);
+        var role = JsonNode.Parse(response.Content!)!;
+        var (createdOn, modifiedOn) = (role["created"]!["on"]!.GetValue<string>(), role["modified"]!["on"]!.GetValue<string>());
+
+        var (total, id) = await Count("/v1/roles", $"CreatedOnMin={createdOn}&CreatedOnMax={createdOn}&ModifiedOnMin={modifiedOn}&ModifiedOnMax={modifiedOn}");
+
+        total.Should().Be(1);
+        id.Should().Be(role["id"]!.GetValue<string>());
+    }
 
     private static void AssertInvalid((HttpStatusCode StatusCode, string? Content) response, string filter, string because)
     {

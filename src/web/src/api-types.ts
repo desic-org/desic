@@ -874,6 +874,14 @@ export interface operations {
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMax?: string;
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMin?: string;
+                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMax?: string;
+                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMin?: string;
                 /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
                 Id?: string[];
                 OrderBy?: components["schemas"]["Iso3166CountriesOrderingProperty"][];
@@ -1325,6 +1333,14 @@ export interface operations {
                 HasUser?: boolean;
                 /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMax?: string;
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMin?: string;
+                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMax?: string;
+                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMin?: string;
                 /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
                 Id?: string[];
                 OrderBy?: components["schemas"]["PeopleOrderingProperty"][];
@@ -1852,6 +1868,14 @@ export interface operations {
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMax?: string;
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMin?: string;
+                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMax?: string;
+                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMin?: string;
                 /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
                 Id?: string[];
                 OrderBy?: components["schemas"]["RolesOrderingProperty"][];
@@ -2561,6 +2585,14 @@ export interface operations {
                 Username?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 UsernameContains?: string;
+                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMax?: string;
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                ModifiedOnMin?: string;
+                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMax?: string;
+                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                CreatedOnMin?: string;
                 /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
                 Id?: string[];
                 OrderBy?: components["schemas"]["UsersOrderingProperty"][];

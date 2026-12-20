@@ -138,7 +138,15 @@ A value that is present is set and then belongs to the identity provider; a clai
 
 ## Dates
 
-Every date with a time is in UTC, e.g. `2026-12-09T15:05:00Z`. The API never converts it to another time zone, so a client that shows it to people does that itself, as the frontend does.
+Every date with a time in an answer is in UTC, e.g. `2026-12-09T15:05:00Z`. The API never converts it to another time zone, so a client that shows it to people does that itself, as the frontend does.
+
+A date with a time in an address, such as the filter `CreatedOnMin`, can have any offset and is converted to UTC. It has exactly one notation: the date, the time with seconds, and the offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Only decimals of the seconds are optional, so a date from an answer can be used as it is. Write the `+` of a positive offset as `%2B`, because a plain `+` in an address is a space. Anything else is a 400 for that parameter, also an empty value or more than one.
+
+Lists can be filtered by when an item was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `ModifiedOnMin` and `ModifiedOnMax`, which all include the moment itself). What counts as a modification of an item:
+
+- A user: not a change of their roles, permissions or name (`displayName`, which belongs to their person).
+- A role: not a change of its permissions.
+- A person: also a change of their email addresses and phone numbers, and a request with a token whose profile claims changed (see Profile Claims), even if no value of the person changes.
 
 ## Request Size
 

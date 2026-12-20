@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace Desic.Application.Roles;
 
-public sealed record RolesFilter : BaseFilter
+public sealed record RolesFilter : ModifiableFilter
 {
     [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Name { get; init; }

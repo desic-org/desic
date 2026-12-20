@@ -5,7 +5,7 @@ namespace Desic.Application.Iso3166Countries;
 
 public static class QueryableExtensions
 {
-    public static IQueryable<T> ApplyFilter<T>(this IQueryable<T> source, Iso3166CountriesFilter filter) where T : Domain.Iso3166Countries.IReadOnlyIso3166Country, Domain.Common.Interfaces.IReadOnlyGuidId
+    public static IQueryable<T> ApplyFilter<T>(this IQueryable<T> source, Iso3166CountriesFilter filter) where T : Domain.Iso3166Countries.IReadOnlyIso3166CountryEntity
     {
         // both codes are stored in lowercase
         var alpha2 = filter.Alpha2?.ToLowerInvariant();

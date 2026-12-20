@@ -48,13 +48,14 @@ public class Invoice : SoftDeletableEntity, IStaticEntityType
 ```
 
 ### Dates
-A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. Only the frontend converts it, to the time zone of the user. A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
+A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. The exception is a date in an address, such as a filter: it can have any offset, and the api converts it to UTC (see [Dates](src/Api/README.md#dates)). For people, only the frontend converts a date, to the time zone of the user. A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
 
 - End the name of both with `On`, e.g. `PaidOn`.
 - Saving a `DateTime` that isn't marked as UTC fails, and so does comparing a column to one (see `SetUtcValueConverterForAllDateTimeProperties`). The current time comes from `TimeProvider.GetUtcNow().UtcDateTime`.
 - Compare the column itself. Nothing checks `DateTime.Now` inside a query, or with Sqlite a value that is compared to a calculated date, such as `PaidOn.Date`.
 - The columns have no time zone: everything in them is UTC, so there is nothing to store. Loading a column marks the date as UTC. A date that is calculated in the query, or read with `SqlQuery`, isn't marked, so the code has to do that itself.
-- No endpoint accepts a date with a time yet. The first one that does has to convert the date to UTC, and refuse a date without an offset. Without that, `2026-12-09T15:05+01:00` in a body becomes the local time of the server, and saving it fails.
+- A date with a time in an address (a filter, or part of the route) works by itself: [UtcDateTimeModelBinder](src/Api/Common/UtcDateTimeModelBinder.cs) converts it to UTC, and refuses any other notation and a date without an offset. The parameter has to be a `DateTime`, not a `DateTimeOffset`: that one silently takes the time zone of the server when there is no offset.
+- No endpoint accepts a date with a time in a body yet. The first one that does has to convert the date to UTC, and refuse a date without an offset. Without that, `2026-12-09T15:05+01:00` becomes the local time of the server, and saving it fails.
 - The exception is a future appointment that people agree on in local time, e.g. "9:00 in Amsterdam". Store it as the local date and time with the name of the time zone. In UTC alone it would move when the country changes its rules.
 
 ## Application Project
@@ -211,9 +212,9 @@ Make a sub-object that can be without any values nullable, and keep it null then
 
 A filter that searches (`...Contains`) uses [WhereContains](src/Application/Common/Extensions/TextSearchExtensions.cs), which ignores capitals on every database and can search in several properties: `result.WhereContains(filter.NumberContains, x => x.Number)`. Its description is `DescriptionNonNullStringContains`. Compare an exact value with `==`, never with `ToLower()` (see [Entity Configuration](#entity-configuration---persistence-information)).
 
-Every list whose items have an id has the same common filters, currently only `Id`, with one or more values (`?Id=...&Id=...`). The lists of entity types and time zones don't return an id, so they don't have them. A new list gets them like this:
-- `InvoicesFilter` derives from [BaseFilter](src/Application/Common/Models/BaseFilter.cs) and only has the filters of the invoice itself.
-- `ApplyFilter` starts with `var result = source.ApplyCommonFilters(filter);`.
+Every list whose items have an id has the same common filters: `Id`, with one or more values (`?Id=...&Id=...`), and the minimum and maximum of the dates on which an item was created and modified, if the entity has those. The lists of entity types and time zones don't return an id, so they don't have them. A new list gets them like this:
+- `InvoicesFilter` only has the filters of the invoice itself, and derives from the filter that fits the base class of the entity: [ModifiableFilter](src/Application/Common/Models/ModifiableFilter.cs) for a `ModifiableEntity` or `SoftDeletableEntity`, [CreatableFilter](src/Application/Common/Models/CreatableFilter.cs) for a `CreatableEntity`, and [BaseFilter](src/Application/Common/Models/BaseFilter.cs) for a `BaseEntity`. A test fails if it is another one.
+- `ApplyFilter` starts with `var result = source.ApplyCommonFilters(filter);`. If it is generic, its `T` has to be known to have the dates (e.g. `where T : IReadOnlyInvoiceEntity`). Otherwise the filters for them silently do nothing.
 - `ListInvoicesRequestValidator` has the line `RuleFor(x => x.Filter).SetValidator(new BaseFilterValidator()).OverridePropertyName(string.Empty);`.
 - The seeded data of the tests has at least one invoice. [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) then checks by itself that the new list applies and validates these filters, and fails when there is nothing to find. Also add the address of the list to the ones it states, so that a filter that disappears is noticed.
 

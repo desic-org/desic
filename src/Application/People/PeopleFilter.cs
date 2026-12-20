@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Desic.Application.People;
 
-public sealed record PeopleFilter : BaseFilter
+public sealed record PeopleFilter : ModifiableFilter
 {
     [Description("If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user")]
     public bool? HasUser { get; init; }

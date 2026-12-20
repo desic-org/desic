@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using Desic.Application.Roles.List;
+using Desic.Domain.Labels;
 using Desic.Domain.Roles;
 using Desic.Testing.Integration.Db;
 using DispatchR;
@@ -27,7 +28,41 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase) : TestHostDepend
         names.Should().BeEquivalentTo("ids-first", "ids-second");
     }
 
-    private static Role NewRole(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    [Fact]
+    public async Task ListRolesRequestSend_DatesOnTheBoundary_Included()
+    {
+        // arrange: dates that differ as little as possible, with another number of decimals
+        var start = new DateTime(2026, 12, 9, 15, 5, 0, DateTimeKind.Utc);
+        DateTime[] dates = [start.AddTicks(-1), start, start.AddTicks(1), start.AddMilliseconds(490), start.AddMilliseconds(500), start.AddMilliseconds(500).AddTicks(1), start.AddSeconds(1).AddTicks(-1), start.AddSeconds(1)];
+        await Add(dates.Select((x, i) => NewRole($"boundary-{i}", createdOn: x, modifiedOn: x.AddDays(1))));
+
+        // act and assert
+        foreach (var date in dates)
+        {
+            (await ListNames(new RolesFilter { NameContains = "boundary-", CreatedOnMin = date })).Should().BeEquivalentTo(NamesOf(x => x >= date), because: $"{date:O}");
+            (await ListNames(new RolesFilter { NameContains = "boundary-", CreatedOnMax = date })).Should().BeEquivalentTo(NamesOf(x => x <= date), because: $"{date:O}");
+            (await ListNames(new RolesFilter { NameContains = "boundary-", ModifiedOnMin = date.AddDays(1) })).Should().BeEquivalentTo(NamesOf(x => x >= date), because: $"{date:O}");
+            (await ListNames(new RolesFilter { NameContains = "boundary-", ModifiedOnMax = date.AddDays(1) })).Should().BeEquivalentTo(NamesOf(x => x <= date), because: $"{date:O}");
+        }
+
+        IEnumerable<string> NamesOf(Func<DateTime, bool> isExpected) => dates.Select((x, i) => (On: x, Name: $"boundary-{i}")).Where(x => isExpected(x.On)).Select(x => x.Name);
+    }
+
+    [Fact]
+    public async Task ListRolesRequestSend_MinAfterMax_NothingFound()
+    {
+        var on = new DateTime(2026, 12, 9, 15, 5, 0, DateTimeKind.Utc);
+        await Add([NewRole("min-after-max", createdOn: on, modifiedOn: on)]);
+
+        (await ListNames(new RolesFilter { NameContains = "min-after-max", CreatedOnMin = on, CreatedOnMax = on })).Should().ContainSingle();
+        (await ListNames(new RolesFilter { NameContains = "min-after-max", CreatedOnMin = on, CreatedOnMax = on.AddTicks(-1) })).Should().BeEmpty();
+    }
+
+    private static Role NewRole(string name, DateTime createdOn = default, DateTime modifiedOn = default)
+    {
+        var by = SystemLabels.System;
+        return new Role { Id = Guid.CreateVersion7(), Name = name, CreatedById = by.Id, CreatedByTypeId = by.SystemEntityType.Id, CreatedOn = createdOn, ModifiedById = by.Id, ModifiedByTypeId = by.SystemEntityType.Id, ModifiedOn = modifiedOn };
+    }
 
     private async Task Add(IEnumerable<Role> roles)
     {

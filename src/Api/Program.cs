@@ -9,6 +9,7 @@ using Desic.Infrastructure.Data.Providers;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using ServiceDefaults = Microsoft.Extensions.Hosting.Extensions;
@@ -60,7 +61,13 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =
 
 // lowercase kebab-case paths (e.g. /v1/entity-types): the convention converts the route tokens, the option covers the rest of the paths in generated urls and the OpenAPI document
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
-builder.Services.AddControllers(options => options.Conventions.Add(new RouteTokenTransformerConvention(new KebabCaseParameterTransformer())))
+builder.Services.AddControllers(options =>
+    {
+        options.Conventions.Add(new RouteTokenTransformerConvention(new KebabCaseParameterTransformer()));
+        // just before the one of the framework: first in the list it would also replace the one that reads headers, and a date in a header would be missing
+        var index = options.ModelBinderProviders.IndexOf(options.ModelBinderProviders.OfType<DateTimeModelBinderProvider>().Single());
+        options.ModelBinderProviders.Insert(index, new UtcDateTimeModelBinderProvider());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;

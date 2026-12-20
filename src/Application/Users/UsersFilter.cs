@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace Desic.Application.Users;
 
-public sealed record UsersFilter : BaseFilter
+public sealed record UsersFilter : ModifiableFilter
 {
     [Description(Filters.DescriptionNonNullExact)]
     public bool? IsActive { get; init; }

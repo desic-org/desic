@@ -4,7 +4,7 @@ using System.ComponentModel;
 
 namespace Desic.Application.Iso3166Countries;
 
-public sealed record Iso3166CountriesFilter : BaseFilter
+public sealed record Iso3166CountriesFilter : ModifiableFilter
 {
     [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Alpha2 { get; init; }
