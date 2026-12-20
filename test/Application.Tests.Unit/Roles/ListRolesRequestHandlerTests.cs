@@ -39,7 +39,7 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     {
         (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Id = 1.ToGuid() } })).Should().Equal("Viewer");
         (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Name = "Editor" } })).Should().Equal("Editor");
-        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { NameContains = "Editor" } })).Should().Equal("Editor", "Editor in chief");
+        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { NameContains = "EDITOR" } })).Should().Equal("Editor", "Editor in chief");
     }
 
     private async Task<IEnumerable<string>> ListNames(ListRolesRequest request) => (await _handler.Handle(request, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);

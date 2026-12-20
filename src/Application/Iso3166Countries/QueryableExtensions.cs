@@ -1,4 +1,5 @@
-﻿using Desic.Application.Common.Interfaces;
+﻿using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Interfaces;
 
 namespace Desic.Application.Iso3166Countries;
 
@@ -16,7 +17,7 @@ public static class QueryableExtensions
         if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
         if (filter.IsoId != null) result = result.Where(x => x.IsoId == filter.IsoId);
         if (filter.Name != null) result = result.Where(x => x.Name == filter.Name);
-        if (filter.NameContains != null) result = result.Where(x => x.Name.Contains(filter.NameContains));
+        if (filter.NameContains != null) result = result.WhereContains(filter.NameContains, x => x.Name);
         return result;
     }
 

@@ -66,7 +66,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Id = 1.ToGuid() } })).Should().Equal("carol");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { IsActive = false } })).Should().Equal("alice");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Username = "carol" } })).Should().Equal("carol");
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = "carol" } })).Should().Equal("carol", "carol.ann");
+        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = "CAROL" } })).Should().Equal("carol", "carol.ann");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { IsActive = false, UsernameContains = "carol" } })).Should().BeEmpty();
     }
 

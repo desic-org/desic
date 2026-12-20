@@ -2,13 +2,17 @@
 
 ## Text comparison
 
-Usernames and role names ignore capitals (the collation `NOCASE`), so `Alice` and `alice` can't both exist. Sqlite only does this for A to Z: the roles `Ålesund` and `ålesund` can both exist, which SQL Server refuses. Usernames can't have such letters.
+**Searching** (the filters `...Contains`) ignores capitals, as with SQL Server: `åland` finds `Åland Islands`. Sqlite's own `lower()` only knows A to Z, so [SqliteLowerInterceptor](../Infrastructure.Data.Providers/SqliteLowerInterceptor.cs) replaces it with the one of .NET for each connection. Never use `lower()` in an index: another Sqlite tool has its own version and would damage it. `NOCASE` isn't replaced, for the same reason.
 
-The other differences with SQL Server and its default settings, which also affect the filters and ordering of the api:
+**Usernames and role names** ignore capitals (the collation `NOCASE`), so `Alice` and `alice` can't both exist. Sqlite only does this for A to Z: the roles `Ålesund` and `ålesund` can both exist, which SQL Server refuses. Usernames can't have such letters.
 
-- Searching is case-sensitive, also for usernames and role names: `NameContains=united` finds no countries, `NameContains=United` does. So are the exact filters of other text.
+The remaining differences with SQL Server, which also affect the filters and ordering of the api:
+
+- An exact filter for other text (except the codes of countries) counts capitals: `Name=zambia` finds no country, `Name=Zambia` does. SQL Server finds it with both.
 - Capitals are sorted before all other letters: `Zambia` comes before `aruba`. Usernames and role names are the exception, because their collation also decides their order.
 - Letters with accents are sorted after Z: `Åland Islands` is the last country instead of one of the first. This includes role names.
+- SQL Server treats a few different characters as equal, such as `ß` and `ss`, and `æ` and `ae`. It ignores some newer symbols, so searching for only `₿` finds everything there.
+- A few rare letters, such as the Turkish `İ`, have another lowercase in SQL Server: searching for `ibra` finds `İbrahim` there, and not with Sqlite.
 
 ## Migrations lock
 

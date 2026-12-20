@@ -114,4 +114,15 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
         result.Value.Should().NotBeNull();
         result.Value.Should().BeEquivalentTo(expected, opt => opt.For(x => x.Items).Exclude(x => x.Id));
     }
+
+    [Theory]
+    [InlineData("sWITZERLAND", "Switzerland")]
+    [InlineData("Åland", "Åland Islands")]
+    [InlineData("åland", "Åland Islands")]
+    [InlineData("ÅLAND", "Åland Islands")]
+    public async Task ListIso3166CountriesRequestSend_NameContainsOtherCapitals_CountryFound(string text, string expectedName)
+        => (await GetNames(new Iso3166CountriesFilter { NameContains = text })).Should().Equal(expectedName);
+
+    private async Task<IEnumerable<string>> GetNames(Iso3166CountriesFilter filter)
+        => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListIso3166CountriesRequest { Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);
 }

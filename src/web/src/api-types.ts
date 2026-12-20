@@ -892,7 +892,7 @@ export interface operations {
                 IsoId?: number;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 Name?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly) */
+                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
                 OrderBy?: components["schemas"]["Iso3166CountriesOrderingProperty"][];
                 Asc?: boolean[];
@@ -1343,7 +1343,7 @@ export interface operations {
                 Id?: string;
                 /** @description If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user */
                 HasUser?: boolean;
-                /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly) */
+                /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
                 OrderBy?: components["schemas"]["PeopleOrderingProperty"][];
                 Asc?: boolean[];
@@ -1870,7 +1870,7 @@ export interface operations {
                 Id?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Name?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly) */
+                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
                 OrderBy?: components["schemas"]["RolesOrderingProperty"][];
                 Asc?: boolean[];
@@ -2579,7 +2579,7 @@ export interface operations {
                 IsActive?: boolean;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Username?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly) */
+                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 UsernameContains?: string;
                 OrderBy?: components["schemas"]["UsersOrderingProperty"][];
                 Asc?: boolean[];

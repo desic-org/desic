@@ -78,9 +78,38 @@ public class ListPeopleRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // act and assert
-        foreach (var (text, person) in new[] { ("Zq-display", people[0]), ("Zq-given", people[1]), ("Zq-family", people[2]) })
+        foreach (var (text, person) in new[] { ("Zq-display", people[0]), ("Zq-given", people[1]), ("Zq-family", people[2]), ("ZQ-DISPLAY", people[0]), ("ZQ-GIVEN", people[1]), ("ZQ-FAMILY", people[2]) })
             (await Send(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = text } })).Value.Items.Should().ContainSingle().Which.Id.Should().Be(person.Id);
         (await Send(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "Zq-" } })).Value.Items.Select(x => x.Id).Should().BeEquivalentTo(people.Select(x => x.Id));
+    }
+
+    [Fact]
+    public async Task ListPeopleRequestSend_NameContainsWildcard_TakenLiterally()
+    {
+        // arrange
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var person = new Person { Id = dbContext.CreateSequentialGuid(), DisplayName = "100% some_one [x]" }; // the only one with these characters
+        dbContext.People.Add(person);
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act and assert
+        foreach (var text in new[] { "%", "_", "[" })
+            (await Send(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = text } })).Value.Items.Should().ContainSingle(because: text).Which.Id.Should().Be(person.Id);
+    }
+
+    [Fact]
+    public async Task ListPeopleRequestSend_NameContainsTurkishCapitalAsTyped_FindsThePerson() // SQL Server and .NET have another lowercase for this letter
+    {
+        // arrange
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var person = new Person { Id = dbContext.CreateSequentialGuid(), GivenName = "İbrahim" };
+        dbContext.People.Add(person);
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act and assert
+        (await Send(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "İbra" } })).Value.Items.Should().ContainSingle().Which.Id.Should().Be(person.Id);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public static class ServiceCollectionExtensions
             DbProviders.Sqlite => SqliteExceptionProcessor.UseExceptionProcessor(options.UseSqlite(connectionString, x =>
             {
                 if (migrationsAssembly != null) x.MigrationsAssembly(migrationsAssembly);
-            })),
+            })).AddInterceptors(SqliteLowerInterceptor.Instance),
             DbProviders.SqlServer => SqlServerExceptionProcessor.UseExceptionProcessor(options.UseSqlServer(connectionString, x =>
             {
                 if (migrationsAssembly != null) x.MigrationsAssembly(migrationsAssembly);

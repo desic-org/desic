@@ -1,3 +1,4 @@
+using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.People;
 using Desic.Domain.Users;
@@ -12,7 +13,7 @@ public static class QueryableExtensions
         if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
         if (filter.IsActive != null) result = result.Where(x => x.IsActive == filter.IsActive);
         if (filter.Username != null) result = result.Where(x => x.Username == filter.Username);
-        if (filter.UsernameContains != null) result = result.Where(x => x.Username.Contains(filter.UsernameContains));
+        if (filter.UsernameContains != null) result = result.WhereContains(filter.UsernameContains, x => x.Username);
         return result;
     }
 

@@ -416,7 +416,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly)",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
             }
@@ -1099,7 +1099,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly)",
+            "description": "If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
             }
@@ -1900,7 +1900,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly)",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
             }
@@ -2876,7 +2876,7 @@
           {
             "name": "UsernameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly)",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
             }

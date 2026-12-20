@@ -1,3 +1,4 @@
+using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Roles;
 
@@ -10,7 +11,7 @@ public static class QueryableExtensions
         var result = source;
         if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
         if (filter.Name != null) result = result.Where(x => x.Name == filter.Name);
-        if (filter.NameContains != null) result = result.Where(x => x.Name.Contains(filter.NameContains));
+        if (filter.NameContains != null) result = result.WhereContains(filter.NameContains, x => x.Name);
         return result;
     }
 

@@ -25,10 +25,12 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
 {
     private static readonly CurrentUser _administrator = new(Id: TestUsers.User01Active.Id, Username: TestUsers.User01Active.Username, Permissions: Permissions.All);
 
-    [Fact]
-    public async Task ListRolesRequestSend_SeededDatabase_AdministratorIncluded()
+    [Theory]
+    [InlineData("Admin")]
+    [InlineData("aDMIN")]
+    public async Task ListRolesRequestSend_SeededDatabase_AdministratorIncluded(string text)
     {
-        var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { NameContains = "Admin" } }, TestContext.Current.CancellationToken));
+        var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { NameContains = text } }, TestContext.Current.CancellationToken));
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(SystemRoles.Administrator.Id);
     }
 

@@ -202,6 +202,8 @@ If the entity can be edited, implement `IVersioned` (a `Guid Version` property) 
 ## Entity Use Cases
 In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types).
 
+A filter that searches (`...Contains`) uses [WhereContains](src/Application/Common/Extensions/TextSearchExtensions.cs), which ignores capitals on every database and can search in several properties: `result.WhereContains(filter.NumberContains, x => x.Number)`. Its description is `DescriptionNonNullStringContains`. Compare an exact value with `==`, never with `ToLower()` (see [Entity Configuration](#entity-configuration---persistence-information)).
+
 ## Frontend
 The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files are components, in `src/web/src/components`.
 

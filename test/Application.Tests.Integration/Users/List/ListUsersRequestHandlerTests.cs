@@ -64,6 +64,13 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     }
 
     [Fact]
+    public async Task ListUsersRequestSend_UsernameContainsOtherCapitals_UserFound()
+    {
+        var result = await Send(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = TestUsers.User01Active.Username.ToUpperInvariant() } });
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(TestUsers.User01Active.Id);
+    }
+
+    [Fact]
     public async Task ListUsersRequestSend_SamePropertyTwice_ValidationError()
         => (await Send(new ListUsersRequest { OrderingMethod = new() { OrderBy = [new(), new()] } })).Error.Should().BeOfType<ValidationError>();
 
