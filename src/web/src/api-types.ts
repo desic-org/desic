@@ -874,10 +874,18 @@ export interface operations {
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                ModifiedById?: string[];
+                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
                 /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMin?: string;
+                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                CreatedById?: string[];
+                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                CreatedByTypeKey?: string[];
                 /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 CreatedOnMax?: string;
                 /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
@@ -1333,10 +1341,18 @@ export interface operations {
                 HasUser?: boolean;
                 /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                ModifiedById?: string[];
+                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
                 /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMin?: string;
+                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                CreatedById?: string[];
+                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                CreatedByTypeKey?: string[];
                 /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 CreatedOnMax?: string;
                 /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
@@ -1868,10 +1884,18 @@ export interface operations {
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                ModifiedById?: string[];
+                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
                 /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMin?: string;
+                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                CreatedById?: string[];
+                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                CreatedByTypeKey?: string[];
                 /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 CreatedOnMax?: string;
                 /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
@@ -2585,10 +2609,18 @@ export interface operations {
                 Username?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 UsernameContains?: string;
+                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                ModifiedById?: string[];
+                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
                 /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMin?: string;
+                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                CreatedById?: string[];
+                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                CreatedByTypeKey?: string[];
                 /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 CreatedOnMax?: string;
                 /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */

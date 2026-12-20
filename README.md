@@ -69,7 +69,7 @@ This is a template for a new .net api following recommended/best practices. The 
         - no implementation required - easy and consistent pagination
       - [Iso3166CountriesFilter](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs)
         - defines the supported filtering options (included in openapi documentation)
-        - derives from [ModifiableFilter](src/Application/Common/Models/ModifiableFilter.cs), which has the filters that the lists of modifiable entities share (e.g. by id and by date)
+        - derives from [ModifiableFilter](src/Application/Common/Models/ModifiableFilter.cs), which has the filters that the lists of modifiable entities share (by id, and by when and by whom an item was created and modified)
       - [Iso3166CountriesOrderingProperty](src/Application/Iso3166Countries/Iso3166CountriesOrderingProperty.cs)
         - defines the supported ordering properties (included in openapi documentation)
       - [Iso3166CountriesOrderer](src/Application/Iso3166Countries/Iso3166CountriesOrderer.cs)

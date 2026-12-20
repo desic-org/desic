@@ -12,8 +12,12 @@ internal static class Filters
     private const string DateFormat = "A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).";
 
     public const string DescriptionId = $"Only items with this id. {SeveralValues} An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.";
+    public const string DescriptionCreatedById = $"Only items created by the user, process, etc. with this id (created.by.id). {SeveralValues}";
+    public const string DescriptionCreatedByTypeKey = $"Only items created by something of the entity type with this key (created.by.type.key), e.g. user. {SeveralValues} An unknown key is an error.";
     public const string DescriptionCreatedOnMax = $"Only items created on or before this moment. {DateFormat}";
     public const string DescriptionCreatedOnMin = $"Only items created on or after this moment. {DateFormat}";
+    public const string DescriptionModifiedById = $"Only items last modified by the user, process, etc. with this id (modified.by.id). {SeveralValues}";
+    public const string DescriptionModifiedByTypeKey = $"Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. {SeveralValues} An unknown key is an error.";
     public const string DescriptionModifiedOnMax = $"Only items last modified on or before this moment. {DateFormat}";
     public const string DescriptionModifiedOnMin = $"Only items last modified on or after this moment. {DateFormat}";
 }

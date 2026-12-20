@@ -3,7 +3,9 @@ using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using Desic.Application.Roles.List;
 using Desic.Domain.Labels;
+using Desic.Domain.Processes;
 using Desic.Domain.Roles;
+using Desic.Domain.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +58,32 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase) : TestHostDepend
 
         (await ListNames(new RolesFilter { NameContains = "min-after-max", CreatedOnMin = on, CreatedOnMax = on })).Should().ContainSingle();
         (await ListNames(new RolesFilter { NameContains = "min-after-max", CreatedOnMin = on, CreatedOnMax = on.AddTicks(-1) })).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ListRolesRequestSend_ByWhom_AnyOfTheValuesAndAllOfTheFilters()
+    {
+        // arrange
+        var on = new DateTime(2026, 12, 9, 15, 5, 0, DateTimeKind.Utc);
+        var (user, process) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var byUser = NewRole("whom-user", on, on);
+        (byUser.CreatedById, byUser.CreatedByTypeId, byUser.ModifiedById, byUser.ModifiedByTypeId) = (user, User.ClassEntityType.Id, process, Process.ClassEntityType.Id);
+        var byProcess = NewRole("whom-process", on, on);
+        (byProcess.CreatedById, byProcess.CreatedByTypeId, byProcess.ModifiedById, byProcess.ModifiedByTypeId) = (process, Process.ClassEntityType.Id, user, User.ClassEntityType.Id);
+        var byLabel = NewRole("whom-label", on, on);
+        await Add([byUser, byProcess, byLabel]);
+
+        // act and assert
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedById = [user] })).Should().BeEquivalentTo("whom-user");
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedById = [user, process, user] })).Should().BeEquivalentTo("whom-user", "whom-process");
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedByTypeKey = ["proc"] })).Should().BeEquivalentTo("whom-process");
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedByTypeKey = ["user", "labl", "user"] })).Should().BeEquivalentTo("whom-user", "whom-label");
+        (await ListNames(new RolesFilter { NameContains = "whom-", ModifiedById = [user] })).Should().BeEquivalentTo("whom-process");
+        (await ListNames(new RolesFilter { NameContains = "whom-", ModifiedById = [user, process, user] })).Should().BeEquivalentTo("whom-user", "whom-process");
+        (await ListNames(new RolesFilter { NameContains = "whom-", ModifiedByTypeKey = ["USER"] })).Should().BeEquivalentTo("whom-process"); // capitals don't count
+        (await ListNames(new RolesFilter { NameContains = "whom-", ModifiedByTypeKey = ["proc", "labl"] })).Should().BeEquivalentTo("whom-user", "whom-label");
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedById = [user], ModifiedByTypeKey = ["proc"] })).Should().BeEquivalentTo("whom-user");
+        (await ListNames(new RolesFilter { NameContains = "whom-", CreatedById = [user], CreatedByTypeKey = ["proc"] })).Should().BeEmpty();
     }
 
     private static Role NewRole(string name, DateTime createdOn = default, DateTime modifiedOn = default)

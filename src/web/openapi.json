@@ -413,6 +413,29 @@
             }
           },
           {
+            "name": "ModifiedById",
+            "in": "query",
+            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "ModifiedByTypeKey",
+            "in": "query",
+            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "ModifiedOnMax",
             "in": "query",
             "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
@@ -428,6 +451,29 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "CreatedById",
+            "in": "query",
+            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "CreatedByTypeKey",
+            "in": "query",
+            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -1135,6 +1181,29 @@
             }
           },
           {
+            "name": "ModifiedById",
+            "in": "query",
+            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "ModifiedByTypeKey",
+            "in": "query",
+            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "ModifiedOnMax",
             "in": "query",
             "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
@@ -1150,6 +1219,29 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "CreatedById",
+            "in": "query",
+            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "CreatedByTypeKey",
+            "in": "query",
+            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -1975,6 +2067,29 @@
             }
           },
           {
+            "name": "ModifiedById",
+            "in": "query",
+            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "ModifiedByTypeKey",
+            "in": "query",
+            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "ModifiedOnMax",
             "in": "query",
             "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
@@ -1990,6 +2105,29 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "CreatedById",
+            "in": "query",
+            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "CreatedByTypeKey",
+            "in": "query",
+            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -2990,6 +3128,29 @@
             }
           },
           {
+            "name": "ModifiedById",
+            "in": "query",
+            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "ModifiedByTypeKey",
+            "in": "query",
+            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "ModifiedOnMax",
             "in": "query",
             "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
@@ -3005,6 +3166,29 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "CreatedById",
+            "in": "query",
+            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "CreatedByTypeKey",
+            "in": "query",
+            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {

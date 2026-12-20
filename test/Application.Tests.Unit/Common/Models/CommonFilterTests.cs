@@ -30,20 +30,24 @@ public class CommonFilterTests
         var filter = new UsersFilter
         {
             Id = [1.ToGuid(), 2.ToGuid()],
+            CreatedById = [3.ToGuid()],
+            CreatedByTypeKey = ["user", "proc"],
             CreatedOnMin = on,
             CreatedOnMax = on.AddDays(1),
+            ModifiedById = [4.ToGuid()],
+            ModifiedByTypeKey = ["labl"],
             ModifiedOnMin = on.AddDays(2),
             ModifiedOnMax = on.AddDays(3),
             IsActive = true,
         };
 
-        filter.ToString().Should().Be($"UsersFilter {{ Id = [{1.ToGuid()}, {2.ToGuid()}], CreatedOnMax = 2026-12-10T15:05:00.0000001Z, CreatedOnMin = 2026-12-09T15:05:00.0000001Z, "
-            + "ModifiedOnMax = 2026-12-12T15:05:00.0000001Z, ModifiedOnMin = 2026-12-11T15:05:00.0000001Z, IsActive = True, Username = , UsernameContains =  }");
+        filter.ToString().Should().Be($"UsersFilter {{ Id = [{1.ToGuid()}, {2.ToGuid()}], CreatedById = [{3.ToGuid()}], CreatedByTypeKey = [user, proc], CreatedOnMax = 2026-12-10T15:05:00.0000001Z, CreatedOnMin = 2026-12-09T15:05:00.0000001Z, "
+            + $"ModifiedById = [{4.ToGuid()}], ModifiedByTypeKey = [labl], ModifiedOnMax = 2026-12-12T15:05:00.0000001Z, ModifiedOnMin = 2026-12-11T15:05:00.0000001Z, IsActive = True, Username = , UsernameContains =  }}");
     }
 
     [Fact]
     public void ToString_NothingSet_NoValues()
-        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedOnMax = , CreatedOnMin = , ModifiedOnMax = , ModifiedOnMin = , IsActive = , Username = , UsernameContains =  }");
+        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedById = , CreatedByTypeKey = , CreatedOnMax = , CreatedOnMin = , ModifiedById = , ModifiedByTypeKey = , ModifiedOnMax = , ModifiedOnMin = , IsActive = , Username = , UsernameContains =  }");
 
     private static Type GetFilter(Type entity)
     {

@@ -187,6 +187,13 @@ Authorization: Bearer {{AccessToken}}
 
 ### Users
 
+// created by a user, so not by the seeding; the keys are those of /v1/entity-types
+GET {{HostAddressApi}}/v1/users?createdByTypeKey=user
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // created since this moment; a date needs seconds and an offset, and the + of a positive offset is written as %2B
 GET {{HostAddressApi}}/v1/users?createdOnMin=2000-01-01T01:00:00%2B01:00
 Authorization: Bearer {{AccessToken}}

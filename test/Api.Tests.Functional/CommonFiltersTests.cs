@@ -15,10 +15,10 @@ namespace Desic.Api.Tests.Functional;
 public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelper output) : TestWebAppDependencyTests(testDatabase, output), IClassFixture<SeededAppDatabase>
 {
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
-    private static readonly string[] _filters = ["Id", "CreatedOnMax", "CreatedOnMin", "ModifiedOnMax", "ModifiedOnMin"];
+    private static readonly string[] _filters = ["Id", "CreatedById", "CreatedByTypeKey", "CreatedOnMax", "CreatedOnMin", "ModifiedById", "ModifiedByTypeKey", "ModifiedOnMax", "ModifiedOnMin"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
 
-    // each common filter of every list in the OpenAPI document is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data)
+    // each common filter of every list in the OpenAPI document is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user)
     [Fact]
     public async Task List_EveryListWithCommonFilters_AppliedAndValidated()
     {
@@ -38,14 +38,16 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
             await Check("Id", matches: $"Id={id}", expected: 1, matchesNothing: $"Id={AnyId}", invalid: $"Id[]={AnyId}");
             foreach (var name in new[] { "Created", "Modified" })
             {
+                await Check($"{name}ById", matches: null, expected: 0, matchesNothing: $"{name}ById={AnyId}", invalid: $"{name}ById[]={AnyId}"); // who created the items differs per list, CommonFiltersTests of the integration tests checks what is found
+                await Check($"{name}ByTypeKey", matches: $"{name}ByTypeKey=labl&{name}ByTypeKey=proc&{name}ByTypeKey=user", expected: total, matchesNothing: $"{name}ByTypeKey=ctry", invalid: $"{name}ByTypeKey=usr"); // nothing is created by a country
                 await Check($"{name}OnMax", matches: $"{name}OnMax=2999-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMax=1900-01-01T00:00:00Z", invalid: $"{name}OnMax=2026-12-09");
                 await Check($"{name}OnMin", matches: $"{name}OnMin=1900-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMin=2999-01-01T00:00:00Z", invalid: $"{name}OnMin=2026-12-09");
             }
 
-            async Task Check(string filter, string matches, int expected, string matchesNothing, string invalid)
+            async Task Check(string filter, string? matches, int expected, string matchesNothing, string invalid)
             {
                 if (!Has(operation, filter)) return;
-                (await Count(uri, matches)).Total.Should().Be(expected, because: $"{uri}?{matches}");
+                if (matches != null) (await Count(uri, matches)).Total.Should().Be(expected, because: $"{uri}?{matches}");
                 (await Count(uri, matchesNothing)).Total.Should().Be(0, because: $"{uri}?{matchesNothing}");
                 AssertInvalid(await Send($"{uri}?{invalid}"), filter, because: $"{uri}: {filter} has to be validated");
             }
@@ -61,6 +63,12 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [InlineData($"Id={AnyId},{AnyId}")]
     [InlineData($"Id[]={AnyId}")]
     [InlineData("Id=nonsense")]
+    [InlineData("CreatedById=")]
+    [InlineData("CreatedByTypeKey=")]
+    [InlineData("CreatedByTypeKey=user&CreatedByTypeKey=usr")]
+    [InlineData("CreatedByTypeKey=%20user")]
+    [InlineData("ModifiedById=nonsense")]
+    [InlineData("ModifiedByTypeKey=user&ModifiedByTypeKey=")]
     public async Task List_InvalidValues_Status400KeyedByFilter(string query)
         => AssertInvalid(await Send($"/v1/roles?{query}"), filter: query[..query.IndexOfAny(['=', '['])], because: query);
 

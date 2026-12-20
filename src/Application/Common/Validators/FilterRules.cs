@@ -1,4 +1,5 @@
 using Desic.Application.Common.Infrastructure;
+using Desic.Domain.EntityTypes;
 using FluentValidation;
 
 namespace Desic.Application.Common.Validators;
@@ -11,4 +12,10 @@ internal static class FilterRules
         => ruleBuilder
             .Must(x => x is null or { Count: > 0 and <= Filters.MaximumValueCount })
             .WithMessage($"{{PropertyName}} must have 1 to {Filters.MaximumValueCount} values, each as its own parameter");
+
+    internal static IRuleBuilderOptions<T, IReadOnlyList<string>?> ValidEntityTypeKeys<T>(this IRuleBuilder<T, IReadOnlyList<string>?> ruleBuilder)
+        => ruleBuilder
+            .ValidValueCount()
+            .Must(x => x is null || x.All(key => key is not null && SystemEntityTypes.GetByKey(key) is not null)) // an empty value in the address becomes null
+            .WithMessage("{PropertyName} must only have keys of existing entity types, e.g. user");
 }

@@ -9,7 +9,7 @@ public class ListIso3166CountriesRequestValidator : AbstractValidator<ListIso316
     public ListIso3166CountriesRequestValidator()
     {
         // the property names are cleared so failures are keyed as before (e.g. "OrderBy", not "OrderingMethod.OrderBy")
-        RuleFor(x => x.Filter).SetValidator(new BaseFilterValidator()).OverridePropertyName(string.Empty);
+        RuleFor(x => x.Filter).SetValidator(new ModifiableFilterValidator()).OverridePropertyName(string.Empty);
         RuleFor(x => x.OrderingMethod).SetValidator(new OrderingMethodValidator()).OverridePropertyName(string.Empty);
     }
 }
