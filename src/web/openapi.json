@@ -388,15 +388,6 @@
             }
           },
           {
-            "name": "Id",
-            "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
             "name": "IsoId",
             "in": "query",
             "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
@@ -419,6 +410,18 @@
             "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           },
           {
@@ -1080,15 +1083,6 @@
             }
           },
           {
-            "name": "Id",
-            "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
             "name": "HasUser",
             "in": "query",
             "description": "If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user",
@@ -1102,6 +1096,18 @@
             "description": "If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           },
           {
@@ -1881,15 +1887,6 @@
             }
           },
           {
-            "name": "Id",
-            "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
             "name": "Name",
             "in": "query",
             "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
@@ -1903,6 +1900,18 @@
             "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           },
           {
@@ -2849,15 +2858,6 @@
             }
           },
           {
-            "name": "Id",
-            "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
             "name": "IsActive",
             "in": "query",
             "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
@@ -2879,6 +2879,18 @@
             "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "Id",
+            "in": "query",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           },
           {

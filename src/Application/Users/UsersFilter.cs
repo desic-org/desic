@@ -4,11 +4,8 @@ using System.ComponentModel;
 
 namespace Desic.Application.Users;
 
-public sealed record UsersFilter : Filter
+public sealed record UsersFilter : BaseFilter
 {
-    [Description(Filters.DescriptionNonNullExact)]
-    public Guid? Id { get; init; }
-
     [Description(Filters.DescriptionNonNullExact)]
     public bool? IsActive { get; init; }
 

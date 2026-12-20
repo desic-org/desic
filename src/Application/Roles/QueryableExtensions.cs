@@ -8,8 +8,7 @@ public static class QueryableExtensions
 {
     public static IQueryable<Role> ApplyFilter(this IQueryable<Role> source, RolesFilter filter)
     {
-        var result = source;
-        if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
+        var result = source.ApplyCommonFilters(filter);
         if (filter.Name != null) result = result.Where(x => x.Name == filter.Name);
         if (filter.NameContains != null) result = result.WhereContains(filter.NameContains, x => x.Name);
         return result;

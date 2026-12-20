@@ -69,6 +69,7 @@ This is a template for a new .net api following recommended/best practices. The 
         - no implementation required - easy and consistent pagination
       - [Iso3166CountriesFilter](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs)
         - defines the supported filtering options (included in openapi documentation)
+        - derives from [BaseFilter](src/Application/Common/Models/BaseFilter.cs), which has the filters that all lists whose items have an id share
       - [Iso3166CountriesOrderingProperty](src/Application/Iso3166Countries/Iso3166CountriesOrderingProperty.cs)
         - defines the supported ordering properties (included in openapi documentation)
       - [Iso3166CountriesOrderer](src/Application/Iso3166Countries/Iso3166CountriesOrderer.cs)

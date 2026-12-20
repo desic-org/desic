@@ -869,13 +869,13 @@ export interface operations {
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Alpha3?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
-                Id?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 IsoId?: number;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                Id?: string[];
                 OrderBy?: components["schemas"]["Iso3166CountriesOrderingProperty"][];
                 Asc?: boolean[];
             };
@@ -1321,12 +1321,12 @@ export interface operations {
                 IncludeTotalCount?: boolean;
                 /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
-                Id?: string;
                 /** @description If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user */
                 HasUser?: boolean;
                 /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                Id?: string[];
                 OrderBy?: components["schemas"]["PeopleOrderingProperty"][];
                 Asc?: boolean[];
             };
@@ -1848,12 +1848,12 @@ export interface operations {
                 IncludeTotalCount?: boolean;
                 /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
-                Id?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                Id?: string[];
                 OrderBy?: components["schemas"]["RolesOrderingProperty"][];
                 Asc?: boolean[];
             };
@@ -2556,13 +2556,13 @@ export interface operations {
                 /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
                 StartIndex?: number;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
-                Id?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 IsActive?: boolean;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Username?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 UsernameContains?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                Id?: string[];
                 OrderBy?: components["schemas"]["UsersOrderingProperty"][];
                 Asc?: boolean[];
             };

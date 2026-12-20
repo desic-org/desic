@@ -187,6 +187,13 @@ Authorization: Bearer {{AccessToken}}
 
 ### Users
 
+// several ids (at most 50), here of two test users that are only seeded in development; an id that doesn't exist isn't an error
+GET {{HostAddressApi}}/v1/users?id=00000005-000f-0000-0000-000000000001&id=00000005-000f-0000-0000-000000000002
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // active users first, and the newest first within those
 GET {{HostAddressApi}}/v1/users?includeTotalCount=true&orderBy=IsActive&asc=false&orderBy=CreatedOn&asc=false
 Authorization: Bearer {{AccessToken}}

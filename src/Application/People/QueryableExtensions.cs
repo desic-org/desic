@@ -9,8 +9,7 @@ public static class QueryableExtensions
 {
     public static IQueryable<Person> ApplyFilter(this IQueryable<Person> source, PeopleFilter filter, IQueryable<User> users)
     {
-        var result = source;
-        if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
+        var result = source.ApplyCommonFilters(filter);
         if (filter.HasUser != null) result = filter.HasUser.Value ? result.Where(x => users.Any(u => u.PersonId == x.Id)) : result.Where(x => !users.Any(u => u.PersonId == x.Id));
         if (filter.NameContains != null) result = result.WhereContains(filter.NameContains, x => x.DisplayName, x => x.GivenName, x => x.FamilyName);
         return result;

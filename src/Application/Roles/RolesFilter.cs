@@ -4,11 +4,8 @@ using System.ComponentModel;
 
 namespace Desic.Application.Roles;
 
-public sealed record RolesFilter : Filter
+public sealed record RolesFilter : BaseFilter
 {
-    [Description(Filters.DescriptionNonNullExact)]
-    public Guid? Id { get; init; }
-
     [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Name { get; init; }
 

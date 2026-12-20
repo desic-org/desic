@@ -48,6 +48,6 @@ public class TestWebAppDependencyTests : IAsyncLifetime
         GC.SuppressFinalize(this);
     }
 
-    private async Task<OpenApiDocument> GetOpenApiDocument()
+    protected async Task<OpenApiDocument> GetOpenApiDocument()
         => _openApiDocument ??= await Services.GetRequiredKeyedService<IOpenApiDocumentProvider>("v1").GetOpenApiDocumentAsync(TestContext.Current.CancellationToken);
 }

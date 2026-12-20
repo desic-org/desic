@@ -114,7 +114,7 @@ public class ListPeopleRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
 
     [Fact]
     public async Task ListPeopleRequestSend_DeletedPerson_NotListed()
-        => (await Send(new ListPeopleRequest { Filter = new PeopleFilter { Id = TestUsers.User03DeletedInactive.PersonId } })).Value.Items.Should().BeEmpty(); // exists (soft deleted) in seeded data
+        => (await Send(new ListPeopleRequest { Filter = new PeopleFilter { Id = [TestUsers.User03DeletedInactive.PersonId] } })).Value.Items.Should().BeEmpty(); // exists (soft deleted) in seeded data
 
     [Fact]
     public async Task ListPeopleRequestSend_NameContainsTooLong_ValidationError()

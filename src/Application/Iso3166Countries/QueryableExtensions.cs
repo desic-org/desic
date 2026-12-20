@@ -11,10 +11,9 @@ public static class QueryableExtensions
         var alpha2 = filter.Alpha2?.ToLowerInvariant();
         var alpha3 = filter.Alpha3?.ToLowerInvariant();
 
-        var result = source;
+        var result = source.ApplyCommonFilters(filter);
         if (alpha2 != null) result = result.Where(x => x.Alpha2 == alpha2);
         if (alpha3 != null) result = result.Where(x => x.Alpha3 == alpha3);
-        if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
         if (filter.IsoId != null) result = result.Where(x => x.IsoId == filter.IsoId);
         if (filter.Name != null) result = result.Where(x => x.Name == filter.Name);
         if (filter.NameContains != null) result = result.WhereContains(filter.NameContains, x => x.Name);

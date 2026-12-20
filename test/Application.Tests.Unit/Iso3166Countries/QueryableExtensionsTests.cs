@@ -115,7 +115,7 @@ public class QueryableExtensionsTests
         var expectedItem = ItemA2eA3dId2IsoId1NameC;
         var expected = new List<TestItem> { expectedItem };
         var items = GetItems();
-        var filter = new Iso3166CountriesFilter { Id = expectedItem.Id };
+        var filter = new Iso3166CountriesFilter { Id = [expectedItem.Id] };
 
         // act
         var result = QueryableExtensions.ApplyFilter(source: items.AsQueryable(), filter: filter).ToList();
@@ -130,7 +130,7 @@ public class QueryableExtensionsTests
         // arrange
         var expected = new List<TestItem>();
         var items = GetItems();
-        var filter = new Iso3166CountriesFilter { Id = Guid.AllBitsSet }; // nonexistent value
+        var filter = new Iso3166CountriesFilter { Id = [Guid.AllBitsSet] }; // nonexistent value
 
         // act
         var result = QueryableExtensions.ApplyFilter(source: items.AsQueryable(), filter: filter).ToList();
@@ -243,7 +243,7 @@ public class QueryableExtensionsTests
         {
             Alpha2 = expectedItem.Alpha2,
             Alpha3 = expectedItem.Alpha3,
-            Id = expectedItem.Id,
+            Id = [expectedItem.Id],
             IsoId = expectedItem.IsoId,
             Name = expectedItem.Name,
             NameContains = expectedItem.Name,
@@ -267,7 +267,7 @@ public class QueryableExtensionsTests
             // each filter individually matches an item, but none when combined because different source reference is used for the first
             Alpha2 = ItemA2aA3eId4IsoId3NameE.Alpha2,
             Alpha3 = ItemA2eA3dId2IsoId1NameC.Alpha3,
-            Id = ItemA2eA3dId2IsoId1NameC.Id,
+            Id = [ItemA2eA3dId2IsoId1NameC.Id],
             IsoId = ItemA2eA3dId2IsoId1NameC.IsoId,
             Name = ItemA2eA3dId2IsoId1NameC.Name,
             NameContains = ItemA2eA3dId2IsoId1NameC.Name,

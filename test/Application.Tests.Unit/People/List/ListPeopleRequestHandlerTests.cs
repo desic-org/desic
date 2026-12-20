@@ -109,7 +109,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     [Fact]
     public async Task Handle_FilterOnIdAndHasUser_OnlyMatchingPeople()
     {
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { Id = 2.ToGuid() } })).Should().Equal(2.ToGuid());
+        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { Id = [2.ToGuid()] } })).Should().Equal(2.ToGuid());
         (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = true } })).Should().Equal(1.ToGuid());
         (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = false } })).Should().Equal(3.ToGuid(), 2.ToGuid());
         (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = true, NameContains = "Alice" } })).Should().BeEmpty();

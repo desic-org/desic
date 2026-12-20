@@ -50,7 +50,7 @@ public class Iso3166CountriesControllerTests
         {
             Alpha2 = "aa",
             Alpha3 = "aaa",
-            Id = 1.ToGuid(),
+            Id = [1.ToGuid()],
             IsoId = 1,
             Name = "Name1",
             NameContains = "Name1",
@@ -66,7 +66,7 @@ public class Iso3166CountriesControllerTests
         _mediator.Verify(x => x.Send(It.Is<ListIso3166CountriesRequest>(x =>
             x.Pagination.IsEquivalentTo(pagination)
             && x.OrderingMethod.IsEquivalentTo(expectedOrderingMethod)
-            && IsEquivalentTo(source: x.Filter, compare: filter)), It.IsAny<CancellationToken>()), Times.Once());
+            && ReferenceEquals(x.Filter, filter)), It.IsAny<CancellationToken>()), Times.Once());
         result.Should().NotBeNull();
         result.StatusCode.Should().Be((int)HttpStatusCode.OK);
         var objectResult = result.Value as ListIso3166CountriesResult;
@@ -149,10 +149,5 @@ public class Iso3166CountriesControllerTests
                 Name = $"Name{i}",
             };
         }
-    }
-
-    private static bool IsEquivalentTo(Iso3166CountriesFilter source, Iso3166CountriesFilter compare)
-    {
-        return source.Alpha2 == compare.Alpha2 && source.Alpha3 == compare.Alpha3 && source.Id == compare.Id && source.IsoId == compare.IsoId && source.Name == compare.Name;
     }
 }

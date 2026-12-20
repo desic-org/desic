@@ -9,9 +9,9 @@ public class PeopleFilterTests
     [Fact]
     public void ToString_NameContainsSet_DoesNotContainTheSearchedText()
     {
-        var filter = new PeopleFilter { Id = Guid.CreateVersion7(), HasUser = true, NameContains = "Secret Name" };
+        var filter = new PeopleFilter { Id = [Guid.CreateVersion7()], HasUser = true, NameContains = "Secret Name" };
 
-        filter.ToString().Should().NotContain("Secret Name").And.Contain("NameContains = set").And.Contain($"Id = {filter.Id}").And.Contain("HasUser = True");
+        filter.ToString().Should().NotContain("Secret Name").And.Contain("NameContains = set").And.Contain($"Id = [{filter.Id.Single()}]").And.Contain("HasUser = True");
         new ListPeopleRequest { Filter = filter }.ToString().Should().NotContain("Secret Name"); // as logged by the logging behavior
     }
 

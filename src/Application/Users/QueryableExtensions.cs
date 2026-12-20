@@ -9,8 +9,7 @@ public static class QueryableExtensions
 {
     public static IQueryable<User> ApplyFilter(this IQueryable<User> source, UsersFilter filter)
     {
-        var result = source;
-        if (filter.Id != null) result = result.Where(x => x.Id == filter.Id);
+        var result = source.ApplyCommonFilters(filter);
         if (filter.IsActive != null) result = result.Where(x => x.IsActive == filter.IsActive);
         if (filter.Username != null) result = result.Where(x => x.Username == filter.Username);
         if (filter.UsernameContains != null) result = result.WhereContains(filter.UsernameContains, x => x.Username);

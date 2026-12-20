@@ -63,7 +63,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Filters_OnlyMatchingItems()
     {
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Id = 1.ToGuid() } })).Should().Equal("carol");
+        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Id = [1.ToGuid()] } })).Should().Equal("carol");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { IsActive = false } })).Should().Equal("alice");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Username = "carol" } })).Should().Equal("carol");
         (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = "CAROL" } })).Should().Equal("carol", "carol.ann");

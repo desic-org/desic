@@ -37,7 +37,7 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Filters_OnlyMatchingItems()
     {
-        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Id = 1.ToGuid() } })).Should().Equal("Viewer");
+        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Id = [1.ToGuid()] } })).Should().Equal("Viewer");
         (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Name = "Editor" } })).Should().Equal("Editor");
         (await ListNames(new ListRolesRequest { Filter = new RolesFilter { NameContains = "EDITOR" } })).Should().Equal("Editor", "Editor in chief");
     }

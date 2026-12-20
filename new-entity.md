@@ -211,6 +211,12 @@ Make a sub-object that can be without any values nullable, and keep it null then
 
 A filter that searches (`...Contains`) uses [WhereContains](src/Application/Common/Extensions/TextSearchExtensions.cs), which ignores capitals on every database and can search in several properties: `result.WhereContains(filter.NumberContains, x => x.Number)`. Its description is `DescriptionNonNullStringContains`. Compare an exact value with `==`, never with `ToLower()` (see [Entity Configuration](#entity-configuration---persistence-information)).
 
+Every list whose items have an id has the same common filters, currently only `Id`, with one or more values (`?Id=...&Id=...`). The lists of entity types and time zones don't return an id, so they don't have them. A new list gets them like this:
+- `InvoicesFilter` derives from [BaseFilter](src/Application/Common/Models/BaseFilter.cs) and only has the filters of the invoice itself.
+- `ApplyFilter` starts with `var result = source.ApplyCommonFilters(filter);`.
+- `ListInvoicesRequestValidator` has the line `RuleFor(x => x.Filter).SetValidator(new BaseFilterValidator()).OverridePropertyName(string.Empty);`.
+- The seeded data of the tests has at least one invoice. [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) then checks by itself that the new list applies and validates these filters, and fails when there is nothing to find. Also add the address of the list to the ones it states, so that a filter that disappears is noticed.
+
 ## Frontend
 The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files are components, in `src/web/src/components`.
 
