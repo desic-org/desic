@@ -136,6 +136,12 @@ A login's values are applied once, and after that only when that login's own cla
 
 A value that is present is set and then belongs to the identity provider; a claim that disappears releases its value to the user (an email address or phone number is kept, unverified), also when the client asked for fewer scopes, so the token carries fewer claims. A changed email address or phone number replaces the old row (soft deleted). Each login keeps its own state, so switching between two logins changes nothing while their claims stay the same. When the logins send different values, the values of the login whose claims were applied last stay. A login that stops sending a value releases it, even if the user's other login set it, and the other login sets it again only after its own claims change. A failure while refreshing is logged and never blocks the request.
 
+## Filters of Lists
+
+The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request.
+
+The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
+
 ## Dates
 
 Every date with a time in an answer is in UTC, e.g. `2026-12-09T15:05:00Z`. The API never converts it to another time zone, so a client that shows it to people does that itself, as the frontend does.
@@ -147,6 +153,12 @@ Lists can be filtered by when an item was created and last modified (`CreatedOnM
 - A user: not a change of their roles, permissions or name (`displayName`, which belongs to their person).
 - A role: not a change of its permissions.
 - A person: also a change of their email addresses and phone numbers, and a request with a token whose profile claims changed (see Profile Claims), even if no value of the person changes.
+
+To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people and roles):
+
+- Order by it with the newest first (`OrderBy=ModifiedOn&Asc=false`), and keep `ModifiedOnMin` the same for all pages. Increase `StartIndex` by the number of items that were received, because a page has at most 100 of them, also when `Count` is higher. Stop at an empty page. With the oldest first, items can be missed: an item that changes moves to the end, and all items after it move up.
+- After all pages were received, let the next `ModifiedOnMin` be a few minutes before the newest `modified.on` of this time, because a change can become visible slightly after its date, and the clocks of servers can differ a little. Expect some items twice. If a page failed or nothing was received, use the same `ModifiedOnMin` again.
+- Deleted items are not in the list. When one is deleted between two pages, another one can be missed, also the next time. The same happens when an item no longer matches another filter of the request, e.g. `IsActive`. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
 
 ## Request Size
 

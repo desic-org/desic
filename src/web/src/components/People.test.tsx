@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { getPeople, pageProps } from '../test/data'
+import { createdAndModified, getPeople, pageProps } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { People } from './People'
@@ -13,9 +13,9 @@ describe('People', () => {
       http.get('/api/v1/people', () =>
         HttpResponse.json({
           items: [
-            { createdOn: '2026-01-01T10:00:00Z', displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: 'Ada', id: '1', userId: '9' },
-            { createdOn: '2026-01-01T10:00:00Z', id: '2' },
-            { createdOn: '2026-01-01T10:00:00Z', familyName: 'Hopper', givenName: 'Grace', id: '3' },
+            { ...createdAndModified('2026-01-01T10:00:00Z'), displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: 'Ada', id: '1', userId: '9' },
+            { ...createdAndModified('2026-01-01T10:00:00Z'), id: '2' },
+            { ...createdAndModified('2026-01-01T10:00:00Z'), familyName: 'Hopper', givenName: 'Grace', id: '3' },
           ],
           startIndex: 0,
           totalCount: 3,
@@ -73,7 +73,7 @@ describe('People', () => {
       http.get('/api/v1/people', ({ request }) => {
         const query = new URL(request.url).searchParams
         const displayName = `Sorted by ${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}`
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-01T10:00:00Z', displayName, id: '1' }], startIndex: 0, totalCount: 1 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-01T10:00:00Z'), displayName, id: '1' }], startIndex: 0, totalCount: 1 })
       }),
     )
     renderPage(<People {...pageProps(['people.read'])} />)
@@ -104,7 +104,7 @@ describe('People', () => {
       http.get('/api/v1/people', ({ request }) => {
         const query = new URL(request.url).searchParams
         const displayName = `Sorted by ${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}`
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-01T10:00:00Z', displayName, id: '1' }], startIndex: 0, totalCount: 1 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-01T10:00:00Z'), displayName, id: '1' }], startIndex: 0, totalCount: 1 })
       }),
     )
     renderPage(<People {...pageProps(['people.read'])} />)

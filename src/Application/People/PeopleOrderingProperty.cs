@@ -12,4 +12,5 @@ public enum PeopleOrderingProperty
     FamilyName,
     GivenName,
     Id,
+    ModifiedOn,
 }

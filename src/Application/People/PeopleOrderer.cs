@@ -12,5 +12,6 @@ internal sealed class PeopleOrderer : EnumQueryableOrderer<PeopleOrderingPropert
         Map(PeopleOrderingProperty.FamilyName, x => x.FamilyName);
         Map(PeopleOrderingProperty.GivenName, x => x.GivenName);
         Map(PeopleOrderingProperty.Id, x => x.Id);
+        Map(PeopleOrderingProperty.ModifiedOn, x => x.ModifiedOn);
     }
 }

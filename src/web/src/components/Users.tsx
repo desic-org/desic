@@ -8,7 +8,7 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
   { label: 'Username', property: 'Username', value: (user) => user.username },
   { label: 'Name', value: (user) => user.displayName }, // the api can't sort by it
   { label: 'Active', property: 'IsActive', value: (user) => (user.isActive ? 'Yes' : 'No') },
-  { label: 'Created', property: 'CreatedOn', value: (user) => <DateTime value={user.createdOn} /> },
+  { label: 'Created', property: 'CreatedOn', value: (user) => <DateTime value={user.created.on} /> },
 ]
 
 const filters: FilterOf<'/v1/users'>[] = [

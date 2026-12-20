@@ -19,5 +19,5 @@ internal static class Filters
     public const string DescriptionModifiedById = $"Only items last modified by the user, process, etc. with this id (modified.by.id). {SeveralValues}";
     public const string DescriptionModifiedByTypeKey = $"Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. {SeveralValues} An unknown key is an error.";
     public const string DescriptionModifiedOnMax = $"Only items last modified on or before this moment. {DateFormat}";
-    public const string DescriptionModifiedOnMin = $"Only items last modified on or after this moment. {DateFormat}";
+    public const string DescriptionModifiedOnMin = $"Only items last modified on or after this moment. {DateFormat} To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.";
 }

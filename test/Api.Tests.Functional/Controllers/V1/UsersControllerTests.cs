@@ -35,7 +35,7 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         response.Content.Should().NotBeNull();
         response.Content.TotalCount.Should().Be(4); // without the soft deleted user
         response.Content.Items.Select(x => x.Username).Should().Equal(TestUsers.User05Active.Username, TestUsers.User04Active.Username); // the inactive user is on the previous page
-        response.Content.Items.First().Should().BeEquivalentTo(new UserView { CreatedOn = TestUsers.User05Active.CreatedOn, Id = TestUsers.User05Active.Id, IsActive = true, PersonId = TestUsers.User05Active.PersonId, DisplayName = "Predefined User 5", Username = TestUsers.User05Active.Username });
+        response.Content.Items.First().Should().BeEquivalentTo(new UserView(TestUsers.User05Active) { IsActive = true, PersonId = TestUsers.User05Active.PersonId, DisplayName = "Predefined User 5", Username = TestUsers.User05Active.Username });
     }
 
     [Theory]

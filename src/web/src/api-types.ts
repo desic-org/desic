@@ -503,7 +503,7 @@ export interface components {
             items: components["schemas"]["UserView"][];
         };
         /** @enum {unknown} */
-        PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "FamilyName" | "GivenName" | "Id";
+        PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
         Person: {
             displayName?: null | string;
             displayNameSource: components["schemas"]["ValueSource"];
@@ -526,16 +526,13 @@ export interface components {
             id: string;
         };
         PersonView: {
-            /**
-             * Format: date-time
-             * @description In UTC, e.g. 2026-12-09T15:05:00Z
-             */
-            createdOn: string;
             displayName?: null | string;
             familyName?: null | string;
             givenName?: null | string;
             /** Format: uuid */
             userId?: null | string;
+            modified: components["schemas"]["RequiredOnByType"];
+            created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
         };
@@ -590,9 +587,11 @@ export interface components {
             id: string;
         };
         /** @enum {unknown} */
-        RolesOrderingProperty: "Name" | "Id";
+        RolesOrderingProperty: "Name" | "CreatedOn" | "Id" | "ModifiedOn";
         RoleView: {
             name: string;
+            modified: components["schemas"]["RequiredOnByType"];
+            created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
         };
@@ -642,18 +641,15 @@ export interface components {
             permissions: string[];
         };
         /** @enum {unknown} */
-        UsersOrderingProperty: "Username" | "CreatedOn" | "Id" | "IsActive";
+        UsersOrderingProperty: "Username" | "CreatedOn" | "Id" | "IsActive" | "ModifiedOn";
         UserView: {
-            /**
-             * Format: date-time
-             * @description In UTC, e.g. 2026-12-09T15:05:00Z
-             */
-            createdOn: string;
             isActive: boolean;
             /** Format: uuid */
             personId: string;
             displayName?: null | string;
             username: string;
+            modified: components["schemas"]["RequiredOnByType"];
+            created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
         };
@@ -880,7 +876,7 @@ export interface operations {
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -1347,7 +1343,7 @@ export interface operations {
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -1890,7 +1886,7 @@ export interface operations {
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -2615,7 +2611,7 @@ export interface operations {
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];

@@ -17,9 +17,9 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     public ListPeopleRequestHandlerTests() : base(o => new(o))
     {
         DbContext.People.AddRange(
-            new Person { Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), DisplayName = "Carol Display", GivenName = "Carol", FamilyName = "Zeta" },
-            new Person { Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), DisplayName = "Alice Display", GivenName = "Alice", FamilyName = "Yankee" },
-            new Person { Id = 3.ToGuid(), CreatedOn = _createdOn }); // no names
+            new Person { Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), ModifiedOn = _createdOn.AddDays(5), DisplayName = "Carol Display", GivenName = "Carol", FamilyName = "Zeta" },
+            new Person { Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), ModifiedOn = _createdOn.AddDays(3), DisplayName = "Alice Display", GivenName = "Alice", FamilyName = "Yankee" },
+            new Person { Id = 3.ToGuid(), CreatedOn = _createdOn, ModifiedOn = _createdOn.AddDays(4) }); // no names
         DbContext.Users.Add(new User { Id = 11.ToGuid(), PersonId = 1.ToGuid(), Username = "carol" });
         DbContext.SaveChanges();
         _handler = new ListPeopleRequestHandler(NullLogger<ListPeopleRequestHandler>.Instance, DbContext);
@@ -34,7 +34,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         var items = (await _handler.Handle(new ListPeopleRequest(), TestContext.Current.CancellationToken)).Value.Items;
 
         items.Select(x => x.UserId).Should().Equal(null, null, 11.ToGuid());
-        items.Last().Should().BeEquivalentTo(new PersonView { Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), DisplayName = "Carol Display", GivenName = "Carol", FamilyName = "Zeta", UserId = 11.ToGuid() });
+        items.Last().Should().BeEquivalentTo(new PersonView(DbContext.People.Single(x => x.Id == 1.ToGuid())) { DisplayName = "Carol Display", GivenName = "Carol", FamilyName = "Zeta", UserId = 11.ToGuid() });
     }
 
     [Fact]
@@ -56,6 +56,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     [InlineData(PeopleOrderingProperty.FamilyName, 3, 2, 1)]
     [InlineData(PeopleOrderingProperty.GivenName, 3, 2, 1)]
     [InlineData(PeopleOrderingProperty.Id, 1, 2, 3)]
+    [InlineData(PeopleOrderingProperty.ModifiedOn, 2, 3, 1)]
     public async Task Handle_OrderedByProperty_ExpectedOrder(PeopleOrderingProperty property, params int[] expected)
         => (await ListIds(new ListPeopleRequest { OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected.Select(x => x.ToGuid()));
 

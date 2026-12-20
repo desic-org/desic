@@ -4,6 +4,11 @@ import type { PageProps } from '../pages'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system', name: 'System' } }, on: '2026-01-01T00:00:00Z' }
 
+// by whom and when an item of a list was created and last modified
+export function createdAndModified(on: string) {
+  return { created: { ...createdOrModified, on }, modified: { ...createdOrModified, on } }
+}
+
 export const userWithPermission: CurrentUser = {
   created: createdOrModified,
   id: '1',
@@ -56,7 +61,7 @@ export function getPeople(request: Request, totalCount: number): PersonList {
   const count = Math.min(Number(query.get('Count')), totalCount - startIndex)
   const items = Array.from({ length: count }, (_, index) => {
     const number = startIndex + index + 1
-    return { createdOn: '2026-01-01T10:00:00Z', displayName: `Person ${number}`, id: String(number) }
+    return { ...createdAndModified('2026-01-01T10:00:00Z'), displayName: `Person ${number}`, id: String(number) }
   })
   return { items, startIndex, totalCount }
 }

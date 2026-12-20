@@ -40,7 +40,7 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
         response.Content.Should().NotBeNull();
         response.Content.TotalCount.Should().Be(4); // without the soft deleted person
         response.Content.Items.Select(x => x.FamilyName).Should().Equal("User 4", "User 2"); // "User 5" is on the previous page
-        response.Content.Items.First().Should().BeEquivalentTo(new PersonView { Id = TestUsers.User04Active.PersonId, CreatedOn = TestUsers.User04Active.CreatedOn, DisplayName = "Predefined User 4", GivenName = "Predefined", FamilyName = "User 4", UserId = TestUsers.User04Active.Id });
+        response.Content.Items.First().Should().BeEquivalentTo(new PersonView(TestUsers.GetPerson(TestUsers.User04Active, 4)) { DisplayName = "Predefined User 4", GivenName = "Predefined", FamilyName = "User 4", UserId = TestUsers.User04Active.Id });
     }
 
     [Fact]

@@ -17,9 +17,9 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     public ListUsersRequestHandlerTests() : base(o => new(o))
     {
         DbContext.Users.AddRange(
-            new User { PersonId = 11.ToGuid(), Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), IsActive = true, Username = "carol" },
-            new User { PersonId = 12.ToGuid(), Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), IsActive = false, Username = "alice" },
-            new User { PersonId = 13.ToGuid(), Id = 3.ToGuid(), CreatedOn = _createdOn, IsActive = true, Username = "carol.ann" });
+            new User { PersonId = 11.ToGuid(), Id = 1.ToGuid(), CreatedOn = _createdOn.AddDays(2), ModifiedOn = _createdOn.AddDays(5), IsActive = true, Username = "carol" },
+            new User { PersonId = 12.ToGuid(), Id = 2.ToGuid(), CreatedOn = _createdOn.AddDays(1), ModifiedOn = _createdOn.AddDays(3), IsActive = false, Username = "alice" },
+            new User { PersonId = 13.ToGuid(), Id = 3.ToGuid(), CreatedOn = _createdOn, ModifiedOn = _createdOn.AddDays(4), IsActive = true, Username = "carol.ann" });
         DbContext.People.AddRange(new Person { Id = 11.ToGuid(), DisplayName = "Carol Display" }, new Person { Id = 12.ToGuid(), DisplayName = "Alice Display" }, new Person { Id = 13.ToGuid() }); // the third has no display name
         DbContext.SaveChanges();
         _handler = new ListUsersRequestHandler(NullLogger<ListUsersRequestHandler>.Instance, DbContext);
@@ -41,6 +41,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [InlineData(UsersOrderingProperty.CreatedOn, "carol.ann", "alice", "carol")]
     [InlineData(UsersOrderingProperty.Id, "carol", "alice", "carol.ann")]
     [InlineData(UsersOrderingProperty.IsActive, "alice", "carol", "carol.ann")]
+    [InlineData(UsersOrderingProperty.ModifiedOn, "alice", "carol.ann", "carol")]
     [InlineData(UsersOrderingProperty.Username, "alice", "carol", "carol.ann")]
     public async Task Handle_OrderedByProperty_ExpectedOrder(UsersOrderingProperty property, params string[] expected)
         => (await ListUsernames(new ListUsersRequest { OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected);
@@ -56,7 +57,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()
     {
         var result = await _handler.Handle(new ListUsersRequest { Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
-        result.Value.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new UserView { CreatedOn = _createdOn.AddDays(2), Id = 1.ToGuid(), IsActive = true, Username = "carol", PersonId = 11.ToGuid(), DisplayName = "Carol Display" });
+        result.Value.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new UserView(DbContext.Users.Single(x => x.Id == 1.ToGuid())) { IsActive = true, Username = "carol", PersonId = 11.ToGuid(), DisplayName = "Carol Display" });
         result.Value.TotalCount.Should().Be(3);
     }
 

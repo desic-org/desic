@@ -17,6 +17,7 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     [InlineData(UsersOrderingProperty.CreatedOn)]
     [InlineData(UsersOrderingProperty.Id)]
     [InlineData(UsersOrderingProperty.IsActive)]
+    [InlineData(UsersOrderingProperty.ModifiedOn)]
     [InlineData(UsersOrderingProperty.Username)]
     public async Task ListUsersRequestSend_OnePerPage_EveryUserReturnedOnceExceptDeleted(UsersOrderingProperty property)
     {
@@ -53,7 +54,7 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
         var result = await Send(request);
 
         // assert
-        result.Value.Items.Should().BeEquivalentTo(expected.Select(x => new UserView { CreatedOn = x.CreatedOn, Id = x.Id, IsActive = x.IsActive, PersonId = x.PersonId, DisplayName = displayNames[x.Id], Username = x.Username }), x => x.WithStrictOrdering());
+        result.Value.Items.Should().BeEquivalentTo(expected.Select(x => new UserView(x) { IsActive = x.IsActive, PersonId = x.PersonId, DisplayName = displayNames[x.Id], Username = x.Username }), x => x.WithStrictOrdering());
     }
 
     [Fact]

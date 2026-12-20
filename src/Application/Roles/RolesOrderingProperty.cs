@@ -8,5 +8,7 @@ namespace Desic.Application.Roles;
 public enum RolesOrderingProperty
 {
     Name, // default value
+    CreatedOn,
     Id,
+    ModifiedOn,
 }

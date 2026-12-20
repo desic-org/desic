@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import { createdAndModified } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Users } from './Users'
@@ -9,8 +10,8 @@ import { Users } from './Users'
 describe('Users', () => {
   it('shows the users', async () => {
     const items = [
-      { createdOn: '2026-01-15T12:00:00Z', displayName: 'Ada Lovelace', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' },
-      { createdOn: '2025-01-15T12:00:00Z', id: '2', isActive: false, personId: '12', username: 'grace.hopper' }, // no display name
+      { ...createdAndModified('2026-01-15T12:00:00Z'), displayName: 'Ada Lovelace', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' },
+      { ...createdAndModified('2025-01-15T12:00:00Z'), id: '2', isActive: false, personId: '12', username: 'grace.hopper' }, // no display name
     ]
     server.use(http.get('/api/v1/users', () => HttpResponse.json({ items, startIndex: 0, totalCount: 2 })))
 
@@ -29,7 +30,7 @@ describe('Users', () => {
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}` // shows what was requested
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
     renderPage(<Users />)
@@ -60,7 +61,7 @@ describe('Users', () => {
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()}`
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
     renderPage(<Users />)
@@ -85,7 +86,7 @@ describe('Users', () => {
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const startIndex = Number(new URL(request.url).searchParams.get('StartIndex'))
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
       }),
     )
     renderPage(<Users />)
@@ -107,7 +108,7 @@ describe('Users', () => {
         const query = new URL(request.url).searchParams
         const filters = [...query].filter(([name]) => name === 'UsernameContains' || name === 'IsActive').map((x) => x.join('='))
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
     renderPage(<Users />, '/users?sort=-IsActive,CreatedOn&page=2')
@@ -128,7 +129,7 @@ describe('Users', () => {
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')}`
-        return HttpResponse.json({ items: [{ createdOn: '2026-01-15T12:00:00Z', id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
     renderPage(<Users />, '/users?sort=-IsActive,CreatedOn&page=2')

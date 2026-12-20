@@ -23,6 +23,7 @@ public class ListPeopleRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     [InlineData(PeopleOrderingProperty.FamilyName)]
     [InlineData(PeopleOrderingProperty.GivenName)]
     [InlineData(PeopleOrderingProperty.Id)]
+    [InlineData(PeopleOrderingProperty.ModifiedOn)]
     public async Task ListPeopleRequestSend_OnePerPage_EveryPersonReturnedOnceExceptDeleted(PeopleOrderingProperty property)
     {
         // arrange
@@ -53,8 +54,8 @@ public class ListPeopleRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         var result = await Send(request);
 
         // assert
-        var expected = Enumerable.Range(TestPeople.FirstContactSequentialId, TestPeople.ContactCount).Select(x => new PersonView { Id = TestPeople.GetId(x), CreatedOn = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), DisplayName = $"Contact Person {x}", GivenName = "Contact", FamilyName = $"Person {x}" });
-        result.Value.Items.Should().BeEquivalentTo(expected, x => x.WithStrictOrdering());
+        var expected = TestPeople.Contacts().Select(x => new PersonView(x) { DisplayName = x.DisplayName, GivenName = x.GivenName, FamilyName = x.FamilyName });
+        result.Value.Items.Should().BeEquivalentTo(expected, x => x.WithStrictOrdering().Excluding(x => x.Created.By).Excluding(x => x.Modified.By)); // the process that seeded them
     }
 
     [Fact]

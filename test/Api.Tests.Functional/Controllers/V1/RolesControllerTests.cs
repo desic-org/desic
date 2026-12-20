@@ -41,6 +41,23 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     }
 
     [Fact]
+    public async Task List_OrderedByModifiedOnDescending_NewestFirstWithCreatedAndModified()
+    {
+        var name = "list-created-and-modified";
+        (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name }), output: Output)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ListRolesResult>(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?orderBy=ModifiedOn&asc=false"), output: Output);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Items.Select(x => x.Modified.On).Should().BeInDescendingOrder();
+        var role = response.Content.Items.Single(x => x.Name == name);
+        role.Created.On.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        role.Modified.On.Should().Be(role.Created.On);
+        role.Created.By.Id.Should().Be(TestUsers.User01Active.Id);
+        role.Modified.By.Type.Key.Should().Be("user");
+    }
+
+    [Fact]
     public async Task List_InvalidOrdering_Status400() => (await Send(HttpMethod.Get, $"{RequestUri}?orderBy=Name&asc=true&asc=false")).Should().Be(HttpStatusCode.BadRequest);
 
     [Fact]

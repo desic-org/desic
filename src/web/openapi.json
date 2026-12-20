@@ -447,7 +447,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -1215,7 +1215,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2101,7 +2101,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3162,7 +3162,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -4427,7 +4427,8 @@
           "CreatedOn",
           "FamilyName",
           "GivenName",
-          "Id"
+          "Id",
+          "ModifiedOn"
         ]
       },
       "Person": {
@@ -4537,16 +4538,12 @@
       },
       "PersonView": {
         "required": [
-          "createdOn",
+          "modified",
+          "created",
           "id"
         ],
         "type": "object",
         "properties": {
-          "createdOn": {
-            "type": "string",
-            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
-            "format": "date-time"
-          },
           "displayName": {
             "type": [
               "null",
@@ -4571,6 +4568,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "modified": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "created": {
+            "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
             "type": "string",
@@ -4770,18 +4773,28 @@
       "RolesOrderingProperty": {
         "enum": [
           "Name",
-          "Id"
+          "CreatedOn",
+          "Id",
+          "ModifiedOn"
         ]
       },
       "RoleView": {
         "required": [
           "name",
+          "modified",
+          "created",
           "id"
         ],
         "type": "object",
         "properties": {
           "name": {
             "type": "string"
+          },
+          "modified": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "created": {
+            "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
             "type": "string",
@@ -5013,24 +5026,21 @@
           "Username",
           "CreatedOn",
           "Id",
-          "IsActive"
+          "IsActive",
+          "ModifiedOn"
         ]
       },
       "UserView": {
         "required": [
-          "createdOn",
           "isActive",
           "personId",
           "username",
+          "modified",
+          "created",
           "id"
         ],
         "type": "object",
         "properties": {
-          "createdOn": {
-            "type": "string",
-            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
-            "format": "date-time"
-          },
           "isActive": {
             "type": "boolean"
           },
@@ -5046,6 +5056,12 @@
           },
           "username": {
             "type": "string"
+          },
+          "modified": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "created": {
+            "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
             "type": "string",

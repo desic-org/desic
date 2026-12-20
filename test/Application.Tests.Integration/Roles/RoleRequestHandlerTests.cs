@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.Common.Models;
 using Desic.Application.Roles;
 using Desic.Application.Roles.AddPermission;
 using Desic.Application.Roles.Create;
@@ -13,6 +14,7 @@ using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using Desic.Domain.Roles;
 using Desic.Domain.UserRoles;
+using Desic.Domain.Users;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
@@ -32,6 +34,50 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     {
         var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { NameContains = text } }, TestContext.Current.CancellationToken));
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(SystemRoles.Administrator.Id);
+    }
+
+    // also verifies that the database accepts each property together with the id that is added at the end, including the id itself
+    [Theory]
+    [InlineData(RolesOrderingProperty.CreatedOn)]
+    [InlineData(RolesOrderingProperty.Id)]
+    [InlineData(RolesOrderingProperty.ModifiedOn)]
+    [InlineData(RolesOrderingProperty.Name)]
+    public async Task ListRolesRequestSend_OnePerPage_EveryRoleReturnedOnceInOrder(RolesOrderingProperty property)
+    {
+        // arrange: roles with the same dates, added in the reverse order of their ids, because a database can return equal ones in the order in which they were added
+        var prefix = $"paging-{property}-";
+        var on = new DateTime(2026, 12, 9, 15, 5, 0, DateTimeKind.Utc);
+        await using (var scope = ServiceProvider.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            foreach (var (index, id) in Enumerable.Range(1, 4).Select(_ => dbContext.CreateSequentialGuid()).Reverse().Index())
+            {
+                dbContext.Roles.Add(new Role { Id = id, Name = $"{prefix}{index + 1}", CreatedById = TestUsers.User01Active.Id, CreatedByTypeId = User.ClassEntityType.Id, CreatedOn = on, ModifiedById = TestUsers.User01Active.Id, ModifiedByTypeId = User.ClassEntityType.Id, ModifiedOn = on });
+                await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+        }
+
+        // act
+        var names = new List<string>();
+        for (var i = 0; i < 4; ++i)
+        {
+            names.AddRange(await List(property, ascending: false, new Pagination { Count = 1, StartIndex = i }));
+        }
+
+        // assert
+        var byId = await List(RolesOrderingProperty.Id, ascending: true, new Pagination()); // each database has its own order of ids
+        names.Should().Equal(property switch
+        {
+            RolesOrderingProperty.Id => Enumerable.Reverse(byId),
+            RolesOrderingProperty.Name => Enumerable.Range(1, 4).Select(x => $"{prefix}{x}").Reverse(),
+            _ => byId, // the dates are the same
+        });
+
+        async Task<List<string>> List(RolesOrderingProperty orderBy, bool ascending, Pagination pagination)
+        {
+            var request = new ListRolesRequest { Filter = new RolesFilter { NameContains = prefix }, OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = orderBy }] }, Pagination = pagination };
+            return [.. (await Run(x => x.Send(request, TestContext.Current.CancellationToken))).Value.Items.Select(x => x.Name)];
+        }
     }
 
     [Fact]

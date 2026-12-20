@@ -187,6 +187,13 @@ Authorization: Bearer {{AccessToken}}
 
 ### Users
 
+// what changed since a moment, the newest change first (see "Dates" in the readme)
+GET {{HostAddressApi}}/v1/users?modifiedOnMin=2026-01-01T00:00:00Z&orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // created by a user, so not by the seeding; the keys are those of /v1/entity-types
 GET {{HostAddressApi}}/v1/users?createdByTypeKey=user
 Authorization: Bearer {{AccessToken}}

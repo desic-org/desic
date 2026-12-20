@@ -11,4 +11,5 @@ public enum UsersOrderingProperty
     CreatedOn,
     Id,
     IsActive,
+    ModifiedOn,
 }

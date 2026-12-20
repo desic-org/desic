@@ -10,11 +10,16 @@ namespace Desic.Application.Tests.Unit.Roles;
 
 public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplicationDbContext>
 {
+    private static readonly DateTime _on = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private readonly ListRolesRequestHandler _handler;
 
     public ListRolesRequestHandlerTests() : base(o => new(o))
     {
-        DbContext.Roles.AddRange(new Role { Id = 1.ToGuid(), Name = "Viewer" }, new Role { Id = 2.ToGuid(), Name = "Editor" }, new Role { Id = 3.ToGuid(), Name = "Editor in chief" });
+        // in another order than that of their ids, because the in-memory database returns items with equal dates in the order in which they were added
+        DbContext.Roles.AddRange(
+            new Role { Id = 3.ToGuid(), CreatedOn = _on.AddDays(1), ModifiedOn = _on.AddDays(5), Name = "Editor in chief" },
+            new Role { Id = 1.ToGuid(), CreatedOn = _on.AddDays(2), ModifiedOn = _on.AddDays(4), Name = "Viewer" },
+            new Role { Id = 2.ToGuid(), CreatedOn = _on.AddDays(1), ModifiedOn = _on.AddDays(5), Name = "Editor" });
         DbContext.SaveChanges();
         _handler = new ListRolesRequestHandler(NullLogger<ListRolesRequestHandler>.Instance, DbContext);
     }
@@ -22,9 +27,24 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Defaults_AllOrderedByName() => (await ListNames(new ListRolesRequest())).Should().Equal("Editor", "Editor in chief", "Viewer");
 
+    [Theory]
+    [InlineData(RolesOrderingProperty.CreatedOn, true, "Editor", "Editor in chief", "Viewer")] // the first two have the same date, so they are ordered by id
+    [InlineData(RolesOrderingProperty.CreatedOn, false, "Viewer", "Editor", "Editor in chief")]
+    [InlineData(RolesOrderingProperty.Id, true, "Viewer", "Editor", "Editor in chief")]
+    [InlineData(RolesOrderingProperty.ModifiedOn, true, "Viewer", "Editor", "Editor in chief")]
+    [InlineData(RolesOrderingProperty.ModifiedOn, false, "Editor", "Editor in chief", "Viewer")]
+    [InlineData(RolesOrderingProperty.Name, false, "Viewer", "Editor in chief", "Editor")]
+    public async Task Handle_OrderedByProperty_ExpectedOrder(RolesOrderingProperty property, bool ascending, params string[] expected)
+        => (await ListNames(new ListRolesRequest { OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = property }] } })).Should().Equal(expected);
+
     [Fact]
-    public async Task Handle_OrderedById_AllOrderedById()
-        => (await ListNames(new ListRolesRequest { OrderingMethod = new OrderingMethod<RolesOrderingProperty> { OrderBy = [new() { Property = RolesOrderingProperty.Id }] } })).Should().Equal("Viewer", "Editor", "Editor in chief");
+    public async Task Handle_Defaults_ViewsWithCreatedAndModified()
+    {
+        var items = (await _handler.Handle(new ListRolesRequest(), TestContext.Current.CancellationToken)).Value.Items;
+
+        items.Last().Should().BeEquivalentTo(new RoleView(DbContext.Roles.Single(x => x.Id == 1.ToGuid())) { Name = "Viewer" });
+        (items.Last().Created.On, items.Last().Modified.On).Should().Be((_on.AddDays(2), _on.AddDays(4)));
+    }
 
     [Fact]
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()

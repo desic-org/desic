@@ -21,5 +21,5 @@ public static class QueryableExtensions
         => new PeopleOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
 
     public static IQueryable<PersonView> SelectToView(this IQueryable<Person> source, IQueryable<User> users)
-        => source.Select(x => new PersonView { Id = x.Id, CreatedOn = x.CreatedOn, DisplayName = x.DisplayName, GivenName = x.GivenName, FamilyName = x.FamilyName, UserId = users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() });
+        => source.Select(x => new PersonView(x) { DisplayName = x.DisplayName, GivenName = x.GivenName, FamilyName = x.FamilyName, UserId = users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() });
 }
