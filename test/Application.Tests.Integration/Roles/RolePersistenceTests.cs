@@ -29,12 +29,14 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         (await dbContext.RolePermissions.AnyAsync(x => x.RoleId == SystemRoles.Administrator.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task SaveChanges_DuplicateRoleName_UniqueConstraintException()
+    [Theory]
+    [InlineData("duplicate-name", "duplicate-name")]
+    [InlineData("duplicate-capitals", "Duplicate-Capitals")]
+    public async Task SaveChanges_DuplicateRoleName_UniqueConstraintException(string name1, string name2)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        dbContext.Roles.AddRange(NewRole(dbContext, "duplicate-name"), NewRole(dbContext, "duplicate-name"));
+        dbContext.Roles.AddRange(NewRole(dbContext, name1), NewRole(dbContext, name2));
 
         await SaveChanges(dbContext).Should().ThrowAsync<UniqueConstraintException>();
     }

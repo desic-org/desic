@@ -1019,7 +1019,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -1492,7 +1493,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()

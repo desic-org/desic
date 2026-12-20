@@ -52,6 +52,24 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         result.Error.Should().BeOfType<ConflictError>();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateUserRequestSend_ExistingUsernameWithOtherCapitals_ConflictError(bool softDeleted)
+    {
+        // arrange
+        var existing = softDeleted ? TestUsers.User03DeletedInactive : TestUsers.User01Active; // in seeded data, in lowercase
+        var mediator = ServiceProvider.GetRequiredService<IMediator>();
+        var request = new CreateUserRequest { Model = new CreateUser { Username = existing.Username.ToUpperInvariant() } };
+
+        // act
+        var result = await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        result.IsFailure.Should().BeTrue();
+        result.Error.Should().BeOfType<ConflictError>();
+    }
+
     [Fact]
     public async Task CreateUserRequestSend_ValidRequest_UserWithItsOwnPersonCreated()
     {
@@ -96,15 +114,18 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         (await OrphanPeopleCount(ServiceProvider.GetRequiredService<IApplicationDbContext>())).Should().Be(0); // the conflicting requests saved neither a user nor a person
     }
 
-    [Fact]
-    public async Task SaveChanges_DuplicateUsername_UniqueConstraintExceptionWithUsernameConstraintProperty()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveChanges_DuplicateUsername_UniqueConstraintExceptionWithUsernameConstraintProperty(bool otherCapitals)
     {
         // arrange
         // CreateUserRequestHandler relies on the provider specific exception processor identifying the violated username index
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         var person = new Person { Id = dbContext.CreateSequentialGuid() }; // so the username is the only violation
-        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = TestUsers.User01Active.Username, PersonId = person.Id }; // exists in seeded data
+        var username = TestUsers.User02Inactive.Username; // exists in seeded data, and not used by another test of this class
+        var user = new User { Id = dbContext.CreateSequentialGuid(), Username = otherCapitals ? username.ToUpperInvariant() : username, PersonId = person.Id };
         // the audit values are filled in by the AuditingInterceptor when saving
         dbContext.People.Add(person);
         dbContext.Users.Add(user);

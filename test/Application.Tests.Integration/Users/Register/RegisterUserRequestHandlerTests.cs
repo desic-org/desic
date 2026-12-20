@@ -108,6 +108,10 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         (await OrphanPeopleCount(dbContext)).Should().Be(0);
     }
 
+    [Fact]
+    public async Task RegisterUserRequestSend_ExistingUsernameWithOtherCapitals_ConflictError() // it would look like someone else's
+        => (await Send(subject: "other-capitals-subject", username: TestUsers.User01Active.Username.ToUpperInvariant())).Error.Should().BeOfType<ConflictError>();
+
     [Theory]
     [InlineData(true)] // the same login choosing different usernames
     [InlineData(false)] // different logins choosing the same username

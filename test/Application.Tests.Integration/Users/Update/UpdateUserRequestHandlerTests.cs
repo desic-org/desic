@@ -113,7 +113,14 @@ public class UpdateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     }
 
     [Fact]
-    public async Task Send_OnlyCasingOfUsernameChanged_Success() // not a conflict with itself, even if the database compares case-insensitively
+    public async Task Send_UsernameOfOtherUserWithOtherCapitals_ConflictError()
+    {
+        var created = await Create("update-capitals");
+        (await Update(created.Id, TestUsers.User01Active.Username.ToUpperInvariant(), created.Version)).Error.Should().BeOfType<ConflictError>();
+    }
+
+    [Fact]
+    public async Task Send_OnlyCasingOfUsernameChanged_Success() // not a conflict with itself, although usernames are compared without regard to capitals
     {
         var created = await Create("update-casing");
         (await Update(created.Id, "Update-Casing", created.Version)).IsSuccess.Should().BeTrue();

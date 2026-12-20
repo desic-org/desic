@@ -119,6 +119,11 @@ internal class InvoiceConfiguration(DatabaseFacade databaseFacade) : IEntityType
 
 Note that `ConfigureSoftDeletableEntity` also adds the named global query filter `QueryFilters.SoftDelete`, so soft deleted rows are excluded from queries by default. Queries that must include them (e.g. uniqueness checks, seeding) can use `IgnoreSoftDeleteFilter()`. Removing such an entity (`DbSet.Remove`) soft deletes it on save, only `ExecuteDelete` really deletes. Foreign keys to it should use `DeleteBehavior.ClientNoAction`, otherwise the removal fails while related records are being tracked (see `UserRoleConfiguration`). A unique index also covers soft deleted rows, unless it has the filter `EntityTypeBuilderExtensions.NotDeletedIndexFilter` (see `RoleConfiguration`).
 
+A name that has to be unique whatever its capitals, like a username, gets `.UseCollation(_databaseFacade.CaseInsensitiveCollation())` on its property (see `RoleConfiguration`). Its unique index and every `==` in a query then ignore capitals on every database, with Sqlite only those of A to Z. Use `DescriptionNonNullExactIgnoreCase` for its filter. Three rules:
+- Never use `ToLower()` to compare an exact value: that reads the whole index instead of looking the value up.
+- Don't combine or compare such a name with other text in a query, e.g. `x.DisplayName ?? x.Username`, `x.DisplayName == x.Username`, joining both with `+`, or a `Union` or `Concat` of both. SQL Server refuses it ("Cannot resolve the collation conflict") and Sqlite doesn't, so only the tests with SQL Server notice. Select both and combine them in C#, or sort by one after the other.
+- Use batches when a query with a list of them (`names.Contains(x.Name)`) has more than about 2,000 values in total, other lists included. EF Core then sends the lists in another way, which gives the same error.
+
 ### ApplicationDbContext
 In [ApplicationDbContext.cs](src/Infrastructure/Data/ApplicationDbContext.cs)
 - Add an alphabetized named (plural) `DbSet<T>` for the entity

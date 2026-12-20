@@ -50,6 +50,29 @@ public class MigrationAndSeedingTests
     }
 
     [Fact]
+    public async Task MigrateAsync_ManyTestUsersAndMethodFull_MissingOnesAdded() // with more than 2,100 parameters EF Core sends a list in another way, which fails for a column with its own collation
+    {
+        // arrange
+        const int count = 1100; // each user is two parameters: the id and the username
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await database.InitializeAsync();
+        string[] args = ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
+        await using var contextBefore = factory.CreateDbContext(args);
+        await contextBefore.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var countBefore = await contextBefore.Users.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken);
+        const string section = $"{ApplicationDatabaseConfigKeys.SectionSeeding}:Test:Users";
+        await using var context = factory.CreateDbContext([.. args, $"--{section}:Method", "Full", $"--{section}:Count", $"{count}"]);
+
+        // act
+        await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // assert
+        countBefore.Should().BeInRange(1, count - 1);
+        (await context.Users.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken)).Should().Be(count);
+    }
+
+    [Fact]
     public async Task MigrateAsync_FromApplicationDbContextFactoryWithSeedingDisabled_MigratesAndDoesNotSeedDatabase()
     {
         // arrange

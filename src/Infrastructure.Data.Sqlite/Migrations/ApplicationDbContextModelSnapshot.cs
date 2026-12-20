@@ -1012,7 +1012,8 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("NOCASE");
 
                     b.HasKey("Id");
 
@@ -1482,7 +1483,8 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("NOCASE");
 
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()

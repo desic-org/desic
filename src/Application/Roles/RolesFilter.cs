@@ -9,7 +9,7 @@ public sealed record RolesFilter : Filter
     [Description(Filters.DescriptionNonNullExact)]
     public Guid? Id { get; init; }
 
-    [Description(Filters.DescriptionNonNullExact)]
+    [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Name { get; init; }
 
     [Description(Filters.DescriptionNonNullStringContains)]

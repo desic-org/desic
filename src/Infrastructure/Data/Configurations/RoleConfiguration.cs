@@ -15,7 +15,7 @@ internal class RoleConfiguration(DatabaseFacade databaseFacade) : IEntityTypeCon
         var schema = _databaseFacade.SupportsSchemas() ? ApplicationDbContext.AppSchema : null;
         builder.ToTable(nameof(ApplicationDbContext.Roles), schema);
         var columnOrder = builder.ConfigureSoftDeletableEntity(_databaseFacade);
-        builder.Property(x => x.Name).IsRequired().HasMaxLength(Role.MaxLengthName).HasColumnOrder(++columnOrder);
+        builder.Property(x => x.Name).IsRequired().HasMaxLength(Role.MaxLengthName).UseCollation(_databaseFacade.CaseInsensitiveCollation()).HasColumnOrder(++columnOrder);
         builder.HasIndex(x => x.Name).IsUnique().HasFilter(EntityTypeBuilderExtensions.NotDeletedIndexFilter);
     }
 }

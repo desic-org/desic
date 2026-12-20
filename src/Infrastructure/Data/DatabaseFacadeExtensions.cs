@@ -16,6 +16,19 @@ internal static class DatabaseFacadeExtensions
         };
     }
 
+    // for names that must be unique whatever their capitals; an unknown provider is an error, since its default could allow both "Alice" and "alice"
+    // don't combine or compare such a column with other text in a query: SQL Server refuses to mix collations
+    internal static string? CaseInsensitiveCollation(this DatabaseFacade source)
+    {
+        return source.ProviderName switch
+        {
+            ProviderNames.InMemory => null, // only used by unit tests, has no collations
+            ProviderNames.Sqlite => "NOCASE", // only A to Z
+            ProviderNames.SqlServer => "Latin1_General_100_CI_AS_KS_WS_SC",
+            _ => throw new NotSupportedException($"No collation that ignores capitals is known for {source.ProviderName}"),
+        };
+    }
+
     internal static string DateTimeUtc(this DatabaseFacade source)
     {
         return source.ProviderName switch

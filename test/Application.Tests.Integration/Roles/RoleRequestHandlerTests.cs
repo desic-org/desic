@@ -33,6 +33,13 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     }
 
     [Fact]
+    public async Task ListRolesRequestSend_NameWithOtherCapitals_RoleFound()
+    {
+        var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { Name = SystemRoles.Administrator.Name.ToUpperInvariant() } }, TestContext.Current.CancellationToken));
+        result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(SystemRoles.Administrator.Id);
+    }
+
+    [Fact]
     public async Task AddAndRemoveRolePermissionRequestSend_Repeated_CurrentPermissionsReturnedAndHistoryKept()
     {
         // arrange
@@ -115,6 +122,13 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         // assert
         results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<ConflictError>());
+    }
+
+    [Fact]
+    public async Task CreateRoleRequestSend_ExistingNameWithOtherCapitals_ConflictError()
+    {
+        await Create("created-capitals");
+        (await SendCreate("Created-Capitals")).Error.Should().BeOfType<ConflictError>();
     }
 
     private Task<Result<Success>> Add(Guid id) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));

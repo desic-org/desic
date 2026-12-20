@@ -14,6 +14,7 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
     private readonly ApplicationDbContext _context = context;
     private readonly ILogger<TestUsersSeeder> _logger = logger;
 
+    private const int BatchSize = 500;
     private const int DefaultCount = 10;
     private const int LogEventId = LogEvents.SeedTestUsers;
 
@@ -44,11 +45,16 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
         }
         else // full method
         {
-            var ids = items.Select(x => x.Id).ToList();
-            var usernames = items.Select(x => x.Username).ToList();
-            var existing = await query.Where(x => ids.Contains(x.Id) || usernames.Contains(x.Username)).Select(x => new { x.Id, x.Username }).ToListAsync(cancellationToken); // single query
-            var existingIds = existing.Select(x => x.Id).ToHashSet();
-            var existingUsernames = existing.Select(x => x.Username).ToHashSet(StringComparer.OrdinalIgnoreCase); // matches the database comparison (e.g. sql server's default case insensitive collation)
+            var existingIds = new HashSet<Guid>();
+            var existingUsernames = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // as the database compares usernames
+            foreach (var batch in items.Chunk(BatchSize)) // SQL Server refuses a list of usernames in a query with more than about 2,000 values, including the ids (see new-entity.md)
+            {
+                var ids = batch.Select(x => x.Id).ToList();
+                var usernames = batch.Select(x => x.Username).ToList();
+                var existing = await query.Where(x => ids.Contains(x.Id) || usernames.Contains(x.Username)).Select(x => new { x.Id, x.Username }).ToListAsync(cancellationToken); // single query per batch
+                existingIds.UnionWith(existing.Select(x => x.Id));
+                existingUsernames.UnionWith(existing.Select(x => x.Username));
+            }
             var itemsToAdd = items.Where(x => !existingIds.Contains(x.Id) && !existingUsernames.Contains(x.Username)).ToList();
             result.Inserts = itemsToAdd.Count;
             var personIds = itemsToAdd.Select(x => x.PersonId).ToHashSet();

@@ -12,7 +12,7 @@ public sealed record UsersFilter : Filter
     [Description(Filters.DescriptionNonNullExact)]
     public bool? IsActive { get; init; }
 
-    [Description(Filters.DescriptionNonNullExact)]
+    [Description(Filters.DescriptionNonNullExactIgnoreCase)]
     public string? Username { get; init; }
 
     [Description(Filters.DescriptionNonNullStringContains)]

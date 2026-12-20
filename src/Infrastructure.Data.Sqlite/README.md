@@ -2,10 +2,13 @@
 
 ## Text comparison
 
-Sqlite compares text differently than SQL Server does with its default settings, which also affects the filters and ordering of the api:
+Usernames and role names ignore capitals (the collation `NOCASE`), so `Alice` and `alice` can't both exist. Sqlite only does this for A to Z: the roles `Ålesund` and `ålesund` can both exist, which SQL Server refuses. Usernames can't have such letters.
 
-- Filters are case-sensitive: `NameContains=united` finds no countries, `NameContains=United` does.
-- Letters with accents are sorted after Z: `Åland Islands` is the last country instead of one of the first.
+The other differences with SQL Server and its default settings, which also affect the filters and ordering of the api:
+
+- Searching is case-sensitive, also for usernames and role names: `NameContains=united` finds no countries, `NameContains=United` does. So are the exact filters of other text.
+- Capitals are sorted before all other letters: `Zambia` comes before `aruba`. Usernames and role names are the exception, because their collation also decides their order.
+- Letters with accents are sorted after Z: `Åland Islands` is the last country instead of one of the first. This includes role names.
 
 ## Migrations lock
 

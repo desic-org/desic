@@ -1892,7 +1892,7 @@
           {
             "name": "Name",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
             "schema": {
               "type": "string"
             }
@@ -2868,7 +2868,7 @@
           {
             "name": "Username",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
             "schema": {
               "type": "string"
             }
