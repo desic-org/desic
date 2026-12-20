@@ -17,16 +17,20 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
     private static readonly string[] _filters = ["Id", "CreatedById", "CreatedByTypeKey", "CreatedOnMax", "CreatedOnMin", "ModifiedById", "ModifiedByTypeKey", "ModifiedOnMax", "ModifiedOnMin"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
+    private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/entity-types", "/v1/iana-time-zones"]; // their items don't have an id
 
-    // each common filter of every list in the OpenAPI document is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user)
+    // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user)
     [Fact]
-    public async Task List_EveryListWithCommonFilters_AppliedAndValidated()
+    public async Task List_EveryList_CommonFiltersAppliedAndValidated()
     {
-        var lists = (await GetOpenApiDocument()).Paths
+        var allLists = (await GetOpenApiDocument()).Paths
             .Where(x => !x.Key.Contains('{')) // not the lists below an item
             .Select(x => (Uri: x.Key, Get: x.Value.Operations!.GetValueOrDefault(HttpMethod.Get)))
-            .Where(x => x.Get is not null && Has(x.Get, "Count") && Has(x.Get, "Id"))
+            .Where(x => x.Get is not null && Has(x.Get, "Count"))
             .ToDictionary(x => x.Uri, x => x.Get!);
+        allLists.Where(x => !Has(x.Value, "Id")).Select(x => x.Key).Should().BeEquivalentTo(_urisWithoutId, because: "every other list needs the common filters (see Entity Use Cases in new-entity.md)");
+
+        var lists = allLists.Where(x => Has(x.Value, "Id")).ToDictionary();
         foreach (var uri in _uris) // so that a filter that disappears is noticed
             lists.Should().ContainKey(uri).WhoseValue.Parameters!.Select(x => x.Name).Should().Contain(_filters, because: uri);
 
