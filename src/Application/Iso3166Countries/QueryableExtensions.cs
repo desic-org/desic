@@ -7,7 +7,7 @@ public static class QueryableExtensions
 {
     public static IQueryable<T> ApplyFilter<T>(this IQueryable<T> source, Iso3166CountriesFilter filter) where T : Domain.Iso3166Countries.IReadOnlyIso3166Country, Domain.Common.Interfaces.IReadOnlyGuidId
     {
-        // both codes are stored in lowercase, and not every database ignores case when comparing
+        // both codes are stored in lowercase
         var alpha2 = filter.Alpha2?.ToLowerInvariant();
         var alpha3 = filter.Alpha3?.ToLowerInvariant();
 

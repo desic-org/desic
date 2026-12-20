@@ -116,6 +116,12 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
     }
 
     [Theory]
+    [InlineData("Switzerland", 1)]
+    [InlineData("switzerland", 0)]
+    public async Task ListIso3166CountriesRequestSend_Name_OnlyFoundWithTheSameCapitals(string name, int expectedCount)
+        => (await GetNames(new Iso3166CountriesFilter { Name = name })).Should().HaveCount(expectedCount);
+
+    [Theory]
     [InlineData("sWITZERLAND", "Switzerland")]
     [InlineData("Åland", "Åland Islands")]
     [InlineData("åland", "Åland Islands")]

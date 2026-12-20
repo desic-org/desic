@@ -61,6 +61,13 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking); // queries should use AsTracking() when necessary
     }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        var collation = Database.TextCollation();
+        if (collation != null) configurationBuilder.Properties<string>().UseCollation(collation); // a collation on the property itself wins
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

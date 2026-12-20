@@ -20,7 +20,7 @@ public class IanaTimeZonesReaderTests
     public void Read_EmbeddedResource_ExpectedCountOfUniqueNamesThatFit()
     {
         _records.Should().HaveCount(ExpectedRecordCount);
-        _records.Select(x => x.Name.ToUpperInvariant()).Should().OnlyHaveUniqueItems(); // the unique index ignores case on SQL Server
+        _records.Select(x => x.Name.ToUpperInvariant()).Should().OnlyHaveUniqueItems(); // also without regard to capitals, which the unique index doesn't check
         _records.Should().AllSatisfy(x =>
         {
             x.Name.Should().MatchRegex(Person.RegexTimeZone);

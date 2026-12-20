@@ -70,8 +70,7 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
     {
         var names = batch.Select(x => x.Name).ToList();
         var now = _timeProvider.GetUtcNow().UtcDateTime;
-        // ignores case because the unique index does on SQL Server: there a name that only changes its capitals is the same record
-        var existingByName = await query.AsTracking().Where(x => names.Contains(x.Name)).ToDictionaryAsync(x => x.Name, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var existingByName = await query.AsTracking().Where(x => names.Contains(x.Name)).ToDictionaryAsync(x => x.Name, cancellationToken); // single query per batch
         foreach (var item in batch)
         {
             ++result.ReferenceCount;
@@ -86,8 +85,7 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
             }
 
             existing.IsBeingSeeded = false;
-            if (existing.Name == item.Name && existing.CountryId == countryId && existing.Comments == item.Comments && !existing.IsDeleted) continue;
-            existing.Name = item.Name;
+            if (existing.CountryId == countryId && existing.Comments == item.Comments && !existing.IsDeleted) continue;
             existing.CountryId = countryId;
             existing.Comments = item.Comments;
             existing.SetNotDeletedAndModifiedBy(by, on: now); // also restores a record that was soft deleted

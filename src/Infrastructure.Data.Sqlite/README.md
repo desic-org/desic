@@ -8,11 +8,11 @@
 
 The remaining differences with SQL Server, which also affect the filters and ordering of the api:
 
-- An exact filter for other text (except the codes of countries) counts capitals: `Name=zambia` finds no country, `Name=Zambia` does. SQL Server finds it with both.
 - Capitals are sorted before all other letters: `Zambia` comes before `aruba`. Usernames and role names are the exception, because their collation also decides their order.
 - Letters with accents are sorted after Z: `Åland Islands` is the last country instead of one of the first. This includes role names.
+- SQL Server ignores spaces at the end of a text in an exact filter: `Name=Zambia` with a space behind it finds `Zambia` only there.
 - SQL Server treats a few different characters as equal, such as `ß` and `ss`, and `æ` and `ae`. It ignores some newer symbols, so searching for only `₿` finds everything there.
-- A few rare letters, such as the Turkish `İ`, have another lowercase in SQL Server: searching for `ibra` finds `İbrahim` there, and not with Sqlite.
+- A few rare letters, such as the Turkish `İ`, have another lowercase in SQL Server: searching for `ibra` finds `İbrahim` there, and not with Sqlite. A search with such a letter only finds the text as typed there, except for role names: `İBRA` doesn't find the person `İbrahim`, and with Sqlite it does.
 
 ## Migrations lock
 

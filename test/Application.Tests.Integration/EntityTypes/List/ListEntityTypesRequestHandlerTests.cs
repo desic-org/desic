@@ -105,4 +105,18 @@ public class ListEntityTypesRequestHandlerTests(SeededAppDatabase testDatabase) 
         result.Value.Should().NotBeNull();
         result.Value.Should().BeEquivalentTo(expected, opt => opt.WithStrictOrderingFor(x => x.Items));
     }
+
+    [Fact]
+    public async Task ListEntityTypesRequestSend_KeyOrName_OnlyFoundWithTheSameCapitals()
+    {
+        var (key, name) = (SystemEntityTypes.Label.Key, SystemEntityTypes.Label.Name);
+        (await GetKeys(new EntityTypesFilter { Key = key })).Should().Equal(key);
+        (await GetKeys(new EntityTypesFilter { Key = WithOtherCapitals(key) })).Should().BeEmpty();
+        (await GetKeys(new EntityTypesFilter { Name = name })).Should().Equal(key);
+        (await GetKeys(new EntityTypesFilter { Name = WithOtherCapitals(name) })).Should().BeEmpty();
+
+        static string WithOtherCapitals(string text) => string.Concat(text.Select(x => char.IsUpper(x) ? char.ToLowerInvariant(x) : char.ToUpperInvariant(x)));
+        async Task<IEnumerable<string>> GetKeys(EntityTypesFilter filter)
+            => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListEntityTypesRequest { Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Key);
+    }
 }

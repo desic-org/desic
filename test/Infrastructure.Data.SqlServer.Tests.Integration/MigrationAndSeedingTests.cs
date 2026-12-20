@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Testing.Integration;
 using Desic.Testing.Integration.Db;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,7 @@ public class MigrationAndSeedingTests
     }
 
     [Fact]
-    public async Task MigrateAsync_TimeZoneWithOtherCapitalsAndMethodFull_SameRecordUpdated() // the unique index ignores case, unlike the one of Sqlite
+    public async Task MigrateAsync_TimeZoneWithOtherCapitalsAndMethodFull_NewRecordAndOldOneSoftDeleted() // names are compared exactly, as with Sqlite
     {
         // arrange
         const string name = "Europe/Amsterdam";
@@ -46,7 +47,8 @@ public class MigrationAndSeedingTests
         await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // assert
-        (await context.IanaTimeZones.Where(x => x.Id == id).Select(x => x.Name).SingleAsync(TestContext.Current.CancellationToken)).Should().Be(name);
+        (await context.IanaTimeZones.Where(x => x.Name == name).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken)).Should().NotBe(id);
+        (await context.IanaTimeZones.IgnoreSoftDeleteFilter().Where(x => x.Id == id).Select(x => x.DeletedOn).SingleAsync(TestContext.Current.CancellationToken)).Should().NotBeNull();
     }
 
     [Fact]

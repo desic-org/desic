@@ -18,8 +18,7 @@ internal static class PersonValueChecks
     internal static async Task CheckTimeZoneAsync(this List<ValidationFailure> failures, IApplicationDbContext dbContext, string? current, string? requested, CancellationToken cancellationToken)
     {
         if (requested == null || requested == current) return;
-        var names = await dbContext.IanaTimeZones.Where(x => x.Name == requested).Select(x => x.Name).ToListAsync(cancellationToken);
-        if (names.Contains(requested, StringComparer.Ordinal)) return; // compared again, because SQL Server ignores case
+        if (await dbContext.IanaTimeZones.AnyAsync(x => x.Name == requested, cancellationToken)) return;
         failures.Add(new ValidationFailure(nameof(Person.TimeZone), $"'{requested}' is not a known time zone"));
     }
 }

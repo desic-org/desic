@@ -34,7 +34,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)")
-                        .HasColumnOrder(14);
+                        .HasColumnOrder(14)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier")
@@ -43,7 +44,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -62,7 +64,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -87,7 +90,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -143,13 +147,15 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)")
-                        .HasColumnOrder(1);
+                        .HasColumnOrder(1)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -172,7 +178,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("Comments")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(16);
+                        .HasColumnOrder(16)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("CountryId")
                         .HasColumnType("uniqueidentifier")
@@ -185,7 +192,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -204,7 +212,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -225,7 +234,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -241,7 +251,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")
-                        .HasColumnOrder(14);
+                        .HasColumnOrder(14)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -284,13 +295,15 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)")
-                        .HasColumnOrder(15);
+                        .HasColumnOrder(15)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<string>("Alpha3")
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)")
-                        .HasColumnOrder(16);
+                        .HasColumnOrder(16)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedById")
                         .HasColumnType("uniqueidentifier")
@@ -299,7 +312,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -318,7 +332,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -343,7 +358,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -359,7 +375,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(17);
+                        .HasColumnOrder(17)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -409,7 +426,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -428,7 +446,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -445,7 +464,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -461,7 +481,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -502,7 +523,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -521,7 +543,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -534,7 +557,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DisplayName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<int>("DisplayNameSource")
                         .HasColumnType("int")
@@ -543,7 +567,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("FamilyName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(17);
+                        .HasColumnOrder(17)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<int>("FamilyNameSource")
                         .HasColumnType("int")
@@ -552,7 +577,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("GivenName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(15);
+                        .HasColumnOrder(15)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<int>("GivenNameSource")
                         .HasColumnType("int")
@@ -561,7 +587,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("Locale")
                         .HasMaxLength(35)
                         .HasColumnType("nvarchar(35)")
-                        .HasColumnOrder(19);
+                        .HasColumnOrder(19)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<int>("LocaleSource")
                         .HasColumnType("int")
@@ -574,7 +601,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -589,7 +617,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("TimeZone")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)")
-                        .HasColumnOrder(21);
+                        .HasColumnOrder(21)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<int>("TimeZoneSource")
                         .HasColumnType("int")
@@ -643,7 +672,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -662,7 +692,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -687,7 +718,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -703,7 +735,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)")
-                        .HasColumnOrder(14);
+                        .HasColumnOrder(14)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uniqueidentifier")
@@ -756,7 +789,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -775,7 +809,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -792,7 +827,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("Message")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)")
-                        .HasColumnOrder(17);
+                        .HasColumnOrder(17)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedById")
                         .HasColumnType("uniqueidentifier")
@@ -801,7 +837,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -816,7 +853,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("Name")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)")
-                        .HasColumnOrder(16);
+                        .HasColumnOrder(16)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<DateTime?>("StartedOn")
                         .HasColumnType("datetime2")
@@ -867,7 +905,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -886,7 +925,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -903,7 +943,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -967,7 +1008,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -986,7 +1028,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1003,7 +1046,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1063,7 +1107,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1082,7 +1127,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1099,7 +1145,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1115,12 +1162,14 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired()
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)")
-                        .HasColumnOrder(13);
+                        .HasColumnOrder(13)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<string>("Value")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)")
-                        .HasColumnOrder(14);
+                        .HasColumnOrder(14)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.HasKey("Id");
 
@@ -1163,7 +1212,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1185,7 +1235,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ProfileHash")
                         .HasMaxLength(44)
                         .HasColumnType("nvarchar(44)")
-                        .HasColumnOrder(8);
+                        .HasColumnOrder(8)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<DateTime?>("ProfileTokenIssuedOn")
                         .HasColumnType("datetime2")
@@ -1232,7 +1283,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1251,7 +1303,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1268,7 +1321,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1332,7 +1386,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1351,7 +1406,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1368,7 +1424,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1431,7 +1488,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("CreatedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(2);
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("CreatedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1450,7 +1508,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("DeletedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(10);
+                        .HasColumnOrder(10)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid?>("DeletedByTypeId")
                         .HasColumnType("uniqueidentifier")
@@ -1473,7 +1532,8 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.Property<string>("ModifiedByName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
-                        .HasColumnOrder(6);
+                        .HasColumnOrder(6)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
 
                     b.Property<Guid>("ModifiedByTypeId")
                         .HasColumnType("uniqueidentifier")

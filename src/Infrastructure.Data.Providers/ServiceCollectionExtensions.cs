@@ -7,7 +7,7 @@ using SqlServerExceptionProcessor = EntityFramework.Exceptions.SqlServer.Excepti
 namespace Desic.Infrastructure.Data.Providers;
 
 // the single place where the ApplicationDbContext is bound to a database provider; when adding a new provider add a case here
-// (plus a parallel Infrastructure.Data.<Provider> library holding its migrations)
+// (plus its collations in DatabaseFacadeExtensions, and a parallel Infrastructure.Data.<Provider> library holding its migrations; see CLAUDE.md)
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddApplicationDbContext(this IServiceCollection services, string dbProvider, string? connectionString, string? migrationsAssembly = null, Action<IServiceProvider, DbContextOptionsBuilder>? configure = null)

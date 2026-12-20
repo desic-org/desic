@@ -35,7 +35,7 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     [Fact]
-    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonNotCreated() // SQL Server ignores case
+    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonNotCreated()
     {
         // arrange
         const string displayName = "Other Capitals";

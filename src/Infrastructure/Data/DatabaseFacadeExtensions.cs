@@ -5,6 +5,7 @@ namespace Desic.Infrastructure.Data;
 internal static class DatabaseFacadeExtensions
 {
     // for columns that must be compared exactly; null: the provider's default is used (already case-sensitive for e.g. sqlite and postgresql)
+    // don't combine or compare such a column with other text in a query: SQL Server refuses to mix collations
     internal static string? CaseSensitiveCollation(this DatabaseFacade source)
     {
         return source.ProviderName switch
@@ -28,6 +29,9 @@ internal static class DatabaseFacadeExtensions
             _ => throw new NotSupportedException($"No collation that ignores capitals is known for {source.ProviderName}"),
         };
     }
+
+    // for all other text, which counts capitals; null: the provider's default is used (already case-sensitive for e.g. sqlite and postgresql)
+    internal static string? TextCollation(this DatabaseFacade source) => source.IsSqlServer() ? "Latin1_General_100_CS_AS_KS_WS_SC" : null;
 
     internal static string DateTimeUtc(this DatabaseFacade source)
     {

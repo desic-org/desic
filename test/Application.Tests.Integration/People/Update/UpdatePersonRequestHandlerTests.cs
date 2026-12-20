@@ -66,7 +66,7 @@ public class UpdatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     [Fact]
-    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonUnchanged() // SQL Server ignores case
+    public async Task Send_TimeZoneWithOtherCapitals_ValidationErrorAndPersonUnchanged()
     {
         // arrange
         var created = await Create("Update Capitals");
