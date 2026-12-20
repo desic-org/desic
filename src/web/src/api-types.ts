@@ -353,7 +353,7 @@ export interface components {
             personId: string;
             displayName?: null | string;
             username: string;
-            deleted: components["schemas"]["OptionalOnByType"];
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -502,24 +502,6 @@ export interface components {
             /** @description The paginated items */
             items: components["schemas"]["UserView"][];
         };
-        OptionalBy: {
-            /** Format: uuid */
-            id?: null | string;
-            name?: null | string;
-            type: components["schemas"]["OptionalByType"];
-        };
-        OptionalByType: {
-            key?: null | string;
-            name?: null | string;
-        };
-        OptionalOnByType: {
-            by: components["schemas"]["OptionalBy"];
-            /**
-             * Format: date-time
-             * @description In UTC, e.g. 2026-12-09T15:05:00Z
-             */
-            on?: null | string;
-        };
         /** @enum {unknown} */
         PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "FamilyName" | "GivenName" | "Id";
         Person: {
@@ -537,7 +519,7 @@ export interface components {
             userId?: null | string;
             emailAddresses?: null | components["schemas"]["EmailAddress"][];
             phoneNumbers?: null | components["schemas"]["PhoneNumber"][];
-            deleted: components["schemas"]["OptionalOnByType"];
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -601,7 +583,7 @@ export interface components {
         Role: {
             name: string;
             permissions: string[];
-            deleted: components["schemas"]["OptionalOnByType"];
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -642,7 +624,7 @@ export interface components {
             personId: string;
             displayName?: null | string;
             username: string;
-            deleted: components["schemas"]["OptionalOnByType"];
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */

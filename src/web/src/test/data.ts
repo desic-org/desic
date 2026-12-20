@@ -6,7 +6,6 @@ const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system'
 
 export const userWithPermission: CurrentUser = {
   created: createdOrModified,
-  deleted: { by: { type: {} } },
   id: '1',
   isActive: true,
   modified: createdOrModified,
@@ -27,10 +26,8 @@ export function getCountries(request: Request, totalCount: number): CountryList 
   return { items, startIndex, totalCount }
 }
 
-const optionalBy = { type: {} }
 export const person: Person = {
   created: createdOrModified,
-  deleted: { by: optionalBy },
   displayName: 'Ada Lovelace',
   displayNameSource: 'IdentityProvider',
   familyName: 'Lovelace',

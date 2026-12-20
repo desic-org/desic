@@ -9,5 +9,5 @@ public abstract class SoftDeletableModel : ModifiableModel, Interfaces.ISoftDele
     {
         this.MapDeleted(from);
     }
-    public OptionalOnByType Deleted { get; set; } = new();
+    public RequiredOnByType? Deleted { get; set; } // null (and so left out of responses) unless the item is deleted
 }

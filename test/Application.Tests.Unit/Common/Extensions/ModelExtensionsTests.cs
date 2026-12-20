@@ -102,11 +102,23 @@ public class ModelExtensionsTests
 
         // assert
         item.ExtraProperty.Should().Be(Unchanged);
+        item.Deleted.Should().NotBeNull();
         item.Deleted.By.Id.Should().Be(deletedBy.Id);
         item.Deleted.By.Name.Should().Be(deletedBy.Name);
         item.Deleted.By.Type.Key.Should().Be(deletedBy.SystemEntityType.Key);
         item.Deleted.By.Type.Name.Should().Be(deletedBy.SystemEntityType.Name);
         item.Deleted.On.Should().Be(entity.DeletedOn);
+    }
+
+    [Fact]
+    public void MapDeleted_DeletedWithoutByWhom_StillDeleted()
+    {
+        var item = new TestSoftDeletableModel();
+        var deletedOn = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        ModelExtensions.MapDeleted(item, new TestSoftDeletableEntity { DeletedOn = deletedOn });
+
+        item.Deleted.Should().BeEquivalentTo(new RequiredOnByType { On = deletedOn });
     }
 
     [Fact]
@@ -184,6 +196,7 @@ public class ModelExtensionsTests
         item.Modified.By.Type.Key.Should().Be(modifiedBy.SystemEntityType.Key);
         item.Modified.By.Type.Name.Should().Be(modifiedBy.SystemEntityType.Name);
         item.Modified.On.Should().Be(entity.ModifiedOn);
+        item.Deleted.Should().NotBeNull();
         item.Deleted.By.Id.Should().Be(deletedBy.Id);
         item.Deleted.By.Name.Should().Be(((IReadOnlyNameable)deletedBy).Name);
         item.Deleted.By.Type.Key.Should().Be(deletedBy.SystemEntityType.Key);
@@ -215,7 +228,7 @@ public class ModelExtensionsTests
         public string ExtraProperty { get; set; } = Unchanged;
         public RequiredOnByType Created { get; set; } = new();
         public RequiredOnByType Modified { get; set; } = new();
-        public OptionalOnByType Deleted { get; set; } = new();
+        public RequiredOnByType? Deleted { get; set; }
     }
 
     private class TestIdEntity : IReadOnlyGuidId

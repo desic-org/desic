@@ -207,6 +207,8 @@ If the entity can be edited, implement `IVersioned` (a `Guid Version` property) 
 ## Entity Use Cases
 In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types).
 
+Make a sub-object that can be without any values nullable, and keep it null then, so that it is left out of the answer. `SoftDeletableModel` does this for `deleted`, which is only there when the record is deleted. A list without items stays `[]`, because leaving it out can mean something else, e.g. that the caller may not see it.
+
 A filter that searches (`...Contains`) uses [WhereContains](src/Application/Common/Extensions/TextSearchExtensions.cs), which ignores capitals on every database and can search in several properties: `result.WhereContains(filter.NumberContains, x => x.Number)`. Its description is `DescriptionNonNullStringContains`. Compare an exact value with `==`, never with `ToLower()` (see [Entity Configuration](#entity-configuration---persistence-information)).
 
 ## Frontend

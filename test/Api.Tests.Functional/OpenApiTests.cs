@@ -40,7 +40,7 @@ public sealed class OpenApiTests : IDisposable
         document.Components!.SecuritySchemes.Should().ContainKey("Bearer");
         document.Components.Schemas.Should().ContainKey("User").And.NotContainKey("UserModel");
         document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!.Keys.Should().Equal("201", "400", "401", "403", "409", "413", "415");
-        document.Components.Schemas["User"].Required.Should().BeEquivalentTo("id", "isActive", "personId", "username", "created", "modified", "deleted");
+        document.Components.Schemas["User"].Required.Should().BeEquivalentTo("id", "isActive", "personId", "username", "created", "modified"); // deleted is only there when a record is deleted
         document.Components.Schemas["Person"].Required.Should().Contain(["id", "displayNameSource", "givenNameSource", "familyNameSource", "localeSource", "timeZoneSource"]).And.NotContain(["emailAddresses", "phoneNumbers", "userId", "displayName"]); // the lists are left out for callers who may not see them
         document.Components.Schemas["ListRolesResult"].Properties!["startIndex"].Type.Should().Be(JsonSchemaType.Integer); // not also a string
         document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!["201"].Headers.Should().ContainKeys("Location", "Entity-Id", "ETag");

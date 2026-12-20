@@ -1,4 +1,5 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Application.Common.Models;
 using Desic.Domain.EntityTypes;
 
 namespace Desic.Application.Common.Extensions;
@@ -34,12 +35,22 @@ internal static class ModelExtensions
 
     public static void MapDeleted(this ISoftDeletable item, Domain.Common.Interfaces.IReadOnlySoftDeletable from)
     {
+        if (from.DeletedOn is not { } deletedOn)
+        {
+            item.Deleted = null;
+            return;
+        }
         var entityType = from.DeletedByTypeId.HasValue ? SystemEntityTypes.GetById(from.DeletedByTypeId.Value) : null;
-        item.Deleted.By.Id = from.DeletedById;
-        item.Deleted.By.Name = from.DeletedByName;
-        item.Deleted.By.Type.Key = entityType?.Key;
-        item.Deleted.By.Type.Name = entityType?.Name;
-        item.Deleted.On = from.DeletedOn;
+        item.Deleted = new RequiredOnByType
+        {
+            By = new RequiredBy
+            {
+                Id = from.DeletedById.GetValueOrDefault(),
+                Name = from.DeletedByName,
+                Type = new RequiredByType { Key = entityType?.Key ?? string.Empty, Name = entityType?.Name ?? string.Empty },
+            },
+            On = deletedOn,
+        };
     }
 
     public static void MapId(this IGuidId item, Domain.Common.Interfaces.IReadOnlyGuidId from)

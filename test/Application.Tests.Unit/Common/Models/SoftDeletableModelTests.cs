@@ -66,7 +66,7 @@ public class SoftDeletableModelTests
             {
                 By = new()
                 {
-                    Id = entity.DeletedById,
+                    Id = entity.DeletedById.Value,
                     Name = entity.DeletedByName,
                     Type = new()
                     {
@@ -74,7 +74,7 @@ public class SoftDeletableModelTests
                         Name = deletedByType.Name,
                     },
                 },
-                On = entity.DeletedOn,
+                On = entity.DeletedOn.Value,
             },
         };
 
@@ -84,6 +84,10 @@ public class SoftDeletableModelTests
         // assert
         result.Should().BeEquivalentTo(expected);
     }
+
+    [Fact]
+    public void Constructor_WithSoftDeletableEntityThatIsNotDeleted_DeletedIsNull()
+        => new TestModel(new TestEntity()).Deleted.Should().BeNull();
 
     private class TestEntity : IReadOnlySoftDeletableEntity
     {

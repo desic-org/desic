@@ -3671,7 +3671,6 @@
           "isActive",
           "personId",
           "username",
-          "deleted",
           "modified",
           "created",
           "id"
@@ -3713,7 +3712,14 @@
             "type": "string"
           },
           "deleted": {
-            "$ref": "#/components/schemas/OptionalOnByType"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"
@@ -4075,66 +4081,6 @@
           }
         }
       },
-      "OptionalBy": {
-        "required": [
-          "type"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "uuid"
-          },
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "type": {
-            "$ref": "#/components/schemas/OptionalByType"
-          }
-        }
-      },
-      "OptionalByType": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "OptionalOnByType": {
-        "required": [
-          "by"
-        ],
-        "type": "object",
-        "properties": {
-          "by": {
-            "$ref": "#/components/schemas/OptionalBy"
-          },
-          "on": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
-            "format": "date-time"
-          }
-        }
-      },
       "PeopleOrderingProperty": {
         "enum": [
           "DisplayName",
@@ -4151,7 +4097,6 @@
           "familyNameSource",
           "localeSource",
           "timeZoneSource",
-          "deleted",
           "modified",
           "created",
           "id"
@@ -4229,7 +4174,14 @@
             }
           },
           "deleted": {
-            "$ref": "#/components/schemas/OptionalOnByType"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"
@@ -4438,7 +4390,6 @@
         "required": [
           "name",
           "permissions",
-          "deleted",
           "modified",
           "created",
           "id"
@@ -4455,7 +4406,14 @@
             }
           },
           "deleted": {
-            "$ref": "#/components/schemas/OptionalOnByType"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"
@@ -4615,7 +4573,6 @@
           "isActive",
           "personId",
           "username",
-          "deleted",
           "modified",
           "created",
           "id"
@@ -4639,7 +4596,14 @@
             "type": "string"
           },
           "deleted": {
-            "$ref": "#/components/schemas/OptionalOnByType"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"

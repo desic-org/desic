@@ -70,7 +70,7 @@ public class Iso3166CountryModelTests
             {
                 By = new()
                 {
-                    Id = entity.DeletedById,
+                    Id = entity.DeletedById.Value,
                     Name = entity.DeletedByName,
                     Type = new()
                     {
@@ -78,7 +78,7 @@ public class Iso3166CountryModelTests
                         Name = deletedByType.Name,
                     },
                 },
-                On = entity.DeletedOn,
+                On = entity.DeletedOn.Value,
             },
             IsoId = entity.IsoId,
             Alpha2 = entity.Alpha2,

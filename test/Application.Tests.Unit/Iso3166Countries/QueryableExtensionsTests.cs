@@ -389,7 +389,7 @@ public class QueryableExtensionsTests
                 {
                     By = new()
                     {
-                        Id = entity.DeletedById,
+                        Id = entity.DeletedById.Value,
                         Name = entity.DeletedByName,
                         Type = new()
                         {
@@ -397,7 +397,7 @@ public class QueryableExtensionsTests
                             Name = deletedByType.Name,
                         },
                     },
-                    On = entity.DeletedOn,
+                    On = entity.DeletedOn.Value,
                 },
                 IsoId = entity.IsoId,
                 Alpha2 = entity.Alpha2,

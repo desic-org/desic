@@ -469,19 +469,6 @@ public class UsersControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
                 },
                 On = on.Value,
             },
-            Deleted = new()
-            {
-                By = new()
-                {
-                    Id = null,
-                    Name = null,
-                    Type = new()
-                    {
-                        Key = null,
-                    }
-                },
-                On = null,
-            },
         };
     }
 }

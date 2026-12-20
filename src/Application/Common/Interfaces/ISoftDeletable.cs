@@ -4,5 +4,5 @@ namespace Desic.Application.Common.Interfaces;
 
 internal interface ISoftDeletable
 {
-    OptionalOnByType Deleted { get; set; }
+    RequiredOnByType? Deleted { get; set; }
 }
