@@ -1,5 +1,7 @@
+import { use } from 'react'
 import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath } from '../api'
-import { activeFilters, type FilterOf } from '../filters'
+import { DateFormats } from '../dateFormats'
+import { activeFilters, toApiValues, type FilterOf } from '../filters'
 import { useApi } from '../useApi'
 import { useListParameters, type Order } from '../useListParameters'
 import { ErrorMessage } from './ErrorMessage'
@@ -37,8 +39,9 @@ export function ListPage<P extends ListPath>({
 }) {
   const sortable = columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
   const { change, filterValues, order, startIndex } = useListParameters(sortable, pageSize, maxOrderCount, filters)
+  const { timeZone } = use(DateFormats) // the one of the dates in the list
   const { data, error, isCurrent, reload } = useApi(
-    getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...filterValues }),
+    getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...toApiValues(filters, filterValues, timeZone) }),
   )
 
   // the clicked column becomes the first one, or changes direction if it already is; the columns clicked before it follow, most recent first

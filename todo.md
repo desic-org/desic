@@ -7,9 +7,6 @@
 - [ ] Implement some basic github workflows for the repository
   - [ ] CD workflow for deploying to a staging environment
   - [ ] Dependabot for NuGet, npm and GitHub Actions updates (LTS versions only)
-- [ ] Use the common api filters (see [Entity Use Cases](new-entity.md#entity-use-cases)) in the frontend
-  - [ ] Share the matching filters between the lists of the frontend, e.g. a date (and possibly time) filter with a calendar
-  - [ ] The api accepts the dates of a filter with any offset, so the frontend converts them from the time zone of the user (see [Dates](new-entity.md#dates))
 - [ ] Give every list a fixed order (the id, or something else unique, last) in one shared place, e.g. [EnumQueryableOrderer](src/Application/Common/Infrastructure/EnumQueryableOrderer.cs), or check it with a test of every list: now each list adds it itself, so a new one can forget it, and items can then be repeated or missing between pages
 - [ ] Consider adding the country of a [PhoneNumber](src/Domain/PhoneNumbers/PhoneNumber.cs), e.g. for reports by country: its prefix isn't enough, because countries share prefixes (+1 is also Canada)
   - [ ] Use an optional foreign key to `Iso3166Countries`, as `CountryId` of [IanaTimeZone](src/Domain/IanaTimeZones/IanaTimeZone.cs): not every number belongs to a country (e.g. +800), and some belong to one that isn't in ISO 3166 (Kosovo, Ascension Island and Tristan da Cunha)

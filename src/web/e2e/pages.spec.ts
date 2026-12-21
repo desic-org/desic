@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { administrator, signIn } from './keycloak.ts'
 import { expect, expectAccessible, test } from './test.ts'
@@ -59,6 +60,55 @@ test('an administrator can open every page from the menu, a person and the profi
   await expectAccessible(page)
   await openAndCancel(page, 'Edit', 'Edit your details')
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
+})
+
+test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const name = `Created today ${randomUUID()}`
+  await page.goto('/people/new')
+  await page.getByLabel('Display name').fill(name)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+
+  // two days before and after now: another test changes the time zone of this user
+  const days = (count: number) => new Date(Date.now() + count * 24 * 60 * 60_000).toISOString().slice(0, 10)
+  const [from, until] = [days(-2), days(2)]
+  const typeDay = async (filter: string, day: string) => {
+    await page.getByRole('button', { name: /^Filter/ }).click()
+    const filterBy = page.getByRole('combobox', { name: 'Filter by' })
+    await filterBy.focus()
+    await filterBy.selectOption(filter)
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel(filter, { exact: true })).toBeFocused()
+    await page.keyboard.type(`${day.slice(5, 7)}${day.slice(8)}${day.slice(0, 4)}`) // as the browser shows it in the United States
+  }
+  await page.goto(`/people?nameContains=${encodeURIComponent(name)}`)
+  await typeDay('Created from', from)
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`createdOnMin=${from}$`))
+  await expect(page.getByRole('link', { name })).toBeVisible()
+
+  await typeDay('Created until', until)
+  await page.keyboard.press('Tab') // the calendar
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('0230P')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`createdOnMax=${until}T14%3A30$`))
+  await expect(page.getByRole('link', { name })).toBeVisible()
+
+  // a day that isn't complete is refused by the browser, and nothing is applied
+  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('combobox', { name: 'Filter by' }).selectOption('Created until')
+  await page.getByLabel('Created until', { exact: true }).focus()
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('search')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`createdOnMax=${until}T14%3A30$`))
+
+  await page.goto(`/people?nameContains=${encodeURIComponent(name)}&createdOnMax=${from}`)
+  await expect(page.getByText('No people match your filters')).toBeVisible()
 })
 
 test('a time zone is found in the list of the api with the keyboard, and shown on the page of the person', async ({ page }) => {

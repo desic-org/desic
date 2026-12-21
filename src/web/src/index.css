@@ -297,15 +297,24 @@ svg {
   width: 100%;
 }
 
-/* the value with its button next to it */
+/* the value with its button next to it, or below it when both don't fit */
 .filters .value {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
 }
 
 .filters .field + .value {
   margin-top: 12px;
+}
+
+/* a day and a time, below each other when a complete date and the icon of its calendar don't fit in half the width */
+.date-time {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr));
+  gap: 8px;
 }
 
 /* the active filters of a list */

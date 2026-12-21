@@ -1,5 +1,5 @@
 import type { UserList, UserOrderingProperty } from '../api'
-import type { FilterOf } from '../filters'
+import { createdFilters, modifiedFilters, type FilterOf } from '../filters'
 import { DateTime } from './DateTime'
 import { ListPage } from './ListPage'
 import type { Column } from './Table'
@@ -15,6 +15,8 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
 const filters: FilterOf<'/v1/users'>[] = [
   { kind: 'text', label: 'Username contains', property: 'UsernameContains' },
   { kind: 'yesNo', label: 'Active', property: 'IsActive' },
+  ...createdFilters,
+  ...modifiedFilters,
 ]
 
 // can be sorted by several columns (the api doesn't accept more than three)

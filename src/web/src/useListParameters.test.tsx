@@ -11,6 +11,7 @@ const filters: Filter[] = [
   { kind: 'text', label: 'City', property: 'City' },
   { kind: 'number', label: 'Iso id', property: 'IsoId' },
   { kind: 'yesNo', label: 'Has a user', property: 'HasUser' },
+  { kind: 'dateTime', label: 'Created from', property: 'CreatedOnMin' },
 ]
 
 // shows what the hook reads from the address, and changes it with buttons
@@ -109,6 +110,12 @@ describe('useListParameters', () => {
     ['hasUser=maybe', {}],
     ['hasUser=True', {}],
     ['hasUser=1', {}],
+    ['createdOnMin=2026-12-09', { CreatedOnMin: '2026-12-09' }],
+    ['createdOnMin=2026-12-09T14:30', { CreatedOnMin: '2026-12-09T14:30' }],
+    ['createdOnMin=2026-12-09T14%3A30', { CreatedOnMin: '2026-12-09T14:30' }], // as the browser writes it
+    ['createdOnMin=', {}],
+    ['createdOnMin=2026-02-31', {}],
+    ['createdOnMin=2026-12-09T14:30Z', {}], // the notation of the api
     ['hasUser=false&isoId=0&nameContains=0', { HasUser: false, IsoId: 0, NameContains: '0' }],
   ])('reads the filters of %s as %j', (query, expected) => {
     renderPage(<List />, `/list?${query}`)

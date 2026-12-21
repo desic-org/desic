@@ -1,9 +1,11 @@
 import type { ListPath, ListQuery } from './api'
+import type { DateFormatters } from './dateFormats'
+import { isDayOrTime, toMoment } from './moments'
 
 // a filter of a list: the api's parameter (property), which is also its name in the address, e.g. ?nameContains=ada
-// number: a whole number; text: whatever the api does with a text, e.g. contains it; yesNo: yes, no, or not filtered
+// dateTime: a day, with or without a time, in the time zone of the user; number: a whole number; text: whatever the api does with a text, e.g. contains it; yesNo: yes, no, or not filtered
 export interface Filter {
-  kind: 'number' | 'text' | 'yesNo'
+  kind: 'dateTime' | 'number' | 'text' | 'yesNo'
   label: string
   property: string
 }
@@ -11,9 +13,20 @@ export interface Filter {
 // the filters that the api has for a list; another name, or the wrong kind for its type, doesn't compile
 type FilterName<P extends ListPath> = Exclude<keyof ListQuery<P> & string, 'Asc' | 'Count' | 'IncludeTotalCount' | 'OrderBy' | 'StartIndex'>
 export type FilterOf<P extends ListPath> = {
-  [K in FilterName<P>]-?: { kind: KindOf<NonNullable<ListQuery<P>[K]>>; label: string; property: K }
+  [K in FilterName<P>]-?: { kind: KindOf<K, NonNullable<ListQuery<P>[K]>>; label: string; property: K }
 }[FilterName<P>]
-type KindOf<T> = T extends boolean ? 'yesNo' : T extends number ? 'number' : T extends string ? 'text' : never
+// the types of the api don't tell a date from a text, but its name does: every date with a time ends with On, and the two ends of a range with Min and Max
+type KindOf<K, T> = T extends boolean ? 'yesNo' : T extends number ? 'number' : T extends string ? (K extends `${string}On${'Max' | 'Min'}` ? 'dateTime' : 'text') : never
+
+// the filters that lists share: a list adds those of the dates that it shows, [...ownFilters, ...createdFilters, ...modifiedFilters]
+export const createdFilters = [
+  { kind: 'dateTime', label: 'Created from', property: 'CreatedOnMin' },
+  { kind: 'dateTime', label: 'Created until', property: 'CreatedOnMax' },
+] as const
+export const modifiedFilters = [
+  { kind: 'dateTime', label: 'Modified from', property: 'ModifiedOnMin' },
+  { kind: 'dateTime', label: 'Modified until', property: 'ModifiedOnMax' },
+] as const
 
 type FilterValue = boolean | number | string
 
@@ -36,10 +49,22 @@ export function parse({ kind }: Filter, text: string | null): FilterValue | unde
     const number = text?.trim() ? Number(text) : NaN // also e.g. 036 and 1e3, as the number field of the browser
     return Number.isInteger(number) && number >= 0 && number <= maxNumber ? number : undefined
   }
+  if (kind === 'dateTime') return text && isDayOrTime(text) ? text : undefined
   return text === 'true' ? true : text === 'false' ? false : undefined
 }
 
+// what the api gets: a day or time of the user becomes a moment in UTC, the first one for Min and the last one for Max, so that both include what is shown with that day or time
+export function toApiValues(filters: readonly Filter[], values: FilterValues, timeZone: string): FilterValues {
+  return Object.fromEntries(
+    filters.map(({ kind, property }) => {
+      const value = values[property]
+      return [property, kind === 'dateTime' && value !== undefined ? toMoment(String(value), timeZone, property.endsWith('Max') ? 'last' : 'first') : value]
+    }),
+  )
+}
+
 // the text of its badge
-export function describe({ label }: Filter, value: FilterValue): string {
+export function describe({ kind, label }: Filter, value: FilterValue, { formatDayOrTime }: DateFormatters): string {
+  if (kind === 'dateTime') return `${label}: ${formatDayOrTime(String(value))}`
   return `${label}: ${value === true ? 'Yes' : value === false ? 'No' : value}`
 }

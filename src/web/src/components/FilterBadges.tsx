@@ -1,8 +1,11 @@
+import { use } from 'react'
+import { DateFormats } from '../dateFormats'
 import { activeFilters, describe, type Filter, type FilterValues } from '../filters'
 import { focusFilterButton } from './focusFilterButton'
 
 // a badge per active filter, with a button that removes it, and one that removes them all
 export function FilterBadges({ filters, onChange, values }: { filters: readonly Filter[]; onChange: (values: FilterValues) => void; values: FilterValues }) {
+  const dateFormats = use(DateFormats)
   const active = activeFilters(filters, values)
   if (active.length === 0) return null
 
@@ -10,7 +13,7 @@ export function FilterBadges({ filters, onChange, values }: { filters: readonly 
     <div className="badges">
       <ul aria-label="Active filters">
         {active.map((filter) => {
-          const text = describe(filter, values[filter.property]!)
+          const text = describe(filter, values[filter.property]!, dateFormats)
           return (
             <li key={filter.property} ref={focusFilterButton} className="badge">
               <span>{text}</span>

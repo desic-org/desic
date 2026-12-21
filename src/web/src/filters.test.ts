@@ -1,6 +1,7 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ListPath } from './api'
-import { describe, parameterOf, type FilterOf } from './filters'
+import { createDateFormats } from './dateFormats'
+import { createdFilters, describe, modifiedFilters, parameterOf, toApiValues, type Filter, type FilterOf } from './filters'
 
 group('filters', () => {
   it('are named in the address like the parameter of the api, with a small first letter', () => {
@@ -8,10 +9,31 @@ group('filters', () => {
   })
 
   it('are described by their label and value', () => {
-    expect(describe({ kind: 'text', label: 'Name contains', property: 'NameContains' }, 'ada')).toBe('Name contains: ada')
-    expect(describe({ kind: 'number', label: 'Number', property: 'IsoId' }, 0)).toBe('Number: 0')
-    expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, true)).toBe('Has a user: Yes')
-    expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, false)).toBe('Has a user: No')
+    expect(describe({ kind: 'text', label: 'Name contains', property: 'NameContains' }, 'ada', createDateFormats({}))).toBe('Name contains: ada')
+    expect(describe({ kind: 'number', label: 'Number', property: 'IsoId' }, 0, createDateFormats({}))).toBe('Number: 0')
+    expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, true, createDateFormats({}))).toBe('Has a user: Yes')
+    expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, false, createDateFormats({}))).toBe('Has a user: No')
+  })
+
+  it.each([
+    ['en-US', '2026-12-09', 'Created from: Dec 9, 2026'],
+    ['en-US', '2026-12-09T14:30', 'Created from: Dec 9, 2026, 2:30 PM'],
+    ['nl-NL', '2026-12-09T00:05', 'Created from: 9 dec 2026, 00:05'],
+  ])('describe a day or time in the format of the user (%s), without converting it', (locale, value, expected) => {
+    expect(describe(createdFilters[0], value, createDateFormats({ locale, timeZone: 'Pacific/Kiritimati' }))).toBe(expected)
+  })
+
+  it('send a day or time as a moment in UTC, the first one for Min and the last one for Max, and other values as they are', () => {
+    const filters: Filter[] = [{ kind: 'text', label: 'Name contains', property: 'NameContains' }, ...createdFilters, ...modifiedFilters]
+    const values = { CreatedOnMax: '2026-12-09', CreatedOnMin: '2026-12-09', ModifiedOnMax: '2026-12-09T14:30', ModifiedOnMin: undefined, NameContains: '2026-12-09' }
+
+    expect(toApiValues(filters, values, 'Asia/Kolkata')).toEqual({
+      CreatedOnMax: '2026-12-09T18:29:59.9999999Z',
+      CreatedOnMin: '2026-12-08T18:30:00.000Z',
+      ModifiedOnMax: '2026-12-09T09:00:59.9999999Z',
+      ModifiedOnMin: undefined,
+      NameContains: '2026-12-09',
+    })
   })
 
   // only checked by npm run build, since vitest doesn't look at types: an expected error that isn't there is an error too
@@ -34,6 +56,13 @@ group('filters', () => {
     const notANumber: FilterOf<'/v1/iso3166-countries'> = { kind: 'number', label: 'Alpha-2', property: 'Alpha2' }
     // @ts-expect-error not yes or no
     const notYesNo: FilterOf<'/v1/iso3166-countries'> = { kind: 'yesNo', label: 'Number', property: 'IsoId' }
+    const shared: FilterOf<'/v1/people'>[] = [...createdFilters, ...modifiedFilters]
+    // @ts-expect-error a date, which a text can't be
+    const notADate: FilterOf<'/v1/people'> = { kind: 'text', label: 'Created from', property: 'CreatedOnMin' }
+    // @ts-expect-error a text, although the type of the api is the same as for a date
+    const noDate: FilterOf<'/v1/people'> = { kind: 'dateTime', label: 'Name contains', property: 'NameContains' }
+    // @ts-expect-error a list of ids, which no kind of filter can be
+    const severalIds: FilterOf<'/v1/people'> = { kind: 'text', label: 'Id', property: 'Id' }
     // @ts-expect-error a parameter of the page, which the list sets itself
     const startIndex: FilterOf<'/v1/people'>['property'] = 'StartIndex'
     // @ts-expect-error not a list
@@ -41,6 +70,6 @@ group('filters', () => {
     // @ts-expect-error its items have no id
     const withoutId: ListPath = '/v1/entity-types'
 
-    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, startIndex, notAList, withoutId]).toHaveLength(11)
+    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, severalIds, startIndex, notAList, withoutId]).toHaveLength(15)
   })
 })

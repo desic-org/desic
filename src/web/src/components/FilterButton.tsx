@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { activeFilters, maxNumber, parse, type Filter, type FilterValues } from '../filters'
+import { DateTimeField } from './DateTimeField'
 import { focusFilterButton } from './focusFilterButton'
 import { SelectField } from './SelectField'
 import { TextField } from './TextField'
@@ -72,7 +73,8 @@ function FilterPanel({ filters, id, name, onApply, values }: Props & { id: strin
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    onApply({ ...values, [property]: parse(filter, new FormData(event.currentTarget).get(property) as string) })
+    const texts = new FormData(event.currentTarget).getAll(property) as string[] // a day and its time have the same name; the time is empty when nobody chose one, and missing without a day
+    onApply({ ...values, [property]: parse(filter, texts.filter(Boolean).join('T')) })
   }
 
   // the tabIndex keeps the focus in the panel after a click on its padding, so that Escape still closes it
@@ -99,6 +101,7 @@ function FilterField({ filter: { kind, label, property }, value }: { filter: Fil
   }
 
   if (kind === 'yesNo') return <SelectField label={label} name={property} value={text} onChange={setText} choices={yesNo} />
+  if (kind === 'dateTime') return <DateTimeField key={value} label={label} name={property} value={value} />
   const inputProps = kind === 'number' ? { max: maxNumber, min: 0, type: 'number' } : { type: 'search' }
   return <TextField label={label} {...inputProps} name={property} value={text} onChange={setText} />
 }

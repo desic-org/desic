@@ -63,6 +63,10 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expect(page.getByRole('link', { name: displayName })).toBeVisible()
   await expect(page.getByRole('button', { name: `Remove filter Name contains: ${displayName}` })).toBeVisible()
   await expectFits(page, page.getByRole('table'))
+  await page.getByRole('button', { name: 'Filter, 1 active' }).click()
+  await page.getByRole('combobox', { name: 'Filter by' }).selectOption('Created until')
+  await expectFits(page, page.getByLabel('Time (optional)'))
+  await page.getByRole('button', { name: 'Filter, 1 active' }).click() // closes it
   const sortBy = page.getByRole('combobox', { name: 'Sort by' })
   await expect(sortBy).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Given name' })).toBeHidden()

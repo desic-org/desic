@@ -1,5 +1,5 @@
 // a day, with or without a time, as someone enters it and as it is kept in the address: 2026-12-09 or 2026-12-09T14:30
-const notation = /^[12]\d{3}-\d\d-\d\d(T\d\d:\d\d)?$/ // the years 1000 to 2999
+const notation = /^[12]\d{3}-\d\d-\d\d(T\d\d:\d\d)?$/ // the years 1000 to 2999, as in DateTimeField
 const day = 24 * 60 * 60_000
 
 // also checks that the day exists: the browser reads February 31 as March 3

@@ -48,7 +48,7 @@ public class Invoice : SoftDeletableEntity, IStaticEntityType
 ```
 
 ### Dates
-A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. The exception is a date in an address, such as a filter: it can have any offset, and the api converts it to UTC (see [Dates](src/Api/README.md#dates)). For people, only the frontend converts a date, to the time zone of the user. A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
+A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. The exception is a date in an address, such as a filter: it can have any offset, and the api converts it to UTC (see [Dates](src/Api/README.md#dates)). For people, only the frontend converts a date, to the time zone of the user. It also converts a day and time that someone chooses, e.g. in a filter, to a moment in UTC (`toMoment` in [moments.ts](src/web/src/moments.ts)). A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
 
 - End the name of both with `On`, e.g. `PaidOn`.
 - Saving a `DateTime` that isn't marked as UTC fails, and so does comparing a column to one (see `SetUtcValueConverterForAllDateTimeProperties`). The current time comes from `TimeProvider.GetUtcNow().UtcDateTime`.
@@ -247,6 +247,8 @@ const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] =
 const filters: FilterOf<'/v1/invoices'>[] = [
   { kind: 'text', label: 'Number contains', property: 'NumberContains' },
   { kind: 'yesNo', label: 'Paid', property: 'IsPaid' },
+  ...createdFilters,
+  ...modifiedFilters,
 ]
 
 export function Invoices({ user }: PageProps) {
@@ -267,7 +269,8 @@ export function Invoices({ user }: PageProps) {
 - Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
 - `path` is the endpoint of the list, which has to be divided into pages. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button. Don't build a search box or another control to filter with.
-- The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. There is no kind for a date or a fixed set of values yet, although `text` compiles for them. Its label is also the start of its badge, e.g. "Number contains: 2026".
+- End with the shared filters of the dates that the list shows, `createdFilters` and `modifiedFilters` ([filters.ts](src/web/src/filters.ts)). Leave them out when they don't help anyone, e.g. for countries, which all have the date of the seeding.
+- The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. A date with a time is a `dateTime`, and its name has to end with `OnMin` or `OnMax` (e.g. `PaidOnMin`, with the label "Paid from"): `Min` sends the first moment of the chosen day or minute and `Max` the last one. There is no kind yet for a date without a time, although `dateTime` compiles for it when its name ends the same way (the api then refuses it), nor for a fixed set of values, although `text` compiles for it. Its label is also the start of its badge, e.g. "Number contains: 2026".
 - Show when an item was created and when it was last modified, as in the example, if the entity has these dates.
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/phoneNumbers.ts)).

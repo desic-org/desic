@@ -1,5 +1,5 @@
 import type { PersonList, PersonOrderingProperty } from '../api'
-import type { FilterOf } from '../filters'
+import { createdFilters, modifiedFilters, type FilterOf } from '../filters'
 import type { PageProps } from '../pages'
 import { DateTime } from './DateTime'
 import { ListLink } from './ListLink'
@@ -19,6 +19,8 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
 const filters: FilterOf<'/v1/people'>[] = [
   { kind: 'text', label: 'Name contains', property: 'NameContains' },
   { kind: 'yesNo', label: 'Has a user', property: 'HasUser' },
+  ...createdFilters,
+  ...modifiedFilters,
 ]
 
 // a list that can be filtered, and sorted by one column; a person's name links to its page

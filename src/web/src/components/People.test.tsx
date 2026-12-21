@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { createDateFormats, DateFormats } from '../dateFormats'
 import { createdAndModified, getPeople, pageProps } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
@@ -284,6 +286,46 @@ describe('People', () => {
     expect(window.location.search).toBe('?nameContains=Ada')
   })
 
+  it('filters by when a person was created, in the time zone of the dates in the list, and asks the api again when that changes', async () => {
+    const user = userEvent.setup()
+    const requests: (string | null)[][] = []
+    server.use(
+      http.get('/api/v1/people', ({ request }) => {
+        const query = new URL(request.url).searchParams
+        requests.push(['CreatedOnMin', 'CreatedOnMax', 'ModifiedOnMax'].map((name) => query.get(name)))
+        return HttpResponse.json(getPeople(request, 12))
+      }),
+    )
+    function PeopleOfUser() {
+      const [timeZone, setTimeZone] = useState('Asia/Kolkata')
+      return (
+        <DateFormats value={createDateFormats({ locale: 'en-US', timeZone })}>
+          <button onClick={() => setTimeZone('Asia/Tokyo')}>Move to Tokyo</button>
+          <People {...pageProps(['people.read'])} />
+        </DateFormats>
+      )
+    }
+    renderPage(<PeopleOfUser />, '/people?createdOnMax=2026-12-09&modifiedOnMax=2026-12-09T14:30&page=2')
+    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
+    expect(requests).toEqual([[null, '2026-12-09T18:29:59.9999999Z', '2026-12-09T09:00:59.9999999Z']])
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 2 active' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Created from')
+    await user.type(screen.getByLabelText('Created from'), '2026-12-01')
+    await user.type(screen.getByLabelText('Time (optional)'), '14:30')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
+    expect(requests.at(-1)).toEqual(['2026-12-01T09:00:00.000Z', '2026-12-09T18:29:59.9999999Z', '2026-12-09T09:00:59.9999999Z'])
+    expect(new URLSearchParams(window.location.search).get('createdOnMin')).toBe('2026-12-01T14:30')
+    expect(within(screen.getByRole('list', { name: 'Active filters' })).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Created from: Dec 1, 2026, 2:30 PM', 'Created until: Dec 9, 2026', 'Modified until: Dec 9, 2026, 2:30 PM'])
+
+    await user.click(screen.getByRole('button', { name: 'Move to Tokyo' }))
+
+    await vi.waitFor(() => expect(requests.at(-1)).toEqual(['2026-12-01T05:30:00.000Z', '2026-12-09T14:59:59.9999999Z', '2026-12-09T05:30:59.9999999Z']))
+    expect(screen.getByText('Created until: Dec 9, 2026')).toBeInTheDocument()
+  })
+
   it('keeps the other filter when one of two badges is removed', async () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
@@ -392,6 +434,24 @@ describe('People', () => {
     await go('back')
 
     expect(screen.getByRole('searchbox')).toHaveValue('Ada')
+  })
+
+  it('shows the day and time of the address when going back while the panel is open, and Escape still closes it', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><People {...pageProps(['people.read'])} /></DateFormats>, '/people?createdOnMin=2026-12-09T14:30')
+    await user.click(await screen.findByRole('button', { name: 'Remove filter Created from: Dec 9, 2026, 2:30 PM' }))
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Created from')
+    await user.type(screen.getByLabelText('Created from'), '2026-01-01') // not applied
+
+    await go('back')
+
+    expect(screen.getByLabelText('Created from')).toHaveValue('2026-12-09')
+    expect(screen.getByLabelText('Time (optional)')).toHaveValue('14:30')
+    expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('search')).not.toBeInTheDocument()
   })
 
   it('does not add a step to the back button when the same filter is applied again', async () => {
