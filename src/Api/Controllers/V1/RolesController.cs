@@ -9,6 +9,7 @@ using Desic.Application.Roles.Delete;
 using Desic.Application.Roles.Get;
 using Desic.Application.Roles.List;
 using Desic.Application.Roles.RemovePermission;
+using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,8 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     private readonly IMediator _mediator = mediator;
     private readonly CurrentUserAccessor _currentUserAccessor = currentUserAccessor;
 
+    private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions require a registered user
+
     [HttpGet]
     [RequirePermission(Permissions.Roles.Read)]
     [ProducesResponseType(typeof(ListRolesResult), StatusCodes.Status200OK)]
@@ -33,6 +36,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
 
         var request = new ListRolesRequest
         {
+            CurrentUser = CurrentUser,
             Pagination = pagination,
             OrderingMethod = orderingMethod,
             Filter = filter,
@@ -83,10 +87,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> AddPermission([FromRoute] Guid id, [FromRoute] string permission, CancellationToken cancellationToken)
-    {
-        var currentUser = _currentUserAccessor.User!; // set because this action requires a registered user
-        return ToNoContentResult(await _mediator.Send(new AddRolePermissionRequest { CurrentUser = currentUser, Permission = permission, RoleId = id }, cancellationToken));
-    }
+        => ToNoContentResult(await _mediator.Send(new AddRolePermissionRequest { CurrentUser = CurrentUser, Permission = permission, RoleId = id }, cancellationToken));
 
     [HttpDelete("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]

@@ -1,7 +1,9 @@
-﻿using Desic.Application.Common;
+﻿using Desic.Application.Authorization;
+using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
+using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
 using Microsoft.Extensions.Logging;
 
@@ -17,9 +19,12 @@ public sealed class ListRolesRequestHandler(ILogger<ListRolesRequestHandler> log
 
     public async Task<Result<ListRolesResult>> Handle(ListRolesRequest request, CancellationToken cancellationToken)
     {
+        var roles = _dbContext.Roles.WithDeleted(request.Filter.Deleted, request.CurrentUser, Permissions.Roles.ReadDeleted, _logger, LogEventId);
+        if (roles.IsFailure) return roles.Error;
+
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.Roles.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
+        var query = roles.Value.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
         return await query.ToListResultAsync<RoleView, ListRolesResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

@@ -38,6 +38,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
 
         var request = new ListUsersRequest
         {
+            CurrentUser = CurrentUser,
             Pagination = pagination,
             OrderingMethod = orderingMethod,
             Filter = filter,

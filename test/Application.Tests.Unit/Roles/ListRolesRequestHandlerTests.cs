@@ -25,7 +25,7 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     }
 
     [Fact]
-    public async Task Handle_Defaults_AllOrderedByName() => (await ListNames(new ListRolesRequest())).Should().Equal("Editor", "Editor in chief", "Viewer");
+    public async Task Handle_Defaults_AllOrderedByName() => (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody })).Should().Equal("Editor", "Editor in chief", "Viewer");
 
     [Theory]
     [InlineData(RolesOrderingProperty.CreatedOn, true, "Editor", "Editor in chief", "Viewer")] // the first two have the same date, so they are ordered by id
@@ -35,12 +35,12 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [InlineData(RolesOrderingProperty.ModifiedOn, false, "Editor", "Editor in chief", "Viewer")]
     [InlineData(RolesOrderingProperty.Name, false, "Viewer", "Editor in chief", "Editor")]
     public async Task Handle_OrderedByProperty_ExpectedOrder(RolesOrderingProperty property, bool ascending, params string[] expected)
-        => (await ListNames(new ListRolesRequest { OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = property }] } })).Should().Equal(expected);
+        => (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = property }] } })).Should().Equal(expected);
 
     [Fact]
     public async Task Handle_Defaults_ViewsWithCreatedAndModified()
     {
-        var items = (await _handler.Handle(new ListRolesRequest(), TestContext.Current.CancellationToken)).Value.Items;
+        var items = (await _handler.Handle(new ListRolesRequest { CurrentUser = TestCallers.Nobody }, TestContext.Current.CancellationToken)).Value.Items;
 
         items.Last().Should().BeEquivalentTo(new RoleView(DbContext.Roles.Single(x => x.Id == 1.ToGuid())) { Name = "Viewer" });
         (items.Last().Created.On, items.Last().Modified.On).Should().Be((_on.AddDays(2), _on.AddDays(4)));
@@ -49,7 +49,7 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()
     {
-        var result = await _handler.Handle(new ListRolesRequest { Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
+        var result = await _handler.Handle(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(3.ToGuid());
         result.Value.TotalCount.Should().Be(3);
     }
@@ -57,9 +57,9 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Filters_OnlyMatchingItems()
     {
-        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Id = [1.ToGuid()] } })).Should().Equal("Viewer");
-        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { Name = "Editor" } })).Should().Equal("Editor");
-        (await ListNames(new ListRolesRequest { Filter = new RolesFilter { NameContains = "EDITOR" } })).Should().Equal("Editor", "Editor in chief");
+        (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { Id = [1.ToGuid()] } })).Should().Equal("Viewer");
+        (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { Name = "Editor" } })).Should().Equal("Editor");
+        (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = "EDITOR" } })).Should().Equal("Editor", "Editor in chief");
     }
 
     private async Task<IEnumerable<string>> ListNames(ListRolesRequest request) => (await _handler.Handle(request, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);

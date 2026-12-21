@@ -3,6 +3,7 @@ using Desic.Application.Common.Models;
 using Desic.Application.EntityTypes;
 using Desic.Application.Users;
 using Desic.Domain.Common.Entities;
+using Desic.Domain.Iso3166Countries;
 using Desic.Shared.Extensions;
 
 namespace Desic.Application.Tests.Unit.Common.Models;
@@ -38,19 +39,22 @@ public class CommonFilterTests
             ModifiedByTypeKey = ["labl"],
             ModifiedOnMin = on.AddDays(2),
             ModifiedOnMax = on.AddDays(3),
+            Deleted = DeletedItems.Only,
             IsActive = true,
         };
 
         filter.ToString().Should().Be($"UsersFilter {{ Id = [{1.ToGuid()}, {2.ToGuid()}], CreatedById = [{3.ToGuid()}], CreatedByTypeKey = [user, proc], CreatedOnMax = 2026-12-10T15:05:00.0000001Z, CreatedOnMin = 2026-12-09T15:05:00.0000001Z, "
-            + $"ModifiedById = [{4.ToGuid()}], ModifiedByTypeKey = [labl], ModifiedOnMax = 2026-12-12T15:05:00.0000001Z, ModifiedOnMin = 2026-12-11T15:05:00.0000001Z, IsActive = True, Username = , UsernameContains =  }}");
+            + $"ModifiedById = [{4.ToGuid()}], ModifiedByTypeKey = [labl], ModifiedOnMax = 2026-12-12T15:05:00.0000001Z, ModifiedOnMin = 2026-12-11T15:05:00.0000001Z, "
+            + $"Deleted = Only, IsActive = True, Username = , UsernameContains =  }}");
     }
 
     [Fact]
     public void ToString_NothingSet_NoValues()
-        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedById = , CreatedByTypeKey = , CreatedOnMax = , CreatedOnMin = , ModifiedById = , ModifiedByTypeKey = , ModifiedOnMax = , ModifiedOnMin = , IsActive = , Username = , UsernameContains =  }");
+        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedById = , CreatedByTypeKey = , CreatedOnMax = , CreatedOnMin = , ModifiedById = , ModifiedByTypeKey = , ModifiedOnMax = , ModifiedOnMin = , Deleted = Exclude, IsActive = , Username = , UsernameContains =  }");
 
     private static Type GetFilter(Type entity)
     {
+        if (entity.IsSubclassOf(typeof(SoftDeletableEntity)) && entity != typeof(Iso3166Country)) return typeof(SoftDeletableFilter); // countries are only deleted by the seeding, so their deleted records can't be requested
         if (entity.IsSubclassOf(typeof(ModifiableEntity))) return typeof(ModifiableFilter);
         return entity.IsSubclassOf(typeof(CreatableEntity)) ? typeof(CreatableFilter) : typeof(BaseFilter);
     }

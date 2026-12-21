@@ -37,6 +37,7 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
 
         var request = new ListPeopleRequest
         {
+            CurrentUser = CurrentUser,
             Pagination = pagination,
             OrderingMethod = orderingMethod,
             Filter = filter,

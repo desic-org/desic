@@ -32,7 +32,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     [InlineData("aDMIN")]
     public async Task ListRolesRequestSend_SeededDatabase_AdministratorIncluded(string text)
     {
-        var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { NameContains = text } }, TestContext.Current.CancellationToken));
+        var result = await Run(x => x.Send(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = text } }, TestContext.Current.CancellationToken));
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(SystemRoles.Administrator.Id);
     }
 
@@ -75,7 +75,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
 
         async Task<List<string>> List(RolesOrderingProperty orderBy, bool ascending, Pagination pagination)
         {
-            var request = new ListRolesRequest { Filter = new RolesFilter { NameContains = prefix }, OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = orderBy }] }, Pagination = pagination };
+            var request = new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = prefix }, OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = orderBy }] }, Pagination = pagination };
             return [.. (await Run(x => x.Send(request, TestContext.Current.CancellationToken))).Value.Items.Select(x => x.Name)];
         }
     }
@@ -83,7 +83,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     [Fact]
     public async Task ListRolesRequestSend_NameWithOtherCapitals_RoleFound()
     {
-        var result = await Run(x => x.Send(new ListRolesRequest { Filter = new RolesFilter { Name = SystemRoles.Administrator.Name.ToUpperInvariant() } }, TestContext.Current.CancellationToken));
+        var result = await Run(x => x.Send(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { Name = SystemRoles.Administrator.Name.ToUpperInvariant() } }, TestContext.Current.CancellationToken));
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(SystemRoles.Administrator.Id);
     }
 

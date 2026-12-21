@@ -25,6 +25,7 @@ public static class Permissions
         public const string Delete = "people.delete";
         public const string Read = "people.read"; // names, locale and time zone
         public const string ReadContactDetails = "people.read-contact-details"; // email addresses and phone numbers; also needed to change them
+        public const string ReadDeleted = "people.read-deleted"; // deleted people, in addition to Read, which decides what is shown of them
         public const string Update = "people.update"; // change a person and its contact details
     }
 
@@ -32,6 +33,7 @@ public static class Permissions
     {
         public const string Manage = "roles.manage"; // create and delete roles, and change their permissions
         public const string Read = "roles.read";
+        public const string ReadDeleted = "roles.read-deleted"; // deleted roles, in addition to Read
     }
 
     public static class Users
@@ -41,6 +43,7 @@ public static class Permissions
         public const string Disable = "users.disable"; // disable users and enable them again
         public const string ManageAccess = "users.manage-access"; // give and remove roles and direct permissions
         public const string Read = "users.read";
+        public const string ReadDeleted = "users.read-deleted"; // deleted users, in addition to Read
         public const string Update = "users.update";
     }
 
@@ -52,13 +55,16 @@ public static class Permissions
         People.Delete,
         People.Read,
         People.ReadContactDetails,
+        People.ReadDeleted,
         People.Update,
         Roles.Manage,
         Roles.Read,
+        Roles.ReadDeleted,
         Users.Create,
         Users.Delete,
         Users.Disable,
         Users.ManageAccess,
         Users.Read,
+        Users.ReadDeleted,
         Users.Update);
 }

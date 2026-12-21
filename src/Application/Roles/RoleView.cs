@@ -3,7 +3,7 @@ using Desic.Domain.Roles;
 
 namespace Desic.Application.Roles;
 
-public class RoleView : ModifiableModel
+public class RoleView : SoftDeletableModel
 {
     public RoleView() : base() { }
     public RoleView(Role entity) : base(entity) { }

@@ -109,5 +109,5 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase) : TestHostDepend
     }
 
     private async Task<IEnumerable<string>> ListNames(RolesFilter filter)
-        => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListRolesRequest { Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);
+        => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);
 }

@@ -3,7 +3,7 @@ using Desic.Domain.Users;
 
 namespace Desic.Application.Users;
 
-public class UserView : ModifiableModel
+public class UserView : SoftDeletableModel
 {
     public UserView() : base() { }
     public UserView(User entity) : base(entity) { }

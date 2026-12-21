@@ -26,12 +26,12 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     }
 
     [Fact]
-    public async Task Handle_Defaults_AllOrderedByDisplayNameWithoutNamesFirst() => (await ListIds(new())).Should().Equal(3.ToGuid(), 2.ToGuid(), 1.ToGuid());
+    public async Task Handle_Defaults_AllOrderedByDisplayNameWithoutNamesFirst() => (await ListIds(new() { CurrentUser = TestCallers.Nobody })).Should().Equal(3.ToGuid(), 2.ToGuid(), 1.ToGuid());
 
     [Fact]
     public async Task Handle_Defaults_ViewsWithUserIdOnlyForPeopleWithUser()
     {
-        var items = (await _handler.Handle(new ListPeopleRequest(), TestContext.Current.CancellationToken)).Value.Items;
+        var items = (await _handler.Handle(new ListPeopleRequest { CurrentUser = TestCallers.Nobody }, TestContext.Current.CancellationToken)).Value.Items;
 
         items.Select(x => x.UserId).Should().Equal(null, null, 11.ToGuid());
         items.Last().Should().BeEquivalentTo(new PersonView(DbContext.People.Single(x => x.Id == 1.ToGuid())) { DisplayName = "Carol Display", GivenName = "Carol", FamilyName = "Zeta", UserId = 11.ToGuid() });
@@ -44,7 +44,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         DbContext.People.RemoveRange(DbContext.People);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var result = await _handler.Handle(new ListPeopleRequest { Pagination = new Pagination { IncludeTotalCount = true } }, TestContext.Current.CancellationToken);
+        var result = await _handler.Handle(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Pagination = new Pagination { IncludeTotalCount = true } }, TestContext.Current.CancellationToken);
 
         result.Value.Items.Should().BeEmpty();
         result.Value.TotalCount.Should().Be(0);
@@ -58,16 +58,16 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     [InlineData(PeopleOrderingProperty.Id, 1, 2, 3)]
     [InlineData(PeopleOrderingProperty.ModifiedOn, 2, 3, 1)]
     public async Task Handle_OrderedByProperty_ExpectedOrder(PeopleOrderingProperty property, params int[] expected)
-        => (await ListIds(new ListPeopleRequest { OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected.Select(x => x.ToGuid()));
+        => (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected.Select(x => x.ToGuid()));
 
     [Fact]
     public async Task Handle_OrderedByNullableNameDescending_NullsLast()
-        => (await ListIds(new ListPeopleRequest { OrderingMethod = new() { OrderBy = [new() { Ascending = false, Property = PeopleOrderingProperty.GivenName }] } })).Should().Equal(1.ToGuid(), 2.ToGuid(), 3.ToGuid());
+        => (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new() { Ascending = false, Property = PeopleOrderingProperty.GivenName }] } })).Should().Equal(1.ToGuid(), 2.ToGuid(), 3.ToGuid());
 
     [Fact]
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()
     {
-        var result = await _handler.Handle(new ListPeopleRequest { Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
+        var result = await _handler.Handle(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
 
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(2.ToGuid());
         result.Value.TotalCount.Should().Be(3);
@@ -79,7 +79,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         DbContext.People.AddRange(Enumerable.Range(100, ListPeopleRequestHandler.MaximumAllowedCount).Select(x => new Person { Id = x.ToGuid() }));
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var result = await _handler.Handle(new ListPeopleRequest { Pagination = new Pagination { Count = ListPeopleRequestHandler.MaximumAllowedCount * 5 } }, TestContext.Current.CancellationToken);
+        var result = await _handler.Handle(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Pagination = new Pagination { Count = ListPeopleRequestHandler.MaximumAllowedCount * 5 } }, TestContext.Current.CancellationToken);
 
         result.Value.Items.Should().HaveCount(ListPeopleRequestHandler.MaximumAllowedCount);
     }
@@ -91,7 +91,7 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     [InlineData("Yank", 2)]
     [InlineData("nobody", 0)]
     public async Task Handle_NameContains_PeopleWithAMatchingName(string text, int expectedId)
-        => (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = text } })).Should().Equal(expectedId == 0 ? [] : [expectedId.ToGuid()]);
+        => (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { NameContains = text } })).Should().Equal(expectedId == 0 ? [] : [expectedId.ToGuid()]);
 
     [Fact]
     public async Task Handle_NameContainsEachOfTheThreeNames_Matches()
@@ -101,19 +101,19 @@ public class ListPeopleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         DbContext.People.Add(new Person { Id = 6.ToGuid(), FamilyName = "OnlyFamily" });
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "Only Display" } })).Should().Equal(4.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "OnlyGiven" } })).Should().Equal(5.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "OnlyFamily" } })).Should().Equal(6.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { NameContains = "Only" } })).Should().BeEquivalentTo([4.ToGuid(), 5.ToGuid(), 6.ToGuid()]);
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { NameContains = "Only Display" } })).Should().Equal(4.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { NameContains = "OnlyGiven" } })).Should().Equal(5.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { NameContains = "OnlyFamily" } })).Should().Equal(6.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { NameContains = "Only" } })).Should().BeEquivalentTo([4.ToGuid(), 5.ToGuid(), 6.ToGuid()]);
     }
 
     [Fact]
     public async Task Handle_FilterOnIdAndHasUser_OnlyMatchingPeople()
     {
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { Id = [2.ToGuid()] } })).Should().Equal(2.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = true } })).Should().Equal(1.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = false } })).Should().Equal(3.ToGuid(), 2.ToGuid());
-        (await ListIds(new ListPeopleRequest { Filter = new PeopleFilter { HasUser = true, NameContains = "Alice" } })).Should().BeEmpty();
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { Id = [2.ToGuid()] } })).Should().Equal(2.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { HasUser = true } })).Should().Equal(1.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { HasUser = false } })).Should().Equal(3.ToGuid(), 2.ToGuid());
+        (await ListIds(new ListPeopleRequest { CurrentUser = TestCallers.Nobody, Filter = new PeopleFilter { HasUser = true, NameContains = "Alice" } })).Should().BeEmpty();
     }
 
     // not with the database of the other tests, since that may already return the people ordered by id

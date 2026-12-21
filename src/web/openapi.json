@@ -447,7 +447,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -1181,6 +1181,15 @@
             }
           },
           {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
+            }
+          },
+          {
             "name": "ModifiedById",
             "in": "query",
             "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
@@ -1215,7 +1224,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2067,6 +2076,15 @@
             }
           },
           {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
+            }
+          },
+          {
             "name": "ModifiedById",
             "in": "query",
             "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
@@ -2101,7 +2119,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3128,6 +3146,15 @@
             }
           },
           {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
+            }
+          },
+          {
             "name": "ModifiedById",
             "in": "query",
             "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
@@ -3162,7 +3189,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed.",
+            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -4073,6 +4100,13 @@
           }
         }
       },
+      "DeletedItems": {
+        "enum": [
+          "Exclude",
+          "Include",
+          "Only"
+        ]
+      },
       "EmailAddress": {
         "required": [
           "address",
@@ -4569,6 +4603,16 @@
             ],
             "format": "uuid"
           },
+          "deleted": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
+          },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"
           },
@@ -4789,6 +4833,16 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "deleted": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"
@@ -5056,6 +5110,16 @@
           },
           "username": {
             "type": "string"
+          },
+          "deleted": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequiredOnByType"
+              }
+            ]
           },
           "modified": {
             "$ref": "#/components/schemas/RequiredOnByType"

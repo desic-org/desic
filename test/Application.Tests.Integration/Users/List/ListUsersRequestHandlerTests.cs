@@ -23,13 +23,13 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     {
         // arrange
         var orderingMethod = new OrderingMethod<UsersOrderingProperty> { OrderBy = [new() { Ascending = false, Property = property }] };
-        var all = (await Send(new ListUsersRequest { OrderingMethod = orderingMethod, Pagination = new Pagination { Count = 100, IncludeTotalCount = true } })).Value;
+        var all = (await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = orderingMethod, Pagination = new Pagination { Count = 100, IncludeTotalCount = true } })).Value;
 
         // act
         var ids = new List<Guid>();
         for (var i = 0; i < all.TotalCount; ++i)
         {
-            var page = await Send(new ListUsersRequest { OrderingMethod = orderingMethod, Pagination = new Pagination { Count = 1, StartIndex = i } });
+            var page = await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = orderingMethod, Pagination = new Pagination { Count = 1, StartIndex = i } });
             ids.Add(page.Value.Items.Should().ContainSingle().Which.Id);
         }
 
@@ -44,6 +44,7 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
         // arrange
         var request = new ListUsersRequest
         {
+            CurrentUser = TestCallers.Nobody,
             Filter = new UsersFilter { UsernameContains = "predefined-" },
             OrderingMethod = new() { OrderBy = [new() { Property = UsersOrderingProperty.IsActive }, new() { Ascending = false, Property = UsersOrderingProperty.CreatedOn }] },
         };
@@ -60,20 +61,20 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     [Fact]
     public async Task ListUsersRequestSend_UsernameWithOtherCapitals_UserFound()
     {
-        var result = await Send(new ListUsersRequest { Filter = new UsersFilter { Username = TestUsers.User01Active.Username.ToUpperInvariant() } });
+        var result = await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { Username = TestUsers.User01Active.Username.ToUpperInvariant() } });
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(TestUsers.User01Active.Id);
     }
 
     [Fact]
     public async Task ListUsersRequestSend_UsernameContainsOtherCapitals_UserFound()
     {
-        var result = await Send(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = TestUsers.User01Active.Username.ToUpperInvariant() } });
+        var result = await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { UsernameContains = TestUsers.User01Active.Username.ToUpperInvariant() } });
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(TestUsers.User01Active.Id);
     }
 
     [Fact]
     public async Task ListUsersRequestSend_SamePropertyTwice_ValidationError()
-        => (await Send(new ListUsersRequest { OrderingMethod = new() { OrderBy = [new(), new()] } })).Error.Should().BeOfType<ValidationError>();
+        => (await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new(), new()] } })).Error.Should().BeOfType<ValidationError>();
 
     private async Task<Result<ListUsersResult>> Send(ListUsersRequest request)
         => await ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken);

@@ -44,6 +44,12 @@ public sealed class OpenApiTests : IDisposable
         document.Components.Schemas["Person"].Required.Should().Contain(["id", "displayNameSource", "givenNameSource", "familyNameSource", "localeSource", "timeZoneSource"]).And.NotContain(["emailAddresses", "phoneNumbers", "userId", "displayName"]); // the lists are left out for callers who may not see them
         document.Components.Schemas["ListRolesResult"].Properties!["startIndex"].Type.Should().Be(JsonSchemaType.Integer); // not also a string
         document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!["201"].Headers.Should().ContainKeys("Location", "Entity-Id", "ETag");
+        foreach (var path in new[] { "/v1/people", "/v1/roles", "/v1/users" })
+        {
+            var deleted = document.Paths[path].Operations![HttpMethod.Get].Parameters!.Single(x => x.Name == "Deleted");
+            deleted.Required.Should().BeFalse(because: path);
+            deleted.Schema!.Default!.GetValue<string>().Should().Be("Exclude", because: path);
+        }
         var update = document.Paths["/v1/users/{id}"].Operations![HttpMethod.Put];
         update.Responses!.Keys.Should().Equal("200", "400", "401", "403", "404", "409", "412", "413", "415", "428");
         update.Responses["200"].Headers.Should().ContainKey("ETag");

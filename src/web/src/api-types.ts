@@ -359,6 +359,8 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @enum {unknown} */
+        DeletedItems: "Exclude" | "Include" | "Only";
         EmailAddress: {
             address: string;
             isPrimary: boolean;
@@ -531,6 +533,7 @@ export interface components {
             givenName?: null | string;
             /** Format: uuid */
             userId?: null | string;
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -590,6 +593,7 @@ export interface components {
         RolesOrderingProperty: "Name" | "CreatedOn" | "Id" | "ModifiedOn";
         RoleView: {
             name: string;
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -648,6 +652,7 @@ export interface components {
             personId: string;
             displayName?: null | string;
             username: string;
+            deleted?: null | components["schemas"]["RequiredOnByType"];
             modified: components["schemas"]["RequiredOnByType"];
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
@@ -876,7 +881,7 @@ export interface operations {
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -1337,13 +1342,15 @@ export interface operations {
                 HasUser?: boolean;
                 /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                Deleted?: components["schemas"]["DeletedItems"];
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -1880,13 +1887,15 @@ export interface operations {
                 Name?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 NameContains?: string;
+                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                Deleted?: components["schemas"]["DeletedItems"];
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];
@@ -2605,13 +2614,15 @@ export interface operations {
                 Username?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
                 UsernameContains?: string;
+                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                Deleted?: components["schemas"]["DeletedItems"];
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
                 ModifiedByTypeKey?: string[];
                 /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. Deleted items are not in the list, and when one is deleted between two pages, another one can be missed. */
+                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
                 ModifiedOnMin?: string;
                 /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 CreatedById?: string[];

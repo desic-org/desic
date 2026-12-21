@@ -78,6 +78,24 @@ Roles and their permissions are managed with `/v1/roles`, and the roles and dire
 
 Every endpoint must state who can call it, normally with `[RequirePermission(...)]` (see [AccessAttributes.cs](Common/AccessAttributes.cs)). A test fails for endpoints that don't.
 
+#### Deleted Items
+
+Deleting a user, person or role keeps its record. The lists of users, people and roles have the option `Deleted` to return them:
+
+| `Deleted`             | Returns                                                                             |
+|-----------------------|--------------------------------------------------------------------------------------|
+| `Exclude` or not sent | only items that aren't deleted, also for someone who may read deleted ones           |
+| `Include`             | all items; the deleted ones have a `deleted` object that says when and by whom       |
+| `Only`                | only deleted items                                                                   |
+
+`Include` and `Only` need a permission in addition to the one to read the items: `users.read-deleted`, `people.read-deleted` or `roles.read-deleted`. Without it the answer is a 403 (`urn:problem-type:permission-required`) that names it, whether or not there are deleted items. Before giving someone one of these permissions:
+
+- Administrators have them, like every permission. So they can see the names of deleted people. Everyone else needs to be given them.
+- Related values are shown as for items that aren't deleted. `users.read-deleted` alone shows the `displayName` and `personId` of a deleted user, and `people.read-deleted` alone the `userId` of a deleted person, which tells that this user was deleted too.
+- A deleted item can only be read. It can't be changed, deleted again or given to anyone (a role): that is a 404, as if it doesn't exist. A deleted user or role still grants nothing.
+
+Every valid request with `Include` or `Only` from someone who may read the items is logged with the id of that user, also when it is refused because of this permission. This line has no names or filters.
+
 ### People
 
 A person holds the personal values of a user (names, locale, time zone, email addresses and phone numbers). Every user has one person, and a person can exist without a user. Permissions:
@@ -86,6 +104,7 @@ A person holds the personal values of a user (names, locale, time zone, email ad
 |-------------------------------|--------------------------------------------------------------------------------------------------------------|
 | `people.read`                 | `GET /v1/people` and `GET /v1/people/{id}`: names, locale and time zone                                       |
 | `people.read-contact-details` | the email addresses and phone numbers in `GET /v1/people/{id}`; for changing them also `people.update` is needed |
+| `people.read-deleted`         | also deleted people in `GET /v1/people`, in addition to `people.read` (see [Deleted Items](#deleted-items))   |
 | `people.create`               | `POST /v1/people`                                                                                             |
 | `people.update`               | `PUT /v1/people/{id}` and `PUT /v1/people/{id}/contact-details`                                               |
 | `people.delete`               | `DELETE /v1/people/{id}`                                                                                      |
@@ -138,7 +157,7 @@ A value that is present is set and then belongs to the identity provider; a clai
 
 ## Filters of Lists
 
-The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request.
+The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, see [Deleted Items](#deleted-items).
 
 The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
 
@@ -158,7 +177,10 @@ To get what changed since the last time, from a list that can be ordered by `Mod
 
 - Order by it with the newest first (`OrderBy=ModifiedOn&Asc=false`), and keep `ModifiedOnMin` the same for all pages. Increase `StartIndex` by the number of items that were received, because a page has at most 100 of them, also when `Count` is higher. Stop at an empty page. With the oldest first, items can be missed: an item that changes moves to the end, and all items after it move up.
 - After all pages were received, let the next `ModifiedOnMin` be a few minutes before the newest `modified.on` of this time, because a change can become visible slightly after its date, and the clocks of servers can differ a little. Expect some items twice. If a page failed or nothing was received, use the same `ModifiedOnMin` again.
-- Deleted items are not in the list. When one is deleted between two pages, another one can be missed, also the next time. The same happens when an item no longer matches another filter of the request, e.g. `IsActive`. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
+- Use `Deleted=Include`, which needs a permission (see [Deleted Items](#deleted-items)). Deleting an item also changes its `modified.on`, to the same moment as `deleted.on`, so the item is in the list again and its `deleted` object says that it was deleted.
+- Leave out other filters whose outcome can change, e.g. `IsActive`, `Username` or `NameContains`, and check those values in the answer instead. An item that no longer matches such a filter disappears from the list without being noticed, and when that happens between two pages, another one can be missed, also the next time. Filters for when and by whom an item was created are fine, because those never change.
+
+Without the permission deleted items are not in the list, and when one is deleted between two pages, another one can be missed, also the next time. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
 
 ## Request Size
 

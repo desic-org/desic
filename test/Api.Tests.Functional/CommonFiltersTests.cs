@@ -16,10 +16,12 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
 {
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
     private static readonly string[] _filters = ["Id", "CreatedById", "CreatedByTypeKey", "CreatedOnMax", "CreatedOnMin", "ModifiedById", "ModifiedByTypeKey", "ModifiedOnMax", "ModifiedOnMin"];
+    private static readonly string[] _deletedFilters = ["Deleted"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
+    private static readonly string[] _urisWithDeleted = ["/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/entity-types", "/v1/iana-time-zones"]; // their items don't have an id
 
-    // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user)
+    // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user; one with deleted items also needs one of those, which this test can add itself)
     [Fact]
     public async Task List_EveryList_CommonFiltersAppliedAndValidated()
     {
@@ -33,6 +35,9 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         var lists = allLists.Where(x => Has(x.Value, "Id")).ToDictionary();
         foreach (var uri in _uris) // so that a filter that disappears is noticed
             lists.Should().ContainKey(uri).WhoseValue.Parameters!.Select(x => x.Name).Should().Contain(_filters, because: uri);
+        foreach (var uri in _urisWithDeleted)
+            lists[uri].Parameters!.Select(x => x.Name).Should().Contain(_deletedFilters, because: uri);
+        await Delete(await Add("/v1/roles", new { name = "deleted-role" })); // the seeded data has none
 
         foreach (var (uri, operation) in lists)
         {
@@ -47,6 +52,19 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
                 await Check($"{name}OnMax", matches: $"{name}OnMax=2999-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMax=1900-01-01T00:00:00Z", invalid: $"{name}OnMax=2026-12-09");
                 await Check($"{name}OnMin", matches: $"{name}OnMin=1900-01-01T00:00:00Z", expected: total, matchesNothing: $"{name}OnMin=2999-01-01T00:00:00Z", invalid: $"{name}OnMin=2026-12-09");
             }
+
+            if (Has(operation, "Deleted"))
+            {
+                var (totalDeleted, deletedId) = await Count(uri, "Deleted=Only");
+                totalDeleted.Should().BePositive(because: $"{uri} needs a deleted item, in the seeded data or added by this test, to check its filters");
+                (await Count(uri, "Deleted=Exclude")).Total.Should().Be(total, because: $"{uri}: deleted items are only returned when they are requested");
+                (await Count(uri, "Deleted=Include")).Total.Should().Be(total + totalDeleted, because: $"{uri}?Deleted=Include");
+                (await Count(uri, $"Id={deletedId}")).Total.Should().Be(0, because: $"{uri}: {deletedId} is deleted");
+                (await AreDeleted("Deleted=Only")).Should().OnlyContain(x => x, because: $"{uri}: deleted items need a deleted object to recognize them (does its view derive from SoftDeletableModel?)");
+                (await AreDeleted("Deleted=Exclude")).Should().OnlyContain(x => !x, because: uri);
+            }
+
+            async Task<IEnumerable<bool>> AreDeleted(string query) => JsonNode.Parse((await Send($"{uri}?{query}")).Content!)!["items"]!.AsArray().Select(x => x!["deleted"] != null);
 
             async Task Check(string filter, string? matches, int expected, string matchesNothing, string invalid)
             {
@@ -73,6 +91,10 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [InlineData("CreatedByTypeKey=%20user")]
     [InlineData("ModifiedById=nonsense")]
     [InlineData("ModifiedByTypeKey=user&ModifiedByTypeKey=")]
+    [InlineData("Deleted=")]
+    [InlineData("Deleted=true")]
+    [InlineData("Deleted=3")]
+    [InlineData("Deleted=Include,Only")]
     public async Task List_InvalidValues_Status400KeyedByFilter(string query)
         => AssertInvalid(await Send($"/v1/roles?{query}"), filter: query[..query.IndexOfAny(['=', '['])], because: query);
 
@@ -137,6 +159,25 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         total.Should().Be(1);
         id.Should().Be(role["id"]!.GetValue<string>());
     }
+
+    // capitals don't count
+    [Theory]
+    [InlineData("deleted=only", 1)]
+    [InlineData("DELETED=INCLUDE", 1)]
+    [InlineData("Deleted=exclude", 0)]
+    public async Task List_DeletedWithOtherCapitals_Works(string query, int expected)
+        => (await Count("/v1/users", $"Username=predefined-3&{query}")).Total.Should().Be(expected);
+
+    // returns the address of the new item
+    private async Task<string> Add(string uri, object content)
+    {
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, uri).SetJsonContent(content), output: Output);
+        response.StatusCode.Should().Be(HttpStatusCode.Created, because: uri);
+        return $"{uri}/{response.Message.Headers.GetValues("Entity-Id").Single()}";
+    }
+
+    private async Task Delete(string uri)
+        => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Delete, uri), output: Output)).StatusCode.Should().Be(HttpStatusCode.NoContent, because: uri);
 
     private static void AssertInvalid((HttpStatusCode StatusCode, string? Content) response, string filter, string because)
     {

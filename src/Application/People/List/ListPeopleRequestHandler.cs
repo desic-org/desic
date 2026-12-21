@@ -1,7 +1,9 @@
+using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
+using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
 using Microsoft.Extensions.Logging;
 
@@ -17,9 +19,12 @@ public sealed class ListPeopleRequestHandler(ILogger<ListPeopleRequestHandler> l
 
     public async Task<Result<ListPeopleResult>> Handle(ListPeopleRequest request, CancellationToken cancellationToken)
     {
+        var people = _dbContext.People.WithDeleted(request.Filter.Deleted, request.CurrentUser, Permissions.People.ReadDeleted, _logger, LogEventId);
+        if (people.IsFailure) return people.Error;
+
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.People.ApplyFilter(filter: request.Filter, users: _dbContext.Users).OrderBy(orderingMethod: request.OrderingMethod).SelectToView(users: _dbContext.Users);
+        var query = people.Value.ApplyFilter(filter: request.Filter, users: _dbContext.Users).OrderBy(orderingMethod: request.OrderingMethod).SelectToView(users: _dbContext.Users);
         return await query.ToListResultAsync<PersonView, ListPeopleResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

@@ -6,7 +6,7 @@ using System.Text;
 namespace Desic.Application.Common.Models;
 
 // the filters that all lists whose items have an id share; applied by ApplyCommonFilters, and validated by BaseFilterValidator
-// the other filters of a list are in a sealed record that derives from the one that fits the base class of its entity: this one, CreatableFilter or ModifiableFilter
+// the other filters of a list are in a sealed record that derives from the one that fits the base class of its entity: this one, CreatableFilter, ModifiableFilter or SoftDeletableFilter
 public abstract record BaseFilter : Filter
 {
     [Description(Filters.DescriptionId)]

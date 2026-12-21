@@ -30,6 +30,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
 {
     private const string AdministratorRoleUri = "/v1/roles/00000009-0000-0000-0000-000000000001";
     private const string CountriesUri = "/v1/iso3166-countries";
+    private const string DeletedPersonUri = "/v1/people/00000013-000f-0000-0000-000000000003";
+    private const string DeletedUserUri = "/v1/users/00000005-000f-0000-0000-000000000003";
     private const string UnknownUserUri = "/v1/users/a0000000-0000-0000-0000-000000000001";
     private const string UnknownPersonUri = "/v1/people/a0000000-0000-0000-0000-000000000002";
 
@@ -43,7 +45,11 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.Update, HttpStatusCode.NotFound)] // both permissions are needed
     [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.ReadContactDetails, HttpStatusCode.NotFound)]
     [InlineData("DELETE", UnknownPersonUri, Permissions.People.Delete, HttpStatusCode.NotFound)]
+    [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.Read, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]
     [InlineData("PUT", UnknownUserUri, Permissions.Users.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such user
@@ -57,6 +63,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("DELETE", $"{UnknownUserUri}/roles/00000009-0000-0000-0000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/permissions", Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/roles", Permissions.Roles.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/roles?Deleted=include", Permissions.Roles.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/roles?Deleted=include", Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("GET", AdministratorRoleUri, Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/roles", Permissions.Roles.Manage, HttpStatusCode.Created)]
     [InlineData("DELETE", AdministratorRoleUri, Permissions.Roles.Manage, HttpStatusCode.Conflict)] // conflict: allowed, but this role can't be changed
@@ -95,6 +103,94 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 _ => request,
             };
         }
+    }
+
+    // every endpoint with the option Deleted, so a new one is checked without changing this test: without the permission to read the deleted items of this entity it is always a 403
+    [Fact]
+    public async Task Get_EveryEndpointWithDeleted_OnlyWithPermissionToReadDeleted()
+    {
+        // arrange
+        var user = await Register("every-deleted");
+        await Save(dbContext => dbContext.UserPermissions.AddRange(Permissions.All.Where(x => !x.EndsWith(".read-deleted", StringComparison.Ordinal)).Select(x => NewUserPermission(dbContext, user.Id, x))));
+        var uris = (await GetOpenApiDocument()).Paths.Where(x => x.Value.Operations!.GetValueOrDefault(HttpMethod.Get)?.Parameters?.Any(p => p.Name == "Deleted") == true).Select(x => x.Key).ToList();
+        uris.Should().Contain(["/v1/people", "/v1/roles", "/v1/users"]);
+
+        // act and assert
+        foreach (var uri in uris)
+        {
+            (await Send(uri)).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, because: uri);
+            (await Send($"{uri}?Deleted=Exclude")).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, because: uri);
+            foreach (var deleted in new[] { "Include", "Only", "include", "1", "2" })
+            {
+                var response = await Send($"{uri}?Deleted={deleted}");
+                response.StatusCode.Should().Be(HttpStatusCode.Forbidden, because: $"{uri}?Deleted={deleted}");
+                response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+                response.Content.Detail.Should().Be($"This requires the permission '{uri.Split('/')[2]}.read-deleted'", because: "it has to be the permission of this entity");
+            }
+        }
+
+        async Task<(HttpStatusCode StatusCode, ProblemDetails? Content)> Send(string requestUri)
+        {
+            var request = new FluentHttpRequest(HttpMethod.Get, requestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: "every-deleted"));
+            var response = await HttpClient.SendAsyncAndReadResponseAsJson<ProblemDetails>(request: request, output: Output);
+            return (response.StatusCode, response.Content);
+        }
+    }
+
+    // reading deleted items is all that is possible with them, also for an administrator and with the option in the address
+    [Theory]
+    [InlineData("PUT", DeletedUserUri)]
+    [InlineData("DELETE", DeletedUserUri)]
+    [InlineData("PUT", $"{DeletedUserUri}/disabled")]
+    [InlineData("DELETE", $"{DeletedUserUri}/disabled")]
+    [InlineData("GET", $"{DeletedUserUri}/access")]
+    [InlineData("PUT", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
+    [InlineData("DELETE", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
+    [InlineData("PUT", $"{DeletedUserUri}/roles/00000009-0000-0000-0000-000000000001")]
+    [InlineData("DELETE", $"{DeletedUserUri}/roles/00000009-0000-0000-0000-000000000001")]
+    [InlineData("PUT", DeletedPersonUri)]
+    [InlineData("PUT", $"{DeletedPersonUri}/contact-details")]
+    [InlineData("DELETE", DeletedPersonUri)]
+    public async Task Change_DeletedItem_Status404(string method, string requestUri)
+    {
+        // an id that doesn't exist is a 404 as well, so make sure that these do
+        foreach (var uri in new[] { DeletedPersonUri, DeletedUserUri })
+        {
+            var (listUri, id) = (uri[..uri.LastIndexOf('/')], uri[(uri.LastIndexOf('/') + 1)..]);
+            var list = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{listUri}?Deleted=only&Id={id}").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser)), output: Output);
+            list.Content.Should().Contain($"\"id\":\"{id}\"", because: uri);
+        }
+
+        foreach (var query in new[] { "", "?Deleted=include" })
+        {
+            var request = new FluentHttpRequest(new HttpMethod(method), requestUri + query).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser)).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\"");
+            request = (method, requestUri) switch
+            {
+                ("PUT", DeletedUserUri) => request.SetJsonContent(new UpdateUser { Username = "changed-after-deletion" }),
+                ("PUT", DeletedPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Changed After Deletion" }),
+                ("PUT", $"{DeletedPersonUri}/contact-details") => request.SetJsonContent(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }),
+                _ => request,
+            };
+            (await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output)).StatusCode.Should().Be(HttpStatusCode.NotFound, because: query);
+        }
+    }
+
+    [Fact]
+    public async Task Change_DeletedRole_Status404()
+    {
+        // arrange: the seeded data has no deleted role
+        var created = await Send(new FluentHttpRequest(HttpMethod.Post, "/v1/roles").SetJsonContent(new { name = "change-deleted" }));
+        var uri = $"/v1/roles/{created.Message.Headers.GetValues("Entity-Id").Single()}";
+        (await Send(new FluentHttpRequest(HttpMethod.Delete, uri))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // act and assert
+        foreach (var (method, requestUri) in new[] { (HttpMethod.Delete, uri), (HttpMethod.Put, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Delete, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Put, uri.Replace("/v1/", "/v1/users/00000005-000f-0000-0000-000000000001/", StringComparison.Ordinal)) })
+        {
+            foreach (var query in new[] { "", "?Deleted=include" })
+                (await Send(new FluentHttpRequest(method, requestUri + query))).StatusCode.Should().Be(HttpStatusCode.NotFound, because: $"{method} {requestUri}{query}");
+        }
+
+        Task<StringHttpResponse> Send(FluentHttpRequest request) => HttpClient.SendAsyncAndReadResponseAsString(request: request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser)), output: Output);
     }
 
     // soft deleted records must never grant anything

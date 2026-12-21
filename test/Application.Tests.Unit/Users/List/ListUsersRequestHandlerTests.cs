@@ -26,12 +26,12 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     }
 
     [Fact]
-    public async Task Handle_Defaults_AllOrderedByUsername() => (await ListUsernames(new())).Should().Equal("alice", "carol", "carol.ann");
+    public async Task Handle_Defaults_AllOrderedByUsername() => (await ListUsernames(new() { CurrentUser = TestCallers.Nobody })).Should().Equal("alice", "carol", "carol.ann");
 
     [Fact]
     public async Task Handle_Defaults_DisplayNamesOfPeopleInOrderAndNullWithoutDisplayName()
     {
-        var items = (await _handler.Handle(new ListUsersRequest(), TestContext.Current.CancellationToken)).Value.Items;
+        var items = (await _handler.Handle(new ListUsersRequest { CurrentUser = TestCallers.Nobody }, TestContext.Current.CancellationToken)).Value.Items;
 
         items.Select(x => x.DisplayName).Should().Equal("Alice Display", "Carol Display", null);
         items.Select(x => x.PersonId).Should().Equal(12.ToGuid(), 11.ToGuid(), 13.ToGuid());
@@ -44,19 +44,19 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [InlineData(UsersOrderingProperty.ModifiedOn, "alice", "carol.ann", "carol")]
     [InlineData(UsersOrderingProperty.Username, "alice", "carol", "carol.ann")]
     public async Task Handle_OrderedByProperty_ExpectedOrder(UsersOrderingProperty property, params string[] expected)
-        => (await ListUsernames(new ListUsersRequest { OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected);
+        => (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new() { Property = property }] } })).Should().Equal(expected);
 
     [Fact]
     public async Task Handle_OrderedByTwoProperties_SecondUsedForEqualValuesOfFirst()
     {
         var orderingMethod = new OrderingMethod<UsersOrderingProperty> { OrderBy = [new() { Ascending = false, Property = UsersOrderingProperty.IsActive }, new() { Property = UsersOrderingProperty.CreatedOn }] };
-        (await ListUsernames(new ListUsersRequest { OrderingMethod = orderingMethod })).Should().Equal("carol.ann", "carol", "alice");
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = orderingMethod })).Should().Equal("carol.ann", "carol", "alice");
     }
 
     [Fact]
     public async Task Handle_Pagination_RequestedItemsAndTotalCount()
     {
-        var result = await _handler.Handle(new ListUsersRequest { Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
+        var result = await _handler.Handle(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Pagination = new Pagination { Count = 1, IncludeTotalCount = true, StartIndex = 1 } }, TestContext.Current.CancellationToken);
         result.Value.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new UserView(DbContext.Users.Single(x => x.Id == 1.ToGuid())) { IsActive = true, Username = "carol", PersonId = 11.ToGuid(), DisplayName = "Carol Display" });
         result.Value.TotalCount.Should().Be(3);
     }
@@ -64,11 +64,11 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [Fact]
     public async Task Handle_Filters_OnlyMatchingItems()
     {
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Id = [1.ToGuid()] } })).Should().Equal("carol");
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { IsActive = false } })).Should().Equal("alice");
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { Username = "carol" } })).Should().Equal("carol");
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { UsernameContains = "CAROL" } })).Should().Equal("carol", "carol.ann");
-        (await ListUsernames(new ListUsersRequest { Filter = new UsersFilter { IsActive = false, UsernameContains = "carol" } })).Should().BeEmpty();
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { Id = [1.ToGuid()] } })).Should().Equal("carol");
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { IsActive = false } })).Should().Equal("alice");
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { Username = "carol" } })).Should().Equal("carol");
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { UsernameContains = "CAROL" } })).Should().Equal("carol", "carol.ann");
+        (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { IsActive = false, UsernameContains = "carol" } })).Should().BeEmpty();
     }
 
     // not with the database of the other tests, since that may already return the users ordered by id

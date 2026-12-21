@@ -222,6 +222,13 @@ Accept: application/json
 
 ###
 
+// also deleted users, which have a "deleted" object; needs users.read-deleted (an administrator has it), otherwise it's a 403; use Deleted=Only for only the deleted ones
+GET {{HostAddressApi}}/v1/users?deleted=Include&orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // a test user, only seeded in development
 GET {{HostAddressApi}}/v1/users/00000005-000f-0000-0000-000000000001
 Authorization: Bearer {{AccessToken}}
