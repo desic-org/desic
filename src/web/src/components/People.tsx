@@ -12,6 +12,7 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
   { label: 'Given name', property: 'GivenName', value: (person) => person.givenName },
   { label: 'Family name', property: 'FamilyName', value: (person) => person.familyName },
   { label: 'Created', property: 'CreatedOn', value: (person) => <DateTime value={person.created.on} /> },
+  { label: 'Modified', property: 'ModifiedOn', value: (person) => <DateTime value={person.modified.on} /> },
   { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
 ]
 

@@ -10,14 +10,14 @@ import { Users } from './Users'
 describe('Users', () => {
   it('shows the users', async () => {
     const items = [
-      { ...createdAndModified('2026-01-15T12:00:00Z'), displayName: 'Ada Lovelace', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' },
+      { ...createdAndModified('2026-01-15T12:00:00Z', '2027-03-15T12:00:00Z'), displayName: 'Ada Lovelace', id: '1', isActive: true, personId: '11', username: 'ada.lovelace' },
       { ...createdAndModified('2025-01-15T12:00:00Z'), id: '2', isActive: false, personId: '12', username: 'grace.hopper' }, // no display name
     ]
     server.use(http.get('/api/v1/users', () => HttpResponse.json({ items, startIndex: 0, totalCount: 2 })))
 
     renderPage(<Users />)
 
-    expect(await screen.findByRole('row', { name: /^ada.lovelace Ada Lovelace Yes .*2026/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /^ada.lovelace Ada Lovelace Yes .*2026.*2027/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^grace.hopper No .*2025/ })).toBeInTheDocument()
     expect(screen.getByText('1-2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
@@ -66,19 +66,19 @@ describe('Users', () => {
     )
     renderPage(<Users />)
     expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created']) // not Name: the api can't sort by it
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created', 'Modified']) // not Name: the api can't sort by it
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Active')
     expect(await screen.findByRole('cell', { name: 'IsActive,Username true,true' })).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Created')
-    expect(await screen.findByRole('cell', { name: 'CreatedOn,IsActive,Username true,true,true' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Modified')
+    expect(await screen.findByRole('cell', { name: 'ModifiedOn,IsActive,Username true,true,true' })).toBeInTheDocument()
 
     // the button changes the direction of the first one
     await user.click(screen.getByRole('button', { name: 'Ascending, change to descending' }))
-    expect(await screen.findByRole('cell', { name: 'CreatedOn,IsActive,Username false,true,true' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'ModifiedOn,IsActive,Username false,true,true' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Descending, change to ascending' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('CreatedOn')
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('ModifiedOn')
   })
 
   it('goes back to the first page when the order changes', async () => {

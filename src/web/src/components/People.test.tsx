@@ -13,7 +13,7 @@ describe('People', () => {
       http.get('/api/v1/people', () =>
         HttpResponse.json({
           items: [
-            { ...createdAndModified('2026-01-01T10:00:00Z'), displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: 'Ada', id: '1', userId: '9' },
+            { ...createdAndModified('2026-01-01T10:00:00Z', '2027-03-01T10:00:00Z'), displayName: 'Ada Lovelace', familyName: 'Lovelace', givenName: 'Ada', id: '1', userId: '9' },
             { ...createdAndModified('2026-01-01T10:00:00Z'), id: '2' },
             { ...createdAndModified('2026-01-01T10:00:00Z'), familyName: 'Hopper', givenName: 'Grace', id: '3' },
           ],
@@ -25,7 +25,7 @@ describe('People', () => {
 
     renderPage(<People {...pageProps(['people.read'])} />)
 
-    expect(await screen.findByRole('row', { name: /^Ada Lovelace Ada Lovelace .* Yes$/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /^Ada Lovelace Ada Lovelace .*2026.*2027.* Yes$/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^Unnamed person .* No$/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Grace Hopper' })).toBeInTheDocument() // without a display name
   })
@@ -93,9 +93,9 @@ describe('People', () => {
     expect(await screen.findByRole('link', { name: 'Sorted by FamilyName false' })).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Sorted by Family name (descending)' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Created' }))
+    await user.click(screen.getByRole('button', { name: 'Modified' }))
 
-    expect(await screen.findByRole('link', { name: 'Sorted by CreatedOn true' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sorted by ModifiedOn true' })).toBeInTheDocument()
   })
 
   it('sorts with "Sort by" like the headers, and the button changes the direction and its name', async () => {
@@ -110,7 +110,7 @@ describe('People', () => {
     renderPage(<People {...pageProps(['people.read'])} />)
     expect(await screen.findByRole('link', { name: 'Sorted by DisplayName true' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('DisplayName')
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Name', 'Given name', 'Family name', 'Created']) // only what can be sorted
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Name', 'Given name', 'Family name', 'Created', 'Modified']) // only what can be sorted
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Family name')
 

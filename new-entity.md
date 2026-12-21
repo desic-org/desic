@@ -241,6 +241,7 @@ const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] =
   { label: 'Number', property: 'Number', value: (invoice) => <ListLink to={`/invoices/${invoice.id}`}>{invoice.number}</ListLink> },
   { label: 'Description', value: (invoice) => invoice.description }, // no property: the api can't sort by it
   { label: 'Created', property: 'CreatedOn', value: (invoice) => <DateTime value={invoice.created.on} /> },
+  { label: 'Modified', property: 'ModifiedOn', value: (invoice) => <DateTime value={invoice.modified.on} /> },
 ]
 
 const filters: FilterOf<'/v1/invoices'>[] = [
@@ -267,6 +268,7 @@ export function Invoices({ user }: PageProps) {
 - `path` is the endpoint of the list, which has to be divided into pages. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button. Don't build a search box or another control to filter with.
 - The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more) and `yesNo` for a boolean. There is no kind for a date or a fixed set of values yet, although `text` compiles for them. Its label is also the start of its badge, e.g. "Number contains: 2026".
+- Show when an item was created and when it was last modified, as in the example, if the entity has these dates.
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/phoneNumbers.ts)).
 
