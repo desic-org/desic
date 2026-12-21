@@ -9,6 +9,7 @@ public enum PeopleOrderingProperty
 {
     DisplayName, // default value
     CreatedOn,
+    DeletedOn,
     FamilyName,
     GivenName,
     Id,

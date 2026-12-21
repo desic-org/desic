@@ -5,7 +5,7 @@ using Desic.Domain.EntityTypes;
 namespace Desic.Application.Common.Extensions;
 
 // applies the filters that lists share
-// the compiler picks the method that fits both the filter and T: if T isn't known to be modifiable it silently picks the one for created, and the filters for modified do nothing
+// the compiler picks the method that fits both the filter and T: if T isn't known to be modifiable it silently picks the one for created, and the filters for modified do nothing (the same for deleted)
 internal static class CommonFilterExtensions
 {
     public static IQueryable<T> ApplyCommonFilters<T>(this IQueryable<T> source, BaseFilter filter) where T : IReadOnlyGuidId
@@ -36,6 +36,21 @@ internal static class CommonFilterExtensions
         }
         if (filter.ModifiedOnMax != null) result = result.Where(x => x.ModifiedOn <= filter.ModifiedOnMax);
         if (filter.ModifiedOnMin != null) result = result.Where(x => x.ModifiedOn >= filter.ModifiedOnMin);
+        return result;
+    }
+
+    // Deleted itself is applied by WithDeleted
+    public static IQueryable<T> ApplyCommonFilters<T>(this IQueryable<T> source, SoftDeletableFilter filter) where T : IReadOnlySoftDeletableEntity
+    {
+        var result = source.ApplyCommonFilters((ModifiableFilter)filter);
+        if (filter.DeletedById != null) result = result.Where(x => x.DeletedById != null && filter.DeletedById.Contains(x.DeletedById.Value));
+        if (filter.DeletedByTypeKey != null)
+        {
+            var typeIds = GetTypeIds(filter.DeletedByTypeKey);
+            result = result.Where(x => x.DeletedByTypeId != null && typeIds.Contains(x.DeletedByTypeId.Value));
+        }
+        if (filter.DeletedOnMax != null) result = result.Where(x => x.DeletedOn <= filter.DeletedOnMax);
+        if (filter.DeletedOnMin != null) result = result.Where(x => x.DeletedOn >= filter.DeletedOnMin);
         return result;
     }
 

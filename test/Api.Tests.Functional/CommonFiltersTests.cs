@@ -16,12 +16,12 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
 {
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
     private static readonly string[] _filters = ["Id", "CreatedById", "CreatedByTypeKey", "CreatedOnMax", "CreatedOnMin", "ModifiedById", "ModifiedByTypeKey", "ModifiedOnMax", "ModifiedOnMin"];
-    private static readonly string[] _deletedFilters = ["Deleted"];
+    private static readonly string[] _deletedFilters = ["Deleted", "DeletedById", "DeletedByTypeKey", "DeletedOnMax", "DeletedOnMin"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithDeleted = ["/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/entity-types", "/v1/iana-time-zones"]; // their items don't have an id
 
-    // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user; one with deleted items also needs one of those, which this test can add itself)
+    // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user; one with deleted items also needs one of those and a newer one that isn't deleted, which this test can add itself)
     [Fact]
     public async Task List_EveryList_CommonFiltersAppliedAndValidated()
     {
@@ -38,6 +38,9 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         foreach (var uri in _urisWithDeleted)
             lists[uri].Parameters!.Select(x => x.Name).Should().Contain(_deletedFilters, because: uri);
         await Delete(await Add("/v1/roles", new { name = "deleted-role" })); // the seeded data has none
+        // items that are newer than the deleted ones, so that the order by DeletedOn differs from the one by CreatedOn and ModifiedOn
+        await Add("/v1/roles", new { name = "after-the-deleted-role" });
+        await Add("/v1/users", new { username = "after-the-deleted-user" }); // also adds a person
 
         foreach (var (uri, operation) in lists)
         {
@@ -62,9 +65,23 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
                 (await Count(uri, $"Id={deletedId}")).Total.Should().Be(0, because: $"{uri}: {deletedId} is deleted");
                 (await AreDeleted("Deleted=Only")).Should().OnlyContain(x => x, because: $"{uri}: deleted items need a deleted object to recognize them (does its view derive from SoftDeletableModel?)");
                 (await AreDeleted("Deleted=Exclude")).Should().OnlyContain(x => !x, because: uri);
+                await Check("DeletedById", matches: null, expected: 0, matchesNothing: $"Deleted=Include&DeletedById={AnyId}", invalid: $"Deleted=Include&DeletedById[]={AnyId}");
+                await Check("DeletedByTypeKey", matches: "Deleted=Include&DeletedByTypeKey=labl&DeletedByTypeKey=proc&DeletedByTypeKey=user", expected: totalDeleted, matchesNothing: "Deleted=Include&DeletedByTypeKey=ctry", invalid: "DeletedByTypeKey=user");
+                await Check("DeletedOnMax", matches: "Deleted=Include&DeletedOnMax=2999-01-01T00:00:00Z", expected: totalDeleted, matchesNothing: "Deleted=Include&DeletedOnMax=1900-01-01T00:00:00Z", invalid: "DeletedOnMax=2999-01-01T00:00:00Z");
+                await Check("DeletedOnMin", matches: "Deleted=Include&DeletedOnMin=1900-01-01T00:00:00Z", expected: totalDeleted, matchesNothing: "Deleted=Include&DeletedOnMin=2999-01-01T00:00:00Z", invalid: "DeletedOnMin=1900-01-01T00:00:00Z");
+                foreach (var order in new[] { "CreatedOn", "ModifiedOn" })
+                    (await AreDeleted($"Deleted=Include&OrderBy={order}&Asc=false")).Should().StartWith(false, because: $"{uri} needs an item that isn't deleted and is newer than the deleted ones, otherwise ordering by {order} instead of DeletedOn isn't noticed");
+                // no date is before all dates
+                (await AreDeleted("Deleted=Include&OrderBy=DeletedOn&Asc=true")).Should().BeInAscendingOrder(because: uri).And.StartWith(false, because: uri);
+                (await AreDeleted("Deleted=Include&OrderBy=DeletedOn&Asc=false")).Should().BeInDescendingOrder(because: uri).And.StartWith(true, because: uri);
             }
 
-            async Task<IEnumerable<bool>> AreDeleted(string query) => JsonNode.Parse((await Send($"{uri}?{query}")).Content!)!["items"]!.AsArray().Select(x => x!["deleted"] != null);
+            async Task<List<bool>> AreDeleted(string query)
+            {
+                var response = await Send($"{uri}?{query}");
+                response.StatusCode.Should().Be(HttpStatusCode.OK, because: $"{uri}?{query}");
+                return [.. JsonNode.Parse(response.Content!)!["items"]!.AsArray().Select(x => x!["deleted"] != null)];
+            }
 
             async Task Check(string filter, string? matches, int expected, string matchesNothing, string invalid)
             {
@@ -95,6 +112,9 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [InlineData("Deleted=true")]
     [InlineData("Deleted=3")]
     [InlineData("Deleted=Include,Only")]
+    [InlineData($"DeletedById={AnyId}")]
+    [InlineData($"DeletedById={AnyId}&Deleted=exclude")]
+    [InlineData("DeletedOnMin=2026-12-09&Deleted=only")]
     public async Task List_InvalidValues_Status400KeyedByFilter(string query)
         => AssertInvalid(await Send($"/v1/roles?{query}"), filter: query[..query.IndexOfAny(['=', '['])], because: query);
 

@@ -13,10 +13,22 @@ public abstract record SoftDeletableFilter : ModifiableFilter
     [DefaultValue(DeletedItems.Exclude)]
     public DeletedItems Deleted { get; init; }
 
+    [Description(Filters.DescriptionDeletedById)]
+    public IReadOnlyList<Guid>? DeletedById { get; init; }
+
+    [Description(Filters.DescriptionDeletedByTypeKey)]
+    public IReadOnlyList<string>? DeletedByTypeKey { get; init; }
+
+    [Description(Filters.DescriptionDeletedOnMax)]
+    public DateTime? DeletedOnMax { get; init; }
+
+    [Description(Filters.DescriptionDeletedOnMin)]
+    public DateTime? DeletedOnMin { get; init; }
+
     protected override bool PrintMembers(StringBuilder builder)
     {
         base.PrintMembers(builder);
-        builder.Append(CultureInfo.InvariantCulture, $", Deleted = {Deleted}");
+        builder.Append(CultureInfo.InvariantCulture, $", Deleted = {Deleted}, DeletedById = {Print(DeletedById)}, DeletedByTypeKey = {Print(DeletedByTypeKey)}, DeletedOnMax = {DeletedOnMax:O}, DeletedOnMin = {DeletedOnMin:O}");
         return true;
     }
 }

@@ -9,7 +9,7 @@ public class ListRolesRequestValidator : AbstractValidator<ListRolesRequest>
     public ListRolesRequestValidator()
     {
         // the property names are cleared so failures are keyed by the query parameter ("OrderBy", not "OrderingMethod.OrderBy")
-        RuleFor(x => x.Filter).SetValidator(new ModifiableFilterValidator()).OverridePropertyName(string.Empty);
+        RuleFor(x => x.Filter).SetValidator(new SoftDeletableFilterValidator()).OverridePropertyName(string.Empty);
         RuleFor(x => x.OrderingMethod).SetValidator(new OrderingMethodValidator()).OverridePropertyName(string.Empty);
     }
 }

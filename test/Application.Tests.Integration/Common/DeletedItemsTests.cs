@@ -84,6 +84,59 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         async Task<IEnumerable<Guid>> ListRoles(DeletedItems deleted) => (await Send(new ListRolesRequest { CurrentUser = CallerWith(Permissions.Roles.ReadDeleted), Filter = new RolesFilter { Deleted = deleted, Name = "same-name" } })).Value.Items.Select(x => x.Id);
     }
 
+    [Fact]
+    public async Task ListRolesRequestSend_DeletedOnAndBy_OnlyMatchingDeletedRoles()
+    {
+        // arrange
+        await AddRole("filter-present");
+        var (first, second) = (await AddRole("filter-first"), await AddRole("filter-second"));
+        await Send(new DeleteRoleRequest { Id = first });
+        await Task.Delay(20, Ct); // the clock can be less precise than the databases, which store all decimals
+        await Send(new DeleteRoleRequest { Id = second });
+        var all = (await Send(new ListRolesRequest { CurrentUser = _administrator, Filter = new RolesFilter { Deleted = DeletedItems.Only, NameContains = "filter-" } })).Value.Items;
+        var (firstOn, secondOn) = (all.Single(x => x.Id == first).Deleted!.On, all.Single(x => x.Id == second).Deleted!.On);
+        var by = all.First().Deleted!.By;
+        firstOn.Should().BeBefore(secondOn);
+
+        // act and assert
+        foreach (var deleted in new[] { DeletedItems.Include, DeletedItems.Only })
+        {
+            (await Names(new() { Deleted = deleted, DeletedOnMin = firstOn })).Should().BeEquivalentTo("filter-first", "filter-second"); // not the one that isn't deleted
+            (await Names(new() { Deleted = deleted, DeletedOnMin = firstOn.AddTicks(1) })).Should().BeEquivalentTo("filter-second");
+            (await Names(new() { Deleted = deleted, DeletedOnMax = firstOn })).Should().BeEquivalentTo("filter-first");
+            (await Names(new() { Deleted = deleted, DeletedOnMax = firstOn.AddTicks(-1) })).Should().BeEmpty();
+            (await Names(new() { Deleted = deleted, DeletedOnMin = secondOn, DeletedOnMax = firstOn })).Should().BeEmpty();
+            (await Names(new() { Deleted = deleted, DeletedById = [by.Id, Guid.CreateVersion7()] })).Should().BeEquivalentTo("filter-first", "filter-second");
+            (await Names(new() { Deleted = deleted, DeletedById = [Guid.CreateVersion7()] })).Should().BeEmpty();
+            (await Names(new() { Deleted = deleted, DeletedByTypeKey = [by.Type.Key, "user"] })).Should().BeEquivalentTo("filter-first", "filter-second");
+            (await Names(new() { Deleted = deleted, DeletedByTypeKey = ["ctry"] })).Should().BeEmpty();
+        }
+
+        async Task<IEnumerable<string>> Names(RolesFilter filter) => (await Send(new ListRolesRequest { CurrentUser = _administrator, Filter = filter with { NameContains = "filter-" } })).Value.Items.Select(x => x.Name);
+    }
+
+    // the same on every database: the ones that aren't deleted have no date, which is before all dates
+    [Fact]
+    public async Task ListRolesRequestSend_OrderedByDeletedOn_NotDeletedFirstOrLast()
+    {
+        // arrange
+        var (first, present, second) = (await AddRole("order-1"), await AddRole("order-2"), await AddRole("order-3"));
+        await Send(new DeleteRoleRequest { Id = first });
+        await Task.Delay(20, Ct);
+        await Send(new DeleteRoleRequest { Id = second });
+
+        // act and assert
+        (await Ids(ascending: true)).Should().Equal(present, first, second);
+        (await Ids(ascending: false)).Should().Equal(second, first, present);
+
+        async Task<IEnumerable<Guid>> Ids(bool ascending) => (await Send(new ListRolesRequest
+        {
+            CurrentUser = _administrator,
+            Filter = new RolesFilter { Deleted = DeletedItems.Include, NameContains = "order-" },
+            OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = RolesOrderingProperty.DeletedOn }] },
+        })).Value.Items.Select(x => x.Id);
+    }
+
     // so an integration that asks what was modified gets what was deleted at the right moment
     [Fact]
     public async Task ListRequestsSend_DeletedItems_ModifiedAndDeletedAtTheSameMoment()

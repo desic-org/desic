@@ -229,6 +229,13 @@ Accept: application/json
 
 ###
 
+// deleted since a moment, the last one first; expected: 400 without deleted=Only or deleted=Include
+GET {{HostAddressApi}}/v1/users?deleted=Only&deletedOnMin=2026-01-01T00:00:00Z&orderBy=DeletedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // a test user, only seeded in development
 GET {{HostAddressApi}}/v1/users/00000005-000f-0000-0000-000000000001
 Authorization: Bearer {{AccessToken}}

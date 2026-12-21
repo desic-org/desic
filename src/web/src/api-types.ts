@@ -505,7 +505,7 @@ export interface components {
             items: components["schemas"]["UserView"][];
         };
         /** @enum {unknown} */
-        PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
+        PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "DeletedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
         Person: {
             displayName?: null | string;
             displayNameSource: components["schemas"]["ValueSource"];
@@ -590,7 +590,7 @@ export interface components {
             id: string;
         };
         /** @enum {unknown} */
-        RolesOrderingProperty: "Name" | "CreatedOn" | "Id" | "ModifiedOn";
+        RolesOrderingProperty: "Name" | "CreatedOn" | "DeletedOn" | "Id" | "ModifiedOn";
         RoleView: {
             name: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
@@ -645,7 +645,7 @@ export interface components {
             permissions: string[];
         };
         /** @enum {unknown} */
-        UsersOrderingProperty: "Username" | "CreatedOn" | "Id" | "IsActive" | "ModifiedOn";
+        UsersOrderingProperty: "Username" | "CreatedOn" | "DeletedOn" | "Id" | "IsActive" | "ModifiedOn";
         UserView: {
             isActive: boolean;
             /** Format: uuid */
@@ -1344,6 +1344,14 @@ export interface operations {
                 NameContains?: string;
                 /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
+                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                DeletedById?: string[];
+                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                DeletedByTypeKey?: string[];
+                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMax?: string;
+                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMin?: string;
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
@@ -1889,6 +1897,14 @@ export interface operations {
                 NameContains?: string;
                 /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
+                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                DeletedById?: string[];
+                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                DeletedByTypeKey?: string[];
+                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMax?: string;
+                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMin?: string;
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
@@ -2616,6 +2632,14 @@ export interface operations {
                 UsernameContains?: string;
                 /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
+                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                DeletedById?: string[];
+                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                DeletedByTypeKey?: string[];
+                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMax?: string;
+                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                DeletedOnMin?: string;
                 /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
                 ModifiedById?: string[];
                 /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */

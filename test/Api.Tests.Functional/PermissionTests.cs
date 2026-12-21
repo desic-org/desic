@@ -46,9 +46,11 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.ReadContactDetails, HttpStatusCode.NotFound)]
     [InlineData("DELETE", UnknownPersonUri, Permissions.People.Delete, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/people?Deleted=only&DeletedOnMin=2000-01-01T00:00:00Z", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.Read, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users?Deleted=only&OrderBy=DeletedOn&Asc=false", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]

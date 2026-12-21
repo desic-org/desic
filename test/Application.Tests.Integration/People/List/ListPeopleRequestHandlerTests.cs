@@ -19,6 +19,7 @@ public class ListPeopleRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     // and that people without names (null) are not repeated or missing between pages
     [Theory]
     [InlineData(PeopleOrderingProperty.CreatedOn)]
+    [InlineData(PeopleOrderingProperty.DeletedOn)]
     [InlineData(PeopleOrderingProperty.DisplayName)]
     [InlineData(PeopleOrderingProperty.FamilyName)]
     [InlineData(PeopleOrderingProperty.GivenName)]

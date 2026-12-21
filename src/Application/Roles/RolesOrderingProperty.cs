@@ -9,6 +9,7 @@ public enum RolesOrderingProperty
 {
     Name, // default value
     CreatedOn,
+    DeletedOn,
     Id,
     ModifiedOn,
 }

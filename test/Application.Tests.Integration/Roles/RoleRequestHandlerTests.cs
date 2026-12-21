@@ -39,6 +39,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     // also verifies that the database accepts each property together with the id that is added at the end, including the id itself
     [Theory]
     [InlineData(RolesOrderingProperty.CreatedOn)]
+    [InlineData(RolesOrderingProperty.DeletedOn)]
     [InlineData(RolesOrderingProperty.Id)]
     [InlineData(RolesOrderingProperty.ModifiedOn)]
     [InlineData(RolesOrderingProperty.Name)]

@@ -1190,6 +1190,47 @@
             }
           },
           {
+            "name": "DeletedById",
+            "in": "query",
+            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "DeletedByTypeKey",
+            "in": "query",
+            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "DeletedOnMax",
+            "in": "query",
+            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "DeletedOnMin",
+            "in": "query",
+            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "ModifiedById",
             "in": "query",
             "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
@@ -2082,6 +2123,47 @@
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
+            }
+          },
+          {
+            "name": "DeletedById",
+            "in": "query",
+            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "DeletedByTypeKey",
+            "in": "query",
+            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "DeletedOnMax",
+            "in": "query",
+            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "DeletedOnMin",
+            "in": "query",
+            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -3152,6 +3234,47 @@
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
+            }
+          },
+          {
+            "name": "DeletedById",
+            "in": "query",
+            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "DeletedByTypeKey",
+            "in": "query",
+            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "DeletedOnMax",
+            "in": "query",
+            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "DeletedOnMin",
+            "in": "query",
+            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -4459,6 +4582,7 @@
         "enum": [
           "DisplayName",
           "CreatedOn",
+          "DeletedOn",
           "FamilyName",
           "GivenName",
           "Id",
@@ -4818,6 +4942,7 @@
         "enum": [
           "Name",
           "CreatedOn",
+          "DeletedOn",
           "Id",
           "ModifiedOn"
         ]
@@ -5079,6 +5204,7 @@
         "enum": [
           "Username",
           "CreatedOn",
+          "DeletedOn",
           "Id",
           "IsActive",
           "ModifiedOn"

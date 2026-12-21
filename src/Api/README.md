@@ -82,11 +82,13 @@ Every endpoint must state who can call it, normally with `[RequirePermission(...
 
 Deleting a user, person or role keeps its record. The lists of users, people and roles have the option `Deleted` to return them:
 
-| `Deleted`             | Returns                                                                             |
+| `Deleted`             | Returns                                                                              |
 |-----------------------|--------------------------------------------------------------------------------------|
 | `Exclude` or not sent | only items that aren't deleted, also for someone who may read deleted ones           |
 | `Include`             | all items; the deleted ones have a `deleted` object that says when and by whom       |
 | `Only`                | only deleted items                                                                   |
+
+Deleted items can be filtered by when and by whom they were deleted (`DeletedOnMin`, `DeletedOnMax`, `DeletedById` and `DeletedByTypeKey`). These filters can only be used with `Include` or `Only`, otherwise they are a 400, and they only find deleted items, also with `Include`. The lists can also be ordered by `DeletedOn`. Items that aren't deleted have no such date: they come first, or last with the newest first (`Asc=false`).
 
 `Include` and `Only` need a permission in addition to the one to read the items: `users.read-deleted`, `people.read-deleted` or `roles.read-deleted`. Without it the answer is a 403 (`urn:problem-type:permission-required`) that names it, whether or not there are deleted items. Before giving someone one of these permissions:
 
@@ -157,7 +159,7 @@ A value that is present is set and then belongs to the identity provider; a clai
 
 ## Filters of Lists
 
-The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, see [Deleted Items](#deleted-items).
+The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, and filter those by when and by whom they were deleted, see [Deleted Items](#deleted-items).
 
 The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
 
@@ -167,7 +169,7 @@ Every date with a time in an answer is in UTC, e.g. `2026-12-09T15:05:00Z`. The 
 
 A date with a time in an address, such as the filter `CreatedOnMin`, can have any offset and is converted to UTC. It has exactly one notation: the date, the time with seconds, and the offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Only decimals of the seconds are optional, so a date from an answer can be used as it is. Write the `+` of a positive offset as `%2B`, because a plain `+` in an address is a space. Anything else is a 400 for that parameter, also an empty value or more than one.
 
-Lists can be filtered by when an item was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `ModifiedOnMin` and `ModifiedOnMax`, which all include the moment itself). What counts as a modification of an item:
+Lists can be filtered by when an item was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `ModifiedOnMin` and `ModifiedOnMax`), and those with deleted items by when one was deleted (`DeletedOnMin` and `DeletedOnMax`). All of them include the moment itself. What counts as a modification of an item:
 
 - A user: not a change of their roles, permissions or name (`displayName`, which belongs to their person).
 - A role: not a change of its permissions.

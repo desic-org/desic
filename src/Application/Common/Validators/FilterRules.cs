@@ -1,4 +1,5 @@
 using Desic.Application.Common.Infrastructure;
+using Desic.Application.Common.Models;
 using Desic.Domain.EntityTypes;
 using FluentValidation;
 
@@ -18,4 +19,10 @@ internal static class FilterRules
             .ValidValueCount()
             .Must(x => x is null || x.All(key => key is not null && SystemEntityTypes.GetByKey(key) is not null)) // an empty value in the address becomes null
             .WithMessage("{PropertyName} must only have keys of existing entity types, e.g. user");
+
+    // without the option nothing deleted is read, so the filter would never find anything
+    internal static IRuleBuilderOptions<T, TValue> OnlyWithDeleted<T, TValue>(this IRuleBuilder<T, TValue> ruleBuilder) where T : SoftDeletableFilter
+        => ruleBuilder
+            .Must((filter, x) => x is null || filter.Deleted != DeletedItems.Exclude)
+            .WithMessage($"{{PropertyName}} can only be used with {nameof(SoftDeletableFilter.Deleted)}=Include or {nameof(SoftDeletableFilter.Deleted)}=Only");
 }

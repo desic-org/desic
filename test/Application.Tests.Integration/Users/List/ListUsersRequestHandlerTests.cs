@@ -15,6 +15,7 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     // also verifies that the database accepts each property together with the id that is added at the end, including the id itself
     [Theory]
     [InlineData(UsersOrderingProperty.CreatedOn)]
+    [InlineData(UsersOrderingProperty.DeletedOn)]
     [InlineData(UsersOrderingProperty.Id)]
     [InlineData(UsersOrderingProperty.IsActive)]
     [InlineData(UsersOrderingProperty.ModifiedOn)]

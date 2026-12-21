@@ -8,6 +8,7 @@ internal sealed class PeopleOrderer : EnumQueryableOrderer<PeopleOrderingPropert
     public PeopleOrderer()
     {
         Map(PeopleOrderingProperty.CreatedOn, x => x.CreatedOn);
+        Map(PeopleOrderingProperty.DeletedOn, x => x.DeletedOn);
         Map(PeopleOrderingProperty.DisplayName, x => x.DisplayName);
         Map(PeopleOrderingProperty.FamilyName, x => x.FamilyName);
         Map(PeopleOrderingProperty.GivenName, x => x.GivenName);

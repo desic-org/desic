@@ -9,6 +9,7 @@ public enum UsersOrderingProperty
 {
     Username, // default value
     CreatedOn,
+    DeletedOn,
     Id,
     IsActive,
     ModifiedOn,
