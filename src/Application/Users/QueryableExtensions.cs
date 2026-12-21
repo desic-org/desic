@@ -21,7 +21,6 @@ public static class QueryableExtensions
     public static IOrderedQueryable<User> OrderBy(this IQueryable<User> source, IOrderingMethod<UsersOrderingProperty> orderingMethod)
         => new UsersOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
 
-    // also used in a query that ignores the soft delete filter: see WithDeleted before reading another table here
     public static IQueryable<UserView> SelectToView(this IQueryable<User> source, IQueryable<Person> people)
         => source.Select(x => new UserView(x) { IsActive = x.IsActive, Username = x.Username, PersonId = x.PersonId, DisplayName = people.Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() });
 }

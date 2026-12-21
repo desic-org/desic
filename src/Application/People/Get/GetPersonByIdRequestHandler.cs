@@ -26,9 +26,9 @@ public sealed class GetPersonByIdRequestHandler(ILogger<GetPersonByIdRequestHand
         var people = _dbContext.People.WithDeleted(request.Deleted, currentUser, Permissions.People.ReadDeleted, _logger, LogEventId, request.Id);
         if (people.IsFailure) return people.Error;
 
-        // one query, so that the user of a deleted person is found as well
+        // a person and their user are always deleted together
         var found = await people.Value.GetEntityByIdQuery(request.Id)
-            .Select(x => new { Person = x, UserId = _dbContext.Users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() })
+            .Select(x => new { Person = x, UserId = _dbContext.Users.IgnoreSoftDeleteFilter().Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() })
             .FirstOrDefaultAsync(cancellationToken);
         if (found == null)
         {

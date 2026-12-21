@@ -52,9 +52,9 @@ public class DeletedItemsQueriesTests
         AssertLogged($"User {user.Id} reads deleted Role records ({deleted}, id: (null))");
     }
 
-    // the filter must never be ignored in a query that decides access, unless that refuses deleted records itself, and it is always ignored in the whole query, even when only a subquery asks for it;
-    // so when this test fails, first check that the new use can't return or use deleted records without the permission of this entity, and that no other table in its query shows records that were removed (see WithDeleted), and only then add it here
-    // it doesn't notice a use that moves to another query in the same file, or another table in a query that is already here
+    // the filter must never be ignored in a query that decides access, unless that refuses deleted records itself;
+    // so when this test fails, first check that the new use can't return or use deleted records without the permission of this entity, and doesn't show records that were removed (see WithDeleted), and only then add it here
+    // it doesn't notice a use that moves to another query in the same file, or a query with a use here that reads the same table again, for which the filter is then ignored too
     // GetDatabaseValues and Reload (of an entry), SqlQuery and GetDbConnection never use the filter
     [Fact]
     public void SoftDeleteFilterIgnored_InSourceCode_OnlyWhereItIsKnownToBeSafe()
@@ -71,14 +71,14 @@ public class DeletedItemsQueriesTests
         {
             ["Application/Authorization/DeletedItemsQueries.cs"] = 1, // after the check of the permission
             ["Application/Common/Infrastructure/QueryFilters.cs"] = 1, // the method itself
-            ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 3, // the person with their user, and contact details with the same deleted date as the person
-            ["Application/People/List/ListPeopleRequestHandler.cs"] = 1, // with their user
+            ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 4, // the person, their user, and contact details with the same deleted date as the person
+            ["Application/People/List/ListPeopleRequestHandler.cs"] = 2, // the person and their user
             ["Application/Roles/Get/GetRoleByIdRequestHandler.cs"] = 1, // the permissions are in their own query
             ["Application/Roles/List/ListRolesRequestHandler.cs"] = 1, // only the role
             ["Application/Users/Create/CreateUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Current/GetCurrentUserRequestHandler.cs"] = 1, // only to tell a deleted user, who gets no access, from a login that isn't registered
-            ["Application/Users/Get/GetUserByIdRequestHandler.cs"] = 1, // with their person
-            ["Application/Users/List/ListUsersRequestHandler.cs"] = 1, // with their person
+            ["Application/Users/Get/GetUserByIdRequestHandler.cs"] = 2, // the user and their person
+            ["Application/Users/List/ListUsersRequestHandler.cs"] = 2, // the user and their person
             ["Application/Users/Register/RegisterUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Update/UpdateUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Infrastructure/Data/UserRoles/AdministratorSeeder.cs"] = 2, // a login of a deleted user is refused, and whether a username exists

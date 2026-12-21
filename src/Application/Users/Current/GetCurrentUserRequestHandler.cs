@@ -22,10 +22,9 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
         // soft deleted users are included to tell them apart from logins that aren't registered
         var user = await (
             from identity in _dbContext.UserIdentities
-            join u in _dbContext.Users on identity.UserId equals u.Id
+            join u in _dbContext.Users.IgnoreSoftDeleteFilter() on identity.UserId equals u.Id
             where identity.Issuer == request.Identity.Issuer && identity.Subject == request.Identity.Subject
             select new { u.Id, u.Username, u.IsActive, u.DeletedOn, u.PersonId, LoginId = identity.Id, identity.ProfileHash, identity.ProfileTokenIssuedOn })
-            .IgnoreSoftDeleteFilter()
             .SingleOrDefaultAsync(cancellationToken);
 
         if (user == null)
@@ -51,7 +50,7 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
         };
     }
 
-    // never use IgnoreSoftDeleteFilter here (so this can't be combined with the query above): soft deleted records must not grant anything
+    // never use IgnoreSoftDeleteFilter here, and keep it apart from the query above, which does: soft deleted records must not grant anything
     private async Task<(IReadOnlySet<string> Permissions, bool IsAdministrator)> GetPermissions(Guid userId, CancellationToken cancellationToken)
     {
         // Roles is joined to exclude soft deleted roles

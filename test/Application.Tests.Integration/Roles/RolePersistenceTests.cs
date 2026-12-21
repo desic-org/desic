@@ -124,7 +124,7 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         await AssertIds(dbContext.UserRoles.Where(x => x.RoleId == role.Id), oldUserRole.Id, newUserRole.Id);
         await AssertIds(dbContext.UserPermissions.Where(x => x.UserId == _userId && x.Permission == Permissions.Countries.Read), oldUserPermission.Id, newUserPermission.Id);
 
-        static async Task AssertIds<T>(IQueryable<T> query, Guid deletedId, Guid currentId) where T : BaseEntity
+        static async Task AssertIds<T>(IQueryable<T> query, Guid deletedId, Guid currentId) where T : SoftDeletableEntity
         {
             (await query.Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(currentId);
             (await query.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo([deletedId, currentId]);

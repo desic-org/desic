@@ -24,7 +24,8 @@ public sealed class ListPeopleRequestHandler(ILogger<ListPeopleRequestHandler> l
 
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = people.Value.ApplyFilter(filter: request.Filter, users: _dbContext.Users).OrderBy(orderingMethod: request.OrderingMethod).SelectToView(users: _dbContext.Users);
+        var users = _dbContext.Users.IgnoreSoftDeleteFilter(); // a person and their user are always deleted together
+        var query = people.Value.ApplyFilter(filter: request.Filter, users: users).OrderBy(orderingMethod: request.OrderingMethod).SelectToView(users: users);
         return await query.ToListResultAsync<PersonView, ListPeopleResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

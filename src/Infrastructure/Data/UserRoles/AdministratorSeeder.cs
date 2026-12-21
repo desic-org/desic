@@ -70,10 +70,9 @@ public sealed class AdministratorSeeder(ApplicationDbContext context, ILogger<Ad
     {
         var user = await (
             from userIdentity in _context.UserIdentities
-            join u in _context.Users on userIdentity.UserId equals u.Id
+            join u in _context.Users.IgnoreSoftDeleteFilter() on userIdentity.UserId equals u.Id // to not treat the login of a deleted user as not registered
             where userIdentity.Issuer == identity.Issuer && userIdentity.Subject == identity.Subject
             select new { u.Id, u.IsActive, u.DeletedOn })
-            .IgnoreSoftDeleteFilter() // to not treat the login of a deleted user as not registered
             .SingleOrDefaultAsync(cancellationToken);
         if (user != null && (!user.IsActive || user.DeletedOn != null)) throw new InvalidOperationException($"The configured administrator's login belongs to a disabled or deleted user: {user.Id}");
         return user?.Id;

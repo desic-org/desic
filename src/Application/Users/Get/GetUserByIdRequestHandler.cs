@@ -1,6 +1,7 @@
 ﻿using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
@@ -21,9 +22,9 @@ public sealed class GetUserByIdRequestHandler(ILogger<GetUserByIdRequestHandler>
         var users = _dbContext.Users.WithDeleted(request.Deleted, request.CurrentUser, Permissions.Users.ReadDeleted, _logger, LogEventId, request.Id);
         if (users.IsFailure) return users.Error;
 
-        // one query, so that the person of a deleted user is found as well
+        // a user and their person are always deleted together
         var found = await users.Value.GetEntityByIdQuery(request.Id)
-            .Select(x => new { User = x, DisplayName = _dbContext.People.Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() })
+            .Select(x => new { User = x, DisplayName = _dbContext.People.IgnoreSoftDeleteFilter().Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() })
             .FirstOrDefaultAsync(cancellationToken);
         if (found == null)
         {
