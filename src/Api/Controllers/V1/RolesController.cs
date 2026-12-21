@@ -13,6 +13,7 @@ using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
@@ -50,8 +51,8 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [RequirePermission(Permissions.Roles.Read)]
     [ProducesResponseType(typeof(RoleModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RoleModel>> Get([FromRoute] Guid id, CancellationToken cancellationToken)
-        => ToActionResult(await _mediator.Send(new GetRoleByIdRequest { Id = id }, cancellationToken));
+    public async Task<ActionResult<RoleModel>> Get([FromRoute] Guid id, [FromQuery(Name = nameof(SoftDeletableFilter.Deleted)), DefaultValue(DeletedItems.Exclude), Description(DeletedDescription)] DeletedItems deleted, CancellationToken cancellationToken)
+        => ToActionResult(await _mediator.Send(new GetRoleByIdRequest { CurrentUser = CurrentUser, Deleted = deleted, Id = id }, cancellationToken));
 
     [HttpPost]
     [RequirePermission(Permissions.Roles.Manage)]

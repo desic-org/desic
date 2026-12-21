@@ -25,7 +25,7 @@ public static class Permissions
         public const string Delete = "people.delete";
         public const string Read = "people.read"; // names, locale and time zone
         public const string ReadContactDetails = "people.read-contact-details"; // email addresses and phone numbers; also needed to change them
-        public const string ReadDeleted = "people.read-deleted"; // deleted people, in addition to Read, which decides what is shown of them
+        public const string ReadDeleted = "people.read-deleted"; // deleted people, in addition to Read; Read and ReadContactDetails decide what is shown of them, as for people who aren't deleted
         public const string Update = "people.update"; // change a person and its contact details
     }
 

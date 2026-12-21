@@ -1,18 +1,25 @@
 using AwesomeAssertions;
 using Desic.Application.Authorization;
+using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Common.Models;
 using Desic.Application.People;
+using Desic.Application.People.Get;
 using Desic.Application.People.List;
 using Desic.Application.Roles;
 using Desic.Application.Roles.Delete;
+using Desic.Application.Roles.Get;
 using Desic.Application.Roles.List;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Delete;
+using Desic.Application.Users.Get;
 using Desic.Application.Users.List;
 using Desic.Domain.Authorization;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
+using Desic.Domain.PhoneNumbers;
+using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.Users;
 using Desic.Testing.Integration.Db;
@@ -153,13 +160,102 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     [Theory]
     [InlineData(DeletedItems.Include)]
     [InlineData(DeletedItems.Only)]
-    public async Task ListRequestsSend_WithoutPermission_PermissionRequiredError(DeletedItems deleted)
+    public async Task RequestsSend_WithoutPermission_SameErrorWhetherOrNotTheItemExists(DeletedItems deleted)
     {
+        // arrange
+        var users = new[] { await AddUserOnce($"denied-{deleted}", delete: true), await AddUserOnce($"denied-present-{deleted}"), Guid.CreateVersion7() };
+        var people = new[] { await PersonIdOf(users[0]), await PersonIdOf(users[1]), Guid.CreateVersion7() };
+        var roles = new[] { await AddRole($"denied-{deleted}"), await AddRole($"denied-present-{deleted}"), Guid.CreateVersion7() };
+        (await Send(new DeleteRoleRequest { Id = roles[0] })).IsSuccess.Should().BeTrue();
         var caller = new CurrentUser(Id: Guid.CreateVersion7(), Username: "caller", Permissions: Permissions.All.Except([Permissions.Users.ReadDeleted, Permissions.People.ReadDeleted, Permissions.Roles.ReadDeleted]).ToHashSet());
 
-        (await Send(new ListUsersRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error.Should().BeOfType<PermissionRequiredError>();
-        (await Send(new ListPeopleRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error.Should().BeOfType<PermissionRequiredError>();
-        (await Send(new ListRolesRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error.Should().BeOfType<PermissionRequiredError>();
+        // act and assert
+        List<Error> errors = [(await Send(new ListUsersRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error];
+        foreach (var id in users) errors.Add((await Send(new GetUserByIdRequest { CurrentUser = caller, Deleted = deleted, Id = id })).Error);
+        AssertSame(Permissions.Users.ReadDeleted);
+
+        errors = [(await Send(new ListPeopleRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error];
+        foreach (var id in people) errors.Add((await Send(new GetPersonByIdRequest { CurrentUser = caller, Deleted = deleted, Id = id })).Error);
+        errors.Add((await Send(new GetPersonByIdRequest { CurrentUser = caller with { PersonId = people[1] }, Deleted = deleted, Id = people[1] })).Error); // also for their own person
+        AssertSame(Permissions.People.ReadDeleted);
+
+        errors = [(await Send(new ListRolesRequest { CurrentUser = caller, Filter = new() { Deleted = deleted } })).Error];
+        foreach (var id in roles) errors.Add((await Send(new GetRoleByIdRequest { CurrentUser = caller, Deleted = deleted, Id = id })).Error);
+        AssertSame(Permissions.Roles.ReadDeleted);
+
+        void AssertSame(string permission) => errors.Should().AllSatisfy(x => x.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Be($"This requires the permission '{permission}'"));
+    }
+
+    [Fact]
+    public async Task GetUserByIdRequestSend_Deleted_OnlyReturnedWhenRequested()
+    {
+        var (deletedId, presentId) = (await AddUserOnce("get-deleted", delete: true), await AddUserOnce("get-present"));
+
+        (await Get(deletedId, DeletedItems.Exclude)).Error.Should().BeOfType<NotFoundError>();
+        foreach (var deleted in new[] { DeletedItems.Include, DeletedItems.Only })
+        {
+            var user = (await Get(deletedId, deleted)).Value;
+            user.Deleted.Should().NotBeNull();
+            user.DisplayName.Should().Be("Name of get-deleted");
+        }
+        (await Get(presentId, DeletedItems.Include)).Value.Deleted.Should().BeNull();
+        (await Get(presentId, DeletedItems.Only)).Error.Should().BeOfType<NotFoundError>();
+
+        Task<Result<UserModel>> Get(Guid id, DeletedItems deleted) => Send(new GetUserByIdRequest { CurrentUser = CallerWith(Permissions.Users.ReadDeleted), Deleted = deleted, Id = id });
+    }
+
+    [Fact]
+    public async Task GetPersonByIdRequestSend_Deleted_ContactDetailsOfTheMomentOfDeletion()
+    {
+        // arrange: one address and number are removed before the person is deleted
+        var userId = await AddUserOnce("contact-details");
+        var personId = await AddContactDetailsAndRemoveSome(userId);
+        (await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = userId })).IsSuccess.Should().BeTrue();
+
+        // act
+        var with = (await Get(Permissions.People.Read, Permissions.People.ReadDeleted, Permissions.People.ReadContactDetails)).Value;
+        var without = (await Get(Permissions.People.Read, Permissions.People.ReadDeleted)).Value;
+
+        // assert
+        with.UserId.Should().Be(userId);
+        with.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("kept@example.com");
+        with.PhoneNumbers.Should().ContainSingle().Which.Number.Should().Be("+31612345678");
+        without.DisplayName.Should().NotBeNull();
+        without.EmailAddresses.Should().BeNull();
+        without.PhoneNumbers.Should().BeNull();
+
+        Task<Result<PersonModel>> Get(params string[] permissions) => Send(new GetPersonByIdRequest { CurrentUser = CallerWith(permissions), Deleted = DeletedItems.Include, Id = personId });
+    }
+
+    // the removed ones of a person who isn't deleted never show up, whatever is requested
+    [Theory]
+    [InlineData(DeletedItems.Exclude)]
+    [InlineData(DeletedItems.Include)]
+    public async Task GetPersonByIdRequestSend_NotDeleted_NoRemovedContactDetails(DeletedItems deleted)
+    {
+        var personId = await AddContactDetailsAndRemoveSome(await AddUserOnce($"not-deleted-{deleted}"));
+
+        var person = (await Send(new GetPersonByIdRequest { CurrentUser = _administrator, Deleted = deleted, Id = personId })).Value;
+
+        person.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("kept@example.com");
+        person.PhoneNumbers.Should().ContainSingle().Which.Number.Should().Be("+31612345678");
+    }
+
+    [Fact]
+    public async Task GetRoleByIdRequestSend_Deleted_PermissionsItHad()
+    {
+        // arrange: one permission is removed before the role is deleted
+        var id = await AddRole("role-permissions", Permissions.Users.Read, Permissions.People.Read, Permissions.Countries.Read);
+        await Change(async x => x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct)));
+        (await Send(new DeleteRoleRequest { Id = id })).IsSuccess.Should().BeTrue();
+
+        // act
+        var role = (await Send(new GetRoleByIdRequest { CurrentUser = CallerWith(Permissions.Roles.ReadDeleted), Deleted = DeletedItems.Include, Id = id })).Value;
+
+        // assert
+        role.Permissions.Should().Equal(Permissions.People.Read, Permissions.Users.Read);
+        role.Deleted.Should().NotBeNull();
+        (await Send(new GetRoleByIdRequest { CurrentUser = _administrator, Id = id })).Error.Should().BeOfType<NotFoundError>();
     }
 
     private static CurrentUser CallerWith(params string[] permissions) => new(Id: Guid.CreateVersion7(), Username: "caller", Permissions: permissions.ToHashSet());
@@ -181,15 +277,39 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         return user.Id;
     }
 
-    private async Task<Guid> AddRole(string name)
+    private Task<Guid> PersonIdOf(Guid userId) => Load(x => x.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.PersonId).SingleAsync(Ct));
+
+    private async Task<Guid> AddRole(string name, params string[] permissions)
     {
         var id = Guid.CreateVersion7();
         await Change(x =>
         {
             x.Roles.Add(new Role { Id = id, Name = name });
+            x.RolePermissions.AddRange(permissions.Select(p => new RolePermission { Id = Guid.CreateVersion7(), RoleId = id, Permission = p }));
             return Task.CompletedTask;
         });
         return id;
+    }
+
+    private async Task<Guid> AddContactDetailsAndRemoveSome(Guid userId)
+    {
+        var personId = await PersonIdOf(userId);
+        await Change(async x =>
+        {
+            (await x.People.AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "First"; // contact details can only be saved together with their person
+            x.EmailAddresses.AddRange(NewEmailAddress("kept@example.com"), NewEmailAddress("removed@example.com"));
+            x.PhoneNumbers.AddRange(NewPhoneNumber("+31612345678"), NewPhoneNumber("+31600000000"));
+        });
+        await Change(async x =>
+        {
+            (await x.People.AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "Second";
+            x.EmailAddresses.Remove(await x.EmailAddresses.SingleAsync(e => e.PersonId == personId && e.Address == "removed@example.com", Ct));
+            x.PhoneNumbers.Remove(await x.PhoneNumbers.SingleAsync(p => p.PersonId == personId && p.Number == "+31600000000", Ct));
+        });
+        return personId;
+
+        EmailAddress NewEmailAddress(string address) => new() { Id = Guid.CreateVersion7(), PersonId = personId, Address = address };
+        PhoneNumber NewPhoneNumber(string number) => new() { Id = Guid.CreateVersion7(), PersonId = personId, Number = number };
     }
 
     private async Task Change(Func<IApplicationDbContext, Task> change)

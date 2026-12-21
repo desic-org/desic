@@ -269,7 +269,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, DbContext).Handle(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Application.Roles.RoleModel>> Get(Guid id)
-        => new GetRoleByIdRequestHandler(NullLogger<GetRoleByIdRequestHandler>.Instance, DbContext).Handle(new GetRoleByIdRequest { Id = id }, TestContext.Current.CancellationToken);
+        => new GetRoleByIdRequestHandler(NullLogger<GetRoleByIdRequestHandler>.Instance, DbContext).Handle(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> RemovePermission(Guid roleId, string permission)
         => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, DbContext).Handle(new RemoveRolePermissionRequest { Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);

@@ -1,6 +1,8 @@
-﻿using Desic.Application.Common;
+﻿using Desic.Application.Authorization;
+using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
+using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,13 +18,18 @@ public sealed class GetUserByIdRequestHandler(ILogger<GetUserByIdRequestHandler>
 
     public async Task<Result<UserModel>> Handle(GetUserByIdRequest request, CancellationToken cancellationToken)
     {
-        var user = await _dbContext.Users.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
-        if (user == null)
+        var users = _dbContext.Users.WithDeleted(request.Deleted, request.CurrentUser, Permissions.Users.ReadDeleted, _logger, LogEventId, request.Id);
+        if (users.IsFailure) return users.Error;
+
+        // one query, so that the person of a deleted user is found as well
+        var found = await users.Value.GetEntityByIdQuery(request.Id)
+            .Select(x => new { User = x, DisplayName = _dbContext.People.Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (found == null)
         {
             _logger.LogDebug(LogEventId, "User with id {UserId} not found", request.Id);
             return UserErrors.NotFound(request.Id);
         }
-        var displayName = await _dbContext.People.Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
-        return user.ToModel(displayName: displayName);
+        return found.User.ToModel(displayName: found.DisplayName);
     }
 }

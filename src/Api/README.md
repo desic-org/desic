@@ -50,7 +50,7 @@ Requests with a valid token but without access get a 403 response with one of th
 | `PUT /v1/users/{id}`                 | `users.update`  | changes the username, see [below](#preventing-lost-updates) for the required `If-Match` header                   |
 | `PUT /v1/users/{id}/disabled`        | `users.disable` | disables the user, who keeps their login, roles and permissions for when they are enabled again                  |
 | `DELETE /v1/users/{id}/disabled`     | `users.disable` | enables the user again                                                                                           |
-| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user, their person and its contact details permanently: they can't be restored, and their username and login can't be used for another user |
+| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user, their person and its contact details: they can't be restored, and their username and login can't be used for another user. The records are kept, and can be read with a permission (see [Deleted Items](#deleted-items)) |
 
 Disabling and deleting take effect with the user's next request. Only administrators can make these changes to an administrator.
 
@@ -80,7 +80,7 @@ Every endpoint must state who can call it, normally with `[RequirePermission(...
 
 #### Deleted Items
 
-Deleting a user, person or role keeps its record. The lists of users, people and roles have the option `Deleted` to return them:
+Deleting a user, person or role keeps its record. The lists of users, people and roles, and the requests for a single one (e.g. `GET /v1/users/{id}`), have the option `Deleted` to return them:
 
 | `Deleted`             | Returns                                                                              |
 |-----------------------|--------------------------------------------------------------------------------------|
@@ -88,15 +88,20 @@ Deleting a user, person or role keeps its record. The lists of users, people and
 | `Include`             | all items; the deleted ones have a `deleted` object that says when and by whom       |
 | `Only`                | only deleted items                                                                   |
 
-Deleted items can be filtered by when and by whom they were deleted (`DeletedOnMin`, `DeletedOnMax`, `DeletedById` and `DeletedByTypeKey`). These filters can only be used with `Include` or `Only`, otherwise they are a 400, and they only find deleted items, also with `Include`. The lists can also be ordered by `DeletedOn`. Items that aren't deleted have no such date: they come first, or last with the newest first (`Asc=false`).
+A single item that the option leaves out is a 404: a deleted one without the option, and one that isn't deleted with `Only`. `/v1/me` and `/v1/me/person` don't have the option.
 
-`Include` and `Only` need a permission in addition to the one to read the items: `users.read-deleted`, `people.read-deleted` or `roles.read-deleted`. Without it the answer is a 403 (`urn:problem-type:permission-required`) that names it, whether or not there are deleted items. Before giving someone one of these permissions:
+A deleted person has the contact details that were deleted together with them, not the ones that were removed before (`people.read-contact-details` is still needed). A deleted role has the permissions that it had when it was deleted.
 
-- Administrators have them, like every permission. So they can see the names of deleted people. Everyone else needs to be given them.
+The lists can filter deleted items by when and by whom they were deleted (`DeletedOnMin`, `DeletedOnMax`, `DeletedById` and `DeletedByTypeKey`). These filters can only be used with `Include` or `Only`, otherwise they are a 400, and they only find deleted items, also with `Include`. The lists can also be ordered by `DeletedOn`. Items that aren't deleted have no such date: they come first, or last with the newest first (`Asc=false`).
+
+`Include` and `Only` need a permission in addition to the one to read the items: `users.read-deleted`, `people.read-deleted` or `roles.read-deleted`. Without it the answer is a 403 (`urn:problem-type:permission-required`) that names it, whether or not there are deleted items, and the same for every id. Before giving someone one of these permissions:
+
+- Administrators have them, like every permission. So they can see the names, contact details, locale and time zone of deleted people. Everyone else needs to be given them.
+- They are for everything that was ever deleted, because the records are never erased. `people.read-deleted` shows the names, locale and time zone of all deleted people, and also their contact details to someone who has `people.read-contact-details`.
 - Related values are shown as for items that aren't deleted. `users.read-deleted` alone shows the `displayName` and `personId` of a deleted user, and `people.read-deleted` alone the `userId` of a deleted person, which tells that this user was deleted too.
 - A deleted item can only be read. It can't be changed, deleted again or given to anyone (a role): that is a 404, as if it doesn't exist. A deleted user or role still grants nothing.
 
-Every valid request with `Include` or `Only` from someone who may read the items is logged with the id of that user, also when it is refused because of this permission. This line has no names or filters.
+Every valid request with `Include` or `Only` from someone who may read the items is logged with the id of that user, and for a single item also its id, also when it is refused because of this permission. This line has no names or filters, so for a list it doesn't say which items were asked for or returned.
 
 ### People
 
@@ -106,12 +111,12 @@ A person holds the personal values of a user (names, locale, time zone, email ad
 |-------------------------------|--------------------------------------------------------------------------------------------------------------|
 | `people.read`                 | `GET /v1/people` and `GET /v1/people/{id}`: names, locale and time zone                                       |
 | `people.read-contact-details` | the email addresses and phone numbers in `GET /v1/people/{id}`; for changing them also `people.update` is needed |
-| `people.read-deleted`         | also deleted people in `GET /v1/people`, in addition to `people.read` (see [Deleted Items](#deleted-items))   |
+| `people.read-deleted`         | also deleted people in `GET /v1/people` and `GET /v1/people/{id}`, in addition to `people.read` (see [Deleted Items](#deleted-items)) |
 | `people.create`               | `POST /v1/people`                                                                                             |
 | `people.update`               | `PUT /v1/people/{id}` and `PUT /v1/people/{id}/contact-details`                                               |
 | `people.delete`               | `DELETE /v1/people/{id}`                                                                                      |
 
-Without `people.read-contact-details` the response has no `emailAddresses` and `phoneNumbers` at all (they are not empty lists); a person's own details are the exception. Everyone with `people.read` also sees when, and by whom, a person (including its contact details) was last changed, and the `userId` of the user the person belongs to. `/v1/users` shows a user's `personId` and `displayName` only, never contact details.
+Without `people.read-contact-details` the response has no `emailAddresses` and `phoneNumbers` at all (they are not empty lists); a person's own details are the exception. A deleted person only has the ones that were deleted together with them. Everyone with `people.read` also sees when, and by whom, a person (including its contact details) was last changed, and the `userId` of the user the person belongs to. `/v1/users` shows a user's `personId` and `displayName` only, never contact details.
 
 Contact values never identify a login, link accounts or grant anything, and several people can have the same email address or phone number. Only rows that are verified (`isVerified`) may be used for anything security-relevant (notifications with links, recovery, invitations); `isPrimary` is only the person's preference, and not something to trust.
 
@@ -200,6 +205,8 @@ If two people edit the same item, the second one to save should not unknowingly 
 | anything else, including `*` (any version)  | 400                                                                          |
 
 The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change (the `displayName` of a user, which belongs to the user's person) may be in the model, and a change to it elsewhere doesn't change the `ETag`.
+
+A deleted user or person (see [Deleted Items](#deleted-items)) also has an `ETag`, but it can't be used: every change of a deleted user or person is a 404.
 
 See the [new entity guide](../../new-entity.md#updates) for adding this to other entities.
 

@@ -137,7 +137,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        (await Run(x => x.Send(new GetRoleByIdRequest { Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
+        (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
         (await Delete(id)).Error.Should().BeOfType<NotFoundError>();
         (await GetPermissions(await Create(name))).Should().BeEmpty(); // a new role, without the permissions of the deleted one
     }
@@ -183,7 +183,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     private Task<Result<Success>> Add(Guid id) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
     private async Task<Guid> Create(string name) => (await SendCreate(name)).Value.Id;
     private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken));
-    private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { Id = id }, TestContext.Current.CancellationToken))).Value.Permissions;
+    private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value.Permissions;
     private Task<Result<Success>> Remove(Guid id) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
     private Task<Result<CreateRoleResult>> SendCreate(string name) => Run(x => x.Send(new CreateRoleRequest { Model = new CreateRole { Name = name } }, TestContext.Current.CancellationToken));
 

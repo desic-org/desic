@@ -37,7 +37,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        (await Run(x => x.Send(new GetUserByIdRequest { Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
+        (await Run(x => x.Send(new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
         (await Delete(id)).Error.Should().BeOfType<NotFoundError>();
         (await Create(username)).Error.Should().BeOfType<ConflictError>();
         await using var scope = ServiceProvider.CreateAsyncScope();

@@ -14,6 +14,7 @@ using Desic.Application.Users.Update;
 using Desic.Domain.Authorization;
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
@@ -53,12 +54,12 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
     [ReturnsETag]
     [ProducesResponseType(typeof(UserModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserModel>> Get([FromRoute] Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserModel>> Get([FromRoute] Guid id, [FromQuery(Name = nameof(SoftDeletableFilter.Deleted)), DefaultValue(DeletedItems.Exclude), Description(DeletedDescription)] DeletedItems deleted, CancellationToken cancellationToken)
     {
         // attaches the user id to every log written while handling the request (including the handler's)
         using var loggerScope = _logger.BeginScope("UserId:{UserId}", id);
 
-        var request = new GetUserByIdRequest { Id = id };
+        var request = new GetUserByIdRequest { CurrentUser = CurrentUser, Deleted = deleted, Id = id };
         var result = await _mediator.Send(request, cancellationToken);
         if (result.IsSuccess) HttpContext.AddResponseHeaderETag(result.Value.Version);
 

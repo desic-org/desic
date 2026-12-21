@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
@@ -22,18 +23,25 @@ public sealed class GetPersonByIdRequestHandler(ILogger<GetPersonByIdRequestHand
         var isOwn = request.Id == currentUser.PersonId;
         if (!isOwn && !currentUser.HasPermission(Permissions.People.Read)) return new PermissionRequiredError($"Permission required: {Permissions.People.Read}");
 
-        var person = await _dbContext.People.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
-        if (person == null)
+        var people = _dbContext.People.WithDeleted(request.Deleted, currentUser, Permissions.People.ReadDeleted, _logger, LogEventId, request.Id);
+        if (people.IsFailure) return people.Error;
+
+        // one query, so that the user of a deleted person is found as well
+        var found = await people.Value.GetEntityByIdQuery(request.Id)
+            .Select(x => new { Person = x, UserId = _dbContext.Users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (found == null)
         {
             _logger.LogDebug(LogEventId, "Person with id {PersonId} not found", request.Id);
             return PersonErrors.NotFound(request.Id);
         }
 
-        var userId = await _dbContext.Users.Where(x => x.PersonId == person.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken);
+        var (person, userId) = (found.Person, found.UserId);
         if (!isOwn && !currentUser.HasPermission(Permissions.People.ReadContactDetails)) return person.ToModel(userId: userId, emailAddresses: null, phoneNumbers: null);
 
-        var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        // the ones that were deleted together with the person (in the same save, so on the same date), not the ones that were removed before; for a person who isn't deleted both dates are null
+        var emailAddresses = await _dbContext.EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == person.Id && x.DeletedOn == person.DeletedOn).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.IgnoreSoftDeleteFilter().Where(x => x.PersonId == person.Id && x.DeletedOn == person.DeletedOn).ToListAsync(cancellationToken);
         return person.ToModel(userId: userId, emailAddresses: emailAddresses, phoneNumbers: phoneNumbers);
     }
 }

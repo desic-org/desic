@@ -7,6 +7,7 @@ namespace Desic.Application.People;
 
 public static class QueryableExtensions
 {
+    // also used in a query that ignores the soft delete filter: see WithDeleted before reading another table here
     public static IQueryable<Person> ApplyFilter(this IQueryable<Person> source, PeopleFilter filter, IQueryable<User> users)
     {
         var result = source.ApplyCommonFilters(filter);
@@ -20,6 +21,7 @@ public static class QueryableExtensions
     public static IOrderedQueryable<Person> OrderBy(this IQueryable<Person> source, IOrderingMethod<PeopleOrderingProperty> orderingMethod)
         => new PeopleOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
 
+    // also used in a query that ignores the soft delete filter: see WithDeleted before reading another table here
     public static IQueryable<PersonView> SelectToView(this IQueryable<Person> source, IQueryable<User> users)
         => source.Select(x => new PersonView(x) { DisplayName = x.DisplayName, GivenName = x.GivenName, FamilyName = x.FamilyName, UserId = users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() });
 }

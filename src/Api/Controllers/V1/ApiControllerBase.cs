@@ -21,6 +21,9 @@ public class ApiControllerBase : ControllerBase
 {
     internal const long MaxRequestBodySize = 100 * 1024;
 
+    // of the option of a single item; lists have it in their filter (SoftDeletableFilter)
+    protected const string DeletedDescription = "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.";
+
     // success: 200 OK with the value; failure: the matching problem response (see Problem(Error))
     protected ActionResult<T> ToActionResult<T>(Result<T> result) =>
         result.Match<ActionResult<T>>(onSuccess: r => Ok(r), onFailure: e => Problem(e));

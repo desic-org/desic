@@ -1547,6 +1547,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
+            }
           }
         ],
         "responses": {
@@ -2485,6 +2494,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
             }
           }
         ],
@@ -3603,6 +3621,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Deleted",
+            "in": "query",
+            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "schema": {
+              "default": "Exclude",
+              "$ref": "#/components/schemas/DeletedItems"
             }
           }
         ],

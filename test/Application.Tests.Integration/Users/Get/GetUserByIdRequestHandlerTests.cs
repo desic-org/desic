@@ -17,7 +17,7 @@ public class GetUserByIdRequestHandlerTests(SeededAppDatabase testDatabase) : Te
         // arrange
         var expected = TestUsers.User01Active.ToModel(displayName: "Predefined User 1"); // exists in seeded data
         var mediator = ServiceProvider.GetRequiredService<IMediator>();
-        var request = new GetUserByIdRequest { Id = expected.Id };
+        var request = new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = expected.Id };
 
         // act
         var result = await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);
@@ -33,7 +33,7 @@ public class GetUserByIdRequestHandlerTests(SeededAppDatabase testDatabase) : Te
         // arrange
         var idThatDoesNotExist = new Guid("A0000000-0000-0000-0000-000000000001"); // does not exist in seeded data
         var mediator = ServiceProvider.GetRequiredService<IMediator>();
-        var request = new GetUserByIdRequest { Id = idThatDoesNotExist };
+        var request = new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = idThatDoesNotExist };
 
         // act
         var result = await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);
@@ -48,7 +48,7 @@ public class GetUserByIdRequestHandlerTests(SeededAppDatabase testDatabase) : Te
     {
         // arrange
         var mediator = ServiceProvider.GetRequiredService<IMediator>();
-        var request = new GetUserByIdRequest { Id = TestUsers.User03DeletedInactive.Id }; // exists (soft deleted) in seeded data
+        var request = new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = TestUsers.User03DeletedInactive.Id }; // exists (soft deleted) in seeded data
 
         // act
         var result = await mediator.Send(request: request, cancellationToken: TestContext.Current.CancellationToken);

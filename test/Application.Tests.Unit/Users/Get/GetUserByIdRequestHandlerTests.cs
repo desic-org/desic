@@ -30,6 +30,7 @@ public class GetUserByIdRequestHandlerTests
         var handler = new GetUserByIdRequestHandler(logger: _logger, dbContext: _dbContext.Object);
         var request = new GetUserByIdRequest
         {
+            CurrentUser = TestCallers.Nobody,
             Id = IdThatExists,
         };
 
@@ -52,6 +53,7 @@ public class GetUserByIdRequestHandlerTests
         var handler = new GetUserByIdRequestHandler(logger: _logger, dbContext: _dbContext.Object);
         var request = new GetUserByIdRequest
         {
+            CurrentUser = TestCallers.Nobody,
             Id = IdThatDoesNotExist,
         };
 

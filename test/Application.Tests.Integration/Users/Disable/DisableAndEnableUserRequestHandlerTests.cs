@@ -67,7 +67,7 @@ public class DisableAndEnableUserRequestHandlerTests(SeededAppDatabase testDatab
 
     private Task<Result<Success>> Disable(Guid id) => Run(x => x.Send(new DisableUserRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken));
     private Task<Result<Success>> Enable(Guid id) => Run(x => x.Send(new EnableUserRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken));
-    private async Task<UserModel> Get(Guid id) => (await Run(x => x.Send(new GetUserByIdRequest { Id = id }, TestContext.Current.CancellationToken))).Value;
+    private async Task<UserModel> Get(Guid id) => (await Run(x => x.Send(new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
 
     // one who can sign in
     private async Task MakeAdministrator(Guid userId)

@@ -25,7 +25,8 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [Fact]
     public async Task List_EveryList_CommonFiltersAppliedAndValidated()
     {
-        var allLists = (await GetOpenApiDocument()).Paths
+        var paths = (await GetOpenApiDocument()).Paths;
+        var allLists = paths
             .Where(x => !x.Key.Contains('{')) // not the lists below an item
             .Select(x => (Uri: x.Key, Get: x.Value.Operations!.GetValueOrDefault(HttpMethod.Get)))
             .Where(x => x.Get is not null && Has(x.Get, "Count"))
@@ -37,10 +38,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
             lists.Should().ContainKey(uri).WhoseValue.Parameters!.Select(x => x.Name).Should().Contain(_filters, because: uri);
         foreach (var uri in _urisWithDeleted)
             lists[uri].Parameters!.Select(x => x.Name).Should().Contain(_deletedFilters, because: uri);
-        await Delete(await Add("/v1/roles", new { name = "deleted-role" })); // the seeded data has none
-        // items that are newer than the deleted ones, so that the order by DeletedOn differs from the one by CreatedOn and ModifiedOn
-        await Add("/v1/roles", new { name = "after-the-deleted-role" });
-        await Add("/v1/users", new { username = "after-the-deleted-user" }); // also adds a person
+        await AddItems();
 
         foreach (var (uri, operation) in lists)
         {
@@ -62,9 +60,19 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
                 totalDeleted.Should().BePositive(because: $"{uri} needs a deleted item, in the seeded data or added by this test, to check its filters");
                 (await Count(uri, "Deleted=Exclude")).Total.Should().Be(total, because: $"{uri}: deleted items are only returned when they are requested");
                 (await Count(uri, "Deleted=Include")).Total.Should().Be(total + totalDeleted, because: $"{uri}?Deleted=Include");
+                var (deletedUri, newestUri) = ($"{uri}/{deletedId}", $"{uri}/{(await Items("OrderBy=CreatedOn&Asc=false"))[0]["id"]}");
                 (await Count(uri, $"Id={deletedId}")).Total.Should().Be(0, because: $"{uri}: {deletedId} is deleted");
                 (await AreDeleted("Deleted=Only")).Should().OnlyContain(x => x, because: $"{uri}: deleted items need a deleted object to recognize them (does its view derive from SoftDeletableModel?)");
                 (await AreDeleted("Deleted=Exclude")).Should().OnlyContain(x => !x, because: uri);
+                (await Items("Deleted=Include&Count=100")).Where(x => x["deleted"] == null).Select(x => x.ToJsonString()).Should().Equal((await Items("Deleted=Exclude&Count=100")).Select(x => x.ToJsonString()), because: $"{uri}: an item that isn't deleted never shows anything that was removed from it (see WithDeleted)");
+                if (paths.Any(x => x.Key.EndsWith('}') && x.Key[..x.Key.LastIndexOf('/')] == uri && x.Value.Operations!.ContainsKey(HttpMethod.Get)))
+                {
+                    (await Send(deletedUri)).StatusCode.Should().Be(HttpStatusCode.NotFound, because: deletedUri);
+                    (await Get($"{deletedUri}?Deleted=Include"))["deleted"].Should().NotBeNull(because: deletedUri);
+                    (await Get($"{deletedUri}?Deleted=Only"))["deleted"].Should().NotBeNull(because: deletedUri);
+                    (await Send($"{newestUri}?Deleted=Only")).StatusCode.Should().Be(HttpStatusCode.NotFound, because: newestUri);
+                    (await Get($"{newestUri}?Deleted=Include")).ToJsonString().Should().Be((await Get(newestUri)).ToJsonString(), because: $"{newestUri} isn't deleted, so it never shows anything that was removed from it (see WithDeleted)");
+                }
                 await Check("DeletedById", matches: null, expected: 0, matchesNothing: $"Deleted=Include&DeletedById={AnyId}", invalid: $"Deleted=Include&DeletedById[]={AnyId}");
                 await Check("DeletedByTypeKey", matches: "Deleted=Include&DeletedByTypeKey=labl&DeletedByTypeKey=proc&DeletedByTypeKey=user", expected: totalDeleted, matchesNothing: "Deleted=Include&DeletedByTypeKey=ctry", invalid: "DeletedByTypeKey=user");
                 await Check("DeletedOnMax", matches: "Deleted=Include&DeletedOnMax=2999-01-01T00:00:00Z", expected: totalDeleted, matchesNothing: "Deleted=Include&DeletedOnMax=1900-01-01T00:00:00Z", invalid: "DeletedOnMax=2999-01-01T00:00:00Z");
@@ -76,12 +84,9 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
                 (await AreDeleted("Deleted=Include&OrderBy=DeletedOn&Asc=false")).Should().BeInDescendingOrder(because: uri).And.StartWith(true, because: uri);
             }
 
-            async Task<List<bool>> AreDeleted(string query)
-            {
-                var response = await Send($"{uri}?{query}");
-                response.StatusCode.Should().Be(HttpStatusCode.OK, because: $"{uri}?{query}");
-                return [.. JsonNode.Parse(response.Content!)!["items"]!.AsArray().Select(x => x!["deleted"] != null)];
-            }
+            async Task<List<bool>> AreDeleted(string query) => [.. (await Items(query)).Select(x => x["deleted"] != null)];
+
+            async Task<List<JsonNode>> Items(string query) => [.. (await Get($"{uri}?{query}"))["items"]!.AsArray().Select(x => x!)];
 
             async Task Check(string filter, string? matches, int expected, string matchesNothing, string invalid)
             {
@@ -188,6 +193,28 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     public async Task List_DeletedWithOtherCapitals_Works(string query, int expected)
         => (await Count("/v1/users", $"Username=predefined-3&{query}")).Total.Should().Be(expected);
 
+    // a deleted role (the seeded data has none), and a role and user (with a person) that are newer than the deleted ones, so that the order by DeletedOn differs from the one by CreatedOn and ModifiedOn;
+    // the newer ones had a permission, a role and contact details that were removed, which must never show up again
+    private async Task AddItems()
+    {
+        await Change(HttpMethod.Delete, await Add("/v1/roles", new { name = "deleted-role" }));
+
+        var role = await Add("/v1/roles", new { name = "after-the-deleted-role" });
+        var user = await Add("/v1/users", new { username = "after-the-deleted-user" });
+        foreach (var removed in new[] { $"{role}/permissions/users.read", $"{user}/permissions/users.read", $"{user}/roles/{role[(role.LastIndexOf('/') + 1)..]}" })
+        {
+            await Change(HttpMethod.Put, removed);
+            await Change(HttpMethod.Delete, removed);
+        }
+
+        var person = $"/v1/people/{(await Get(user))["personId"]}";
+        await Change(HttpMethod.Put, $"{person}/contact-details", new { emailAddresses = new[] { new { address = "removed@example.com", isPrimary = true } }, phoneNumbers = new[] { new { number = "+31612345678", isPrimary = true } } }, versionOf: person);
+        (await Get(person))["emailAddresses"]!.AsArray().Should().ContainSingle();
+        await Change(HttpMethod.Put, $"{person}/contact-details", new { emailAddresses = Array.Empty<object>(), phoneNumbers = Array.Empty<object>() }, versionOf: person);
+        (await Get(person))["emailAddresses"]!.AsArray().Should().BeEmpty();
+        (await Get(person))["phoneNumbers"]!.AsArray().Should().BeEmpty();
+    }
+
     // returns the address of the new item
     private async Task<string> Add(string uri, object content)
     {
@@ -196,8 +223,13 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         return $"{uri}/{response.Message.Headers.GetValues("Entity-Id").Single()}";
     }
 
-    private async Task Delete(string uri)
-        => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Delete, uri), output: Output)).StatusCode.Should().Be(HttpStatusCode.NoContent, because: uri);
+    private async Task Change(HttpMethod method, string uri, object? content = null, string? versionOf = null)
+    {
+        var request = new FluentHttpRequest(method, uri);
+        if (content != null) request.SetJsonContent(content);
+        if (versionOf != null) request.AddHeader(Headers.Keys.IfMatch, (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, versionOf), output: Output)).Message.Headers.ETag!.ToString());
+        (await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output)).Message.IsSuccessStatusCode.Should().BeTrue(because: $"{method} {uri}");
+    }
 
     private static void AssertInvalid((HttpStatusCode StatusCode, string? Content) response, string filter, string because)
     {
@@ -213,6 +245,13 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         var list = JsonNode.Parse(response.Content!)!;
         list["totalCount"].Should().NotBeNull(because: $"{uri} has to support IncludeTotalCount to check its filters");
         return (list["totalCount"]!.GetValue<int>(), list["items"]!.AsArray().FirstOrDefault()?["id"]?.GetValue<string>());
+    }
+
+    private async Task<JsonNode> Get(string requestUri)
+    {
+        var response = await Send(requestUri);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, because: requestUri);
+        return JsonNode.Parse(response.Content!)!;
     }
 
     private async Task<(HttpStatusCode StatusCode, string? Content)> Send(string requestUri)

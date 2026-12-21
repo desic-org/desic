@@ -53,17 +53,17 @@ public class DeletedItemsQueriesTests
     }
 
     // the filter must never be ignored in a query that decides access, unless that refuses deleted records itself, and it is always ignored in the whole query, even when only a subquery asks for it;
-    // so when this test fails, first check that the new use can't return or use deleted records without the permission, and that no other table in its query shows records that were removed (see WithDeleted), and only then add it here
+    // so when this test fails, first check that the new use can't return or use deleted records without the permission of this entity, and that no other table in its query shows records that were removed (see WithDeleted), and only then add it here
     // it doesn't notice a use that moves to another query in the same file, or another table in a query that is already here
-    // GetDatabaseValues and Reload (of an entry) and SqlQuery never use the filter
+    // GetDatabaseValues and Reload (of an entry), SqlQuery and GetDbConnection never use the filter
     [Fact]
     public void SoftDeleteFilterIgnored_InSourceCode_OnlyWhereItIsKnownToBeSafe()
     {
         var source = Path.Combine(GetSolutionFolder(), "src");
-        var uses = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
+        var uses = Directory.EnumerateDirectories(source).Where(x => Path.GetFileName(x) != "web").SelectMany(x => Directory.EnumerateFiles(x, "*.cs", SearchOption.AllDirectories))
             .Select(x => (Path: Path.GetRelativePath(source, x).Replace('\\', '/'), FullPath: x))
-            .Where(x => !x.Path.Split('/').Any(part => part is "bin" or "obj" or "node_modules" or "web"))
-            .Select(x => (x.Path, Count: Regex.Count(File.ReadAllText(x.FullPath), @"\.(IgnoreSoftDeleteFilter|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?)\b", RegexOptions.None, TimeSpan.FromSeconds(1))))
+            .Where(x => !x.Path.Split('/').Any(part => part is "bin" or "obj"))
+            .Select(x => (x.Path, Count: Regex.Count(File.ReadAllText(x.FullPath), @"\.(IgnoreSoftDeleteFilter|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b", RegexOptions.None, TimeSpan.FromSeconds(1))))
             .Where(x => x.Count > 0)
             .ToDictionary(x => x.Path, x => x.Count);
 
@@ -71,10 +71,13 @@ public class DeletedItemsQueriesTests
         {
             ["Application/Authorization/DeletedItemsQueries.cs"] = 1, // after the check of the permission
             ["Application/Common/Infrastructure/QueryFilters.cs"] = 1, // the method itself
+            ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 3, // the person with their user, and contact details with the same deleted date as the person
             ["Application/People/List/ListPeopleRequestHandler.cs"] = 1, // with their user
+            ["Application/Roles/Get/GetRoleByIdRequestHandler.cs"] = 1, // the permissions are in their own query
             ["Application/Roles/List/ListRolesRequestHandler.cs"] = 1, // only the role
             ["Application/Users/Create/CreateUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Current/GetCurrentUserRequestHandler.cs"] = 1, // only to tell a deleted user, who gets no access, from a login that isn't registered
+            ["Application/Users/Get/GetUserByIdRequestHandler.cs"] = 1, // with their person
             ["Application/Users/List/ListUsersRequestHandler.cs"] = 1, // with their person
             ["Application/Users/Register/RegisterUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Update/UpdateUserRequestHandler.cs"] = 1, // only whether a username exists

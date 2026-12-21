@@ -243,6 +243,13 @@ Accept: application/json
 
 ###
 
+// a deleted test user, only seeded in development; needs users.read-deleted; expected: 404 without the option
+GET {{HostAddressApi}}/v1/users/00000005-000f-0000-0000-000000000003?deleted=Include
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // send this before the update, disable, access and delete requests below, which use the created user
 # @name createUser
 POST {{HostAddressApi}}/v1/users/

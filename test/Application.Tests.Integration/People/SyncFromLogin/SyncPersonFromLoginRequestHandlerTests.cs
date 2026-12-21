@@ -137,7 +137,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         // act
         var lost = await new SyncPersonFromLoginRequestHandler(new FakeLogger<SyncPersonFromLoginRequestHandler>(), racing)
             .Handle(new SyncPersonFromLoginRequest { CurrentUser = user, Profile = loser }, TestContext.Current.CancellationToken);
-        var stored = await Run(x => x.Send(new GetUserByIdRequest { Id = user.Id }, TestContext.Current.CancellationToken));
+        var stored = await Run(x => x.Send(new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = user.Id }, TestContext.Current.CancellationToken));
         var updated = await scope.ServiceProvider.GetRequiredService<IMediator>()
             .Send(new UpdateUserRequest { CurrentUser = Administrator(), Id = user.Id, Model = new UpdateUser { Username = "sync-died-new" }, Version = stored.Value.Version }, TestContext.Current.CancellationToken);
 

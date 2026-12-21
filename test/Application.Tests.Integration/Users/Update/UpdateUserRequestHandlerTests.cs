@@ -132,7 +132,7 @@ public class UpdateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         => (await Update(TestUsers.User03DeletedInactive.Id, "update-deleted", Guid.Empty)).Error.Should().BeOfType<NotFoundError>();
 
     private async Task<CreateUserResult> Create(string username) => (await Run(x => x.Send(new CreateUserRequest { Model = new CreateUser { Username = username } }, TestContext.Current.CancellationToken))).Value;
-    private async Task<UserModel> Get(Guid id) => (await Run(x => x.Send(new GetUserByIdRequest { Id = id }, TestContext.Current.CancellationToken))).Value;
+    private async Task<UserModel> Get(Guid id) => (await Run(x => x.Send(new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
     private Task<Result<UserModel>> Update(Guid id, string username, Guid version)
         => Run(x => x.Send(new UpdateUserRequest { CurrentUser = _administrator, Id = id, Model = new UpdateUser { Username = username }, Version = version }, TestContext.Current.CancellationToken));
 

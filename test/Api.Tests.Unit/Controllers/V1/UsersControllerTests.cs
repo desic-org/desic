@@ -78,7 +78,7 @@ public class UsersControllerTests
         var controller = NewController();
 
         // act
-        var result = (await controller.Get(_id, cancellationToken: TestContext.Current.CancellationToken))?.Result as ObjectResult;
+        var result = (await controller.Get(_id, DeletedItems.Exclude, cancellationToken: TestContext.Current.CancellationToken))?.Result as ObjectResult;
 
         // assert
         result.Should().NotBeNull();
@@ -97,7 +97,7 @@ public class UsersControllerTests
         var controller = NewController();
 
         // act
-        var result = (await controller.Get(_id, cancellationToken: TestContext.Current.CancellationToken))?.Result as OkObjectResult;
+        var result = (await controller.Get(_id, DeletedItems.Exclude, cancellationToken: TestContext.Current.CancellationToken))?.Result as OkObjectResult;
 
         // assert
         result.Should().NotBeNull();

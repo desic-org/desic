@@ -48,10 +48,14 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people?Deleted=only&DeletedOnMin=2000-01-01T00:00:00Z", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.Read, HttpStatusCode.OK)] // both are needed
+    [InlineData("GET", $"{DeletedPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", $"{UnknownPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=only&OrderBy=DeletedOn&Asc=false", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.Read, HttpStatusCode.OK)]
+    [InlineData("GET", $"{DeletedUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", $"{UnknownUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]
     [InlineData("PUT", UnknownUserUri, Permissions.Users.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such user
@@ -68,6 +72,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/roles?Deleted=include", Permissions.Roles.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/roles?Deleted=include", Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("GET", AdministratorRoleUri, Permissions.Roles.Read, HttpStatusCode.OK)]
+    [InlineData("GET", $"{AdministratorRoleUri}?Deleted=include", Permissions.Roles.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/roles", Permissions.Roles.Manage, HttpStatusCode.Created)]
     [InlineData("DELETE", AdministratorRoleUri, Permissions.Roles.Manage, HttpStatusCode.Conflict)] // conflict: allowed, but this role can't be changed
     [InlineData("PUT", $"{AdministratorRoleUri}/permissions/{Permissions.Users.Read}", Permissions.Roles.Manage, HttpStatusCode.Conflict)]
@@ -114,12 +119,16 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         // arrange
         var user = await Register("every-deleted");
         await Save(dbContext => dbContext.UserPermissions.AddRange(Permissions.All.Where(x => !x.EndsWith(".read-deleted", StringComparison.Ordinal)).Select(x => NewUserPermission(dbContext, user.Id, x))));
-        var uris = (await GetOpenApiDocument()).Paths.Where(x => x.Value.Operations!.GetValueOrDefault(HttpMethod.Get)?.Parameters?.Any(p => p.Name == "Deleted") == true).Select(x => x.Key).ToList();
-        uris.Should().Contain(["/v1/people", "/v1/roles", "/v1/users"]);
+        var gets = (await GetOpenApiDocument()).Paths.Where(x => x.Value.Operations!.ContainsKey(HttpMethod.Get)).ToDictionary(x => x.Key, x => x.Value.Operations![HttpMethod.Get]);
+        var paths = gets.Where(x => x.Value.Parameters?.Any(p => p.Name == "Deleted") == true).Select(x => x.Key).ToList();
+        paths.Should().Contain(["/v1/people", "/v1/people/{id}", "/v1/roles", "/v1/roles/{id}", "/v1/users", "/v1/users/{id}"]);
+        paths.Should().Contain(gets.Keys.Where(x => x.EndsWith('}') && paths.Contains(x[..x.LastIndexOf('/')])), because: "a single item needs the option as well when its list has it");
 
         // act and assert
-        foreach (var uri in uris)
+        foreach (var path in paths)
         {
+            var id = path.EndsWith('}') ? Guid.AllBitsSet.ToString() : null;
+            var uri = id == null ? path : $"{path[..path.LastIndexOf('/')]}/{id}";
             (await Send(uri)).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, because: uri);
             (await Send($"{uri}?Deleted=Exclude")).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, because: uri);
             foreach (var deleted in new[] { "Include", "Only", "include", "1", "2" })
@@ -128,8 +137,13 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 response.StatusCode.Should().Be(HttpStatusCode.Forbidden, because: $"{uri}?Deleted={deleted}");
                 response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
                 response.Content.Detail.Should().Be($"This requires the permission '{uri.Split('/')[2]}.read-deleted'", because: "it has to be the permission of this entity");
+                Services.GetFakeLogCollector().GetSnapshot().Last(x => x.Message.StartsWith($"User {user.Id} ", StringComparison.Ordinal)).Message.Should().Contain("may not read deleted").And.EndWith($", id: {id ?? "(null)"})", because: uri);
             }
         }
+
+        // a deleted user and one that never existed
+        var (existing, unknown) = (await Send($"{DeletedUserUri}?Deleted=include"), await Send($"{UnknownUserUri}?Deleted=include"));
+        (existing.StatusCode, existing.Content!.Detail, existing.Content.Title, existing.Content.Type).Should().Be((unknown.StatusCode, unknown.Content!.Detail, unknown.Content.Title, unknown.Content.Type));
 
         async Task<(HttpStatusCode StatusCode, ProblemDetails? Content)> Send(string requestUri)
         {
@@ -158,9 +172,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         // an id that doesn't exist is a 404 as well, so make sure that these do
         foreach (var uri in new[] { DeletedPersonUri, DeletedUserUri })
         {
-            var (listUri, id) = (uri[..uri.LastIndexOf('/')], uri[(uri.LastIndexOf('/') + 1)..]);
-            var list = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{listUri}?Deleted=only&Id={id}").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser)), output: Output);
-            list.Content.Should().Contain($"\"id\":\"{id}\"", because: uri);
+            var get = new FluentHttpRequest(HttpMethod.Get, $"{uri}?Deleted=only").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: TestTokens.SubjectActiveUser));
+            (await HttpClient.SendAsyncAndReadResponseAsString(request: get, output: Output)).StatusCode.Should().Be(HttpStatusCode.OK, because: uri);
         }
 
         foreach (var query in new[] { "", "?Deleted=include" })
