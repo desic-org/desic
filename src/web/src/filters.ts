@@ -45,8 +45,15 @@ export const deletedFilters = [
   { kind: 'dateTime', label: 'Deleted until', property: 'DeletedOnMax' },
 ] as const satisfies FilterOf<'/v1/people'>[]
 
-// whether the list asks for deleted items; a date is enough, since only deleted items have one
-export const includesDeleted = (values: FilterValues) => activeFilters(deletedFilters, values).length > 0
+// whether the list asks for deleted items
+export const includesDeleted = (values: FilterValues) => values.Deleted !== undefined
+
+// the api refuses the dates of deleted items without the filter "Deleted": a date turns it on (Only, since the others have no such date), and turning it off removes the dates
+// previous: the values before a change; an address has none
+export function syncDeleted(values: FilterValues, previous: FilterValues = {}): FilterValues {
+  if (includesDeleted(values) || (values.DeletedOnMin === undefined && values.DeletedOnMax === undefined)) return values
+  return includesDeleted(previous) ? { ...values, DeletedOnMax: undefined, DeletedOnMin: undefined } : { ...values, Deleted: 'Only' }
+}
 
 type FilterValue = boolean | number | string
 
@@ -76,16 +83,13 @@ export function parse(filter: Filter, text: string | null): FilterValue | undefi
 }
 
 // what the api gets: a day or time of the user becomes a moment in UTC, the first one for Min and the last one for Max, so that both include what is shown with that day or time
-// the api refuses the dates of deleted items without the option
 export function toApiValues(filters: readonly Filter[], values: FilterValues, timeZone: string): FilterValues {
-  const result: FilterValues = Object.fromEntries(
+  return Object.fromEntries(
     filters.map(({ kind, property }) => {
       const value = values[property]
       return [property, kind === 'dateTime' && value !== undefined ? toMoment(String(value), timeZone, property.endsWith('Max') ? 'last' : 'first') : value]
     }),
   )
-  if (includesDeleted(values)) result.Deleted ??= 'Only'
-  return result
 }
 
 // the text of its badge

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import { parameterOf, parse, type Filter, type FilterValues } from './filters'
+import { parameterOf, parse, syncDeleted, type Filter, type FilterValues } from './filters'
 
 export interface Order<Property extends string> {
   ascending: boolean
@@ -21,7 +21,7 @@ export function useListParameters<Property extends string>(
   filters: readonly Filter[] = [],
 ) {
   const [parameters, setParameters] = useSearchParams()
-  const filterValues: FilterValues = Object.fromEntries(filters.map((filter) => [filter.property, parse(filter, parameters.get(parameterOf(filter)))]))
+  const filterValues = syncDeleted(Object.fromEntries(filters.map((filter) => [filter.property, parse(filter, parameters.get(parameterOf(filter)))])))
   const isShown = (property: Property, values: FilterValues) => columns.find((x) => x.property === property)?.isShown?.(values) ?? true // a list without the column isn't sorted by it either
 
   const order: Order<Property>[] = []
@@ -51,7 +51,8 @@ export function useListParameters<Property extends string>(
   // the api filters and sorts the whole list, not only the items on this page, so another filter or order starts again at the first page
   // the values are compared, not the text of the address, which can have another order, invalid values or other parameters: those are only tidied up, without a new step
   function change(changes: Partial<ListParameters<Property>>, options?: { replace: boolean }) {
-    const next = toQuery({ ...current, startIndex: 0, ...changes })
+    const changed = { ...current, startIndex: 0, ...changes }
+    const next = toQuery({ ...changed, filterValues: syncDeleted(changed.filterValues, filterValues) })
     const isSame = next === toQuery(current)
     if (next !== parameters.toString()) void setParameters(next, { replace: isSame || options?.replace })
   }

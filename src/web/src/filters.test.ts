@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ListPath } from './api'
 import { createDateFormats } from './dateFormats'
-import { createdFilters, deletedFilters, describe, modifiedFilters, parameterOf, toApiValues, type Filter, type FilterOf } from './filters'
+import { createdFilters, deletedFilters, describe, modifiedFilters, parameterOf, syncDeleted, toApiValues, type Filter, type FilterOf, type FilterValues } from './filters'
 
 group('filters', () => {
   it('are named in the address like the parameter of the api, with a small first letter', () => {
@@ -37,15 +37,17 @@ group('filters', () => {
     })
   })
 
-  it.each([
-    [{}, undefined],
-    [{ CreatedOnMin: '2026-12-09' }, undefined],
-    [{ Deleted: 'Include' }, 'Include'],
-    [{ DeletedOnMin: '2026-12-09' }, 'Only'],
-    [{ DeletedOnMax: '2026-12-09' }, 'Only'],
-    [{ Deleted: 'Include', DeletedOnMin: '2026-12-09' }, 'Include'],
-  ])('ask for deleted items with %j: %s, since the api refuses their dates without it', (values, expected) => {
-    expect(toApiValues([...createdFilters, ...deletedFilters], values, 'UTC').Deleted).toBe(expected)
+  const [min, max] = [{ DeletedOnMin: '2026-12-01' }, { DeletedOnMax: '2026-12-09' }]
+  it.each<[string, FilterValues, FilterValues | undefined, FilterValues]>([
+    ['nothing without a date of deleted items', { CreatedOnMin: '2026-12-01' }, undefined, { CreatedOnMin: '2026-12-01' }],
+    ['"Deleted" on with "from" in an address', min, undefined, { Deleted: 'Only', ...min }],
+    ['"Deleted" on with "until" in an address', max, undefined, { Deleted: 'Only', ...max }],
+    ['"Deleted" on when a date is added', { NameContains: 'ada', ...min }, { NameContains: 'ada' }, { Deleted: 'Only', NameContains: 'ada', ...min }],
+    ['nothing when a date is added to "Included"', { Deleted: 'Include', ...min }, { Deleted: 'Include' }, { Deleted: 'Include', ...min }],
+    ['both dates off with "Deleted", and no other filter', { CreatedOnMin: '2026-12-01', ...min, ...max }, { CreatedOnMin: '2026-12-01', Deleted: 'Only', ...min, ...max }, { CreatedOnMin: '2026-12-01' }],
+    ['nothing when the last date is removed', { Deleted: 'Only' }, { Deleted: 'Only', ...min }, { Deleted: 'Only' }],
+  ])('turn %s', (_, values, previous, expected) => {
+    expect(syncDeleted(values, previous)).toEqual(expected) // toEqual ignores the ones that are undefined
   })
 
   // only checked by npm run build, since vitest doesn't look at types: an expected error that isn't there is an error too
