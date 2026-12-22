@@ -17,7 +17,7 @@ This is a template for a new .net api following recommended/best practices. The 
     - Could be modified to a [minimal api](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0) or [fast endpoint](https://fast-endpoints.com) implementation if segregating each action is desired
 - [Authentication](src/Api/README.md#authentication) by any external identity provider that issues JWT access tokens for the api (e.g. Entra, Okta, Auth0, Keycloak), chosen by configuration and not needed for local development or testing
 - Browser login with a [backend-for-frontend](src/Bff/README.md) (BFF), which keeps the tokens out of reach of scripts in the browser
-- A minimal [frontend](src/web/README.md) (React and TypeScript) as an example of using the api: sign in, register, edit your own details, view lists of countries, users and people, and add, change and delete people
+- A minimal [frontend](src/web/README.md) (React and TypeScript) as an example of using the api: sign in, register, edit your own details, view lists of countries, users and people, view a single user or person, and add, change and delete people
 - [Authorization](src/Api/README.md#permissions) with permissions that users get through roles or directly
   - permissions are defined in code and checked per endpoint, roles are data that can be managed with the api
   - a test fails for any endpoint that doesn't state who can call it

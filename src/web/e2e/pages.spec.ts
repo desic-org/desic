@@ -45,6 +45,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(page).toHaveURL(/\/people$/)
   await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeFocused()
 
+  await page.goto('/people?nameContains=Contact+Person') // of the test data: another test can delete its own person at any moment
   await page.getByRole('table').getByRole('link').first().click()
   await expect(page).toHaveURL(/\/people\/[0-9a-f-]+$/)
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'People' })).toBeVisible()
@@ -54,7 +55,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await openAndCancel(page, 'Edit contact details', 'Edit contact details')
 
   await menu.getByRole('link', { name: 'Users' }).click()
-  await page.getByRole('table').getByRole('link').first().click()
+  await page.getByRole('link', { name: administrator, exact: true }).click()
   await expect(page).toHaveURL(/\/users\/[0-9a-f-]+$/)
   await expect(page.getByText('Active', { exact: true })).toBeVisible()
   await expectAccessible(page)
@@ -68,7 +69,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
 })
 
-test('a person leads to who created them, and to their own user', async ({ page }) => {
+test('a person leads to who created them, and to their own user, also after that user was deleted', async ({ page }) => {
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   const username = `e2e-${randomUUID()}`
@@ -86,6 +87,12 @@ test('a person leads to who created them, and to their own user', async ({ page 
   await expect(page.getByRole('heading', { name: 'Unnamed person', level: 1 })).toBeFocused()
   await page.getByRole('link', { name: 'View user' }).click()
   await expect(page.getByRole('heading', { name: username, level: 1 })).toBeFocused()
+
+  expect(await page.evaluate(async (id) => (await fetch(`/api/v1/users/${id}`, { method: 'DELETE' })).status, id)).toBe(204)
+  await page.reload()
+  await expect(page.getByText(/^Deleted on/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: username, level: 1 })).toBeVisible()
+  await expectAccessible(page)
 })
 
 test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {

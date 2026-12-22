@@ -132,6 +132,14 @@ button:disabled {
   cursor: default;
 }
 
+/* at the top of the page of a deleted item */
+.deleted-note {
+  padding: 8px 12px;
+  border-left: 3px solid var(--error);
+  color: var(--text-strong);
+  background: var(--surface);
+}
+
 /* the path above the heading */
 .breadcrumb ol {
   display: flex;

@@ -562,6 +562,28 @@ describe('App', () => {
     expect(screen.queryByRole('link', { name: 'User ada' })).not.toBeInTheDocument()
   })
 
+  it('shows a deleted user, and asks for the user who deleted them as for any other', async () => {
+    const visitor = userEvent.setup()
+    signedInAs([...all, 'users.read-deleted'])
+    const asked: string[] = []
+    const deleted = { ...userItem.created, by: { id: '7', name: 'bob', type: { key: 'user', name: 'User' } } }
+    server.use(
+      http.get('/api/v1/users/:id', ({ params, request }) => {
+        const { pathname, search } = new URL(request.url)
+        asked.push(pathname + search)
+        if (params.id === '7') return HttpResponse.json({ ...userItem, id: '7', username: 'bob' })
+        return search ? HttpResponse.json({ ...userItem, deleted }) : HttpResponse.json({}, { status: 404 })
+      }),
+    )
+    renderPage(<App />, '/users/1')
+
+    await visitor.click(await screen.findByRole('link', { name: 'User bob' }))
+
+    expect(await screen.findByRole('heading', { name: 'bob' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Deleted on/)).not.toBeInTheDocument()
+    expect(asked).toEqual(['/api/v1/users/1', '/api/v1/users/1?Deleted=Only', '/api/v1/users/7'])
+  })
+
   it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)
