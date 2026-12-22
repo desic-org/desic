@@ -8,6 +8,7 @@ import { Home } from './components/Home'
 import { People } from './components/People'
 import { PersonDetails } from './components/PersonDetails'
 import { Profile } from './components/Profile'
+import { UserDetails } from './components/UserDetails'
 import { Users } from './components/Users'
 
 export interface PageProps {
@@ -36,4 +37,5 @@ export const pages: Page[] = [
   { path: '/people/:id/edit', Component: EditPerson, permissions: ['people.read', 'people.update'] },
   { path: '/people/:id/contact-details/edit', Component: EditPersonContactDetails, permissions: ['people.read', 'people.update', 'people.read-contact-details'] },
   { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
+  { path: '/users/:id', Component: UserDetails, permissions: ['users.read'] },
 ]

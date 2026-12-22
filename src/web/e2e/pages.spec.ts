@@ -53,6 +53,12 @@ test('an administrator can open every page from the menu, a person and the profi
   await openAndCancel(page, 'Edit', 'Edit person')
   await openAndCancel(page, 'Edit contact details', 'Edit contact details')
 
+  await menu.getByRole('link', { name: 'Users' }).click()
+  await page.getByRole('table').getByRole('link').first().click()
+  await expect(page).toHaveURL(/\/users\/[0-9a-f-]+$/)
+  await expect(page.getByText('Active', { exact: true })).toBeVisible()
+  await expectAccessible(page)
+
   await page.getByRole('link', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeFocused()
   await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()

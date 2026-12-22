@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { administrator, signIn } from './keycloak.ts'
-import { expect, expectAccessible, test } from './test.ts'
+import { createUser, expect, expectAccessible, test } from './test.ts'
 
 // a page that is still loading, or shows an error, is never too wide: wait for its content first
 async function expectFits(page: Page, content: Locator) {
@@ -53,6 +53,11 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('table'))
   await expect(page.getByRole('combobox', { name: 'Sort by' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Username' })).toBeHidden()
+
+  const username = longName('u', 100) // User.MaxLengthUsername
+  const { id: userId } = await createUser(page, username)
+  await page.goto(`/users/${userId}`)
+  await expectFits(page, page.getByRole('heading', { name: username, level: 1 }))
 
   // filtering makes sure that the list contains the long name, and shows the longest badge that finds something
   await page.goto('/people')

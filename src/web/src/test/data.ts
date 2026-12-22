@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw'
-import type { CountryList, CurrentUser, Person, PersonList } from '../api'
+import type { CountryList, CurrentUser, Person, PersonList, User } from '../api'
 import type { PageProps } from '../pages'
 
-const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'system', name: 'System' } }, on: '2026-01-01T00:00:00Z' }
+const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'labl', name: 'Label' } }, on: '2026-01-01T00:00:00Z' }
 
 // by whom and when an item of a list was created and last modified
 export function createdAndModified(createdOn: string, modifiedOn = createdOn) {
@@ -15,6 +15,16 @@ export const userWithPermission: CurrentUser = {
   isActive: true,
   modified: createdOrModified,
   permissions: ['countries.read'],
+  personId: '2',
+  username: 'ada.lovelace',
+}
+
+export const userItem: User = {
+  created: createdOrModified,
+  displayName: 'Ada Lovelace',
+  id: '1',
+  isActive: true,
+  modified: createdOrModified,
   personId: '2',
   username: 'ada.lovelace',
 }

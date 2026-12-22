@@ -4,7 +4,7 @@ import { http, HttpResponse, type PathParams } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { choiceLists, getCountries, getPeople, person, personWithContactDetails, userWithPermission } from './test/data'
+import { choiceLists, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from './test/data'
 import { go, renderPage } from './test/renderPage'
 import { server } from './test/server'
 
@@ -203,6 +203,7 @@ describe('App', () => {
     ['/people/2/contact-details/edit', [], 'permissions people.read, people.update and people.read-contact-details'],
     ['/people/2/contact-details/edit', ['people.read', 'people.update'], 'permission people.read-contact-details'],
     ['/users', [], 'permission users.read'],
+    ['/users/1', [], 'permission users.read'],
   ])('shows which permissions are missing at %s with %j, and sends no request for its data', async (address, permissions, missing) => {
     const requests = recordRequests()
     signedInAs(permissions)
@@ -475,6 +476,25 @@ describe('App', () => {
     await go('back')
 
     expect(await screen.findByRole('heading', { name: 'Person 12' })).toBeInTheDocument()
+  })
+
+  it('returns to the list of users with its filters and order from the page of a user', async () => {
+    const visitor = userEvent.setup()
+    signedInAs(all)
+    server.use(
+      http.get('/api/v1/users', () => HttpResponse.json({ items: [userItem], startIndex: 0, totalCount: 1 })),
+      http.get('/api/v1/users/1', () => HttpResponse.json(userItem)),
+    )
+    const address = '/users?usernameContains=ada&sort=-CreatedOn'
+    renderPage(<App />, address)
+
+    await visitor.click(await screen.findByRole('link', { name: 'ada.lovelace' }))
+    expect(await screen.findByText('Active')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/users/1')
+    await visitor.click(pathLink('Users'))
+
+    expect(await screen.findByText('Username contains: ada')).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(address)
   })
 
   it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {

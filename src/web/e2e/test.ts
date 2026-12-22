@@ -19,6 +19,16 @@ export const test = base.extend<{ noErrors: void }>({
   ],
 })
 
+// the site has no page to add a user, so it asks the api as the signed-in user; returns the ids of the user and their person
+export async function createUser(page: Page, username: string): Promise<{ id: string; personId: string }> {
+  const response = await page.evaluate(async (username) => {
+    const response = await fetch('/api/v1/users', { body: JSON.stringify({ username }), headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, method: 'POST' })
+    return { status: response.status, text: await response.text() }
+  }, username)
+  expect(response.status, response.text).toBe(201)
+  return JSON.parse(response.text) as { id: string; personId: string }
+}
+
 export async function expectAccessible(page: Page) {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
