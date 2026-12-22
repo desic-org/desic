@@ -1,10 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { createDateFormats, DateFormats } from '../dateFormats'
-import { createdAndModified, getPeople, pageProps } from '../test/data'
+import { createdAndModified, deleted, getPeople, pageProps } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { People } from './People'
@@ -48,6 +48,144 @@ describe('People', () => {
 
     await screen.findByRole('link', { name: 'Person 1' })
     expect(screen.queryByRole('link', { name: 'Add' }) !== null).toBe(offered)
+  })
+
+  // answers like the api, with two people of whom Grace is deleted; returns the options and orders that were asked for
+  function useDeletedPeople(wait: (option: string) => Promise<void> | undefined = () => undefined) {
+    const asked: string[] = []
+    const [ada, grace] = [{ ...createdAndModified('2026-01-01T10:00:00Z'), displayName: 'Ada', id: '1' }, { ...createdAndModified('2026-01-01T10:00:00Z'), deleted, displayName: 'Grace', id: '2' }]
+    server.use(
+      http.get('/api/v1/people', async ({ request }) => {
+        const query = new URL(request.url).searchParams
+        const option = query.get('Deleted') ?? ''
+        asked.push([option, query.get('OrderBy'), query.get('Asc')].join(' ').trim())
+        await wait(option)
+        const items = option === '' ? [ada] : option === 'Only' ? [grace] : [ada, grace]
+        return HttpResponse.json({ items, startIndex: 0, totalCount: items.length })
+      }),
+    )
+    return asked
+  }
+  const mayReadDeleted = pageProps(['people.read', 'people.read-deleted'])
+
+  it('shows deleted people only after choosing it, with when they were deleted', async () => {
+    const user = userEvent.setup()
+    const asked = useDeletedPeople()
+    renderPage(<People {...mayReadDeleted} />)
+    await screen.findByRole('link', { name: 'Ada' })
+    expect(screen.queryByRole('columnheader', { name: 'Deleted' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Deleted')
+    const choices = within(screen.getByRole('combobox', { name: 'Deleted' })).getAllByRole<HTMLOptionElement>('option')
+    expect(choices.map((x) => [x.textContent, x.selected])).toEqual([['Excluded', true], ['Included', false], ['Only', false]])
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByRole('row', { name: /^Grace .* No .*2026/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^Ada .* No No$/ })).toBeInTheDocument()
+    expect(window.location.search).toBe('?deleted=Include')
+    expect(asked).toEqual(['DisplayName true', 'Include DisplayName true'])
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Deleted: Included' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Grace' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('columnheader', { name: 'Deleted' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
+  it('has the column "Deleted" on every page of a list with deleted people, also when nobody on it is deleted', async () => {
+    server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
+    renderPage(<People {...mayReadDeleted} />, '/people?deleted=Include')
+
+    expect(await screen.findByRole('columnheader', { name: 'Deleted' })).toBeInTheDocument()
+  })
+
+  it('has nothing for deleted people without the permission, and ignores them in the address', async () => {
+    const user = userEvent.setup()
+    const asked = useDeletedPeople()
+    renderPage(<People {...pageProps(['people.read', 'users.read-deleted'])} />, '/people?deleted=Include&sort=-DeletedOn')
+
+    expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
+    expect(asked).toEqual(['DisplayName true'])
+    expect(screen.queryByRole('columnheader', { name: 'Deleted' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    expect(within(screen.getByRole('combobox', { name: 'Filter by' })).getAllByRole('option').filter((x) => x.textContent.startsWith('Deleted'))).toEqual([])
+  })
+
+  it('ignores the order by when people were deleted in the address of a list without them', async () => {
+    const asked = useDeletedPeople()
+    renderPage(<People {...mayReadDeleted} />, '/people?sort=-DeletedOn')
+
+    expect(await screen.findByRole('table', { name: 'Sorted by Name (ascending)' })).toBeInTheDocument()
+    expect(asked).toEqual(['DisplayName true'])
+  })
+
+  it('sorts by when people were deleted, only while the list has them, and again after going back', async () => {
+    const user = userEvent.setup()
+    const asked = useDeletedPeople()
+    renderPage(<People {...mayReadDeleted} />, '/people?deleted=Only')
+
+    await user.click(await screen.findByRole('button', { name: 'Deleted' }))
+    await user.click(await screen.findByRole('button', { name: 'Deleted' }))
+    expect(await screen.findByRole('table', { name: 'Sorted by Deleted (descending)' })).toBeInTheDocument()
+    expect(window.location.search).toBe('?deleted=Only&sort=-DeletedOn')
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Deleted: Only' }))
+    expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    expect(screen.getByRole('table', { name: 'Sorted by Name (ascending)' })).toBeInTheDocument()
+
+    await go('back')
+    expect(await screen.findByRole('table', { name: 'Sorted by Deleted (descending)' })).toBeInTheDocument()
+    expect(asked).toEqual(['Only DisplayName true', 'Only DeletedOn true', 'Only DeletedOn false', 'DisplayName true', 'Only DeletedOn false'])
+  })
+
+  it('keeps saying that someone is deleted until the list without them is there, which can no longer be sorted by it', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const gate = new Promise<void>((resolve) => (answer = resolve))
+    useDeletedPeople((option) => (option === '' ? gate : undefined))
+    renderPage(<People {...mayReadDeleted} />, '/people?deleted=Include&sort=-CreatedOn')
+    await user.click(await screen.findByRole('button', { name: 'Remove filter Deleted: Included' }))
+
+    expect(screen.getByRole('row', { name: /^Grace .* No .*2026/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Deleted' }))
+    expect(window.location.search).toBe('?sort=-CreatedOn')
+    answer()
+
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Grace' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('columnheader', { name: 'Deleted' })).not.toBeInTheDocument()
+  })
+
+  it('moves the focus to the filter button when going back removes the header "Deleted", which has it', async () => {
+    const user = userEvent.setup()
+    useDeletedPeople()
+    renderPage(<People {...mayReadDeleted} />)
+    await screen.findByRole('link', { name: 'Ada' })
+    await user.click(screen.getByRole('button', { name: 'Filter' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Deleted')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    act(() => screen.getByRole('button', { name: 'Deleted' }).focus())
+
+    await go('back')
+
+    await vi.waitFor(() => expect(screen.queryByRole('columnheader', { name: 'Deleted' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+  })
+
+  it('shows the message of the api when the permission was lost in the meantime, and the list again without the filter', async () => {
+    const user = userEvent.setup()
+    useDeletedPeople()
+    server.use(http.get('/api/v1/people', ({ request }) => (request.url.includes('Deleted=') ? HttpResponse.json({ detail: 'You need people.read-deleted' }, { status: 403 }) : undefined)))
+    renderPage(<People {...mayReadDeleted} />, '/people?deleted=Include')
+    expect(await screen.findByRole('alert')).toHaveTextContent('You need people.read-deleted')
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter Deleted: Included' }))
+
+    expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('goes to the next and previous page', async () => {

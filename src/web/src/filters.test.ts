@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ListPath } from './api'
 import { createDateFormats } from './dateFormats'
-import { createdFilters, describe, modifiedFilters, parameterOf, toApiValues, type Filter, type FilterOf } from './filters'
+import { createdFilters, deletedFilters, describe, modifiedFilters, parameterOf, toApiValues, type Filter, type FilterOf } from './filters'
 
 group('filters', () => {
   it('are named in the address like the parameter of the api, with a small first letter', () => {
@@ -13,6 +13,7 @@ group('filters', () => {
     expect(describe({ kind: 'number', label: 'Number', property: 'IsoId' }, 0, createDateFormats({}))).toBe('Number: 0')
     expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, true, createDateFormats({}))).toBe('Has a user: Yes')
     expect(describe({ kind: 'yesNo', label: 'Has a user', property: 'HasUser' }, false, createDateFormats({}))).toBe('Has a user: No')
+    expect(describe(deletedFilters[0], 'Include', createDateFormats({}))).toBe('Deleted: Included')
   })
 
   it.each([
@@ -61,6 +62,15 @@ group('filters', () => {
     const notADate: FilterOf<'/v1/people'> = { kind: 'text', label: 'Created from', property: 'CreatedOnMin' }
     // @ts-expect-error a text, although the type of the api is the same as for a date
     const noDate: FilterOf<'/v1/people'> = { kind: 'dateTime', label: 'Name contains', property: 'NameContains' }
+    const choice: FilterOf<'/v1/people'> = { kind: 'choice', label: 'Deleted', property: 'Deleted', offText: 'Excluded', choices: [['Only', 'Only']] }
+    // @ts-expect-error a few values, which a text can't be
+    const notAChoice: FilterOf<'/v1/people'> = { kind: 'text', label: 'Deleted', property: 'Deleted' }
+    // @ts-expect-error a value that the api doesn't have
+    const unknownChoice: FilterOf<'/v1/people'> = { kind: 'choice', label: 'Deleted', property: 'Deleted', offText: 'Excluded', choices: [['All', 'All']] }
+    // @ts-expect-error a text, not a few values
+    const noChoice: FilterOf<'/v1/people'> = { kind: 'choice', label: 'Name contains', property: 'NameContains', offText: 'Any', choices: [['ada', 'Ada']] }
+    // @ts-expect-error the api has no deleted items for this list
+    const noDeleted: FilterOf<'/v1/iso3166-countries'>[] = [...deletedFilters]
     // @ts-expect-error a list of ids, which no kind of filter can be
     const severalIds: FilterOf<'/v1/people'> = { kind: 'text', label: 'Id', property: 'Id' }
     // @ts-expect-error a parameter of the page, which the list sets itself
@@ -70,6 +80,6 @@ group('filters', () => {
     // @ts-expect-error its items have no id
     const withoutId: ListPath = '/v1/entity-types'
 
-    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, severalIds, startIndex, notAList, withoutId]).toHaveLength(15)
+    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, choice, notAChoice, unknownChoice, noChoice, noDeleted, severalIds, startIndex, notAList, withoutId]).toHaveLength(20)
   })
 })

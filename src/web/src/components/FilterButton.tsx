@@ -92,7 +92,8 @@ function FilterPanel({ filters, id, name, onApply, values }: Props & { id: strin
 const yesNo = [['', 'Any'], ['true', 'Yes'], ['false', 'No']] as const
 
 // also follows a value that changes while the panel is open, e.g. by going back
-function FilterField({ filter: { kind, label, property }, value }: { filter: Filter; value: string }) {
+function FilterField({ filter, value }: { filter: Filter; value: string }) {
+  const { kind, label, property } = filter
   const [text, setText] = useState(value) // what was typed or chosen, only used after applying it
   const [shownValue, setShownValue] = useState(value)
   if (shownValue !== value) {
@@ -100,6 +101,7 @@ function FilterField({ filter: { kind, label, property }, value }: { filter: Fil
     setText(value)
   }
 
+  if (kind === 'choice') return <SelectField label={label} name={property} value={text} onChange={setText} choices={[['', filter.offText], ...filter.choices]} />
   if (kind === 'yesNo') return <SelectField label={label} name={property} value={text} onChange={setText} choices={yesNo} />
   if (kind === 'dateTime') return <DateTimeField key={value} label={label} name={property} value={value} />
   const inputProps = kind === 'number' ? { max: maxNumber, min: 0, type: 'number' } : { type: 'search' }

@@ -12,6 +12,7 @@ const filters: Filter[] = [
   { kind: 'number', label: 'Iso id', property: 'IsoId' },
   { kind: 'yesNo', label: 'Has a user', property: 'HasUser' },
   { kind: 'dateTime', label: 'Created from', property: 'CreatedOnMin' },
+  { kind: 'choice', label: 'Color', property: 'Color', offText: 'Any', choices: [['Red', 'Red'], ['Blue', 'Dark blue']] },
 ]
 
 // shows what the hook reads from the address, and changes it with buttons
@@ -116,6 +117,10 @@ describe('useListParameters', () => {
     ['createdOnMin=', {}],
     ['createdOnMin=2026-02-31', {}],
     ['createdOnMin=2026-12-09T14:30Z', {}], // the notation of the api
+    ['color=Blue', { Color: 'Blue' }],
+    ['color=', {}],
+    ['color=blue', {}], // case matters
+    ['color=Green', {}],
     ['hasUser=false&isoId=0&nameContains=0', { HasUser: false, IsoId: 0, NameContains: '0' }],
   ])('reads the filters of %s as %j', (query, expected) => {
     renderPage(<List />, `/list?${query}`)

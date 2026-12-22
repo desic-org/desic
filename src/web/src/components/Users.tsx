@@ -1,5 +1,6 @@
 import type { UserList, UserOrderingProperty } from '../api'
 import { createdFilters, modifiedFilters, type FilterOf } from '../filters'
+import type { PageProps } from '../pages'
 import { DateTime } from './DateTime'
 import { ListLink } from './ListLink'
 import { ListPage } from './ListPage'
@@ -21,6 +22,18 @@ const filters: FilterOf<'/v1/users'>[] = [
 ]
 
 // can be sorted by several columns (the api doesn't accept more than three); a username links to the page of the user
-export function Users() {
-  return <ListPage cards columns={columns} filters={filters} heading="Users" maxOrderCount={3} name="users" pageSize={5} path="/v1/users" />
+export function Users({ user }: PageProps) {
+  return (
+    <ListPage
+      canReadDeleted={user.permissions.includes('users.read-deleted')}
+      cards
+      columns={columns}
+      filters={filters}
+      heading="Users"
+      maxOrderCount={3}
+      name="users"
+      pageSize={5}
+      path="/v1/users"
+    />
+  )
 }

@@ -3,7 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { createDateFormats, DateFormats } from '../dateFormats'
-import { createdAndModified } from '../test/data'
+import { createdAndModified, pageProps } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Users } from './Users'
@@ -18,13 +18,32 @@ describe('Users', () => {
     ]
     server.use(http.get('/api/v1/users', () => HttpResponse.json({ items, startIndex: 0, totalCount: 2 })))
 
-    renderPage(<Users />)
+    renderPage(<Users {...pageProps()} />)
 
     expect(await screen.findByRole('row', { name: /^ada.lovelace Ada Lovelace Yes .*2026.*2027/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /^grace.hopper No .*2025/ })).toBeInTheDocument()
     expect(screen.getByText('1-2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Name' })).not.toBeInTheDocument() // the api can't sort by it
+  })
+
+  it('has nothing for deleted users for someone who may only see deleted people', async () => {
+    server.use(http.get('/api/v1/users', ({ request }) => HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username: new URL(request.url).searchParams.get('Deleted') ?? 'not asked' }], startIndex: 0, totalCount: 1 })))
+
+    renderPage(<Users {...pageProps(['people.read-deleted'])} />, '/users?deleted=Only')
+
+    expect(await screen.findByRole('link', { name: 'not asked' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
+  })
+
+  it('only loses the order by "Deleted" when the filter is removed', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/users', () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })))
+    renderPage(<Users {...pageProps(['users.read-deleted'])} />, '/users?deleted=Only&sort=-DeletedOn,-CreatedOn')
+
+    await user.click(await screen.findByRole('button', { name: 'Remove filter Deleted: Only' }))
+
+    expect(window.location.search).toBe('?sort=-CreatedOn')
   })
 
   it('sorts by the columns in the order they were clicked, most recent first', async () => {
@@ -36,7 +55,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
-    renderPage(<Users />)
+    renderPage(<Users {...pageProps()} />)
     expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Active' }))
@@ -67,7 +86,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
       }),
     )
-    renderPage(<Users />)
+    renderPage(<Users {...pageProps()} />)
     expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created', 'Modified']) // not Name: the api can't sort by it
 
@@ -92,7 +111,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
       }),
     )
-    renderPage(<Users />)
+    renderPage(<Users {...pageProps()} />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(await screen.findByText('6-6 of 6')).toBeInTheDocument()
 
@@ -104,6 +123,7 @@ describe('Users', () => {
   it.each<[string, (user: UserEvent) => Promise<void>, string, string]>([
     ['Username contains', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Username contains' }), 'ada'), 'UsernameContains=ada', 'Username contains: ada'],
     ['Active', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Active' }), 'No'), 'IsActive=false', 'Active: No'],
+    ['Deleted', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included'), 'Deleted=Include', 'Deleted: Included'],
     ['Created from', (user) => typeDay(user, 'Created from'), 'CreatedOnMin', 'Created from: Dec 9, 2026'],
     ['Created until', (user) => typeDay(user, 'Created until'), 'CreatedOnMax', 'Created until: Dec 9, 2026'],
     ['Modified from', (user) => typeDay(user, 'Modified from'), 'ModifiedOnMin', 'Modified from: Dec 9, 2026'],
@@ -113,12 +133,12 @@ describe('Users', () => {
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
-        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|(Created|Modified)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
+        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Deleted|(Created|Modified)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
-    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
     expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -139,7 +159,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
-    renderPage(<Users />, '/users?sort=-IsActive,CreatedOn&page=2')
+    renderPage(<Users {...pageProps()} />, '/users?sort=-IsActive,CreatedOn&page=2')
     expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Username' }))

@@ -58,6 +58,9 @@ test('no page is wider than a phone, also with long names, and the lists and con
   const { id: userId } = await createUser(page, username)
   await page.goto(`/users/${userId}`)
   await expectFits(page, page.getByRole('heading', { name: username, level: 1 }))
+  await page.goto(`/users?deleted=Include&usernameContains=${username}`)
+  await expect(page.getByRole('cell', { name: 'Deleted No' })).toBeVisible() // a card shows the label, which alone would say the opposite
+  await expectFits(page, page.getByRole('link', { name: username }))
 
   // filtering makes sure that the list contains the long name, and shows the longest badge that finds something
   await page.goto('/people')

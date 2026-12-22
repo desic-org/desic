@@ -100,6 +100,24 @@ test('a person leads to who created them, and to their own user, also after that
   await expect(page.getByText(/^Deleted on/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0)
   await expectAccessible(page)
+
+  // the list only has them after choosing it, and is still the same after going back from one of them
+  await page.goto(`/users?usernameContains=${username}`)
+  await expect(page.getByText('No users match your filters')).toBeVisible()
+  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('combobox', { name: 'Filter by' }).selectOption('Deleted')
+  await page.getByRole('combobox', { name: 'Deleted', exact: true }).selectOption('Included')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await page.getByRole('button', { name: 'Deleted', exact: true }).click()
+  await expect(page.getByRole('table', { name: /^Sorted by Deleted/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: username }).getByRole('time')).toHaveCount(3) // created, modified and deleted
+  const address = page.url()
+  await page.getByRole('link', { name: username }).click()
+  await expect(page.getByText(/^Deleted on/)).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(address)
+  await expect(page.getByRole('link', { name: username })).toBeVisible()
 })
 
 test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {

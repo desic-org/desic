@@ -28,6 +28,7 @@ export function People({ user }: PageProps) {
   return (
     <ListPage
       addPath={user.permissions.includes('people.create') ? '/people/new' : undefined}
+      canReadDeleted={user.permissions.includes('people.read-deleted')}
       cards
       columns={columns}
       filters={filters}

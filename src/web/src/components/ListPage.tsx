@@ -1,9 +1,10 @@
 import { use } from 'react'
-import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath } from '../api'
+import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath, type ListQuery, type Person } from '../api'
 import { DateFormats } from '../dateFormats'
-import { activeFilters, toApiValues, type FilterOf } from '../filters'
+import { activeFilters, deletedFilters, includesDeleted, toApiValues, type Filter, type FilterOf } from '../filters'
 import { useApi } from '../useApi'
 import { useListParameters, type Order } from '../useListParameters'
+import { DateTime } from './DateTime'
 import { ErrorMessage } from './ErrorMessage'
 import { FilterBadges } from './FilterBadges'
 import { FilterButton } from './FilterButton'
@@ -14,13 +15,30 @@ import { Pages } from './Pages'
 import { SortBy } from './SortBy'
 import { Table, type Column } from './Table'
 
+// states whether the user may see deleted items, for a list whose api can return them; forgetting it doesn't compile, nor does stating it for another list
+// it also doesn't compile when the api can't sort by when they were deleted, or doesn't return that: a deleted item would then say No
+type DeletedProps<P extends ListPath> = 'Deleted' extends keyof ListQuery<P>
+  ? { canReadDeleted: 'DeletedOn' extends ListOrderingProperty<P> ? ('deleted' extends keyof ListItem<P> ? boolean : never) : never }
+  : { canReadDeleted?: never }
+
+// the list can only be sorted by it while it asks for deleted items, which needs their filter, and so the permission
+const deletedColumn = {
+  isShown: includesDeleted,
+  label: 'Deleted',
+  property: 'DeletedOn',
+  value: (item: Pick<Person, 'deleted'>) => (item.deleted ? <DateTime value={item.deleted.on} /> : 'No'), // a card shows the label too, which alone would say the opposite
+} as const
+
+const getSortable = <Item, Property extends string>(columns: readonly Column<Item, Property>[]) => columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
+
 // a whole list page: heading, optional filters and "Add", the table with sorting, and the pages; the address keeps the filters, order and page
 // maxOrderCount: how many columns it can be sorted by at once; each one decides the order of the items that have the same value in the columns before it
 export function ListPage<P extends ListPath>({
   addPath,
+  canReadDeleted,
   cards = false,
-  columns,
-  filters = [],
+  columns: ownColumns,
+  filters: ownFilters = [],
   heading,
   maxOrderCount = 1,
   name,
@@ -28,6 +46,7 @@ export function ListPage<P extends ListPath>({
   path,
 }: {
   addPath?: string
+  canReadDeleted?: boolean // adds the filters and the column for deleted items
   cards?: boolean // for a list whose columns don't fit on a phone: a card per row, and "Sort by" instead of the headers, when the list has little room
   columns: readonly Column<ListItem<P>, ListOrderingProperty<P>>[]
   filters?: readonly NoInfer<FilterOf<P>>[] // only the path decides P
@@ -36,16 +55,23 @@ export function ListPage<P extends ListPath>({
   name: string // of the items, e.g. countries
   pageSize?: number
   path: P // of the api
-}) {
-  const sortable = columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
-  const { change, filterValues, order, startIndex } = useListParameters(sortable, pageSize, maxOrderCount, filters)
+} & DeletedProps<P>) {
+  // the casts: for any P the compiler can't see that a filter of a list is a Filter, nor that an api with deleted items can sort by when they were deleted
+  const lastColumn = deletedColumn as unknown as Column<ListItem<P>, ListOrderingProperty<P>> & typeof deletedColumn
+  const filters = [...ownFilters, ...(canReadDeleted ? deletedFilters : [])] as readonly Filter[] // what isn't here is ignored in the address
+  const { change, filterValues, order, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], pageSize, maxOrderCount, filters)
   const { timeZone } = use(DateFormats) // the one of the dates in the list
   const { data, error, isCurrent, reload } = useApi(
     getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...toApiValues(filters, filterValues, timeZone) }),
   )
 
+  // also while the data is still the previous one, so that a deleted item is never shown without saying so
+  const columns = includesDeleted(filterValues) || data?.items.some((x) => 'deleted' in x && x.deleted) ? [...ownColumns, lastColumn] : ownColumns
+  const sortable = getSortable(columns)
+
   // the clicked column becomes the first one, or changes direction if it already is; the columns clicked before it follow, most recent first
   function sortBy(property: ListOrderingProperty<P>) {
+    if (property === lastColumn.property && !includesDeleted(filterValues)) return // it is still there with the previous data, but the new list can't be sorted by it
     const current: Order<ListOrderingProperty<P>> = order.find((x) => x.property === property) ?? { ascending: true, property }
     const clicked = current === order[0] ? { ...current, ascending: !current.ascending } : current
     change({ order: [clicked, ...order.filter((x) => x !== current)].slice(0, maxOrderCount) })
