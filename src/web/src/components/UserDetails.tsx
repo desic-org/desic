@@ -4,9 +4,10 @@ import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
 import { Breadcrumb } from './Breadcrumb'
 import { ErrorMessage } from './ErrorMessage'
+import { ItemLink } from './ItemLink'
 import { PageHeading } from './PageHeading'
 
-// one user of the list
+// one user of the list; their name links to their person
 export function UserDetails() {
   const id = useParams().id!
   const list = `/users${usePageState().listSearch ?? ''}` // as it was when the user was chosen
@@ -23,7 +24,9 @@ export function UserDetails() {
           <dt>Username</dt>
           <dd>{user.username}</dd>
           <dt>Name</dt>
-          <dd>{user.displayName ?? 'Not set'}</dd>
+          <dd>
+            <ItemLink type="pers" id={user.personId} withoutLink={user.displayName ?? 'Not set'}>{user.displayName ?? 'View person'}</ItemLink>
+          </dd>
           <dt>Active</dt>
           <dd>{user.isActive ? 'Yes' : 'No'}</dd>
         </dl>

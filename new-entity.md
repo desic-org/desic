@@ -294,17 +294,17 @@ export function Invoices({ user }: PageProps) {
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/phoneNumbers.ts)).
 
 ### Pages
-Add an entry per page to [pages.tsx](src/web/src/pages.tsx), each once its component exists. Only the list has a `menuLabel`. The add and edit pages also need the permission to read, since they return to a page that shows the entity.
+Add an entry per page to [pages.tsx](src/web/src/pages.tsx), each once its component exists. Only the list has a `menuLabel`, and only the page of an item has an `entityType`: the `Key` of the entity type in [SystemEntityTypes.cs](src/Domain/EntityTypes/SystemEntityTypes.cs), with which other pages can link to it. The add and edit pages also need the permission to read, since they return to a page that shows the entity.
 
 ```tsx
   { path: '/invoices', Component: Invoices, menuLabel: 'Invoices', permissions: ['invoices.read'] },
   { path: '/invoices/new', Component: AddInvoice, permissions: ['invoices.read', 'invoices.create'] },
-  { path: '/invoices/:id', Component: InvoiceDetails, permissions: ['invoices.read'] },
+  { path: '/invoices/:id', Component: InvoiceDetails, entityType: 'invc', permissions: ['invoices.read'] },
   { path: '/invoices/:id/edit', Component: EditInvoice, permissions: ['invoices.read', 'invoices.update'] },
 ```
 
 ### Page Of An Item
-Shows the values, with a link to each form that the user may open. Without an `ETag` the item can't be changed, so there is no link then either. [PersonDetails.tsx](src/web/src/components/PersonDetails.tsx) is the example, also for a button to delete the item. Other records that belong to the item are shown with a [Table](src/web/src/components/Table.tsx) that is named by its heading, as the contact details in [PersonView.tsx](src/web/src/components/PersonView.tsx).
+Shows the values, with a link to each form that the user may open. Without an `ETag` the item can't be changed, so there is no link then either. [PersonDetails.tsx](src/web/src/components/PersonDetails.tsx) is the example, also for a button to delete the item. Other records that belong to the item are shown with a [Table](src/web/src/components/Table.tsx) that is named by its heading, as the contact details in [PersonView.tsx](src/web/src/components/PersonView.tsx). Link to another item, e.g. the person that an invoice is for, with an [ItemLink](src/web/src/components/ItemLink.tsx), which is only a link for a user who may see that page: `<ItemLink type="pers" id={invoice.personId}>{invoice.personName ?? 'View person'}</ItemLink>` (a person can be without a name, and a link needs a text).
 
 ```tsx
 // InvoiceDetails.tsx
@@ -409,7 +409,7 @@ A button is only an icon, without a word, when all three are true: nearly everyo
 
 ### Tests
 - Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, filters, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. Examples: [Users.test.tsx](src/web/src/components/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/components/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/components/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/components/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/components/EditPerson.test.tsx).
-- In [App.test.tsx](src/web/src/App.test.tsx) add the addresses to the test that shows which permissions are missing.
+- In [App.test.tsx](src/web/src/App.test.tsx) add the addresses to the test that shows which permissions are missing. Also test a link to the new page from another one (an `ItemLink`), if there is one, with the key that the api returns: [pages.test.ts](src/web/src/pages.test.ts) fails when the page of an item has no `entityType`, one that doesn't exist or one that another page has, but it can't notice the key of another entity type.
 - End-to-end: open each new page in [pages.spec.ts](src/web/e2e/pages.spec.ts) with `expectAccessible`, and at the width of a phone in [narrow.spec.ts](src/web/e2e/narrow.spec.ts) with `expectFits`. Their database is new and has no invoices, so add one first with the add page. In `narrow.spec.ts` give it the longest possible values without spaces, as for the person there, otherwise a page that is too wide isn't noticed.
 
 Finally add the new files to the list in the [frontend's readme](src/web/README.md).

@@ -6,6 +6,7 @@ import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
 import { Breadcrumb } from './Breadcrumb'
 import { ErrorMessage } from './ErrorMessage'
+import { ItemLink } from './ItemLink'
 import { PageHeading } from './PageHeading'
 import { personName } from './personName'
 import { PersonView } from './PersonView'
@@ -75,6 +76,12 @@ export function PersonDetails({ user }: PageProps) {
             showContactDetails={hasContactDetails}
             editPath={canUpdate ? `/people/${id}/edit` : undefined}
             editContactDetailsPath={canUpdate && hasContactDetails && permissions.includes('people.read-contact-details') ? `/people/${id}/contact-details/edit` : undefined}
+            extraValues={
+              <>
+                <dt>User</dt>
+                <dd>{person.userId ? <>Yes <ItemLink type="user" id={person.userId} withoutLink={null}>View user</ItemLink></> : 'No'}</dd>
+              </>
+            }
           >
             {permissions.includes('people.delete') && !person.userId && !asking && (
               <button className="danger" ref={deleteButton} onClick={() => setAsking(true)}>

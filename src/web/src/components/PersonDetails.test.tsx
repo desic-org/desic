@@ -142,6 +142,18 @@ describe('PersonDetails', () => {
     expect(visibleActions()).toEqual(['Edit', 'Delete person'])
   })
 
+  it.each([
+    [{}, 'No'],
+    [{ userId: '9' }, 'Yes '],
+  ])('says whether the person has a user with %j', async (values, expected) => {
+    load({ ...person, ...values })
+
+    renderDetails()
+
+    expect((await screen.findByText('User')).nextElementSibling?.textContent).toBe(expected)
+    expect(screen.queryByRole('link', { name: 'View user' })).not.toBeInTheDocument()
+  })
+
   it('does not offer to delete a person who belongs to a user', async () => {
     load({ ...personWithContactDetails, userId: '9' })
 

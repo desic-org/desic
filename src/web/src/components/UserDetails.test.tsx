@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { ItemPages } from '../itemPages'
 import { userItem } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
@@ -34,6 +35,24 @@ describe('UserDetails', () => {
     expect(await screen.findByRole('heading', { name: 'ada.lovelace' })).toBeInTheDocument()
     expect(['Username', 'Name', 'Active'].map(valueOf)).toEqual(expected)
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('ada.lovelace')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['Ada Lovelace', 'Ada Lovelace'],
+    [undefined, 'View person'],
+  ])('links to the person of the user, with the name %s', async (displayName, text) => {
+    load({ ...userItem, displayName })
+
+    renderPage(
+      <ItemPages value={(type, id) => `/${type}/${id}`}>
+        <Routes>
+          <Route path="/users/:id" element={<UserDetails />} />
+        </Routes>
+      </ItemPages>,
+      '/users/1',
+    )
+
+    expect(await screen.findByRole('link', { name: text })).toHaveAttribute('href', '/pers/2')
   })
 
   it('shows the error of an unknown user, with the path to the list', async () => {

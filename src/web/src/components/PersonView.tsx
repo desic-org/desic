@@ -38,12 +38,14 @@ export function PersonView({
   editPath,
   editContactDetailsPath,
   children,
+  extraValues,
 }: {
   person: Person
   showContactDetails: boolean
   editPath?: string
   editContactDetailsPath?: string
   children?: ReactNode
+  extraValues?: ReactNode // below the values of the person, as <dt> and <dd>
 }) {
   const linkState: PageState = { listSearch: usePageState().listSearch, fromParent: true }
 
@@ -60,6 +62,7 @@ export function PersonView({
         <dd>{person.locale ? localeName(person.locale) : 'Not set'}</dd>
         <dt>Time zone</dt>
         <dd>{person.timeZone ? timeZoneName(person.timeZone) : 'Not set'}</dd>
+        {extraValues}
       </dl>
       {(editPath || (!showContactDetails && children)) && (
         <div className="actions">

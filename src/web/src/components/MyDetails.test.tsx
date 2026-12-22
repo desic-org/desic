@@ -16,6 +16,7 @@ describe('MyDetails', () => {
     expect(await within(section).findByText('Ada Lovelace')).toBeInTheDocument()
     expect(within(section).getByText('Europe/London')).toBeInTheDocument()
     expect(within(section).getAllByText('Not set')).toHaveLength(2)
+    expect(within(section).queryByText('User')).not.toBeInTheDocument() // only on the page of a person
   })
 
   it('shows the email addresses and phone numbers', async () => {

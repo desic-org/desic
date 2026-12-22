@@ -20,6 +20,7 @@ export interface PageProps {
 interface Page {
   path: string
   Component: ComponentType<PageProps>
+  entityType?: string // only for the page of an item (/:id): the key of its entity type in the api (SystemEntityTypes.cs), so that others can link to it with ItemLink
   menuLabel?: string // only pages with one are in the menu
   permissions?: string[] // all of them are needed to see the page and its menu item; only decides what to show, the api checks them itself
 }
@@ -33,9 +34,9 @@ export const pages: Page[] = [
   { path: '/countries', Component: Countries, menuLabel: 'Countries', permissions: ['countries.read'] },
   { path: '/people', Component: People, menuLabel: 'People', permissions: ['people.read'] },
   { path: '/people/new', Component: AddPerson, permissions: ['people.read', 'people.create'] },
-  { path: '/people/:id', Component: PersonDetails, permissions: ['people.read'] },
+  { path: '/people/:id', Component: PersonDetails, entityType: 'pers', permissions: ['people.read'] },
   { path: '/people/:id/edit', Component: EditPerson, permissions: ['people.read', 'people.update'] },
   { path: '/people/:id/contact-details/edit', Component: EditPersonContactDetails, permissions: ['people.read', 'people.update', 'people.read-contact-details'] },
   { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
-  { path: '/users/:id', Component: UserDetails, permissions: ['users.read'] },
+  { path: '/users/:id', Component: UserDetails, entityType: 'user', permissions: ['users.read'] },
 ]

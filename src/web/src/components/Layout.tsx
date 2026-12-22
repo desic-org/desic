@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router'
+import { generatePath, NavLink, Route, Routes, useLocation } from 'react-router'
+import { ItemPages } from '../itemPages'
 import { pages, type PageProps } from '../pages'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PageHeading } from './PageHeading'
@@ -11,6 +12,11 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
   const content = useRef<HTMLDivElement>(null)
   const getMissing = (permissions: string[] = []) => permissions.filter((permission) => !props.user.permissions.includes(permission))
   const menu = pages.filter((page) => page.menuLabel && getMissing(page.permissions).length === 0)
+
+  function getItemPage(type: string, id: string) {
+    const page = pages.find((x) => x.entityType === type)
+    return page && getMissing(page.permissions).length === 0 ? generatePath(page.path, { id }) : undefined
+  }
 
   // the browser does this itself when it loads a page, but not when only the content changes
   useEffect(() => {
@@ -35,13 +41,15 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
       <div className="content" ref={content}>
         {/* the key starts every page anew, also after an error and for another item of the same page */}
         <ErrorBoundary key={pathname}>
-          <Routes>
-            {pages.map(({ path, Component, permissions }) => {
-              const missing = getMissing(permissions)
-              return <Route key={path} path={path} element={missing.length > 0 ? <PermissionsRequired missing={missing} /> : <Component {...props} hasMenu={menu.length > 0} />} />
-            })}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <ItemPages value={getItemPage}>
+            <Routes>
+              {pages.map(({ path, Component, permissions }) => {
+                const missing = getMissing(permissions)
+                return <Route key={path} path={path} element={missing.length > 0 ? <PermissionsRequired missing={missing} /> : <Component {...props} hasMenu={menu.length > 0} />} />
+              })}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </ItemPages>
         </ErrorBoundary>
       </div>
     </div>

@@ -497,6 +497,53 @@ describe('App', () => {
     expect(window.location.pathname + window.location.search).toBe(address)
   })
 
+  // the person and the user of the links below, who belong together
+  function usePersonWithUser(permissions: string[], displayName: string | null = 'Ada Lovelace') {
+    signedInAs(permissions)
+    server.use(
+      http.get('/api/v1/people', () => HttpResponse.json({ items: [{ ...person, userId: '1' }], startIndex: 0, totalCount: 1 })),
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, userId: '1' })),
+      http.get('/api/v1/users', () => HttpResponse.json({ items: [userItem], startIndex: 0, totalCount: 1 })),
+      http.get('/api/v1/users/1', () => HttpResponse.json({ ...userItem, displayName })),
+    )
+  }
+
+  it('goes from a person to their user and back, without taking the filters of one list to the other', async () => {
+    const visitor = userEvent.setup()
+    usePersonWithUser(all)
+    renderPage(<App />, '/people?nameContains=ada')
+
+    await visitor.click(await screen.findByRole('link', { name: 'Ada Lovelace' }))
+    await visitor.click(await screen.findByRole('link', { name: 'View user' }))
+
+    expect(await screen.findByRole('heading', { name: 'ada.lovelace' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(pathLink('Users')).toHaveAttribute('href', '/users')
+    await visitor.click(screen.getByRole('link', { name: 'Ada Lovelace' }))
+    expect(await screen.findByRole('link', { name: 'View user' })).toBeInTheDocument()
+    expect(pathLink('People')).toHaveAttribute('href', '/people')
+
+    await go('back')
+    await go('back')
+
+    await screen.findByRole('link', { name: 'View user' })
+    expect(pathLink('People')).toHaveAttribute('href', '/people?nameContains=ada')
+  })
+
+  it.each([
+    ['/people/2', ['people.read'], 'User', 'Yes ', 'Ada Lovelace'],
+    ['/users/1', ['users.read'], 'Name', 'Ada Lovelace', 'Ada Lovelace'],
+    ['/users/1', ['users.read'], 'Name', 'Not set', null],
+  ])('shows no link at %s to someone with only %j, but %s: %s', async (address, permissions, label, text, displayName) => {
+    usePersonWithUser(permissions, displayName)
+
+    renderPage(<App />, address)
+
+    const value = (await screen.findByText(label, { selector: 'dt' })).nextElementSibling as HTMLElement
+    expect(value.textContent).toBe(text)
+    expect(within(value).queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)
