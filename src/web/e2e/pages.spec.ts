@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { administrator, signIn } from './keycloak.ts'
-import { expect, expectAccessible, test } from './test.ts'
+import { createUser, expect, expectAccessible, test } from './test.ts'
 
 test('an administrator can open every page from the menu, a person and the profile', async ({ page }) => {
   test.slow() // it checks every page, which takes about as long as a test may take otherwise
@@ -66,6 +66,26 @@ test('an administrator can open every page from the menu, a person and the profi
   await expectAccessible(page)
   await openAndCancel(page, 'Edit', 'Edit your details')
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
+})
+
+test('a person leads to who created them, and to their own user', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `e2e-${randomUUID()}`
+  const { id, personId } = await createUser(page, username)
+  await page.goto(`/people/${personId}`)
+
+  // whether it is a link depends on the key of the type that the api really returns
+  await page.getByRole('link', { name: /^User / }).first().press('Enter')
+  await expect(page).toHaveURL(/\/users\/[0-9a-f-]+$/)
+  await expect(page.getByText('Active', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page).not.toHaveURL(new RegExp(id))
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Unnamed person', level: 1 })).toBeFocused()
+  await page.getByRole('link', { name: 'View user' }).click()
+  await expect(page.getByRole('heading', { name: username, level: 1 })).toBeFocused()
 })
 
 test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {

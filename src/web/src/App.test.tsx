@@ -544,6 +544,24 @@ describe('App', () => {
     expect(within(value).queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('goes from a person to the user who created them, who created themselves', async () => {
+    const visitor = userEvent.setup()
+    const created = { ...person.created, by: { id: '1', name: 'ada', type: { key: 'user', name: 'User' } } } // their username at that moment
+    usePersonWithUser(all)
+    server.use(
+      http.get('/api/v1/people/2', () => HttpResponse.json({ ...person, created })),
+      http.get('/api/v1/users/1', () => HttpResponse.json({ ...userItem, created })),
+    )
+    renderPage(<App />, '/people/2')
+
+    await visitor.click(await screen.findByRole('link', { name: 'User ada' }))
+
+    expect(await screen.findByRole('heading', { name: 'ada.lovelace' })).toHaveFocus()
+    expect(window.location.pathname).toBe('/users/1')
+    expect(screen.getByText('Created').nextElementSibling?.textContent).toMatch(/ by ada$/)
+    expect(screen.queryByRole('link', { name: 'User ada' })).not.toBeInTheDocument()
+  })
+
   it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)

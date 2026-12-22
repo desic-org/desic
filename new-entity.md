@@ -324,6 +324,7 @@ export function InvoiceDetails({ user }: PageProps) {
         <dl>
           <dt>Description</dt>
           <dd>{invoice.description}</dd>
+          <CreatedAndModified item={invoice} />
         </dl>
       )}
       {etag && user.permissions.includes('invoices.update') && (
@@ -335,6 +336,8 @@ export function InvoiceDetails({ user }: PageProps) {
   )
 }
 ```
+
+Show when and by whom an item was created and last modified with [CreatedAndModified](src/web/src/components/CreatedAndModified.tsx), as in the example, if the entity has these dates.
 
 ### Form
 One form component for adding and editing, e.g. `InvoiceForm`. No shared component does this part for you: start from [PersonForm.tsx](src/web/src/components/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:

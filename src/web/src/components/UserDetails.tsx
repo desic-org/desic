@@ -3,6 +3,7 @@ import { getUrl } from '../api'
 import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
 import { Breadcrumb } from './Breadcrumb'
+import { CreatedAndModified } from './CreatedAndModified'
 import { ErrorMessage } from './ErrorMessage'
 import { ItemLink } from './ItemLink'
 import { PageHeading } from './PageHeading'
@@ -29,6 +30,7 @@ export function UserDetails() {
           </dd>
           <dt>Active</dt>
           <dd>{user.isActive ? 'Yes' : 'No'}</dd>
+          <CreatedAndModified item={user} />
         </dl>
       )}
     </section>

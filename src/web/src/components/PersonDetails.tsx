@@ -5,6 +5,7 @@ import type { PageProps } from '../pages'
 import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
 import { Breadcrumb } from './Breadcrumb'
+import { CreatedAndModified } from './CreatedAndModified'
 import { ErrorMessage } from './ErrorMessage'
 import { ItemLink } from './ItemLink'
 import { PageHeading } from './PageHeading'
@@ -80,6 +81,7 @@ export function PersonDetails({ user }: PageProps) {
               <>
                 <dt>User</dt>
                 <dd>{person.userId ? <>Yes <ItemLink type="user" id={person.userId} withoutLink={null}>View user</ItemLink></> : 'No'}</dd>
+                <CreatedAndModified item={person} />
               </>
             }
           >

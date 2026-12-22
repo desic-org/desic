@@ -34,6 +34,8 @@ describe('UserDetails', () => {
 
     expect(await screen.findByRole('heading', { name: 'ada.lovelace' })).toBeInTheDocument()
     expect(['Username', 'Name', 'Active'].map(valueOf)).toEqual(expected)
+    expect(valueOf('Created')).toMatch(/ by System$/)
+    expect(valueOf('Modified')).toMatch(/ by System$/)
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('ada.lovelace')).toHaveAttribute('aria-current', 'page')
   })
 
