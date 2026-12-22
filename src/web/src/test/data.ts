@@ -4,6 +4,9 @@ import type { PageProps } from '../pages'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'labl', name: 'Label' } }, on: '2026-01-01T00:00:00Z' }
 
+// by whom and when an item was deleted
+export const deleted = { by: { id: '7', name: 'bob', type: { key: 'user', name: 'User' } }, on: '2026-12-09T12:00:00Z' }
+
 // by whom and when an item of a list was created and last modified
 export function createdAndModified(createdOn: string, modifiedOn = createdOn) {
   return { created: { ...createdOrModified, on: createdOn }, modified: { ...createdOrModified, on: modifiedOn } }

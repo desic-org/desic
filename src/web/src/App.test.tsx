@@ -4,7 +4,7 @@ import { http, HttpResponse, type PathParams } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from './api'
 import App from './App'
-import { choiceLists, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from './test/data'
+import { choiceLists, deleted, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from './test/data'
 import { go, renderPage } from './test/renderPage'
 import { server } from './test/server'
 
@@ -566,7 +566,6 @@ describe('App', () => {
     const visitor = userEvent.setup()
     signedInAs([...all, 'users.read-deleted'])
     const asked: string[] = []
-    const deleted = { ...userItem.created, by: { id: '7', name: 'bob', type: { key: 'user', name: 'User' } } }
     server.use(
       http.get('/api/v1/users/:id', ({ params, request }) => {
         const { pathname, search } = new URL(request.url)
@@ -582,6 +581,30 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'bob' })).toBeInTheDocument()
     expect(screen.queryByText(/^Deleted on/)).not.toBeInTheDocument()
     expect(asked).toEqual(['/api/v1/users/1', '/api/v1/users/1?Deleted=Only', '/api/v1/users/7'])
+  })
+
+  it('goes from a deleted user to their person and back, and asks for each deleted item once per visit', async () => {
+    const visitor = userEvent.setup()
+    signedInAs([...all, 'people.read-deleted', 'users.read-deleted'])
+    const asked: string[] = []
+    const answer = (item: object) => ({ request }: { request: Request }) => {
+      const { pathname, search } = new URL(request.url)
+      asked.push(pathname + search)
+      return search ? HttpResponse.json({ ...item, deleted }) : HttpResponse.json({}, { status: 404 })
+    }
+    server.use(http.get('/api/v1/users/1', answer(userItem)), http.get('/api/v1/people/2', answer({ ...person, userId: '1' })))
+    renderPage(<App />, '/users/1')
+
+    await visitor.click(await screen.findByRole('link', { name: 'Ada Lovelace' }))
+    expect(await screen.findByText(/^Deleted on/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ada Lovelace' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'View user' })).toHaveAttribute('href', '/users/1')
+
+    await go('back')
+
+    expect(await screen.findByRole('heading', { name: 'ada.lovelace' })).toHaveFocus()
+    const [user, theirPerson] = ['/api/v1/users/1', '/api/v1/people/2'].map((path) => [path, `${path}?Deleted=Only`])
+    expect(asked).toEqual([...user, ...theirPerson, ...user])
   })
 
   it('returns to the list with its filters, order and page after deleting a person, and going back shows it once more', async () => {

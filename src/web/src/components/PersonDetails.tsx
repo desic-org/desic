@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { ApiError, deleteApi, getUrl } from '../api'
+import { ApiError, deleteApi } from '../api'
 import type { PageProps } from '../pages'
-import { useApi } from '../useApi'
 import { usePageState } from '../useFormPage'
+import { useItem } from '../useItem'
 import { Breadcrumb } from './Breadcrumb'
 import { CreatedAndModified } from './CreatedAndModified'
+import { DeletedNote } from './DeletedNote'
 import { ErrorMessage } from './ErrorMessage'
 import { ItemLink } from './ItemLink'
 import { PageHeading } from './PageHeading'
 import { personName } from './personName'
 import { PersonView } from './PersonView'
 
-// one person of the list, with what the permissions allow: links to change the values and the contact details, and a button to delete the person
+// one person, with what the permissions allow: links to change the values and the contact details, and a button to delete the person
+// also a deleted one for who may see them, without these links and the button: the api refuses every change
 export function PersonDetails({ user }: PageProps) {
   const id = useParams().id!
   const location = useLocation()
   const list = `/people${usePageState().listSearch ?? ''}` // as it was when the person was chosen
   const navigate = useNavigate()
   const permissions = user.permissions // only decides what to show, the api checks them itself
-  const { data: person, error, etag, reload } = useApi(getUrl('/v1/people/{id}', { path: { id } }))
+  const { data: person, error, etag, reload } = useItem('/v1/people/{id}', id, permissions.includes('people.read-deleted'))
   const [asking, setAsking] = useState(false) // whether the question to delete is shown
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<ApiError>()
@@ -62,7 +64,8 @@ export function PersonDetails({ user }: PageProps) {
   }
 
   const name = person ? personName(person) : 'Person'
-  const canUpdate = permissions.includes('people.update') && etag !== undefined
+  const canUpdate = permissions.includes('people.update') && etag !== undefined && !person?.deleted // a deleted person has an ETag too
+  const canSeeUser = !person?.deleted || permissions.includes('users.read-deleted') // the user is always deleted together with the person
   const hasContactDetails = person?.emailAddresses != null || person?.phoneNumbers != null // the api leaves them out without people.read-contact-details
 
   return (
@@ -72,6 +75,7 @@ export function PersonDetails({ user }: PageProps) {
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {person && (
         <>
+          <DeletedNote item={person} />
           <PersonView
             person={person}
             showContactDetails={hasContactDetails}
@@ -80,12 +84,12 @@ export function PersonDetails({ user }: PageProps) {
             extraValues={
               <>
                 <dt>User</dt>
-                <dd>{person.userId ? <>Yes <ItemLink type="user" id={person.userId} withoutLink={null}>View user</ItemLink></> : 'No'}</dd>
+                <dd>{person.userId ? <>Yes {canSeeUser && <ItemLink type="user" id={person.userId} withoutLink={null}>View user</ItemLink>}</> : 'No'}</dd>
                 <CreatedAndModified item={person} />
               </>
             }
           >
-            {permissions.includes('people.delete') && !person.userId && !asking && (
+            {permissions.includes('people.delete') && !person.userId && !person.deleted && !asking && (
               <button className="danger" ref={deleteButton} onClick={() => setAsking(true)}>
                 Delete person
               </button>

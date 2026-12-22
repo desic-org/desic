@@ -311,7 +311,7 @@ Shows the values, with a link to each form that the user may open. Without an `E
 export function InvoiceDetails({ user }: PageProps) {
   const id = useParams().id!
   const { listSearch } = usePageState() // the filters, order and page of the list
-  const { data: invoice, error, etag, reload } = useApi(getUrl('/v1/invoices/{id}', { path: { id } }))
+  const { data: invoice, error, etag, reload } = useItem('/v1/invoices/{id}', id, user.permissions.includes('invoices.read-deleted'))
   const linkState: PageState = { listSearch, fromParent: true }
   const name = invoice?.number ?? 'Invoice' // until it is loaded
 
@@ -321,13 +321,16 @@ export function InvoiceDetails({ user }: PageProps) {
       <PageHeading>{name}</PageHeading>
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {invoice && (
-        <dl>
-          <dt>Description</dt>
-          <dd>{invoice.description}</dd>
-          <CreatedAndModified item={invoice} />
-        </dl>
+        <>
+          <DeletedNote item={invoice} />
+          <dl>
+            <dt>Description</dt>
+            <dd>{invoice.description}</dd>
+            <CreatedAndModified item={invoice} />
+          </dl>
+        </>
       )}
-      {etag && user.permissions.includes('invoices.update') && (
+      {etag && !invoice?.deleted && user.permissions.includes('invoices.update') && (
         <div className="actions">
           <Link to={`/invoices/${id}/edit`} state={linkState} className="button">Edit</Link>
         </div>
@@ -339,7 +342,12 @@ export function InvoiceDetails({ user }: PageProps) {
 
 Show when and by whom an item was created and last modified with [CreatedAndModified](src/web/src/components/CreatedAndModified.tsx), as in the example, if the entity has these dates.
 
-A page that can also show a deleted item says so at the top with a [DeletedNote](src/web/src/components/DeletedNote.tsx). It asks for the deleted item separately, only after a 404 and with the permission to read deleted items, as [UserDetails.tsx](src/web/src/components/UserDetails.tsx) does: the api logs every request for deleted items. Only show the links and buttons to change or delete the item when it isn't deleted (`!invoice.deleted`): a deleted item also has an `ETag`, but the api refuses every change of it with a 404.
+If the api can also return a deleted item (the option `Deleted`), the page needs three things for it, as in the example. Nothing notices when one is forgotten, so test them:
+- [useItem](src/web/src/useItem.ts) loads the item, and also a deleted one for a user with the permission to read deleted items of this entity type. It asks for that one separately, and only after a 404: the api logs every request for deleted items. For an entity that can't be deleted use `useApi(getUrl('/v1/invoices/{id}', { path: { id } }))` instead, since `useItem` doesn't compile for it.
+- A [DeletedNote](src/web/src/components/DeletedNote.tsx) at the top says that the item is deleted.
+- The links and buttons to change or delete the item are only there when it isn't deleted (`!invoice.deleted`): a deleted item also has an `ETag`, but the api refuses every change of it with a 404.
+
+When another item is always deleted together with this one, such as the user of a person, only link to it from a deleted item for a user who may also read deleted items of that type. Otherwise the link leads to "not found". See `canSeeUser` in [PersonDetails.tsx](src/web/src/components/PersonDetails.tsx).
 
 ### Form
 One form component for adding and editing, e.g. `InvoiceForm`. No shared component does this part for you: start from [PersonForm.tsx](src/web/src/components/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:

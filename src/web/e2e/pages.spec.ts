@@ -93,6 +93,13 @@ test('a person leads to who created them, and to their own user, also after that
   await expect(page.getByText(/^Deleted on/)).toBeVisible()
   await expect(page.getByRole('heading', { name: username, level: 1 })).toBeVisible()
   await expectAccessible(page)
+
+  // the person is deleted together with the user
+  await page.getByRole('link', { name: 'View person' }).click()
+  await expect(page.getByRole('heading', { name: 'Unnamed person', level: 1 })).toBeFocused()
+  await expect(page.getByText(/^Deleted on/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0)
+  await expectAccessible(page)
 })
 
 test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {

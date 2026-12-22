@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { deleteApi, getApi, getUrl, postApi, putApi } from './api'
+import { deleteApi, getApi, getItemUrl, getUrl, postApi, putApi } from './api'
 import { server } from './test/server'
 
 describe('getUrl', () => {
@@ -32,7 +32,12 @@ describe('getUrl', () => {
       () => deleteApi('/v1/users/{id}', {}),
       // @ts-expect-error there is nothing to change at this path
       () => putApi('/v1/me', {}, {}, '"1"'),
-    ]).toHaveLength(7)
+      () => getItemUrl('/v1/roles/{id}', '1', true),
+      // @ts-expect-error a list, not a single item
+      () => getItemUrl('/v1/people', '1', true),
+      // @ts-expect-error a single item without the option for deleted ones
+      () => getItemUrl('/v1/me/person', '1', true),
+    ]).toHaveLength(10)
   })
 })
 

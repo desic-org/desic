@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { ItemPages } from '../itemPages'
-import { pageProps, userItem } from '../test/data'
+import { deleted, pageProps, userItem } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { UserDetails } from './UserDetails'
@@ -66,7 +66,6 @@ describe('UserDetails', () => {
   // answers like the api: a deleted user is only found when it is asked for; returns what was asked
   function useDeletedUser(values: object = {}) {
     const asked: (string | null)[] = []
-    const deleted = { ...userItem.created, on: '2026-12-09T12:00:00Z', by: { id: '7', name: 'bob', type: { key: 'user', name: 'User' } } }
     server.use(
       http.get('/api/v1/users/1', ({ request }) => {
         const option = new URL(request.url).searchParams.get('Deleted')
@@ -77,7 +76,7 @@ describe('UserDetails', () => {
     return asked
   }
 
-  it('shows a deleted user to who may see them, with when and by whom, and without a link to the person, who is deleted too', async () => {
+  it('shows a deleted user to who may see them, with when and by whom, and without a link to the person for who may not see deleted people', async () => {
     const asked = useDeletedUser()
 
     renderDetails(['users.read-deleted'])
@@ -99,6 +98,17 @@ describe('UserDetails', () => {
 
     expect(await screen.findByText(/^Deleted on/)).toBeInTheDocument()
     expect(valueOf('Name')).toBe('Not set')
+  })
+
+  it.each([
+    ['Ada Lovelace', 'Ada Lovelace'],
+    [undefined, 'View person'],
+  ])('links a deleted user to their person for who may see deleted people too, with the name %s', async (displayName, text) => {
+    useDeletedUser({ displayName })
+
+    renderDetails(['users.read-deleted', 'people.read-deleted'])
+
+    expect(await screen.findByRole('link', { name: text })).toHaveAttribute('href', '/pers/2')
   })
 
   it('does not show that there is no such user while it asks for a deleted one', async () => {

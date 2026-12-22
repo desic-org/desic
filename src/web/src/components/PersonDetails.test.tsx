@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { pageProps, person, personWithContactDetails } from '../test/data'
+import { ItemPages } from '../itemPages'
+import { deleted, pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { PersonDetails } from './PersonDetails'
@@ -16,9 +17,11 @@ function load(body: object = personWithContactDetails, etag: string | null = '"1
 
 function renderDetails(permissions: string[] = all) {
   return renderPage(
-    <Routes>
-      <Route path="/people/:id" element={<PersonDetails {...pageProps(permissions)} />} />
-    </Routes>,
+    <ItemPages value={(type, id) => `/${type}/${id}`}>
+      <Routes>
+        <Route path="/people/:id" element={<PersonDetails {...pageProps(permissions)} />} />
+      </Routes>
+    </ItemPages>,
     '/people/2',
   )
 }
@@ -146,14 +149,59 @@ describe('PersonDetails', () => {
 
   it.each([
     [{}, 'No'],
-    [{ userId: '9' }, 'Yes '],
+    [{ userId: '9' }, 'Yes View user'],
   ])('says whether the person has a user with %j', async (values, expected) => {
     load({ ...person, ...values })
 
     renderDetails()
 
     expect((await screen.findByText('User')).nextElementSibling?.textContent).toBe(expected)
-    expect(screen.queryByRole('link', { name: 'View user' })).not.toBeInTheDocument()
+  })
+
+  // answers like the api: a deleted person, who has an ETag too, is only found when they are asked for; returns what was asked
+  function loadDeleted(values: object = {}) {
+    const asked: (string | null)[] = []
+    server.use(
+      http.get('/api/v1/people/2', ({ request }) => {
+        const option = new URL(request.url).searchParams.get('Deleted')
+        asked.push(option)
+        return option === 'Only' ? HttpResponse.json({ ...personWithContactDetails, ...values, deleted }, { headers: { ETag: '"1"' } }) : HttpResponse.json({ detail: 'Not found' }, { status: 404 })
+      }),
+    )
+    return asked
+  }
+
+  it('shows a deleted person to who may see them, with when and by whom and their contact details, and offers nothing to change', async () => {
+    const asked = loadDeleted()
+
+    renderDetails([...all, 'people.read-deleted'])
+
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(screen.getByText(/^Deleted on/).textContent).toMatch(/^Deleted on .*2026.* by bob$/)
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    expect(visibleActions()).toEqual([])
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(asked).toEqual([null, 'Only'])
+  })
+
+  it.each([
+    [['people.read-deleted'], 'Yes '],
+    [['people.read-deleted', 'users.read-deleted'], 'Yes View user'],
+  ])('links a deleted person to their user, who is deleted too, only for who may see them (%j)', async (permissions, expected) => {
+    loadDeleted({ userId: '9' })
+
+    renderDetails(permissions)
+
+    expect((await screen.findByText('User')).nextElementSibling?.textContent).toBe(expected)
+  })
+
+  it('does not ask for a deleted person without the permission', async () => {
+    const asked = loadDeleted()
+
+    renderDetails([...all, 'users.read-deleted'])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found')
+    expect(asked).toEqual([null])
   })
 
   it('does not offer to delete a person who belongs to a user', async () => {

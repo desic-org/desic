@@ -25,12 +25,17 @@ type PutResult<P extends keyof paths> = paths[P] extends { put: { responses: { 2
 type PathParameters<P extends keyof paths> = PathOf<paths[P] extends { put: infer O } ? O : paths[P] extends { delete: infer O } ? O : never>
 type PathOf<Operation> = Operation extends { parameters: { path: infer T } } ? T : Record<string, never>
 
+// the paths that have a parameter in the address when loading
+type PathWithParameter<Parameter extends string> = { [P in keyof paths]: paths[P] extends { get: { parameters: { query?: infer Q } } } ? (Parameter extends keyof Q ? P : never) : never }[keyof paths]
+
 // the paths of the lists that are divided into pages and whose items have an id, with their parameters, their items, and what the api can sort them by
-type PagedPath = { [P in keyof paths]: paths[P] extends { get: { parameters: { query?: infer Q } } } ? ('StartIndex' extends keyof Q ? P : never) : never }[keyof paths]
+type PagedPath = PathWithParameter<'StartIndex'>
 export type ListPath = { [P in PagedPath]: GetResult<P> extends { items: { id: string }[] } ? P : never }[PagedPath]
 export type ListQuery<P extends ListPath> = paths[P] extends { get: { parameters: { query?: infer Q } } } ? NonNullable<Q> : never
 export type ListItem<P extends ListPath> = GetResult<P> extends { items: (infer Item extends { id: string })[] } ? Item : never
 export type ListOrderingProperty<P extends ListPath> = ListQuery<P> extends { OrderBy?: (infer Property extends string)[] } ? Property : never
+// the paths of a single item that can also return a deleted one (?Deleted=Only)
+export type ItemPath = Extract<PathWithParameter<'Deleted'>, `${string}/{id}`>
 interface ListResult<P extends ListPath> {
   items: ListItem<P>[]
   startIndex: number
@@ -79,6 +84,11 @@ export function getUrl<P extends PathsWith<'get'>>(
 // for a list that is divided into pages, whatever its path is; the query isn't checked here, the types of ListPage limit it to what the path has
 export function getListUrl<P extends ListPath>(path: P, query: Record<string, QueryValue | QueryValue[]>): ApiUrl<ListResult<P>> {
   return getUrl(path as '/v1/people', { query }) as string as ApiUrl<ListResult<P>>
+}
+
+// for the page of an item; onlyDeleted: only when it is deleted, which the api logs, and refuses without the permission
+export function getItemUrl<P extends ItemPath>(path: P, id: string, onlyDeleted: boolean): ApiUrl<GetResult<P>> {
+  return getUrl(path as '/v1/people/{id}', { path: { id }, query: onlyDeleted ? { Deleted: 'Only' } : undefined }) as string as ApiUrl<GetResult<P>>
 }
 
 function fillPath(path: string, values?: Record<string, string>): string {

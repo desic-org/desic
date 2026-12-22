@@ -11,9 +11,9 @@ import { EditPerson, EditPersonContactDetails } from './EditPerson'
 
 beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
-function renderAt(address: string) {
+function renderAt(address: string, permissions: string[] = []) {
   const onPersonSaved = vi.fn()
-  const props = pageProps([], onPersonSaved)
+  const props = pageProps(permissions, onPersonSaved)
   renderPage(
     <Routes>
       <Route path="/people/:id/edit" element={<EditPerson {...props} />} />
@@ -55,6 +55,21 @@ describe.each([
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/people/2'))
     expect(onPersonSaved).toHaveBeenCalledTimes(reported)
+  })
+
+  it('says that a deleted person is not found, and does not ask for them, also with the permission', async () => {
+    const asked: string[] = []
+    server.use(
+      http.get('/api/v1/people/2', ({ request }) => {
+        asked.push(new URL(request.url).search)
+        return HttpResponse.json({ detail: 'Not found' }, { status: 404 })
+      }),
+    )
+    renderAt(address, ['people.read-deleted'])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found')
+    expect(screen.queryByRole('form')).not.toBeInTheDocument()
+    expect(asked).toEqual([''])
   })
 
   it('offers Reload after someone else changed the person, and then saves with the new ETag', async () => {
