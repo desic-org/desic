@@ -118,6 +118,10 @@ test('a person leads to who created them, and to their own user, also after that
   await page.goBack()
   await expect(page).toHaveURL(address)
   await expect(page.getByRole('link', { name: username })).toBeVisible()
+
+  // the api refuses a date without the option, so the list has to send it along; two days before now: another test changes the time zone of this user
+  await page.goto(`/users?usernameContains=${username}&deletedOnMin=${new Date(Date.now() - 2 * 24 * 60 * 60_000).toISOString().slice(0, 10)}`)
+  await expect(page.getByRole('link', { name: username })).toBeVisible()
 })
 
 test('people are found by the day they were created, typed with the keyboard', async ({ page }) => {

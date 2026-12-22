@@ -41,9 +41,11 @@ export const modifiedFilters = [
 // for the user who may see deleted items, in a list whose api has them; ListPage adds them itself (canReadDeleted)
 export const deletedFilters = [
   { kind: 'choice', label: 'Deleted', property: 'Deleted', offText: 'Excluded', choices: [['Include', 'Included'], ['Only', 'Only']] },
+  { kind: 'dateTime', label: 'Deleted from', property: 'DeletedOnMin' },
+  { kind: 'dateTime', label: 'Deleted until', property: 'DeletedOnMax' },
 ] as const satisfies FilterOf<'/v1/people'>[]
 
-// whether the list asks for deleted items
+// whether the list asks for deleted items; a date is enough, since only deleted items have one
 export const includesDeleted = (values: FilterValues) => activeFilters(deletedFilters, values).length > 0
 
 type FilterValue = boolean | number | string
@@ -74,13 +76,16 @@ export function parse(filter: Filter, text: string | null): FilterValue | undefi
 }
 
 // what the api gets: a day or time of the user becomes a moment in UTC, the first one for Min and the last one for Max, so that both include what is shown with that day or time
+// the api refuses the dates of deleted items without the option
 export function toApiValues(filters: readonly Filter[], values: FilterValues, timeZone: string): FilterValues {
-  return Object.fromEntries(
+  const result: FilterValues = Object.fromEntries(
     filters.map(({ kind, property }) => {
       const value = values[property]
       return [property, kind === 'dateTime' && value !== undefined ? toMoment(String(value), timeZone, property.endsWith('Max') ? 'last' : 'first') : value]
     }),
   )
+  if (includesDeleted(values)) result.Deleted ??= 'Only'
+  return result
 }
 
 // the text of its badge

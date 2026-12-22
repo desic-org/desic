@@ -37,6 +37,17 @@ group('filters', () => {
     })
   })
 
+  it.each([
+    [{}, undefined],
+    [{ CreatedOnMin: '2026-12-09' }, undefined],
+    [{ Deleted: 'Include' }, 'Include'],
+    [{ DeletedOnMin: '2026-12-09' }, 'Only'],
+    [{ DeletedOnMax: '2026-12-09' }, 'Only'],
+    [{ Deleted: 'Include', DeletedOnMin: '2026-12-09' }, 'Include'],
+  ])('ask for deleted items with %j: %s, since the api refuses their dates without it', (values, expected) => {
+    expect(toApiValues([...createdFilters, ...deletedFilters], values, 'UTC').Deleted).toBe(expected)
+  })
+
   // only checked by npm run build, since vitest doesn't look at types: an expected error that isn't there is an error too
   it('only compile when the api has them for that list', () => {
     const countries: FilterOf<'/v1/iso3166-countries'>[] = [
@@ -57,7 +68,7 @@ group('filters', () => {
     const notANumber: FilterOf<'/v1/iso3166-countries'> = { kind: 'number', label: 'Alpha-2', property: 'Alpha2' }
     // @ts-expect-error not yes or no
     const notYesNo: FilterOf<'/v1/iso3166-countries'> = { kind: 'yesNo', label: 'Number', property: 'IsoId' }
-    const shared: FilterOf<'/v1/people'>[] = [...createdFilters, ...modifiedFilters]
+    const shared: FilterOf<'/v1/people'>[] = [...createdFilters, ...modifiedFilters, ...deletedFilters]
     // @ts-expect-error a date, which a text can't be
     const notADate: FilterOf<'/v1/people'> = { kind: 'text', label: 'Created from', property: 'CreatedOnMin' }
     // @ts-expect-error a text, although the type of the api is the same as for a date

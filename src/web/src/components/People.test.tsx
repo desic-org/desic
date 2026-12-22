@@ -101,10 +101,34 @@ describe('People', () => {
     expect(await screen.findByRole('columnheader', { name: 'Deleted' })).toBeInTheDocument()
   })
 
+  it('shows deleted people with only a date in the address, says so with its own badge, and keeps them when "Deleted" is removed', async () => {
+    const user = userEvent.setup()
+    const asked = useDeletedPeople()
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US', timeZone: 'UTC' })}><People {...mayReadDeleted} /></DateFormats>, '/people?deletedOnMin=2026-12-01')
+    expect(await screen.findByRole('row', { name: /^Grace .*Dec 9, 2026/ })).toBeInTheDocument()
+    const badges = () => within(screen.getByRole('list', { name: 'Active filters' })).getAllByRole('listitem').map((x) => x.textContent)
+    expect(badges()).toEqual(['Deleted from: Dec 1, 2026'])
+
+    await user.click(screen.getByRole('button', { name: /^Filter/ }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Deleted')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
+    expect(badges()).toEqual(['Deleted: Included', 'Deleted from: Dec 1, 2026'])
+    await user.click(screen.getByRole('button', { name: 'Remove filter Deleted: Included' }))
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Ada' })).not.toBeInTheDocument())
+    expect(badges()).toEqual(['Deleted from: Dec 1, 2026'])
+    expect(asked.map((x) => x.split(' ')[0])).toEqual(['Only', 'Include', 'Only'])
+
+    await user.click(screen.getByRole('button', { name: /^Remove filter Deleted from/ }))
+    expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
+    expect(asked.at(-1)).toBe('DisplayName true')
+  })
+
   it('has nothing for deleted people without the permission, and ignores them in the address', async () => {
     const user = userEvent.setup()
     const asked = useDeletedPeople()
-    renderPage(<People {...pageProps(['people.read', 'users.read-deleted'])} />, '/people?deleted=Include&sort=-DeletedOn')
+    renderPage(<People {...pageProps(['people.read', 'users.read-deleted'])} />, '/people?deleted=Include&deletedOnMin=2026-12-01&sort=-DeletedOn')
 
     expect(await screen.findByRole('link', { name: 'Ada' })).toBeInTheDocument()
     expect(asked).toEqual(['DisplayName true'])

@@ -21,7 +21,7 @@ type DeletedProps<P extends ListPath> = 'Deleted' extends keyof ListQuery<P>
   ? { canReadDeleted: 'DeletedOn' extends ListOrderingProperty<P> ? ('deleted' extends keyof ListItem<P> ? boolean : never) : never }
   : { canReadDeleted?: never }
 
-// the list can only be sorted by it while it asks for deleted items, which needs their filter, and so the permission
+// the list can only be sorted by it while it asks for deleted items, which needs one of their filters, and so the permission
 const deletedColumn = {
   isShown: includesDeleted,
   label: 'Deleted',

@@ -128,12 +128,14 @@ describe('Users', () => {
     ['Created until', (user) => typeDay(user, 'Created until'), 'CreatedOnMax', 'Created until: Dec 9, 2026'],
     ['Modified from', (user) => typeDay(user, 'Modified from'), 'ModifiedOnMin', 'Modified from: Dec 9, 2026'],
     ['Modified until', (user) => typeDay(user, 'Modified until'), 'ModifiedOnMax', 'Modified until: Dec 9, 2026'],
+    ['Deleted from', (user) => typeDay(user, 'Deleted from'), 'Deleted=Only,DeletedOnMin', 'Deleted from: Dec 9, 2026'],
+    ['Deleted until', (user) => typeDay(user, 'Deleted until'), 'Deleted=Only,DeletedOnMax', 'Deleted until: Dec 9, 2026'],
   ])('filters by %s, keeps the order of several columns, and starts at the first page', async (label, enter, parameter, badge) => {
     const user = userEvent.setup()
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
-        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Deleted|(Created|Modified)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
+        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Deleted|(Created|Modified|Deleted)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
