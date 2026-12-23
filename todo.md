@@ -15,3 +15,26 @@
   - [ ] Let the api determine it from the number, also for numbers from the identity provider, which needs a package (e.g. `libphonenumber-csharp`), and fill it in for the numbers that were already saved
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
+- [ ] Give the [frontend](src/web/README.md) a folder per entity (e.g. people, users, countries) and a place for the shared parts, as the vertical slices of the backend. Do this before adding more pages
+- [ ] Improve the lists and the pages of items in the frontend
+  - [ ] Show dates with the same length everywhere: only digits, always two for the day, month, hour and minute. The locale of the user still decides the order of day and month, and whether to use AM/PM
+  - [ ] Let the user choose the page size of a list, e.g. 10, 25, 50 or 100 (the most that the api allows for people and users)
+  - [ ] Add a shared button that copies a value, for what people copy often: email addresses, phone numbers and ids
+  - [ ] Make the link to an item look less odd in a list, e.g. the name of a person. Try another style before an icon in a column of its own, which takes space on a phone. Clicking the rest of the row does nothing, so that values are easy to copy
+- [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
+  - [ ] Users: create, edit, disable, enable and delete them
+    - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
+  - [ ] Roles: create and delete them, and change their permissions (the api can't rename a role yet)
+  - [ ] The roles and direct permissions of a user
+- [ ] Let users customize the frontend, with good defaults and a way to return to them
+  - [ ] First decide where their choices are stored: in the browser, or per user with the api
+  - [ ] Theme: light, dark or the setting of the system (as now), and maybe a few main colors
+  - [ ] Choose which columns a list shows, without dragging them to another position
+- [ ] Add a way to make the system read-only or take it down, e.g. for maintenance. This needs a design first
+  - [ ] Read-only: the frontend still shows everything but hides what changes data, and the api, jobs and integrations can still read
+  - [ ] Down: the frontend shows a page that says so, the api refuses requests, and no job changes data
+  - [ ] Refuse changes when they are saved, not by the method of the request: a `GET` can also save something (the details of a person from their login), and jobs don't have a request
+  - [ ] An administrator can always switch it back
+  - [ ] Decide what happens to someone who wants to register while the system is read-only
+  - [ ] No second database for what can still be saved then (e.g. the choices of a user): make an exception for those tables instead
+- [ ] Add pages to the frontend for more entities, e.g. processes and labels, which also have no endpoints in the api yet
