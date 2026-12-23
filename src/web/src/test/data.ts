@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import type { CountryList, CurrentUser, Person, PersonList, User } from '../api'
-import type { PageProps } from '../pages'
+import type { PageProps } from '../app/pages'
 
 const createdOrModified = { by: { id: '1', name: 'System', type: { key: 'labl', name: 'Label' } }, on: '2026-01-01T00:00:00Z' }
 
