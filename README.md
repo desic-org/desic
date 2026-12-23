@@ -15,6 +15,7 @@ This is a template for a new .net api following recommended/best practices. The 
   - [Infrastructure.Data/EntityTypes](src/Infrastructure/Data/EntityTypes)
   - [Api.Controllers.V1.EntityTypesController.cs](src/Api/Controllers/V1/EntityTypesController.cs)
     - Could be modified to a [minimal api](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0) or [fast endpoint](https://fast-endpoints.com) implementation if segregating each action is desired
+  - [web/people](src/web/src/people) - the [frontend](src/web/README.md#folders) has a folder per entity too (entity types have no pages)
 - [Authentication](src/Api/README.md#authentication) by any external identity provider that issues JWT access tokens for the api (e.g. Entra, Okta, Auth0, Keycloak), chosen by configuration and not needed for local development or testing
 - Browser login with a [backend-for-frontend](src/Bff/README.md) (BFF), which keeps the tokens out of reach of scripts in the browser
 - A minimal [frontend](src/web/README.md) (React and TypeScript) as an example of using the api: sign in, register, edit your own details, view lists of countries, users and people, view a single user or person, and add, change and delete people

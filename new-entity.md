@@ -260,7 +260,7 @@ The endpoint for a single invoice has the same option, which a test verifies. It
 - The tests of every list, [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) and [CommonOrderingTests](test/Api.Tests.Functional/CommonOrderingTests.cs), need at least one deleted invoice. `CommonOrderingTests` also needs an invoice that isn't deleted and was created after the other one was deleted, and fails without it, because an order by another date than `DeletedOn` wouldn't be noticed. Each has its own database, so put both invoices in the seeded data, or add them in `AddItems` of both tests (like the roles).
 
 ## Frontend
-The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files are components, in `src/web/src/components`.
+The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files go in a folder of their own in `src/web/src`, named as the address of the pages (`invoices`), with each test next to the file that it tests. A part that isn't about an entity goes in `shared`, see [Folders](src/web/README.md#folders).
 
 ### Api Types
 [Generate the api types and rules](src/web/README.md#api-types), and give the types the pages use a name in [api.ts](src/web/src/api.ts):
@@ -275,7 +275,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, and keeping the filters, order and page in the address. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
 
 ```tsx
-// Invoices.tsx
+// invoices/Invoices.tsx
 const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] = [
   { label: 'Number', property: 'Number', value: (invoice) => <ListLink to={`/invoices/${invoice.id}`}>{invoice.number}</ListLink> },
   { label: 'Description', value: (invoice) => invoice.description }, // no property: the api can't sort by it
@@ -330,7 +330,7 @@ Add an entry per page to [pages.tsx](src/web/src/app/pages.tsx), each once its c
 Shows the values, with a link to each form that the user may open. Without an `ETag` the item can't be changed, so there is no link then either. [PersonDetails.tsx](src/web/src/people/PersonDetails.tsx) is the example, also for a button to delete the item. Other records that belong to the item are shown with a [Table](src/web/src/shared/lists/Table.tsx) that is named by its heading, as the contact details in [PersonView.tsx](src/web/src/people/PersonView.tsx). Link to another item, e.g. the person that an invoice is for, with an [ItemLink](src/web/src/shared/items/ItemLink.tsx), which is only a link for a user who may see that page: `<ItemLink type="pers" id={invoice.personId}>{invoice.personName ?? 'View person'}</ItemLink>` (a person can be without a name, and a link needs a text).
 
 ```tsx
-// InvoiceDetails.tsx
+// invoices/InvoiceDetails.tsx
 export function InvoiceDetails({ user }: PageProps) {
   const id = useParams().id!
   const { listSearch } = usePageState() // the filters, order and page of the list
@@ -373,7 +373,7 @@ If the api can also return a deleted item (the option `Deleted`), the page needs
 When another item is always deleted together with this one, such as the user of a person, only link to it from a deleted item for a user who may also read deleted items of that type. Otherwise the link leads to "not found". See `canSeeUser` in [PersonDetails.tsx](src/web/src/people/PersonDetails.tsx).
 
 ### Form
-One form component for adding and editing, e.g. `InvoiceForm`. No shared component does this part for you: start from [PersonForm.tsx](src/web/src/people/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:
+One form component for adding and editing, e.g. `InvoiceForm` (in `invoices/InvoiceForm.tsx`). No shared component does this part for you: start from [PersonForm.tsx](src/web/src/people/PersonForm.tsx). It exports the type of the values it saves (`InvoiceValues` below, as `PersonValues`), and its properties are `name` (for screen readers), `onSave`, `onCancel`, and only when editing the `invoice` and `onReload`. It:
 - uses a [TextField](src/web/src/shared/forms/TextField.tsx) per value, with its `rules` from [api-rules.ts](src/web/src/api-rules.ts) (`rules={CreateInvoice.number}`), a `patternText` when the value has a pattern (what the text has to look like, after the label, e.g. "can only have letters (a-z), digits, and . _ - between them"), and `check` for any other rule. The field then says what is wrong while typing (only what typing more can't solve) and after leaving it, with a message that names it, and the browser doesn't submit the form while a field has a problem. A pattern is for a complete text: the endings of [fieldProblems.ts](src/web/src/shared/forms/fieldProblems.ts) are added to a text that can still become right, so the pattern has to match it with nothing, `a` or `@a` behind it. A pattern that doesn't (e.g. one that ends with digits, or has a fixed part like `^INV-\d{4}$`) gives its message too soon while typing. Then give `rules` without the pattern (`{ ...CreateInvoice.number, pattern: undefined }`) and check the pattern in `check`, as `PhoneNumberField` does with `readPhoneNumber`, or add an ending in fieldProblems.ts. `check` runs only for a text that isn't empty and that the rules accept. It returns a `FieldProblem` with its own text, which names the field like all messages do, and `isFinal` when typing more can't solve it (then it is shown while typing); see `findDuplicate` in [ContactDetailsForm.tsx](src/web/src/people/ContactDetailsForm.tsx). The field removes spaces at the start and the end, and shows the api's error until what is sent for the field changes (spaces at the start or the end don't remove it), so the form only passes that error on. The form saves from `onSubmit` and has no `noValidate`, so the browser refuses a Save while a field has a problem, as `PersonForm` does. To choose from a fixed set use a [SelectField](src/web/src/shared/forms/SelectField.tsx) for a short list (it doesn't show an error, since every entry is valid), and a [ChoiceField](src/web/src/shared/forms/ChoiceField.tsx) to search in a long one. For a phone number use a [PhoneNumberField](src/web/src/shared/forms/PhoneNumberField.tsx), as in [ContactDetailsForm.tsx](src/web/src/people/ContactDetailsForm.tsx)
 - gives each required value `required`, with a [RequiredNote](src/web/src/shared/forms/RequiredNote.tsx) above the first field, and sends it as text, never as `null`: for `null` the api doesn't report the errors of the other values
 - disables Save and Cancel while saving, and leaves them disabled after it succeeded, so that a fast second click doesn't save twice
@@ -384,7 +384,7 @@ One form component for adding and editing, e.g. `InvoiceForm`. No shared compone
 [useFormPage](src/web/src/shared/forms/useFormPage.ts) returns to the right page after saving or cancelling. Example: [AddPerson.tsx](src/web/src/people/AddPerson.tsx).
 
 ```tsx
-// AddInvoice.tsx
+// invoices/AddInvoice.tsx
 export function AddInvoice() {
   const list = `/invoices${usePageState().listSearch ?? ''}` // as it was when Add was clicked
   const { close, open } = useFormPage(list)
@@ -410,7 +410,7 @@ export function AddInvoice() {
 [EditPage](src/web/src/shared/forms/EditPage.tsx) loads the item, shows the form, saves with the `ETag` and returns. It needs an api that returns the `ETag` and requires it in `If-Match` (see [Updates](#updates)). Example: [EditPerson.tsx](src/web/src/people/EditPerson.tsx).
 
 ```tsx
-// EditInvoice.tsx
+// invoices/EditInvoice.tsx
 export function EditInvoice() {
   const id = useParams().id!
   const { listSearch } = usePageState()
@@ -448,4 +448,4 @@ A button is only an icon, without a word, when all three are true: nearly everyo
 - In [App.test.tsx](src/web/src/app/App.test.tsx) add the addresses to the test that shows which permissions are missing. Also test a link to the new page from another one (an `ItemLink`), if there is one, with the key that the api returns: [pages.test.ts](src/web/src/app/pages.test.ts) fails when the page of an item has no `entityType`, one that doesn't exist or one that another page has, but it can't notice the key of another entity type.
 - End-to-end: open each new page in [pages.spec.ts](src/web/e2e/pages.spec.ts) with `expectAccessible`, and at the width of a phone in [narrow.spec.ts](src/web/e2e/narrow.spec.ts) with `expectFits`. Their database is new and has no invoices, so add one first with the add page. In `narrow.spec.ts` give it the longest possible values without spaces, as for the person there, otherwise a page that is too wide isn't noticed.
 
-Finally add the new files to the list in the [frontend's readme](src/web/README.md).
+Finally add the new folder and its files to [Folders](src/web/README.md#folders) in the frontend's readme.
