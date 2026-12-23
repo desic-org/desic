@@ -45,13 +45,13 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     [InlineData(RolesOrderingProperty.Name)]
     public async Task ListRolesRequestSend_OnePerPage_EveryRoleReturnedOnceInOrder(RolesOrderingProperty property)
     {
-        // arrange: roles with the same dates, added in the reverse order of their ids, because a database can return equal ones in the order in which they were added
+        // arrange: roles with the same dates, added in (about) the order of their ids, because a database can return equal ones in the order in which they were added, which is then not the expected one
         var prefix = $"paging-{property}-";
         var on = new DateTime(2026, 12, 9, 15, 5, 0, DateTimeKind.Utc);
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            foreach (var (index, id) in Enumerable.Range(1, 4).Select(_ => dbContext.CreateSequentialGuid()).Reverse().Index())
+            foreach (var (index, id) in Enumerable.Range(1, 4).Select(_ => dbContext.CreateSequentialGuid()).Index())
             {
                 dbContext.Roles.Add(new Role { Id = id, Name = $"{prefix}{index + 1}", CreatedById = TestUsers.User01Active.Id, CreatedByTypeId = User.ClassEntityType.Id, CreatedOn = on, ModifiedById = TestUsers.User01Active.Id, ModifiedByTypeId = User.ClassEntityType.Id, ModifiedOn = on });
                 await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -69,9 +69,8 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         var byId = await List(RolesOrderingProperty.Id, ascending: true, new Pagination()); // each database has its own order of ids
         names.Should().Equal(property switch
         {
-            RolesOrderingProperty.Id => Enumerable.Reverse(byId),
             RolesOrderingProperty.Name => Enumerable.Range(1, 4).Select(x => $"{prefix}{x}").Reverse(),
-            _ => byId, // the dates are the same
+            _ => Enumerable.Reverse(byId), // the dates are the same, so ordered by id in the same direction
         });
 
         async Task<List<string>> List(RolesOrderingProperty orderBy, bool ascending, Pagination pagination)

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 using SqliteExceptionProcessor = EntityFramework.Exceptions.Sqlite.ExceptionProcessorExtensions;
@@ -34,6 +35,7 @@ public static class ServiceCollectionExtensions
             })),
             _ => throw new NotSupportedException($"Unsupported db provider: {dbProvider}"),
         };
-        return options.UseApplicationDbContextInterceptors(serviceProvider);
+        // a page of a list without any order is an error instead of a warning in the log: the database could return other items for the same page each time
+        return options.ConfigureWarnings(x => x.Throw(CoreEventId.RowLimitingOperationWithoutOrderByWarning)).UseApplicationDbContextInterceptors(serviceProvider);
     }
 }

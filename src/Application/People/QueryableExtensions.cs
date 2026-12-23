@@ -15,10 +15,8 @@ public static class QueryableExtensions
         return result;
     }
 
-    // the names can be null or the same for many people (and some possibly have the same CreatedOn); the database can return those in a different order for each query,
-    // so without the id at the end people could be repeated or missing when going through the pages (EF Core leaves it out if the id is already used)
     public static IOrderedQueryable<Person> OrderBy(this IQueryable<Person> source, IOrderingMethod<PeopleOrderingProperty> orderingMethod)
-        => new PeopleOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
+        => new PeopleOrderer().ApplyOrderingMethod(source, orderingMethod);
 
     public static IQueryable<PersonView> SelectToView(this IQueryable<Person> source, IQueryable<User> users)
         => source.Select(x => new PersonView(x) { DisplayName = x.DisplayName, GivenName = x.GivenName, FamilyName = x.FamilyName, UserId = users.Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() });

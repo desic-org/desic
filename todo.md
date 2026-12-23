@@ -7,7 +7,9 @@
 - [ ] Implement some basic github workflows for the repository
   - [ ] CD workflow for deploying to a staging environment
   - [ ] Dependabot for NuGet, npm and GitHub Actions updates (LTS versions only)
-- [ ] Give every list a fixed order (the id, or something else unique, last) in one shared place, e.g. [EnumQueryableOrderer](src/Application/Common/Infrastructure/EnumQueryableOrderer.cs), or check it with a test of every list: now each list adds it itself, so a new one can forget it, and items can then be repeated or missing between pages
+- [ ] Let a list continue after an item, instead of only with `StartIndex` (keyset pagination), so that a deletion between two pages can't hide another item
+  - [ ] It has to work with every order of a list, also with several columns, empty values and text
+  - [ ] No filters `IdMin` and `IdMax`: ids don't reliably follow the order of creation
 - [ ] Consider adding the country of a [PhoneNumber](src/Domain/PhoneNumbers/PhoneNumber.cs), e.g. for reports by country: its prefix isn't enough, because countries share prefixes (+1 is also Canada)
   - [ ] Use an optional foreign key to `Iso3166Countries`, as `CountryId` of [IanaTimeZone](src/Domain/IanaTimeZones/IanaTimeZone.cs): not every number belongs to a country (e.g. +800), and some belong to one that isn't in ISO 3166 (Kosovo, Ascension Island and Tristan da Cunha)
   - [ ] Let the api determine it from the number, also for numbers from the identity provider, which needs a package (e.g. `libphonenumber-csharp`), and fill it in for the numbers that were already saved

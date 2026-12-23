@@ -29,10 +29,10 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
 
     [Theory]
     [InlineData(RolesOrderingProperty.CreatedOn, true, "Editor", "Editor in chief", "Viewer")] // the first two have the same date, so they are ordered by id
-    [InlineData(RolesOrderingProperty.CreatedOn, false, "Viewer", "Editor", "Editor in chief")]
+    [InlineData(RolesOrderingProperty.CreatedOn, false, "Viewer", "Editor in chief", "Editor")] // and then by id in the same direction
     [InlineData(RolesOrderingProperty.Id, true, "Viewer", "Editor", "Editor in chief")]
     [InlineData(RolesOrderingProperty.ModifiedOn, true, "Viewer", "Editor", "Editor in chief")]
-    [InlineData(RolesOrderingProperty.ModifiedOn, false, "Editor", "Editor in chief", "Viewer")]
+    [InlineData(RolesOrderingProperty.ModifiedOn, false, "Editor in chief", "Editor", "Viewer")]
     [InlineData(RolesOrderingProperty.Name, false, "Viewer", "Editor in chief", "Editor")]
     public async Task Handle_OrderedByProperty_ExpectedOrder(RolesOrderingProperty property, bool ascending, params string[] expected)
         => (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new() { Ascending = ascending, Property = property }] } })).Should().Equal(expected);

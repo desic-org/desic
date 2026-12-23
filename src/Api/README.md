@@ -162,6 +162,12 @@ A login's values are applied once, and after that only when that login's own cla
 
 A value that is present is set and then belongs to the identity provider; a claim that disappears releases its value to the user (an email address or phone number is kept, unverified), also when the client asked for fewer scopes, so the token carries fewer claims. A changed email address or phone number replaces the old row (soft deleted). Each login keeps its own state, so switching between two logins changes nothing while their claims stay the same. When the logins send different values, the values of the login whose claims were applied last stay. A login that stops sending a value releases it, even if the user's other login set it, and the other login sets it again only after its own claims change. A failure while refreshing is logged and never blocks the request.
 
+## Order of Lists
+
+Most lists can be ordered with `OrderBy`, e.g. `?OrderBy=CreatedOn&Asc=false` for the newest first. The OpenAPI document has the values for each list. Without `Asc` the order is ascending. For more than one value, at most three, repeat both parameters: `?OrderBy=IsActive&Asc=false&OrderBy=Username&Asc=true` returns the active users first, and orders the users within each group by username.
+
+Items for which all these values are the same also have a fixed order, so each item is on exactly one page, unless something changes between the requests (see [Dates](#dates)). Don't rely on what that order is: usually it is the one of their ids, and each database orders ids in its own way.
+
 ## Filters of Lists
 
 The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, and filter those by when and by whom they were deleted, see [Deleted Items](#deleted-items).

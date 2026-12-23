@@ -16,10 +16,8 @@ public static class QueryableExtensions
         return result;
     }
 
-    // many users have the same IsActive value (and some possibly the same CreatedOn); the database can return those in a different order for each query,
-    // so without the id at the end users could be repeated or missing when going through the pages (EF Core leaves it out if the id is already used)
     public static IOrderedQueryable<User> OrderBy(this IQueryable<User> source, IOrderingMethod<UsersOrderingProperty> orderingMethod)
-        => new UsersOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
+        => new UsersOrderer().ApplyOrderingMethod(source, orderingMethod);
 
     public static IQueryable<UserView> SelectToView(this IQueryable<User> source, IQueryable<Person> people)
         => source.Select(x => new UserView(x) { IsActive = x.IsActive, Username = x.Username, PersonId = x.PersonId, DisplayName = people.Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() });

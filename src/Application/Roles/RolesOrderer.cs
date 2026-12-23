@@ -3,7 +3,7 @@ using Desic.Domain.Roles;
 
 namespace Desic.Application.Roles;
 
-internal sealed class RolesOrderer : EnumQueryableOrderer<RolesOrderingProperty, Role>
+internal sealed class RolesOrderer : BaseOrderer<RolesOrderingProperty, Role>
 {
     public RolesOrderer()
     {

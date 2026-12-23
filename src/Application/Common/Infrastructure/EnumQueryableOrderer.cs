@@ -3,13 +3,20 @@ using System.Linq.Expressions;
 
 namespace Desic.Application.Common.Infrastructure;
 
+// connects the values of an enum to what a list can be ordered by
 internal abstract class EnumQueryableOrderer<TEnum, TSource> where TEnum : struct, Enum
 {
     private readonly Dictionary<TEnum, IQueryableOrderer<TSource>> _mapping = [];
 
+    // what is different for every item, usually the id (see BaseOrderer); always added as the last order: the database can return items with the same values in a different order for each query,
+    // so without it items could be repeated or missing when going through the pages
+    protected abstract IQueryableOrderer<TSource> Unique { get; }
+
+    protected static IQueryableOrderer<TSource> By<TKey>(Expression<Func<TSource, TKey>> keySelector) => new QueryableOrderer<TSource, TKey> { KeySelector = keySelector };
+
     protected void Map<TKey>(TEnum property, Expression<Func<TSource, TKey>> keySelector)
     {
-        _mapping.Add(property, new QueryableOrderer<TSource, TKey> { KeySelector = keySelector });
+        _mapping.Add(property, By(keySelector));
     }
 
     public IOrderedQueryable<TSource> ApplyOrderingMethod(IQueryable<TSource> query, IOrderingMethod<TEnum> orderingMethod)
@@ -40,6 +47,7 @@ internal abstract class EnumQueryableOrderer<TEnum, TSource> where TEnum : struc
                 result = orderer.ThenBy(query: result, ascending: orderBy.Ascending);
             }
         }
-        return result;
+        // in the direction of the last order, otherwise SQL Server can't use the index of that order, in which items with the same value are in the order of their id (EF Core leaves out the id if it is already used)
+        return Unique.ThenBy(query: result, ascending: orderingMethod.OrderBy[^1].Ascending);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using AwesomeAssertions;
 using Desic.Application.Common.Infrastructure;
+using Desic.Application.Common.Interfaces;
 using Desic.Application.Common.Models;
 using Desic.Shared.Extensions;
 
@@ -108,6 +109,22 @@ public class EnumQueryableOrdererTests
         result.Should().BeEquivalentTo(expected, opt => opt.WithStrictOrdering());
     }
 
+    // items with the same values are ordered by what is unique, in the direction of the last order
+    [Theory]
+    [InlineData(TestSourceOrderingProperty.NonUniqueString, true, null, null, 1, 3, 5, 2, 4)]
+    [InlineData(TestSourceOrderingProperty.NonUniqueString, false, null, null, 4, 2, 5, 3, 1)]
+    [InlineData(TestSourceOrderingProperty.NonUniqueString, true, TestSourceOrderingProperty.NonUniqueInteger, false, 5, 3, 1, 4, 2)]
+    [InlineData(TestSourceOrderingProperty.NonUniqueString, false, TestSourceOrderingProperty.NonUniqueInteger, true, 2, 4, 1, 3, 5)]
+    public void ApplyOrderingMethod_SameValues_OrderedByUniqueInDirectionOfLastOrder(TestSourceOrderingProperty property1, bool ascending1, TestSourceOrderingProperty? property2, bool? ascending2, params int[] expected)
+    {
+        var orderingMethod = new OrderingMethod<TestSourceOrderingProperty> { OrderBy = [new() { Property = property1, Ascending = ascending1 }] };
+        if (property2 != null) orderingMethod = orderingMethod with { OrderBy = [.. orderingMethod.OrderBy, new() { Property = property2.Value, Ascending = ascending2!.Value }] };
+
+        var result = new TestEnumQueryableOrderer().ApplyOrderingMethod(GetItems().AsQueryable(), orderingMethod);
+
+        result.Select(x => x.Unique).Should().Equal(expected.Select(x => x.ToGuid()));
+    }
+
     // purposely in no particular order
     private static IEnumerable<TestSource> GetItems()
     {
@@ -181,6 +198,8 @@ public class EnumQueryableOrdererTests
 
     private class TestEnumQueryableOrderer : EnumQueryableOrderer<TestSourceOrderingProperty, TestSource>
     {
+        protected override IQueryableOrderer<TestSource> Unique => By(s => s.Unique);
+
         public TestEnumQueryableOrderer()
         {
             Map(TestSourceOrderingProperty.Unique, s => s.Unique);

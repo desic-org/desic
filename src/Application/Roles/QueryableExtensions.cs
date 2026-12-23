@@ -14,9 +14,8 @@ public static class QueryableExtensions
         return result;
     }
 
-    // roles can have the same dates, so the id is needed at the end, as for users
     public static IOrderedQueryable<Role> OrderBy(this IQueryable<Role> source, IOrderingMethod<RolesOrderingProperty> orderingMethod)
-        => new RolesOrderer().ApplyOrderingMethod(source, orderingMethod).ThenBy(x => x.Id);
+        => new RolesOrderer().ApplyOrderingMethod(source, orderingMethod);
 
     public static IQueryable<RoleView> SelectToView(this IQueryable<Role> source)
         => source.Select(x => new RoleView(x) { Name = x.Name });

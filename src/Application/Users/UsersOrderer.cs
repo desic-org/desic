@@ -3,7 +3,7 @@ using Desic.Domain.Users;
 
 namespace Desic.Application.Users;
 
-internal sealed class UsersOrderer : EnumQueryableOrderer<UsersOrderingProperty, User>
+internal sealed class UsersOrderer : BaseOrderer<UsersOrderingProperty, User>
 {
     public UsersOrderer()
     {
