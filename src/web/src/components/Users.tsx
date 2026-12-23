@@ -1,7 +1,7 @@
 import type { UserList, UserOrderingProperty } from '../api'
 import { createdFilters, modifiedFilters, type FilterOf } from '../filters'
 import type { PageProps } from '../pages'
-import { DateTime } from './DateTime'
+import { createdColumn, modifiedColumn } from './dateColumns'
 import { ListLink } from './ListLink'
 import { ListPage } from './ListPage'
 import type { Column } from './Table'
@@ -10,8 +10,8 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
   { label: 'Username', property: 'Username', value: (user) => <ListLink to={`/users/${user.id}`}>{user.username}</ListLink> },
   { label: 'Name', value: (user) => user.displayName }, // the api can't sort by it
   { label: 'Active', property: 'IsActive', value: (user) => (user.isActive ? 'Yes' : 'No') },
-  { label: 'Created', property: 'CreatedOn', value: (user) => <DateTime value={user.created.on} /> },
-  { label: 'Modified', property: 'ModifiedOn', value: (user) => <DateTime value={user.modified.on} /> },
+  createdColumn,
+  modifiedColumn,
 ]
 
 const filters: FilterOf<'/v1/users'>[] = [

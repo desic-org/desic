@@ -1,7 +1,7 @@
 import type { PersonList, PersonOrderingProperty } from '../api'
 import { createdFilters, modifiedFilters, type FilterOf } from '../filters'
 import type { PageProps } from '../pages'
-import { DateTime } from './DateTime'
+import { createdColumn, modifiedColumn } from './dateColumns'
 import { ListLink } from './ListLink'
 import { ListPage } from './ListPage'
 import { personName } from './personName'
@@ -11,8 +11,8 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
   { label: 'Name', property: 'DisplayName', value: (person) => <ListLink to={`/people/${person.id}`}>{personName(person)}</ListLink> },
   { label: 'Given name', property: 'GivenName', value: (person) => person.givenName },
   { label: 'Family name', property: 'FamilyName', value: (person) => person.familyName },
-  { label: 'Created', property: 'CreatedOn', value: (person) => <DateTime value={person.created.on} /> },
-  { label: 'Modified', property: 'ModifiedOn', value: (person) => <DateTime value={person.modified.on} /> },
+  createdColumn,
+  modifiedColumn,
   { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
 ]
 

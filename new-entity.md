@@ -279,8 +279,8 @@ A list is its columns, its filters and a [ListPage](src/web/src/components/ListP
 const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] = [
   { label: 'Number', property: 'Number', value: (invoice) => <ListLink to={`/invoices/${invoice.id}`}>{invoice.number}</ListLink> },
   { label: 'Description', value: (invoice) => invoice.description }, // no property: the api can't sort by it
-  { label: 'Created', property: 'CreatedOn', value: (invoice) => <DateTime value={invoice.created.on} /> },
-  { label: 'Modified', property: 'ModifiedOn', value: (invoice) => <DateTime value={invoice.modified.on} /> },
+  createdColumn,
+  modifiedColumn,
 ]
 
 const filters: FilterOf<'/v1/invoices'>[] = [
@@ -309,10 +309,10 @@ export function Invoices({ user }: PageProps) {
 - Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
 - `path` is the endpoint of the list, which has to be divided into pages. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button, except for a user with `canReadDeleted`. Don't build a search box or another control to filter with.
-- End with the shared filters of the dates that the list shows, `createdFilters` and `modifiedFilters` ([filters.ts](src/web/src/filters.ts)). Leave them out when they don't help anyone, e.g. for countries, which all have the date of the seeding.
+- End with the shared filters of the dates that the list shows, `createdFilters` and `modifiedFilters` ([filters.ts](src/web/src/filters.ts)). Leave them out when they don't help anyone, e.g. for countries, which nearly all have the same dates.
 - State `canReadDeleted` when the api of the list can return deleted items (the option `Deleted`), with the permission of this entity type; leave it out when it can't. Either mistake doesn't compile, but the permission of another entity type does. It also doesn't compile when the api can't sort by `DeletedOn`, or doesn't return `deleted` with each item: add these to the api first, otherwise a deleted item would say that it isn't. `ListPage` then adds the filters for deleted items and the column "Deleted" for a user who may see them. Never add `deletedFilters` to `filters` yourself: everyone would then get them, also without the permission.
 - The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more), `yesNo` for a boolean and `choice` for a fixed set of values (an enum in the api). A `choice` also needs its `choices`, each a value of the api with its text, and `offText`, the text for "not filtered", e.g. `{ kind: 'choice', label: 'Status', property: 'Status', offText: 'Any', choices: [['Draft', 'Draft'], ['Sent', 'Sent']] }`. A date with a time is a `dateTime`, and its name has to end with `OnMin` or `OnMax` (e.g. `PaidOnMin`, with the label "Paid from"): `Min` sends the first moment of the chosen day or minute and `Max` the last one. There is no kind yet for a date without a time, although `dateTime` compiles for it when its name ends the same way (the api then refuses it). The label of a filter is also the start of its badge, e.g. "Number contains: 2026".
-- Show when an item was created and when it was last modified, as in the example, if the entity has these dates.
+- Show when an item was created and when it was last modified, if the entity has these dates, with the shared columns `createdColumn` and `modifiedColumn` ([dateColumns.tsx](src/web/src/components/dateColumns.tsx)). Leave them out when they don't help anyone, e.g. for countries, which nearly all have the same dates.
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/phoneNumbers.ts)).
 
