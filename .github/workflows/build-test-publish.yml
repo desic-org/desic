@@ -53,11 +53,11 @@ jobs:
   build-test-publish:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         persist-credentials: false # nothing else needs the token, so don't leave it where e.g. packages could read it
     - name: Setup dotnet
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.x
     - name: Setup node
@@ -101,7 +101,7 @@ jobs:
       run: dotnet test --no-build --configuration Release --coverage --coverage-output-format cobertura --coverage-settings code-coverage.runsettings --report-xunit-trx --results-directory "TestResults"
     - name: Generate test coverage report
       if: ${{ !inputs.skip_tests && !inputs.skip_tests_coverage_report }}
-      uses: danielpalme/ReportGenerator-GitHub-Action@cf6fe1b38ed5becc89ffe056c1f240825993be5b # 5.5.4; a commit, because the owner of an action can change what a tag refers to
+      uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3; a commit, because the owner of an action can change what a tag refers to
       with:
         reports: 'TestResults/**.cobertura.xml'
         targetdir: 'TestResults'
@@ -120,25 +120,25 @@ jobs:
       run: dotnet publish src/Infrastructure.Tools.DbUpdater/Infrastructure.Tools.DbUpdater.csproj --no-build --configuration Release --output published/DbUpdater
     - name: Upload test results
       if: ${{ !inputs.skip_tests }}
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: test-results
         path: TestResults
     - name: Upload published api
       if: ${{ !inputs.skip_publish_api }}
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: api
         path: published/Api
     - name: Upload published bff
       if: ${{ !inputs.skip_publish_bff }}
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: bff
         path: published/Bff
     - name: Upload published dbupdater
       if: ${{ !inputs.skip_publish_db_updater }}
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: dbupdater
         path: published/DbUpdater
@@ -148,7 +148,7 @@ jobs:
     if: ${{ !inputs.skip_build_images }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         persist-credentials: false # nothing else needs the token, so don't leave it where e.g. packages could read it
     - name: Set image build options
@@ -183,11 +183,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         persist-credentials: false # nothing else needs the token, so don't leave it where e.g. packages could read it
     - name: Setup dotnet
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.x
     - name: Setup node
@@ -214,7 +214,7 @@ jobs:
       run: npm run test:e2e
     - name: Upload report
       if: ${{ !cancelled() }} # also useful when a test only passed after a retry
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: e2e-report
         path: src/web/playwright-report
