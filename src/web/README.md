@@ -27,7 +27,7 @@ Where a new file goes:
 - **It is about an entity:** in the folder of that entity. Another one may use it from there, as `profile` uses `PersonForm` of `people`, but never both ways: `people` uses nothing of `profile`.
 - **It is a page for the user's own details or choices:** in `profile`.
 - **It is around the pages, or it is another page that isn't about an entity** (such as `Home`): in `app`. The pages in other folders only use the type `PageProps` of it.
-- **It is a part that isn't about an entity:** in `shared`, also while only one page uses it. Without a folder in `shared` that fits, it goes directly in `shared`. A shared file only imports shared files and the ones of the api, only its test may use an entity as an example.
+- **It is a part that isn't about an entity:** in `shared`, also while only one page uses it. Without a folder in `shared` that fits, it goes directly in `shared`. A shared file only imports shared files and the ones of the api, only its test may use an entity as an example. ESLint checks this.
 - Directly in `src` are only `main.tsx`, `index.css` and the files of the api.
 
 ### Directly in src

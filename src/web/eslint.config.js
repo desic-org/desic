@@ -27,4 +27,11 @@ export default defineConfig([
       ],
     },
   },
+  // a shared file only imports shared files and the ones of the api, never one of an entity or of app; its test may use an entity as an example
+  // it covers shared and the folders directly in it (a deeper one needs an entry of its own), but not import()
+  ...[['src/shared/*', '\\.\\./'], ['src/shared/*/*', '\\.\\./\\.\\./']].map(([files, out]) => ({
+    files: [`${files}.{ts,tsx}`],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: `^${out}(?!api(-rules|-types)?$)`, message: 'A shared file only imports shared files and the ones of the api, see "Folders" in the readme.' }] }] },
+  })),
 ])

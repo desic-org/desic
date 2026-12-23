@@ -15,7 +15,6 @@
   - [ ] Let the api determine it from the number, also for numbers from the identity provider, which needs a package (e.g. `libphonenumber-csharp`), and fill it in for the numbers that were already saved
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
-- [ ] Give the [frontend](src/web/README.md) a folder per entity (e.g. people, users, countries) and a place for the shared parts, as the vertical slices of the backend. Do this before adding more pages
 - [ ] Improve the lists and the pages of items in the frontend
   - [ ] Show dates with the same length everywhere: only digits, always two for the day, month, hour and minute. The locale of the user still decides the order of day and month, and whether to use AM/PM
   - [ ] Let the user choose the page size of a list, e.g. 10, 25, 50 or 100 (the most that the api allows for people and users)
