@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -28,6 +29,8 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
             var query = hasDeleted ? "Deleted=Include&" : "";
             var all = await GetAll($"{uri}?{query}", pageSize: 100);
             all.Should().HaveCountGreaterThan(1, because: $"{uri} needs items to check their order");
+            var sameTwice = $"{uri}?OrderBy={orderBy[0]}&OrderBy={orderBy[0]}";
+            (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, sameTwice), output: Output)).StatusCode.Should().Be(HttpStatusCode.BadRequest, because: $"{sameTwice}: the validator of the request needs OrderingMethodValidator, which also refuses too many orders");
             foreach (var property in orderBy)
             {
                 var because = $"{uri} ordered by {property}";
