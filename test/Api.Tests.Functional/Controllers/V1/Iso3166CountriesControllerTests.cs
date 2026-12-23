@@ -54,7 +54,7 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
         // assert
         response.StatusCode.Should().Be(expectedStatusCode);
         response.Content.Should().NotBeNull();
-        response.Content.Should().BeEquivalentTo(expected, x => x.WithStrictOrdering().For(x => x.Items).Exclude(x => x.Id));
+        response.Content.Should().BeEquivalentTo(expected, x => x.WithStrictOrdering().For(x => x.Items).Exclude(x => new { x.Id, x.Created, x.Modified }));
     }
 
     [Theory]
@@ -80,6 +80,6 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
         // assert
         response.StatusCode.Should().Be(expectedStatusCode);
         response.Content.Should().NotBeNull();
-        response.Content.Should().BeEquivalentTo(expected, x => x.For(x => x.Items).Exclude(x => x.Id));
+        response.Content.Should().BeEquivalentTo(expected, x => x.For(x => x.Items).Exclude(x => new { x.Id, x.Created, x.Modified }));
     }
 }

@@ -3,14 +3,10 @@ using Desic.Domain.Roles;
 
 namespace Desic.Application.Roles;
 
-internal sealed class RolesOrderer : BaseOrderer<RolesOrderingProperty, Role>
+internal sealed class RolesOrderer : SoftDeletableOrderer<RolesOrderingProperty, Role>
 {
-    public RolesOrderer()
+    public RolesOrderer() : base(id: RolesOrderingProperty.Id, createdOn: RolesOrderingProperty.CreatedOn, modifiedOn: RolesOrderingProperty.ModifiedOn, deletedOn: RolesOrderingProperty.DeletedOn)
     {
-        Map(RolesOrderingProperty.CreatedOn, x => x.CreatedOn);
-        Map(RolesOrderingProperty.DeletedOn, x => x.DeletedOn);
-        Map(RolesOrderingProperty.Id, x => x.Id);
-        Map(RolesOrderingProperty.ModifiedOn, x => x.ModifiedOn);
         Map(RolesOrderingProperty.Name, x => x.Name);
     }
 }

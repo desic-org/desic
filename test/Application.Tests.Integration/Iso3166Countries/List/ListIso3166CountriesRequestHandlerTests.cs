@@ -79,7 +79,7 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
         // assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
-        result.Value.Should().BeEquivalentTo(expected, opt => opt.WithStrictOrderingFor(x => x.Items).For(x => x.Items).Exclude(x => x.Id));
+        result.Value.Should().BeEquivalentTo(expected, opt => opt.WithStrictOrderingFor(x => x.Items).For(x => x.Items).Exclude(x => new { x.Id, x.Created, x.Modified }));
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
         // assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeNull();
-        result.Value.Should().BeEquivalentTo(expected, opt => opt.For(x => x.Items).Exclude(x => x.Id));
+        result.Value.Should().BeEquivalentTo(expected, opt => opt.For(x => x.Items).Exclude(x => new { x.Id, x.Created, x.Modified }));
     }
 
     [Theory]

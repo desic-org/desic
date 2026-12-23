@@ -448,6 +448,8 @@ public class QueryableExtensionsTests
             new()
             {
                 Id = entity.Id,
+                Created = new() { By = new() { Id = entity.CreatedById, Name = entity.CreatedByName, Type = new() { Key = createdByType.Key, Name = createdByType.Name } }, On = entity.CreatedOn },
+                Modified = new() { By = new() { Id = entity.ModifiedById, Name = entity.ModifiedByName, Type = new() { Key = modifiedByType.Key, Name = modifiedByType.Name } }, On = entity.ModifiedOn },
                 IsoId = entity.IsoId,
                 Alpha2 = entity.Alpha2,
                 Alpha3 = entity.Alpha3,

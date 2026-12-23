@@ -211,11 +211,27 @@ If the entity can be edited, implement `IVersioned` (a `Guid Version` property) 
 ## Entity Use Cases
 In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types).
 
-The view of a list (`InvoiceView`) derives from the model that fits the base class of the entity (`SoftDeletableModel` for a `SoftDeletableEntity`, `ModifiableModel` for a `ModifiableEntity`, `CreatableModel` for a `CreatableEntity`, `BaseModel` for a `BaseEntity`), with a constructor that takes the entity (see [UserView](src/Application/Users/UserView.cs)). The list then returns `created`, `modified` and `deleted`, if the entity has them, in the same form as a single item. Let it also be sorted by the dates that the entity has (`CreatedOn`, `ModifiedOn` and `DeletedOn`).
+The view of a list (`InvoiceView`) derives from the model that fits the base class of the entity (`SoftDeletableModel` for a `SoftDeletableEntity`, `ModifiableModel` for a `ModifiableEntity`, `CreatableModel` for a `CreatableEntity`, `BaseModel` for a `BaseEntity`), with a constructor that takes the entity (see [UserView](src/Application/Users/UserView.cs)). The list then returns `created`, `modified` and `deleted`, if the entity has them, in the same form as a single item.
+
+Every list whose items have an id can also be sorted by it, and by when an item was created, modified and deleted, if the entity has those. A new list gets these orders like this:
+- `InvoicesOrderingProperty` has the values that fit the base class of the entity: `Id`, `CreatedOn`, `ModifiedOn` and `DeletedOn` for a `SoftDeletableEntity`, only the first three for a `ModifiableEntity`, the first two for a `CreatableEntity`, and only `Id` for a `BaseEntity`. A value has the same name as its property. Start from [UsersOrderingProperty](src/Application/Users/UsersOrderingProperty.cs): the attribute above it gives the values their names in the api, and the first value is the default order (here `Number`).
+- `InvoicesOrderer` derives from the class that fits it in the same way ([SoftDeletableOrderer](src/Application/Common/Infrastructure/SoftDeletableOrderer.cs), [ModifiableOrderer](src/Application/Common/Infrastructure/ModifiableOrderer.cs), [CreatableOrderer](src/Application/Common/Infrastructure/CreatableOrderer.cs) or [BaseOrderer](src/Application/Common/Infrastructure/BaseOrderer.cs)) and passes these values to it, so forgetting one doesn't compile. It only connects the other values itself. The list of countries is the exception, with `ModifiableOrderer` and `ModifiableModel`: only the seeding deletes them, so it doesn't return deleted ones.
+- `ListInvoicesRequestValidator` has the line `RuleFor(x => x.OrderingMethod).SetValidator(new OrderingMethodValidator()).OverridePropertyName(string.Empty);`. No test notices it when it is missing: more than three orders are then a 500 instead of a 400.
+- [CommonOrdererTests](test/Application.Tests.Unit/Common/Infrastructure/CommonOrdererTests.cs) checks by itself that the orderer has the class that goes with the filter, and that every value is connected, to the property with its name if there is one (so a misspelled name isn't noticed). `CommonOrderingTests` (see below) checks the order of the items that the api returns.
+
+```c#
+internal sealed class InvoicesOrderer : SoftDeletableOrderer<InvoicesOrderingProperty, Invoice>
+{
+    public InvoicesOrderer() : base(id: InvoicesOrderingProperty.Id, createdOn: InvoicesOrderingProperty.CreatedOn, modifiedOn: InvoicesOrderingProperty.ModifiedOn, deletedOn: InvoicesOrderingProperty.DeletedOn)
+    {
+        Map(InvoicesOrderingProperty.Number, x => x.Number);
+    }
+}
+```
 
 Every list has a fixed order, because items can have the same date, and would otherwise be repeated or missing between pages:
-- The orderer (`InvoicesOrderer`) derives from [BaseOrderer](src/Application/Common/Infrastructure/BaseOrderer.cs), which adds the id at the end, in the direction of the last order.
-- When the items have no id, it derives from [EnumQueryableOrderer](src/Application/Common/Infrastructure/EnumQueryableOrderer.cs) and states something else that is unique (`Unique`, see [EntityTypesOrderer](src/Application/EntityTypes/EntityTypesOrderer.cs)). A list that the caller can't sort has no orderer, and ends its own `OrderBy` with something unique. Hardly any test notices it when that isn't really unique.
+- These classes add the id at the end, in the direction of the last order.
+- When the items have no id, the orderer derives from [EnumQueryableOrderer](src/Application/Common/Infrastructure/EnumQueryableOrderer.cs) and states something else that is unique (`Unique`, see [EntityTypesOrderer](src/Application/EntityTypes/EntityTypesOrderer.cs)). A list that the caller can't sort has no orderer, and ends its own `OrderBy` with something unique. Hardly any test notices it when that isn't really unique.
 - A page without any order is an error on both databases, but not in the unit tests, which use a database in memory.
 
 Make a sub-object that can be without any values nullable, and keep it null then, so that it is left out of the answer. `SoftDeletableModel` does this for `deleted`, which is only there when the record is deleted. A list without items stays `[]`, because leaving it out can mean something else, e.g. that the caller may not see it.

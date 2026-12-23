@@ -39,7 +39,7 @@ export function getCountries(request: Request, totalCount: number): CountryList 
   const count = Math.min(Number(query.get('Count')), totalCount - startIndex)
   const items = Array.from({ length: count }, (_, index) => {
     const number = startIndex + index + 1
-    return { alpha2: 'aa', alpha3: 'aaa', id: String(number), isoId: number, name: `Country ${number}` }
+    return { ...createdAndModified('2026-01-01T10:00:00Z'), alpha2: 'aa', alpha3: 'aaa', id: String(number), isoId: number, name: `Country ${number}` }
   })
   return { items, startIndex, totalCount }
 }

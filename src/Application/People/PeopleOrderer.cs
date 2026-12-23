@@ -3,16 +3,12 @@ using Desic.Domain.People;
 
 namespace Desic.Application.People;
 
-internal sealed class PeopleOrderer : BaseOrderer<PeopleOrderingProperty, Person>
+internal sealed class PeopleOrderer : SoftDeletableOrderer<PeopleOrderingProperty, Person>
 {
-    public PeopleOrderer()
+    public PeopleOrderer() : base(id: PeopleOrderingProperty.Id, createdOn: PeopleOrderingProperty.CreatedOn, modifiedOn: PeopleOrderingProperty.ModifiedOn, deletedOn: PeopleOrderingProperty.DeletedOn)
     {
-        Map(PeopleOrderingProperty.CreatedOn, x => x.CreatedOn);
-        Map(PeopleOrderingProperty.DeletedOn, x => x.DeletedOn);
         Map(PeopleOrderingProperty.DisplayName, x => x.DisplayName);
         Map(PeopleOrderingProperty.FamilyName, x => x.FamilyName);
         Map(PeopleOrderingProperty.GivenName, x => x.GivenName);
-        Map(PeopleOrderingProperty.Id, x => x.Id);
-        Map(PeopleOrderingProperty.ModifiedOn, x => x.ModifiedOn);
     }
 }

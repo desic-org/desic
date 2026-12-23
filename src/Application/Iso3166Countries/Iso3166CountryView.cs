@@ -4,12 +4,12 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Desic.Application.Iso3166Countries;
 
-public class Iso3166CountryView : BaseModel, IIso3166Country
+public class Iso3166CountryView : ModifiableModel, IIso3166Country
 {
     public Iso3166CountryView() : base() { }
 
     [SetsRequiredMembers]
-    public Iso3166CountryView(IReadOnlyGuidIdIso3166Country source) : base(source)
+    public Iso3166CountryView(IReadOnlyIso3166CountryEntity source) : base(source)
     {
         this.UpdateFrom(source);
     }

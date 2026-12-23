@@ -10,6 +10,8 @@ public enum Iso3166CountriesOrderingProperty
     Name, // default value
     Alpha2,
     Alpha3,
+    CreatedOn,
     Id,
     IsoId,
+    ModifiedOn,
 }

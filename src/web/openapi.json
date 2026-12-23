@@ -4340,8 +4340,10 @@
           "Name",
           "Alpha2",
           "Alpha3",
+          "CreatedOn",
           "Id",
-          "IsoId"
+          "IsoId",
+          "ModifiedOn"
         ]
       },
       "Iso3166CountryView": {
@@ -4350,6 +4352,8 @@
           "alpha2",
           "alpha3",
           "name",
+          "modified",
+          "created",
           "id"
         ],
         "type": "object",
@@ -4366,6 +4370,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "modified": {
+            "$ref": "#/components/schemas/RequiredOnByType"
+          },
+          "created": {
+            "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
             "type": "string",

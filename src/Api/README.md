@@ -186,14 +186,14 @@ Lists can be filtered by when an item was created and last modified (`CreatedOnM
 - A role: not a change of its permissions.
 - A person: also a change of their email addresses and phone numbers, and a request with a token whose profile claims changed (see Profile Claims), even if no value of the person changes.
 
-To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people and roles):
+To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people, roles and countries):
 
-- Order by it with the newest first (`OrderBy=ModifiedOn&Asc=false`), and keep `ModifiedOnMin` the same for all pages. Increase `StartIndex` by the number of items that were received, because a page has at most 100 of them, also when `Count` is higher. Stop at an empty page. With the oldest first, items can be missed: an item that changes moves to the end, and all items after it move up.
+- Order by it with the newest first (`OrderBy=ModifiedOn&Asc=false`), and keep `ModifiedOnMin` the same for all pages. Increase `StartIndex` by the number of items that were received, because a page has at most 100 of them (300 for countries), also when `Count` is higher. Stop at an empty page. With the oldest first, items can be missed: an item that changes moves to the end, and all items after it move up.
 - After all pages were received, let the next `ModifiedOnMin` be a few minutes before the newest `modified.on` of this time, because a change can become visible slightly after its date, and the clocks of servers can differ a little. Expect some items twice. If a page failed or nothing was received, use the same `ModifiedOnMin` again.
-- Use `Deleted=Include`, which needs a permission (see [Deleted Items](#deleted-items)). Deleting an item also changes its `modified.on`, to the same moment as `deleted.on`, so the item is in the list again and its `deleted` object says that it was deleted.
+- Use `Deleted=Include`, which needs a permission (see [Deleted Items](#deleted-items)). Deleting an item also changes its `modified.on`, to the same moment as `deleted.on`, so the item is in the list again and its `deleted` object says that it was deleted. The list of countries doesn't have this option: a country that the seeding deletes disappears from the list.
 - Leave out other filters whose outcome can change, e.g. `IsActive`, `Username` or `NameContains`, and check those values in the answer instead. An item that no longer matches such a filter disappears from the list without being noticed, and when that happens between two pages, another one can be missed, also the next time. Filters for when and by whom an item was created are fine, because those never change.
 
-Without the permission deleted items are not in the list, and when one is deleted between two pages, another one can be missed, also the next time. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
+Without the permission, and for countries, deleted items are not in the list, and when one is deleted between two pages, another one can be missed, also the next time. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
 
 ## Request Size
 

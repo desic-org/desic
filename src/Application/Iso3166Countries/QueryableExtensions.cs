@@ -20,7 +20,7 @@ public static class QueryableExtensions
         return result;
     }
 
-    public static IOrderedQueryable<T> OrderBy<T>(this IQueryable<T> source, IOrderingMethod<Iso3166CountriesOrderingProperty> orderingMethod) where T : Domain.Iso3166Countries.IReadOnlyIso3166Country, Domain.Common.Interfaces.IReadOnlyGuidId
+    public static IOrderedQueryable<T> OrderBy<T>(this IQueryable<T> source, IOrderingMethod<Iso3166CountriesOrderingProperty> orderingMethod) where T : Domain.Iso3166Countries.IReadOnlyIso3166CountryEntity
     {
         return new Iso3166CountriesOrderer<T>().ApplyOrderingMethod(source, orderingMethod);
     }
@@ -28,6 +28,6 @@ public static class QueryableExtensions
     public static IQueryable<Iso3166CountryModel> SelectToModel<T>(this IQueryable<T> source) where T : Domain.Iso3166Countries.IReadOnlyIso3166CountryEntity
         => source.Select(x => new Iso3166CountryModel(x));
 
-    public static IQueryable<Iso3166CountryView> SelectToView<T>(this IQueryable<T> source) where T : Domain.Iso3166Countries.IReadOnlyGuidIdIso3166Country
+    public static IQueryable<Iso3166CountryView> SelectToView<T>(this IQueryable<T> source) where T : Domain.Iso3166Countries.IReadOnlyIso3166CountryEntity
         => source.Select(x => new Iso3166CountryView(x));
 }

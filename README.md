@@ -75,6 +75,7 @@ This is a template for a new .net api following recommended/best practices. The 
       - [Iso3166CountriesOrderer](src/Application/Iso3166Countries/Iso3166CountriesOrderer.cs)
         - maps ordering properties above (i.e. enum values) to the actual properties
         - multiple ordering properties/directions are supported up to a defined maximum (currently 3)
+        - derives from [ModifiableOrderer](src/Application/Common/Infrastructure/ModifiableOrderer.cs), which connects the orders that the lists of modifiable entities share (by id, and by when an item was created and modified)
         - every list has a fixed order: the id ([BaseOrderer](src/Application/Common/Infrastructure/BaseOrderer.cs)), or something else that is unique, is added as the last one, so that no item is repeated or missing between pages
       - [QueryableExtensions](src/Application/Iso3166Countries/QueryableExtensions.cs) - `ApplyFilter` `OrderBy`
         - easy and consistent filtering/ordering

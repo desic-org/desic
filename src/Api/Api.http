@@ -123,6 +123,13 @@ GET {{HostAddressApi}}/v1/iso3166-countries?namecontains=states
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
+###
+
+// the last changed first; each country has the dates in "created" and "modified"
+GET {{HostAddressApi}}/v1/iso3166-countries?orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
 ### CLDR locales
 
 // every registered user can use this

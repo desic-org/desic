@@ -382,13 +382,15 @@ export interface components {
             comments?: null | string;
         };
         /** @enum {unknown} */
-        Iso3166CountriesOrderingProperty: "Name" | "Alpha2" | "Alpha3" | "Id" | "IsoId";
+        Iso3166CountriesOrderingProperty: "Name" | "Alpha2" | "Alpha3" | "CreatedOn" | "Id" | "IsoId" | "ModifiedOn";
         Iso3166CountryView: {
             /** Format: int32 */
             isoId: number;
             alpha2: string;
             alpha3: string;
             name: string;
+            modified: components["schemas"]["RequiredOnByType"];
+            created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
         };

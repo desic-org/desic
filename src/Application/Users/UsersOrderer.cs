@@ -3,15 +3,11 @@ using Desic.Domain.Users;
 
 namespace Desic.Application.Users;
 
-internal sealed class UsersOrderer : BaseOrderer<UsersOrderingProperty, User>
+internal sealed class UsersOrderer : SoftDeletableOrderer<UsersOrderingProperty, User>
 {
-    public UsersOrderer()
+    public UsersOrderer() : base(id: UsersOrderingProperty.Id, createdOn: UsersOrderingProperty.CreatedOn, modifiedOn: UsersOrderingProperty.ModifiedOn, deletedOn: UsersOrderingProperty.DeletedOn)
     {
-        Map(UsersOrderingProperty.CreatedOn, x => x.CreatedOn);
-        Map(UsersOrderingProperty.DeletedOn, x => x.DeletedOn);
-        Map(UsersOrderingProperty.Id, x => x.Id);
         Map(UsersOrderingProperty.IsActive, x => x.IsActive);
-        Map(UsersOrderingProperty.ModifiedOn, x => x.ModifiedOn);
         Map(UsersOrderingProperty.Username, x => x.Username);
     }
 }
