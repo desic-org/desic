@@ -32,7 +32,7 @@ function ContactItems({ heading, items, valueLabel }: { heading: string; items: 
   )
 }
 
-// the values of a person and, when shown, their email addresses and phone numbers; a link to a form is only shown when its address is given; children (e.g. a button) are shown in the row of the last link
+// the values of a person and, when shown, their email addresses and phone numbers; a link to a form is only shown when its address is given; links are shown next to "Edit", and children (e.g. a button) in the row of the last link
 export function PersonView({
   person,
   showContactDetails,
@@ -40,6 +40,8 @@ export function PersonView({
   editContactDetailsPath,
   children,
   extraValues,
+  firstValues,
+  links,
 }: {
   person: Person
   showContactDetails: boolean
@@ -47,12 +49,15 @@ export function PersonView({
   editContactDetailsPath?: string
   children?: ReactNode
   extraValues?: ReactNode // below the values of the person, as <dt> and <dd>
+  firstValues?: ReactNode // the same, above them
+  links?: ReactNode
 }) {
   const linkState: PageState = { listSearch: usePageState().listSearch, fromParent: true }
 
   return (
     <>
       <dl>
+        {firstValues}
         <dt>Display name</dt>
         <dd>{person.displayName ?? 'Not set'}</dd>
         <dt>Given name</dt>
@@ -65,9 +70,10 @@ export function PersonView({
         <dd>{person.timeZone ? timeZoneName(person.timeZone) : 'Not set'}</dd>
         {extraValues}
       </dl>
-      {(editPath || (!showContactDetails && children)) && (
+      {(editPath || links || (!showContactDetails && children)) && (
         <div className="actions">
           {editPath && <Link to={editPath} state={linkState} className="button">Edit</Link>}
+          {links}
           {!showContactDetails && children}
         </div>
       )}

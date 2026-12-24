@@ -6,6 +6,7 @@ import { EditPerson, EditPersonContactDetails } from '../people/EditPerson'
 import { People } from '../people/People'
 import { PersonDetails } from '../people/PersonDetails'
 import { EditMyContactDetails, EditMyDetails } from '../profile/EditMyDetails'
+import { MyAccess } from '../profile/MyAccess'
 import { Profile } from '../profile/Profile'
 import { AddRole } from '../roles/AddRole'
 import { EditRole } from '../roles/EditRole'
@@ -36,6 +37,7 @@ interface Page {
 export const pages: Page[] = [
   { path: '/', Component: Home },
   { path: '/profile', Component: Profile },
+  { path: '/profile/access', Component: MyAccess },
   { path: '/profile/edit', Component: EditMyDetails },
   { path: '/profile/contact-details/edit', Component: EditMyContactDetails },
   { path: '/countries', Component: Countries, menuLabel: 'Countries', permissions: ['countries.read'] },

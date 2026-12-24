@@ -2,16 +2,25 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { person, personWithContactDetails } from '../test/data'
+import { pageProps, person, personWithContactDetails } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
-import { MyDetails } from './MyDetails'
+import { Profile } from './Profile'
 
-describe('MyDetails', () => {
+// the username above the other values, and "Access" next to the other link of its row
+function expectAccount({ labels, links }: { labels: string[]; links: string[] }) {
+  expect(screen.getAllByRole('term').map((x) => x.textContent)).toEqual(labels)
+  expect(screen.getAllByRole('definition')[0]).toHaveTextContent('ada.lovelace')
+  const access = screen.getByRole('link', { name: 'Access' })
+  expect(access).toHaveAttribute('href', '/profile/access')
+  expect(within(access.parentElement!).getAllByRole('link').map((x) => x.textContent)).toEqual(links)
+}
+
+describe('Profile', () => {
   it('shows the details, with Not set for empty values', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
 
-    renderPage(<MyDetails />)
+    renderPage(<Profile {...pageProps()} />)
 
     const section = screen.getByRole('heading', { name: 'Profile' }).closest('section')!
     expect(await within(section).findByText('Ada Lovelace')).toBeInTheDocument()
@@ -24,7 +33,7 @@ describe('MyDetails', () => {
     const phoneNumbers = [{ id: 'p1', isPrimary: true, isVerified: false, number: '+442079460958', source: 'User' }]
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ ...personWithContactDetails, phoneNumbers }, { headers: { ETag: '"1"' } })))
 
-    renderPage(<MyDetails />)
+    renderPage(<Profile {...pageProps()} />)
 
     const emailTable = within(await screen.findByRole('table', { name: 'Email addresses' }))
     expect(emailTable.getByRole('row', { name: 'ada@example.com Yes Yes Identity provider' })).toBeInTheDocument()
@@ -39,7 +48,7 @@ describe('MyDetails', () => {
     const user = userEvent.setup()
     const phoneNumbers = [{ id: 'p1', isPrimary: true, isVerified: false, number: '+442079460958', source: 'User' }]
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ ...personWithContactDetails, phoneNumbers }, { headers: { ETag: '"1"' } })))
-    renderPage(<MyDetails />)
+    renderPage(<Profile {...pageProps()} />)
 
     await user.click(await screen.findByRole('button', { name: 'Copy ada@home.example' }))
     expect(await navigator.clipboard.readText()).toBe('ada@home.example')
@@ -51,19 +60,38 @@ describe('MyDetails', () => {
   it('links to the pages to edit the details and the contact details', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
 
-    renderPage(<MyDetails />)
+    renderPage(<Profile {...pageProps()} />)
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/profile/edit')
     expect(screen.getByRole('link', { name: 'Edit contact details' })).toHaveAttribute('href', '/profile/contact-details/edit')
   })
 
+  it('starts with the username, and has a link to the own access next to Edit', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
+
+    renderPage(<Profile {...pageProps()} />)
+
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Edit', 'Access'] })
+  })
+
+  it('has the username and the link to the own access also when the details can not be loaded', async () => {
+    server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ detail: 'No details today' }, { status: 500 })))
+
+    renderPage(<Profile {...pageProps()} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No details today')
+    expectAccount({ labels: ['Username'], links: ['Access'] })
+  })
+
   it('does not offer editing without an ETag', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person)))
 
-    renderPage(<MyDetails />)
+    renderPage(<Profile {...pageProps()} />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit contact details' })).not.toBeInTheDocument()
+    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Access'] })
   })
 })

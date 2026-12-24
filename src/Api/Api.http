@@ -39,6 +39,13 @@ Accept: application/json
 
 ###
 
+// the caller's own roles and permissions, without needing a permission for it
+GET {{HostAddressApi}}/v1/me/access
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // the caller's own person with email addresses and phone numbers; every registered user can use the three requests on /v1/me/person
 # @name getOwnPerson
 GET {{HostAddressApi}}/v1/me/person

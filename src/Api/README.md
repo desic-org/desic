@@ -56,15 +56,16 @@ Disabling and deleting take effect with the user's next request. Only administra
 
 #### Own Details
 
-Every registered user, without any permission, can read and change their own person (see People):
+Every registered user, without any permission, can see their own access, and read and change their own person (see People):
 
 | Request                           | Effect                                                                                                 |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------|
+| `GET /v1/me/access`               | the caller's own username, roles and permissions, as in `GET /v1/users/{id}/access` (see Permissions)  |
 | `GET /v1/me/person`               | the person with its email addresses and phone numbers, and an `ETag`                                    |
 | `PUT /v1/me/person`               | the same as `PUT /v1/people/{id}` for the caller's own person                                           |
 | `PUT /v1/me/person/contact-details` | the same as `PUT /v1/people/{id}/contact-details` for the caller's own person                         |
 
-The person is always the one of the caller's user (there is no id in the path), and the rules are those of the people endpoints: `If-Match` is required, the values that come from the identity provider can't be changed, a new locale or time zone must be in its list, and a body can't set a source, a verified flag or an id. A change of the values that come from the identity provider (a request with a token that has other values, or without a value that was there) changes the person's version, so a `PUT` with an `ETag` loaded before it gets a 412: load the person again.
+The access and the person are always those of the caller's user (there is no id in the path). The rules for the person are those of the people endpoints: `If-Match` is required, the values that come from the identity provider can't be changed, a new locale or time zone must be in its list, and a body can't set a source, a verified flag or an id. A change of the values that come from the identity provider (a request with a token that has other values, or without a value that was there) changes the person's version, so a `PUT` with an `ETag` loaded before it gets a 412: load the person again.
 
 ### Permissions
 
@@ -73,6 +74,7 @@ A newly registered user can only use `/v1/me`, `/v1/iana-time-zones` and `/v1/cl
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows a user's username and where their permissions come from, and `/v1/permissions` lists what can be given, with a description of what each permission allows:
 
 - Seeing the access of users and changing it are two permissions, and neither one includes the other: `users.read-access` is for `/v1/users/{id}/access` and the filter `Role` of `/v1/users`, and `users.manage-access` for the requests that give or take away something. The frontend only shows someone's access with the first one, so there it takes both to change it, and also `roles.read` to add something. That isn't what protects access: with only `users.manage-access` someone can still change it with a request to the API, within the rules below.
+- Everyone can see their own access with `GET /v1/me/access`: the names of their roles, and which permissions each of these has. So the name of a role isn't the place for a remark about the people who have it.
 - Who is an administrator can also be found out without `users.read-access`: someone who may change, disable or delete users gets a different answer for an administrator.
 - Nobody can give out a permission they don't have themselves, whether directly, by adding it to a role or by giving someone a role.
 - `PUT /v1/roles/{id}` renames a role, see [below](#preventing-lost-updates) for the required `If-Match` header. It needs `roles.manage` and `roles.read`, because the response has the permissions of the role, and the caller needs to have all of these permissions as well. Otherwise someone could exchange the names of a harmless and a powerful role, so that others give out the powerful one by mistake. The old and the new name are in the log, with who changed it.

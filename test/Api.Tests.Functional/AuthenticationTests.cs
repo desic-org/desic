@@ -45,13 +45,16 @@ public class AuthenticationTests(SeededAppDatabase testDatabase, ITestOutputHelp
     public async Task Request_TokenSignedWithAnotherKey_Status401() => (await SendWithToken(TestTokens.Create(key: RandomNumberGenerator.GetBytes(32)))).Should().Be(HttpStatusCode.Unauthorized);
 
     [Theory]
-    [InlineData("not-registered", ProblemTypes.UserNotRegistered)]
-    [InlineData(TestTokens.SubjectInactiveUser, ProblemTypes.UserNotActive)]
-    [InlineData(TestTokens.SubjectDeletedUser, ProblemTypes.UserNotActive)]
-    public async Task Request_ValidTokenWithoutActiveUser_Status403WithProblemType(string subject, string expectedProblemType)
+    [InlineData(RequestUri, "not-registered", ProblemTypes.UserNotRegistered)]
+    [InlineData(RequestUri, TestTokens.SubjectInactiveUser, ProblemTypes.UserNotActive)]
+    [InlineData(RequestUri, TestTokens.SubjectDeletedUser, ProblemTypes.UserNotActive)]
+    [InlineData("/v1/me/access", "not-registered", ProblemTypes.UserNotRegistered)]
+    [InlineData("/v1/me/access", TestTokens.SubjectInactiveUser, ProblemTypes.UserNotActive)]
+    [InlineData("/v1/me/access", TestTokens.SubjectDeletedUser, ProblemTypes.UserNotActive)]
+    public async Task Request_ValidTokenWithoutActiveUser_Status403WithProblemType(string requestUri, string subject, string expectedProblemType)
     {
         // arrange
-        var request = new FluentHttpRequest(HttpMethod.Get, RequestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        var request = new FluentHttpRequest(HttpMethod.Get, requestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
 
         // act
         var response = await HttpClient.SendAsyncAndReadResponseAsJson<ProblemDetails>(request: request, output: Output);

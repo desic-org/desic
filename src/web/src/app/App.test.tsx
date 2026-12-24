@@ -237,16 +237,14 @@ describe('App', () => {
     expect(menuItems()).toEqual(['Countries', 'People', 'Users', 'Roles'])
   })
 
-  it('shows the own details and the account on the profile page', async () => {
+  it('shows the own details with the username on the profile page', async () => {
     signedInAs(['countries.read', 'users.read'])
 
     renderPage(<App />, '/profile')
 
     expect(await screen.findByRole('heading', { name: 'Profile', level: 1 })).toBeInTheDocument()
     expect(await screen.findByText('Europe/London')).toBeInTheDocument()
-    const account = screen.getByRole('heading', { name: 'Account' }).closest('section')!
-    expect(within(account).getByText('ada.lovelace')).toBeInTheDocument()
-    expect(within(account).getByText('countries.read, users.read')).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByText('ada.lovelace')).toBeInTheDocument()
   })
 
   it('moves the focus to the heading and changes the title when another page is shown, but not when the application is opened', async () => {

@@ -4,6 +4,8 @@ using Desic.Application.People.Get;
 using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
+using Desic.Application.Users.Access;
+using Desic.Application.Users.Access.Get;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
 using DispatchR;
@@ -28,6 +30,18 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     public async Task<ActionResult<CurrentUserModel>> Get(CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = CurrentUser }, cancellationToken);
+
+        return ToActionResult(result);
+    }
+
+    // the caller's own roles and permissions, which take a permission to see of someone else; the id only comes from the token's user
+    [HttpGet("access")]
+    [AnyRegisteredUser]
+    [ProducesResponseType(typeof(UserAccessModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserAccessModel>> GetAccess(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new GetUserAccessRequest { UserId = CurrentUser.Id }, cancellationToken);
 
         return ToActionResult(result);
     }

@@ -8,6 +8,8 @@ using Desic.Application.People.IdentityProvider;
 using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
+using Desic.Application.Users.Access;
+using Desic.Application.Users.Access.Get;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
 using DispatchR;
@@ -52,6 +54,38 @@ public class MeControllerTests
 
         // act
         var result = (await controller.Get(TestContext.Current.CancellationToken)).Result as ObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.StatusCode.Should().Be(404);
+    }
+
+    [Fact]
+    public async Task GetAccess_CurrentUser_Status200WithAccessOfThatUser()
+    {
+        // arrange
+        var currentUser = new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string>());
+        var expected = new UserAccessModel { DirectPermissions = [], Permissions = ["a"], Roles = [], Username = "username" };
+        _mediator.Setup(x => x.Send(It.Is<GetUserAccessRequest>(r => r.UserId == currentUser.Id), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserAccessModel>(expected));
+        var controller = NewController(_identity, currentUser);
+
+        // act
+        var result = (await controller.GetAccess(TestContext.Current.CancellationToken)).Result as OkObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.Value.Should().BeSameAs(expected);
+    }
+
+    [Fact]
+    public async Task GetAccess_UserNotFound_Status404() // deleted since the request was authorized
+    {
+        // arrange
+        _mediator.Setup(x => x.Send(It.IsAny<GetUserAccessRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserAccessModel>(new NotFoundError("not found")));
+        var controller = NewController(_identity, new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string>()));
+
+        // act
+        var result = (await controller.GetAccess(TestContext.Current.CancellationToken)).Result as ObjectResult;
 
         // assert
         result.Should().NotBeNull();

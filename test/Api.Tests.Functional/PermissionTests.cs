@@ -270,6 +270,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
 
     // open to every registered user, for their own details; nothing else of /v1/people is
     [Theory]
+    [InlineData("/v1/me/access")]
     [InlineData("/v1/me/person")]
     [InlineData("/v1/cldr-locales")]
     [InlineData("/v1/iana-time-zones")]

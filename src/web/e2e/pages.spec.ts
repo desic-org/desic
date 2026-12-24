@@ -62,11 +62,21 @@ test('an administrator can open every page from the menu, a person and the profi
 
   await page.getByRole('link', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeFocused()
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: new RegExp(`^${administrator}$`) })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Edit contact details' })).toBeVisible() // the details are loaded after the rest
   await expectAccessible(page)
   await openAndCancel(page, 'Edit', 'Edit your details')
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
+})
+
+test('someone without any permission can open their own access from the profile', async ({ page, request }) => {
+  await register(page, request)
+
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('link', { name: 'Access', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your access', level: 1 })).toBeFocused()
+  await expect(page.getByText('None', { exact: true })).toHaveCount(2)
+  await expectAccessible(page)
 })
 
 test('a person leads to who created them, and to their own user, also after that user was deleted', async ({ context, page }) => {

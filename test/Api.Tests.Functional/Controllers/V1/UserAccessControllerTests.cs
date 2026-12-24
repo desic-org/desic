@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
+using Desic.Application.Roles.Create;
 using Desic.Application.Users;
 using Desic.Application.Users.Access;
 using Desic.Application.Users.Register;
@@ -116,6 +117,32 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
             var uri = await Register(subject);
             foreach (var permission in permissions) (await Send(HttpMethod.Put, $"{uri}/permissions/{permission}")).Should().Be(HttpStatusCode.NoContent);
         }
+    }
+
+    // someone without any permission sees their own access, and there is no way to ask for that of someone else
+    [Theory]
+    [InlineData("")]
+    [InlineData("?id=")]
+    [InlineData("?UserId=")]
+    public async Task OwnAccess_IdOfSomeoneElseInAddress_StillOnlyTheirOwn(string query)
+    {
+        // arrange
+        var subject = $"own-access-{Guid.CreateVersion7()}";
+        var userUri = await Register(subject);
+        var created = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, "/v1/roles").SetJsonContent(new CreateRole { Name = subject }), output: Output);
+        (await Send(HttpMethod.Put, $"{userUri}/roles/{created.Message.Headers.GetValues(Headers.Keys.EntityId).Single()}")).Should().Be(HttpStatusCode.NoContent);
+        var requestUri = $"/v1/me/access{(query.Length == 0 ? "" : query + TestUsers.User01Active.Id)}";
+
+        // act
+        var request = new FluentHttpRequest(HttpMethod.Get, requestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<UserAccessModel>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Username.Should().Be(subject);
+        response.Content.Roles.Should().ContainSingle().Which.Name.Should().Be(subject);
+        response.Content.Permissions.Should().BeEmpty();
+        response.Content.Should().BeEquivalentTo(await GetAccess(userUri));
     }
 
     private async Task<UserAccessModel> GetAccess(string userUri)

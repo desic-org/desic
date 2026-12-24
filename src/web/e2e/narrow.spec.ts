@@ -185,6 +185,29 @@ test('the access of a user is not wider than a phone for someone who can not cha
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
 })
 
+test('the profile and the own access are not wider than a phone, also with long names', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // User.MaxLengthUsername
+  const { id } = await createUser(page, username)
+  const roleName = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
+  await giveAccess(page, id, roleName)
+  const access = await page.evaluate(async (id) => (await (await fetch(`/api/v1/users/${id}/access`)).json()) as object, id)
+  await page.route('**/api/v1/me/access', (route) => route.fulfill({ json: access }))
+  await page.route('**/api/v1/me', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ json: { ...((await response.json()) as object), username }, response })
+  })
+
+  await page.goto('/profile')
+  await expectFits(page, page.getByText(username))
+  await expectFits(page, page.getByRole('link', { name: 'Edit contact details' }))
+  await page.getByRole('link', { name: 'Access', exact: true }).click()
+  await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
+  await expect(page.getByRole('link', { name: roleName })).toBeVisible()
+})
+
 test('no page about roles is wider than a phone, also with a long name', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 })
   await signIn(page, administrator)
