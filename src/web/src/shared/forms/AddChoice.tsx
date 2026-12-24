@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type SubmitEvent } from 'react'
 import { ApiError } from '../../api'
 import { ErrorMessage } from '../ErrorMessage'
 import { ChoiceField } from './ChoiceField'
-import type { Choice } from './choices'
 import { nameOf } from './fieldProblems'
 
 const focusField = (form: HTMLFormElement | null) => form?.querySelector('input')?.focus()
@@ -11,28 +10,28 @@ const focusField = (form: HTMLFormElement | null) => form?.querySelector('input'
 // choosing alone saves nothing, only "Add" does; the form stays open after that, to add another one
 export function AddChoice({
   choices,
+  given,
   label,
-  note,
   onAdd,
   onClose,
   saving,
+  search,
   setSaving,
   status,
-}: {
-  choices: readonly Choice[] // without what the item already has
+}: Pick<ComponentProps<typeof ChoiceField>, 'choices' | 'search' | 'status'> & {
+  given: readonly string[] // what the item already has, which is shown but can't be chosen: when it is left out, Enter chooses the next one that is found
   label: string // what is added, e.g. "Permission"
-  note?: string // shown below the field, e.g. that it doesn't have everything
   onAdd: (value: string) => Promise<void>
   onClose: () => void
   saving: boolean // a state of the page, which can't close the form in the meantime: its error would get lost
   setSaving: (saving: boolean) => void
-  status?: string // see ChoiceField
 }) {
-  const [value, setValue] = useState('')
+  const [chosen, setChosen] = useState({ text: '', value: '' })
   const [isMissing, setIsMissing] = useState(false) // whether "Add" was clicked without choosing anything
   const [error, setError] = useState<ApiError>()
   const [added, setAdded] = useState('') // for screen readers, others see it in the table
   const form = useRef<HTMLFormElement>(null)
+  const chooseText = `Choose ${nameOf(label)}`
 
   useEffect(() => focusField(form.current), [])
   // after saving, because "Add" lost the focus while it was disabled, unless the user has moved on to something else
@@ -45,16 +44,16 @@ export function AddChoice({
     event.preventDefault()
     setError(undefined)
     setAdded('')
-    if (value === '') {
+    if (chosen.value === '') {
       setIsMissing(true)
       focusField(form.current)
       return
     }
     setSaving(true)
     try {
-      await onAdd(value)
-      setAdded(`${choices.find((x) => x.value === value)?.text} added`)
-      setValue('')
+      await onAdd(chosen.value)
+      setAdded(`${chosen.text} added`)
+      setChosen({ text: '', value: '' })
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)
@@ -62,15 +61,25 @@ export function AddChoice({
     setSaving(false)
   }
 
-  function change(value: string) {
-    setValue(value)
+  function change(value: string, text: string) {
+    setChosen({ text, value })
     setIsMissing(false)
   }
 
   return (
     <form ref={form} aria-label={`Add ${label.toLowerCase()}`} onSubmit={add}>
-      <ChoiceField choices={choices} emptyText="Choose..." error={isMissing ? `Choose ${nameOf(label)}` : undefined} label={label} status={status} value={value} onChange={change} />
-      {note && <p>{note}</p>}
+      <ChoiceField
+        choices={choices}
+        emptyText="Choose..."
+        error={isMissing ? chooseText : undefined}
+        given={given}
+        label={label}
+        notChosenText={chooseText}
+        search={search}
+        status={status}
+        value={chosen.value}
+        onChange={change}
+      />
       <div className="actions">
         <button className="primary" disabled={saving}>Add</button>
         <button type="button" disabled={saving} onClick={onClose}>Close</button>

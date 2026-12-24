@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,18 +10,18 @@ const choices = [{ detail: 'See people', text: 'people.read', value: 'people.rea
 const field = () => screen.getByRole('combobox', { name: 'Permission' })
 const addButton = () => screen.getByRole('button', { name: 'Add' })
 
-function Page(props: Pick<ComponentProps<typeof AddChoice>, 'onAdd' | 'onClose' | 'status'>) {
+function Page(props: Pick<ComponentProps<typeof AddChoice>, 'onAdd' | 'onClose' | 'status'> & { given?: string[] }) {
   const [saving, setSaving] = useState(false)
   return (
     <>
-      <AddChoice choices={choices} label="Permission" saving={saving} setSaving={setSaving} {...props} />
+      <AddChoice choices={choices} given={[]} label="Permission" saving={saving} setSaving={setSaving} {...props} />
       <button>Something else</button>
     </>
   )
 }
 
-function renderForm(onAdd: (value: string) => Promise<void>, onClose = () => {}, status?: string) {
-  renderPage(<Page status={status} onAdd={onAdd} onClose={onClose} />)
+function renderForm(onAdd: (value: string) => Promise<void>, onClose = () => {}, status?: string, given?: string[]) {
+  renderPage(<Page given={given} status={status} onAdd={onAdd} onClose={onClose} />)
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
@@ -49,6 +49,33 @@ describe('AddChoice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('people.read added')
     expect(field()).toHaveValue('Choose...')
     expect(addButton()).toBeEnabled()
+  })
+
+  it('adds one after the other with only the keyboard', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn(() => Promise.resolve())
+    renderForm(onAdd)
+
+    await user.keyboard('people{Enter}{Enter}')
+    await vi.waitFor(() => expect(field()).toHaveValue('Choose...'))
+    await user.keyboard('users{Enter}{Enter}')
+
+    expect(onAdd.mock.calls).toEqual([['people.read'], ['users.read']])
+  })
+
+  it('adds nothing with a double click on an entry, whose second click is on what was under the list', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    renderForm(onAdd)
+    await choose(user, /^people.read/)
+
+    expect(fireEvent.mouseDown(addButton(), { detail: 2 })).toBe(false) // prevented, so it doesn't take the focus
+    fireEvent.click(addButton(), { detail: 2 })
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(field()).toHaveValue('people.read')
+
+    await user.click(addButton())
+    expect(onAdd.mock.calls).toEqual([['people.read']])
   })
 
   it('leaves the focus alone when the user has moved on to something else before it is added', async () => {
@@ -79,6 +106,36 @@ describe('AddChoice', () => {
       await choose(user, /^Choose/)
     }
     expect(onAdd).not.toHaveBeenCalled()
+  })
+
+  it('does not add what was chosen earlier when something else was typed without choosing it', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    renderForm(onAdd)
+
+    await choose(user, /^people.read/)
+    await user.keyboard('users')
+    await user.click(addButton())
+
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(field()).toHaveAccessibleDescription('Choose a permission')
+    await user.keyboard('{ArrowDown}{Enter}')
+    await user.click(addButton())
+    expect(onAdd.mock.calls).toEqual([['users.read']])
+  })
+
+  it('shows what is already given, and never adds the next one in its place', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    renderForm(onAdd, undefined, undefined, ['people.read'])
+
+    await user.keyboard('read')
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['people.readSee peopleAlready given', 'users.read'])
+    await user.keyboard('{Enter}')
+    await user.click(addButton())
+
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(field()).toHaveAccessibleDescription('Choose a permission')
   })
 
   it('shows an error of the api and keeps what was chosen, until the next time', async () => {

@@ -17,11 +17,10 @@ interface Options {
   own?: boolean // whether this is the signed-in user
   permissions?: string[]
   roles?: (typeof support)[]
-  totalRoles?: number
 }
 
 // a small api with the access of one user
-function start({ id = '1', left = [], own = false, permissions = all, roles = [support], totalRoles = 2 }: Options = {}) {
+function start({ id = '1', left = [], own = false, permissions = all, roles = [support] }: Options = {}) {
   const requests: string[] = []
   let current = roles
   let mine = permissions
@@ -33,8 +32,10 @@ function start({ id = '1', left = [], own = false, permissions = all, roles = [s
       return HttpResponse.json({ directPermissions: [...direct], permissions, roles: current, username: 'ada.lovelace' })
     }),
     http.get('/api/v1/roles', ({ request }) => {
-      requests.push(`roles${new URL(request.url).search}`)
-      return HttpResponse.json({ items: [editors, support], startIndex: 0, totalCount: totalRoles })
+      const { search, searchParams } = new URL(request.url)
+      requests.push(`roles${search}`)
+      const items = [editors, support].filter((role) => role.name.toLowerCase().includes((searchParams.get('NameContains') ?? '').toLowerCase()))
+      return HttpResponse.json({ items, startIndex: 0, totalCount: items.length })
     }),
     http.get('/api/v1/permissions', () => {
       requests.push('permissions')
@@ -150,7 +151,7 @@ describe('UserAccess', () => {
     expect(isAbove('Remove the direct permission people.read from ada.lovelace?', 'Roles')).toBe(false)
   })
 
-  it('adds a role that the user does not have, and stays open to add another one', async () => {
+  it('adds a role that the api finds while typing, and stays open to add another one', async () => {
     const user = userEvent.setup()
     const requests = start()
 
@@ -159,27 +160,35 @@ describe('UserAccess', () => {
     await user.click(open)
     expect(open).toHaveAttribute('aria-expanded', 'true')
     const field = screen.getByRole('combobox', { name: 'Role' })
+    expect(field).toHaveFocus()
+    expect(requests).toEqual([]) // nothing before the field is opened
     await user.click(field)
-    expect(await screen.findByRole('option', { name: 'Editors' })).toBeInTheDocument()
-    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'Editors'])
-    expect(screen.queryByText(/^Only the first/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('option', { name: 'Editors' }))
+    await vi.waitFor(() => expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'Editors', 'SupportAlready given']))
+    await user.keyboard('ditor') // not the start of a word
+    await vi.waitFor(() => expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Editors']))
+    await user.keyboard('{Enter}')
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
     await vi.waitFor(() => expect(rows('Roles')).toEqual([['Editors'], ['Support']]))
-    expect(requests).toEqual(['roles?Count=100&IncludeTotalCount=true', 'put r2'])
+    expect(screen.getByText('Editors added')).toBeInTheDocument()
+    expect(requests).toEqual(['roles?Count=100&IncludeTotalCount=true&OrderBy=NameMatch&OrderBy=Name', 'roles?Count=100&IncludeTotalCount=true&OrderBy=NameMatch&OrderBy=Name&NameContains=ditor', 'put r2'])
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(field).not.toBeInTheDocument()
     expect(open).toHaveFocus()
   })
 
-  it('says that the list does not have every role when there are more than the api returns at once', async () => {
+  it('never adds a role that the user already has, nor another one instead of it', async () => {
     const user = userEvent.setup()
-    start({ totalRoles: 101 })
+    const requests = start()
 
     await user.click(await screen.findByRole('button', { name: 'Add role' }))
+    await user.keyboard('support')
+    await vi.waitFor(() => expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['SupportAlready given']))
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
 
-    expect(await screen.findByText('Only the first 100 roles by name are in the list.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Role' })).toHaveAccessibleDescription('Choose a role')
+    expect(requests.filter((x) => x.startsWith('put'))).toEqual([])
   })
 
   it('adds a permission directly, also one that the user has from a role, and shows why the api refuses one', async () => {
@@ -191,7 +200,7 @@ describe('UserAccess', () => {
     const field = screen.getByRole('combobox', { name: 'Permission' })
     await user.click(field)
     await screen.findByRole('option', { name: /^users.read/ })
-    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'users.deleteAbout users.delete', 'users.readAbout users.read'])
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'countries.readAbout countries.readAlready given', 'users.deleteAbout users.delete', 'users.readAbout users.read'])
     await user.click(screen.getByRole('option', { name: /^users.delete/ }))
     await user.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('missing: users.delete')

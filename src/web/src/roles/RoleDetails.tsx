@@ -138,6 +138,6 @@ export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
 }
 
 // a component of its own, so that the permissions to choose from are only loaded when the form is opened
-function AddPermission({ given, ...props }: { given: readonly string[] } & Pick<ComponentProps<typeof AddChoice>, 'onAdd' | 'onClose' | 'saving' | 'setSaving'>) {
-  return <AddChoice {...usePermissionChoices(given)} label="Permission" {...props} />
+function AddPermission(props: Pick<ComponentProps<typeof AddChoice>, 'given' | 'onAdd' | 'onClose' | 'saving' | 'setSaving'>) {
+  return <AddChoice {...usePermissionChoices()} label="Permission" {...props} />
 }

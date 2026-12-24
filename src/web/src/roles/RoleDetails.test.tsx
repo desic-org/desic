@@ -179,7 +179,7 @@ describe('RoleDetails', () => {
     expect(field).toHaveFocus()
     await user.click(field)
     await screen.findByRole('option', { name: /^users.update/ })
-    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'users.updateChange users', 'users.deleteDelete users'])
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'people.readSee peopleAlready given', 'users.readSee usersAlready given', 'users.updateChange users', 'users.deleteDelete users'])
     await user.click(screen.getByRole('option', { name: /^users.update/ }))
     await user.click(screen.getByRole('button', { name: 'Add' }))
 
@@ -187,7 +187,7 @@ describe('RoleDetails', () => {
     expect(requests).toEqual(['list', 'put users.update'])
     expect(onOwnAccessChanged).toHaveBeenCalledOnce() // the user can have this role
     await user.click(field)
-    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'users.deleteDelete users'])
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'people.readSee peopleAlready given', 'users.readSee usersAlready given', 'users.updateChange usersAlready given', 'users.deleteDelete users'])
 
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Close' }))

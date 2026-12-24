@@ -1,18 +1,20 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { useParams } from 'react-router'
 import { addApi, deleteApi, getUrl } from '../api'
 import type { PageProps } from '../app/pages'
+import { roleSearch } from '../roles/roleSearch'
 import { usePermissionChoices } from '../roles/usePermissionChoices'
 import { Breadcrumb } from '../shared/Breadcrumb'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { AddChoice } from '../shared/forms/AddChoice'
-import { listStatus } from '../shared/forms/listStatus'
 import { usePageState } from '../shared/forms/useFormPage'
 import { RemoveButton } from '../shared/items/RemoveButton'
 import { useQuestion } from '../shared/items/useQuestion'
 import { PageHeading } from '../shared/PageHeading'
 import { useApi } from '../shared/useApi'
 import { AccessTables } from './AccessTables'
+
+const maxRoles = 100 // the api returns no more at once
 
 // what a user can do and why; only who may manage access can change it here, and each change is saved right away
 export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps) {
@@ -48,8 +50,10 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
             above: (
               <>
                 {canAdd && adding === 'role' && (
-                  <AddRole
+                  <AddChoice
                     given={access.roles.map((role) => role.id)}
+                    label="Role"
+                    search={{ ...roleSearch, count: maxRoles }}
                     saving={saving}
                     setSaving={setSaving}
                     onAdd={async (roleId) => {
@@ -146,24 +150,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
   )
 }
 
-// components of their own, so that the lists to choose from are only loaded when the form is opened
-interface AddProps {
-  given: readonly string[] // what the user already has, which isn't offered
-  onAdd: (value: string) => Promise<void>
-  onClose: () => void
-  saving: boolean
-  setSaving: (saving: boolean) => void
-}
-
-const maxRoles = 100 // the api returns no more at once
-
-function AddRole({ given, ...props }: AddProps) {
-  const roles = useApi(getUrl('/v1/roles', { query: { Count: maxRoles, IncludeTotalCount: true } }))
-  const choices = (roles.data?.items ?? []).filter((role) => !given.includes(role.id)).map((role) => ({ text: role.name, value: role.id }))
-  const note = (roles.data?.totalCount ?? 0) > maxRoles ? `Only the first ${maxRoles} roles by name are in the list.` : undefined
-  return <AddChoice choices={choices} label="Role" note={note} status={listStatus(roles)} {...props} />
-}
-
-function AddPermission({ given, ...props }: AddProps) {
-  return <AddChoice {...usePermissionChoices(given)} label="Permission" {...props} />
+// a component of its own, so that the permissions to choose from are only loaded when the form is opened
+function AddPermission(props: Pick<ComponentProps<typeof AddChoice>, 'given' | 'onAdd' | 'onClose' | 'saving' | 'setSaving'>) {
+  return <AddChoice {...usePermissionChoices()} label="Permission" {...props} />
 }

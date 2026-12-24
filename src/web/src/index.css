@@ -273,6 +273,11 @@ dd {
   background: var(--surface);
 }
 
+.choice li[aria-disabled='true'] {
+  color: var(--text);
+  cursor: default;
+}
+
 .choice li[data-active] {
   outline: 1px solid var(--accent);
   outline-offset: -1px;

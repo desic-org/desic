@@ -400,6 +400,53 @@ test('an administrator can give a user a role and a permission, find the user by
   await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeFocused()
 })
 
+test('typing the name of a role and pressing Enter at once never gives another role', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const { id } = await createUser(page, `e2e-${randomUUID()}`)
+  const text = randomUUID()
+  const names = [`Assistant ${text}`, text, `${text} managers`] // the one that was meant isn't the first one by name
+  for (const name of names) {
+    const status = await page.evaluate(async (name) => (await fetch('/api/v1/roles', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })).status, name)
+    expect(status).toBe(201)
+  }
+
+  await page.goto(`/users/${id}/access`)
+  await page.getByRole('button', { name: 'Add role' }).click()
+  const field = page.getByRole('combobox', { name: 'Role' })
+  await field.click()
+  await expect(page.getByRole('option').nth(1)).toBeVisible() // the first roles by name, which Enter would choose from
+  await page.keyboard.type(text)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('option')).toHaveText([text, `${text} managers`, `Assistant ${text}`])
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveValue(text)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveText([/^Role/, text])
+
+  // the same again doesn't give the next one
+  await expect(field).toBeFocused()
+  await page.keyboard.type(text)
+  await expect(page.getByRole('option').first()).toHaveText(`${text}Already given`)
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveAccessibleDescription('Choose a role')
+  await expect(field).toBeFocused()
+  await expectAccessible(page)
+  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveCount(2)
+
+  // the first entry is above "Add", which doesn't get the second click of a double click
+  await field.fill(`${text} managers`)
+  await page.getByRole('option', { name: `${text} managers` }).dblclick({ position: { x: 25, y: 14 } })
+  await expect(field).toHaveValue(`${text} managers`)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.reload()
+  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveCount(2)
+})
+
 test('someone who may only see access finds it from the list of users, and has nothing to change it', async ({ browser, page, request }) => {
   const { id, username } = await register(page, request)
   const administratorPage = await browser.newPage()
