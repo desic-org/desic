@@ -5407,7 +5407,8 @@
         "required": [
           "directPermissions",
           "permissions",
-          "roles"
+          "roles",
+          "username"
         ],
         "type": "object",
         "properties": {
@@ -5428,6 +5429,9 @@
             "items": {
               "$ref": "#/components/schemas/UserAccessRole"
             }
+          },
+          "username": {
+            "type": "string"
           }
         }
       },

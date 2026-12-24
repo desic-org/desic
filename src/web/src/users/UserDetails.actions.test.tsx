@@ -7,7 +7,7 @@ import { deleted, userItem, userWithPermission } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 
-const all = ['users.read', 'users.read-deleted', 'users.update', 'users.disable', 'users.delete']
+const all = ['users.read', 'users.read-deleted', 'users.update', 'users.disable', 'users.delete', 'users.manage-access']
 
 // a small api with one user, who is also the signed-in user when own is true; id is the one in the address
 function start({ id = '1', item = {}, own = false, permissions = all }: { id?: string; item?: object; own?: boolean; permissions?: string[] } = {}) {
@@ -45,7 +45,7 @@ const refuse = (detail: string, status: number) => () => {
 }
 
 // everything that changes the user
-const changes = () => [...screen.queryAllByRole('link', { name: 'Edit' }), ...screen.queryAllByRole('button', { name: /^(Disable|Enable|Delete user)$/ })].map((x) => x.textContent)
+const changes = () => [...screen.queryAllByRole('link', { name: /^(Edit|Access)$/ }), ...screen.queryAllByRole('button', { name: /^(Disable|Enable|Delete user)$/ })].map((x) => x.textContent)
 
 describe('UserDetails, changing the user', () => {
   it.each([
@@ -54,8 +54,9 @@ describe('UserDetails, changing the user', () => {
     [['users.read', 'users.disable'], {}, ['Disable']],
     [['users.read', 'users.disable'], { isActive: false }, ['Enable']],
     [['users.read', 'users.delete'], {}, ['Delete user']],
+    [['users.read', 'users.manage-access'], {}, ['Access']],
     [['users.read', 'people.update', 'people.delete', 'roles.manage'], {}, []],
-    [all, {}, ['Edit', 'Disable', 'Delete user']],
+    [all, {}, ['Edit', 'Access', 'Disable', 'Delete user']],
     [all, { deleted }, []], // the api refuses every change of a deleted user
   ])('has the buttons of the permissions %j for a user with %j: %j', async (permissions, item, expected) => {
     start({ item, permissions })

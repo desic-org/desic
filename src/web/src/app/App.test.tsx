@@ -207,6 +207,8 @@ describe('App', () => {
     ['/users/1', [], 'permission users.read'],
     ['/users/1/edit', [], 'permissions users.read and users.update'],
     ['/users/1/edit', ['users.read'], 'permission users.update'],
+    ['/users/1/access', [], 'permissions users.read and users.manage-access'],
+    ['/users/1/access', ['users.read'], 'permission users.manage-access'],
     ['/roles', [], 'permission roles.read'],
     ['/roles/r1', [], 'permission roles.read'],
     ['/roles/new', [], 'permissions roles.read and roles.manage'],

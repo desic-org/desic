@@ -13,7 +13,8 @@ public sealed class GetUserAccessRequestHandler(IApplicationDbContext dbContext)
 
     public async Task<Result<UserAccessModel>> Handle(GetUserAccessRequest request, CancellationToken cancellationToken)
     {
-        if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
+        var username = await _dbContext.Users.Where(x => x.Id == request.UserId).Select(x => x.Username).FirstOrDefaultAsync(cancellationToken);
+        if (username == null) return UserErrors.NotFound(request.UserId);
 
         var roles = await (
             from userRole in _dbContext.UserRoles
@@ -30,6 +31,7 @@ public sealed class GetUserAccessRequestHandler(IApplicationDbContext dbContext)
             DirectPermissions = Sort(direct),
             Permissions = Sort(rolePermissions.SelectMany(x => x).Union(direct)),
             Roles = [.. roles.Select(x => new UserAccessRoleModel { Id = x.Id, Name = x.Name, Permissions = Sort(rolePermissions[x.Id]) })],
+            Username = username,
         };
     }
 

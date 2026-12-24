@@ -328,6 +328,45 @@ test('an administrator can change, disable, enable and delete a user', async ({ 
   await expect(page.getByRole('button', { name: 'Delete user' })).toHaveCount(0)
 })
 
+test('an administrator can give a user a role and a permission, and take them away', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `e2e-${randomUUID()}`
+  const { id } = await createUser(page, username)
+  await page.goto(`/users/${id}`)
+  await page.getByRole('link', { name: 'Access', exact: true }).click()
+  await expect(page.getByRole('heading', { name: `Access of ${username}`, level: 1 })).toBeFocused()
+  await expect(page.getByText('None', { exact: true })).toHaveCount(2)
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Add permission' }).click()
+  await page.getByRole('combobox', { name: 'Permission' }).fill('countries.read')
+  await page.getByRole('option', { name: /^countries.read/ }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const row = page.getByRole('table', { name: 'Permissions' }).getByRole('row', { name: /^countries.read/ })
+  await expect(row.getByRole('cell', { name: '[Direct]', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Add role' }).click()
+  await expect(page.getByRole('combobox', { name: 'Role' })).toBeFocused()
+  await page.keyboard.type('administrator')
+  await expect(page.getByRole('option', { name: 'Administrator', exact: true })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(row.getByRole('cell', { name: '[Direct], Administrator' })).toBeVisible()
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Remove role Administrator' }).click()
+  await expect(page.getByText(`Remove the role Administrator from ${username}?`)).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(row.getByRole('cell', { name: '[Direct]', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'Remove direct permission countries.read' }).click()
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByText('None', { exact: true })).toHaveCount(2)
+  await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeFocused()
+})
+
 test('an administrator can add a role, change its permissions, rename it and delete it, but not the Administrator role', async ({ page }) => {
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })

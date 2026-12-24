@@ -31,6 +31,7 @@ export function UserDetails({ user: currentUser, onOwnAccessChanged }: PageProps
   const shownName = user?.displayName ?? 'Not set'
   const canSeePerson = !user?.deleted || can('people.read-deleted') // the person is always deleted together with the user
 
+  const linkState = { fromParent: true, listSearch } satisfies PageState
   const isOwn = user?.id === currentUser.id // not the id in the address, which can have capitals
   const warning = isOwn ? " This is you: you can't use this site afterwards." : ''
 
@@ -91,8 +92,13 @@ export function UserDetails({ user: currentUser, onOwnAccessChanged }: PageProps
           {!user.deleted && (
             <div className="actions">
               {can('users.update') && etag && (
-                <Link className="button" to={`/users/${id}/edit`} state={{ fromParent: true, listSearch } satisfies PageState}>
+                <Link className="button" to={`/users/${id}/edit`} state={linkState}>
                   Edit
+                </Link>
+              )}
+              {can('users.manage-access') && (
+                <Link className="button" to={`/users/${id}/access`} state={linkState}>
+                  Access
                 </Link>
               )}
               {can('users.disable') && !user.isActive && (

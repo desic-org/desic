@@ -12,6 +12,7 @@ const focusField = (form: HTMLFormElement | null) => form?.querySelector('input'
 export function AddChoice({
   choices,
   label,
+  note,
   onAdd,
   onClose,
   saving,
@@ -20,6 +21,7 @@ export function AddChoice({
 }: {
   choices: readonly Choice[] // without what the item already has
   label: string // what is added, e.g. "Permission"
+  note?: string // shown below the field, e.g. that it doesn't have everything
   onAdd: (value: string) => Promise<void>
   onClose: () => void
   saving: boolean // a state of the page, which can't close the form in the meantime: its error would get lost
@@ -68,6 +70,7 @@ export function AddChoice({
   return (
     <form ref={form} aria-label={`Add ${label.toLowerCase()}`} onSubmit={add}>
       <ChoiceField choices={choices} emptyText="Choose..." error={isMissing ? `Choose ${nameOf(label)}` : undefined} label={label} status={status} value={value} onChange={change} />
+      {note && <p>{note}</p>}
       <div className="actions">
         <button className="primary" disabled={saving}>Add</button>
         <button type="button" disabled={saving} onClick={onClose}>Close</button>

@@ -55,6 +55,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         result.Value.Roles[1].Permissions.Should().Equal(Permissions.Countries.Read, Permissions.Users.Read);
         result.Value.DirectPermissions.Should().Equal(Permissions.Roles.Read, Permissions.Users.Read);
         result.Value.Permissions.Should().Equal(Permissions.Countries.Read, Permissions.Roles.Read, Permissions.Users.Read);
+        result.Value.Username.Should().Be($"user-{userId}");
     }
 
     [Fact]

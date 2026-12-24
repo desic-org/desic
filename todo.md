@@ -20,7 +20,7 @@
   - [ ] Users: create them
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
   - [x] Roles: create, rename and delete them, and change their permissions
-  - [ ] The roles and direct permissions of a user
+  - [x] The roles and direct permissions of a user
 - [ ] Let an administrator invite someone: create a user, with their access, and give the person a link that works once. Whoever signs in with it gets that user. This needs a design first, also for its security
   - [ ] The repository can't send email, so at first the administrator sends the link
   - [ ] An email address still never links a login to a user

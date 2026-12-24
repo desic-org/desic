@@ -647,6 +647,7 @@ export interface components {
             directPermissions: string[];
             permissions: string[];
             roles: components["schemas"]["UserAccessRole"][];
+            username: string;
         };
         UserAccessRole: {
             /** Format: uuid */

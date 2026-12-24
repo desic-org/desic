@@ -12,6 +12,7 @@ export type RoleList = components['schemas']['ListRolesResult']
 export type RoleOrderingProperty = components['schemas']['RolesOrderingProperty']
 export type UpdateContactDetails = components['schemas']['UpdateContactDetails']
 export type User = components['schemas']['User']
+export type UserAccess = components['schemas']['UserAccess']
 export type UserList = components['schemas']['ListUsersResult']
 export type UserOrderingProperty = components['schemas']['UsersOrderingProperty']
 type Problem = components['schemas']['ValidationProblemDetails'] // the other errors have the same properties, except for errors

@@ -123,6 +123,35 @@ test('no page about a user is wider than a phone, also with a long username', as
   const username = `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // User.MaxLengthUsername
   const { id } = await createUser(page, username)
 
+  // a role with a long name and a permission of its own, given to the user, who has one of the role and one of their own
+  const roleName = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
+  const statuses = await page.evaluate(
+    async ([id, name]) => {
+      const role = await fetch('/api/v1/roles', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      const roleId = role.headers.get('Entity-Id')
+      const paths = [`roles/${roleId}/permissions/people.read-contact-details`, `users/${id}/roles/${roleId}`, `users/${id}/permissions/countries.read`]
+      const statuses = [role.status]
+      for (const path of paths) statuses.push((await fetch(`/api/v1/${path}`, { method: 'PUT' })).status)
+      return statuses
+    },
+    [id, roleName],
+  )
+  expect(statuses).toEqual([201, 204, 204, 204])
+  await page.goto(`/users/${id}/access`)
+  await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
+  // a card shows a trash can without the label of its column, and nothing for a permission that can't be removed here
+  const cells = (permission: string) => page.getByRole('row', { name: new RegExp(`^${permission}`) }).locator('td')
+  await expect(cells('countries.read').last().getByRole('button')).toBeVisible()
+  await expect(cells('people.read-contact-details').last()).toBeHidden()
+  const label = (cell: Locator) => cell.evaluate((element) => getComputedStyle(element, '::before').content)
+  expect(await label(cells('countries.read').nth(1))).toContain('From')
+  expect(await label(cells('countries.read').last())).toBe('none')
+  await page.getByRole('button', { name: `Remove role ${roleName}` }).click()
+  await expectFits(page, page.getByText(`Remove the role ${roleName} from ${username}?`))
+  await page.getByRole('button', { name: 'Add role' }).click()
+  await page.getByRole('combobox', { name: 'Role' }).click()
+  await expectFits(page, page.getByRole('listbox', { name: 'Role choices' }))
+
   await page.goto(`/users/${id}`)
   await expectFits(page, page.getByRole('button', { name: 'Delete user' }))
   await page.getByRole('button', { name: 'Delete user' }).click()

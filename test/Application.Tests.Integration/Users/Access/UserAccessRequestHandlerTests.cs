@@ -41,6 +41,7 @@ public class UserAccessRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         access.Roles.Should().ContainSingle().Which.Permissions.Should().Equal(Permissions.Countries.Read);
         access.DirectPermissions.Should().Equal(Permissions.Users.Read);
         access.Permissions.Should().Equal(Permissions.Countries.Read, Permissions.Users.Read);
+        access.Username.Should().Be(TestUsers.User04Active.Username);
 
         (await Run(x => x.Send(new RemoveUserRoleRequest { CurrentUser = _administrator, RoleId = roleId, UserId = userId }, TestContext.Current.CancellationToken))).IsSuccess.Should().BeTrue();
         (await Run(x => x.Send(new RemoveUserPermissionRequest { Permission = Permissions.Users.Read, UserId = userId }, TestContext.Current.CancellationToken))).IsSuccess.Should().BeTrue();

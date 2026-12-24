@@ -30,7 +30,9 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
 
         // act and assert
         (await Send(HttpMethod.Put, permissionUri)).Should().Be(HttpStatusCode.NoContent);
-        (await GetAccess(userUri)).DirectPermissions.Should().Equal(Permissions.Countries.Read);
+        var access = await GetAccess(userUri);
+        access.DirectPermissions.Should().Equal(Permissions.Countries.Read);
+        access.Username.Should().Be(subject);
         (await Send(HttpMethod.Get, CountriesUri, subject)).Should().Be(HttpStatusCode.OK);
 
         (await Send(HttpMethod.Delete, permissionUri)).Should().Be(HttpStatusCode.NoContent);
