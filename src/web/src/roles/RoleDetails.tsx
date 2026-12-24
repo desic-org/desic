@@ -35,7 +35,7 @@ export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
   const name = role?.name ?? 'Role' // until it is loaded
   const canChange = can('roles.manage') && role !== undefined && !role.isSystem && !role.deleted
 
-  const canSeeUsers = can('users.read') && can('users.manage-access') && !role?.deleted // the filter goes by the name, which another role can have now
+  const canSeeUsers = can('users.read') && can('users.read-access') && !role?.deleted // the filter goes by the name, which another role can have now
 
   function onPermissionsChanged() {
     reload()

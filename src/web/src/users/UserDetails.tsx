@@ -96,7 +96,7 @@ export function UserDetails({ user: currentUser, onOwnAccessChanged }: PageProps
                   Edit
                 </Link>
               )}
-              {can('users.manage-access') && (
+              {can('users.read-access') && (
                 <Link className="button" to={`/users/${id}/access`} state={linkState}>
                   Access
                 </Link>

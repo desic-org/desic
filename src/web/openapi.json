@@ -3415,7 +3415,7 @@
           {
             "name": "Role",
             "in": "query",
-            "description": "If non-null only the users who have the role with this name, ignoring case. Needs the permission users.manage-access",
+            "description": "If non-null only the users who have the role with this name, ignoring case. Needs the permission users.read-access",
             "schema": {
               "type": "string"
             }

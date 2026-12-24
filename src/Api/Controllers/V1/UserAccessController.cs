@@ -22,7 +22,7 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
     private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because these actions require a registered user
 
     [HttpGet("access")]
-    [RequirePermission(Permissions.Users.ManageAccess)]
+    [RequirePermission(Permissions.Users.ReadAccess)]
     [ProducesResponseType(typeof(UserAccessModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserAccessModel>> Get([FromRoute] Guid id, CancellationToken cancellationToken)

@@ -41,8 +41,9 @@ public static class Permissions
         public const string Create = "users.create";
         public const string Delete = "users.delete";
         public const string Disable = "users.disable"; // disable users and enable them again
-        public const string ManageAccess = "users.manage-access"; // give and remove roles and direct permissions
+        public const string ManageAccess = "users.manage-access"; // give and remove roles and direct permissions; seeing them needs ReadAccess
         public const string Read = "users.read";
+        public const string ReadAccess = "users.read-access"; // the roles and permissions of a user, and who has a role
         public const string ReadDeleted = "users.read-deleted"; // deleted users, in addition to Read
         public const string Update = "users.update";
     }
@@ -58,14 +59,15 @@ public static class Permissions
         [People.ReadContactDetails] = "See the email addresses and phone numbers of people; also needed to change them",
         [People.ReadDeleted] = "See deleted people, in addition to people.read",
         [People.Update] = "Change people and their contact details",
-        [Roles.Manage] = "Add, rename and delete roles, and change their permissions",
+        [Roles.Manage] = "Add, rename and delete roles, and change their permissions. Everyone who has a role can see its name, so that isn't the place for a remark about people",
         [Roles.Read] = "See roles and their permissions; also needed to choose one for a user",
         [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",
         [Users.Create] = "Add users",
         [Users.Delete] = "Delete users, together with their person",
         [Users.Disable] = "Disable users, and enable them again with the access that they had",
-        [Users.ManageAccess] = "See and change the roles and permissions of users. To add one on this site, roles.read is needed too",
+        [Users.ManageAccess] = "Give and take away roles and permissions of users. To see them, users.read-access is needed too, and to add one on this site also roles.read",
         [Users.Read] = "See users",
+        [Users.ReadAccess] = "See the roles of users and all their permissions, and who has a role",
         [Users.ReadDeleted] = "See deleted users, in addition to users.read",
         [Users.Update] = "Change the username of users",
     }.ToFrozenDictionary(StringComparer.Ordinal);

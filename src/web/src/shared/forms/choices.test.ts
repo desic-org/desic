@@ -28,6 +28,11 @@ describe('searchChoices', () => {
   it('puts what starts with the text first, also when the others have the whole word', () => {
     expect(searchChoices(getLocaleChoices(['ca-FR', 'fr-FR']), 'fr').map((x) => x.value)).toEqual(['fr-FR', 'ca-FR']) // Catalan (France) has "fr" in its value
   })
+
+  it.each(['read-access', 'read access', 'read-acc'])('puts what has the words in its own text before what only has them in its detail: %s', (text) => {
+    const permissions = ['users.manage-access', 'users.read-access'].map((key) => ({ detail: key === 'users.read-access' ? 'See the roles of users' : 'Give roles to users. To see them, users.read-access is needed too', text: key, value: key }))
+    expect(searchChoices(permissions, text).map((x) => x.value)).toEqual(['users.read-access', 'users.manage-access'])
+  })
 })
 
 describe('withSaved', () => {

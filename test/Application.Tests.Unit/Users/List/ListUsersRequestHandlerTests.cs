@@ -91,7 +91,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // act
-        var usernames = await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ManageAccess), Filter = new UsersFilter { IsActive = isActive, Role = role } });
+        var usernames = await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess), Filter = new UsersFilter { IsActive = isActive, Role = role } });
 
         // assert
         usernames.Should().Equal(expected);
@@ -101,10 +101,10 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
 
     // also for a role that doesn't exist, which would otherwise show which names do
     [Fact]
-    public async Task Handle_RoleWithoutPermissionToManageAccess_PermissionRequiredError()
+    public async Task Handle_RoleWithoutPermissionToReadAccess_PermissionRequiredError()
     {
-        var request = new ListUsersRequest { CurrentUser = CallerWith([.. Permissions.All.Except([Permissions.Users.ManageAccess])]), Filter = new UsersFilter { Role = "Unknown" } };
-        (await _handler.Handle(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(Permissions.Users.ManageAccess);
+        var request = new ListUsersRequest { CurrentUser = CallerWith([.. Permissions.All.Except([Permissions.Users.ReadAccess])]), Filter = new UsersFilter { Role = "Unknown" } };
+        (await _handler.Handle(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(Permissions.Users.ReadAccess);
     }
 
     // not with the database of the other tests, since that may already return the users ordered by id

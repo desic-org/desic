@@ -25,7 +25,7 @@ public sealed class ListUsersRequestHandler(ILogger<ListUsersRequestHandler> log
         if (users.IsFailure) return users.Error;
 
         // the filter shows who has which role, like the access of a user; checked after WithDeleted, which logs everyone who asks for deleted users
-        if (request.Filter.Role != null && !request.CurrentUser.HasPermission(Permissions.Users.ManageAccess)) return new PermissionRequiredError($"This requires the permission '{Permissions.Users.ManageAccess}'");
+        if (request.Filter.Role != null && !request.CurrentUser.HasPermission(Permissions.Users.ReadAccess)) return new PermissionRequiredError($"This requires the permission '{Permissions.Users.ReadAccess}'");
 
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 

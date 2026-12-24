@@ -84,6 +84,40 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
         (await GetAccess(userUri)).Permissions.Should().Equal(Permissions.Users.ManageAccess);
     }
 
+    // seeing access and changing it are two permissions, and neither one includes the other
+    [Fact]
+    public async Task ReadAccessAndManageAccess_OnlyOneOfThem_OnlySeesOrOnlyChanges()
+    {
+        // arrange
+        var userUri = await Register("access-of-someone");
+        await Send(HttpMethod.Put, $"{userUri}/permissions/{Permissions.Countries.Read}");
+        await RegisterWith("access-reader", Permissions.Users.Read, Permissions.Users.ReadAccess, Permissions.Countries.Read);
+        await RegisterWith("access-changer", Permissions.Users.Read, Permissions.Users.ManageAccess, Permissions.Countries.Read);
+        var reads = new[] { $"{userUri}/access", "/v1/users?Role=Administrator" };
+        var permissionUri = $"{userUri}/permissions/{Permissions.Countries.Read}";
+
+        // act and assert
+        foreach (var uri in reads)
+        {
+            (await Send(HttpMethod.Get, uri, "access-reader")).Should().Be(HttpStatusCode.OK, because: uri);
+            (await Send(HttpMethod.Get, uri, "access-changer")).Should().Be(HttpStatusCode.Forbidden, because: uri);
+        }
+        foreach (var method in new[] { HttpMethod.Delete, HttpMethod.Put })
+        {
+            foreach (var uri in new[] { permissionUri, $"{userUri}/{_administratorRoleUri}" })
+                (await Send(method, uri, "access-reader")).Should().Be(HttpStatusCode.Forbidden, because: $"{method} {uri}");
+        }
+        (await GetAccess(userUri)).DirectPermissions.Should().Equal(Permissions.Countries.Read);
+        (await Send(HttpMethod.Delete, permissionUri, "access-changer")).Should().Be(HttpStatusCode.NoContent);
+        (await GetAccess(userUri)).DirectPermissions.Should().BeEmpty();
+
+        async Task RegisterWith(string subject, params string[] permissions)
+        {
+            var uri = await Register(subject);
+            foreach (var permission in permissions) (await Send(HttpMethod.Put, $"{uri}/permissions/{permission}")).Should().Be(HttpStatusCode.NoContent);
+        }
+    }
+
     private async Task<UserAccessModel> GetAccess(string userUri)
         => (await HttpClient.SendAsyncAndReadResponseAsJson<UserAccessModel>(request: new FluentHttpRequest(HttpMethod.Get, $"{userUri}/access"), output: Output)).Content!;
 

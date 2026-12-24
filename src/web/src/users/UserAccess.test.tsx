@@ -9,7 +9,7 @@ import { server } from '../test/server'
 
 const support = { id: 'r1', name: 'Support', permissions: ['people.read', 'users.read'] }
 const editors = { id: 'r2', name: 'Editors', permissions: ['people.update'] }
-const all = ['roles.read', 'users.manage-access', 'users.read']
+const all = ['roles.read', 'users.manage-access', 'users.read', 'users.read-access']
 
 interface Options {
   id?: string // of the user, as it is in the address
@@ -239,8 +239,21 @@ describe('UserAccess', () => {
     expect(screen.getByRole('combobox', { name: 'Permission' })).toHaveValue('users.delete')
   })
 
+  it.each([
+    [['users.read', 'users.read-access'], false],
+    [['roles.read', 'users.read', 'users.read-access'], true],
+  ])('only shows the access, without anything to change it, for a user with %j', async (permissions, canSeeRoles) => {
+    start({ permissions })
+
+    expect(await screen.findByRole('heading', { name: 'Access of ada.lovelace', level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((x) => x.textContent)).toEqual(['Role', 'Permission', 'From'])
+    expect(within(screen.getByRole('table', { name: 'Permissions' })).getAllByRole('row').map((x) => x.textContent)).toEqual(['PermissionFrom', 'countries.read[Direct]', 'people.read[Direct], Support', 'users.readSupport'])
+    expect(within(screen.getByRole('table', { name: 'Roles' })).queryAllByRole('link', { name: 'Support' })).toHaveLength(canSeeRoles ? 1 : 0)
+    expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+  })
+
   it('only has the trash cans without the permission to read roles', async () => {
-    start({ permissions: ['users.manage-access', 'users.read'] })
+    start({ permissions: ['users.manage-access', 'users.read', 'users.read-access'] })
 
     expect(await screen.findByRole('button', { name: 'Remove role Support' })).toBeInTheDocument()
     expect(removeButtons()).toHaveLength(3)
@@ -264,7 +277,7 @@ describe('UserAccess', () => {
 
   it('closes the form to add something when you lose the permission to read roles', async () => {
     const user = userEvent.setup()
-    start({ left: ['users.manage-access', 'users.read'], own: true })
+    start({ left: ['users.manage-access', 'users.read', 'users.read-access'], own: true })
 
     await user.click(await screen.findByRole('button', { name: 'Add permission' }))
     await user.click(screen.getByRole('button', { name: 'Remove role Support' }))

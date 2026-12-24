@@ -141,7 +141,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
-    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted', 'users.manage-access'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted', 'users.read-access'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
     expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -154,7 +154,7 @@ describe('Users', () => {
   })
 
   // the api would refuse it, and then the whole list is an error
-  it('ignores a role in the address without the permission to manage access', async () => {
+  it('ignores a role in the address without the permission to see access', async () => {
     const user = userEvent.setup()
     const asked: string[] = []
     server.use(
@@ -163,7 +163,7 @@ describe('Users', () => {
         return HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })
       }),
     )
-    renderPage(<Users {...pageProps(['users.read-deleted', 'roles.read'])} />, '/users?role=Support')
+    renderPage(<Users {...pageProps(['users.read-deleted', 'roles.read', 'users.manage-access'])} />, '/users?role=Support')
 
     await user.click(await screen.findByRole('button', { name: 'Filter' }))
     expect(within(screen.getByRole('combobox', { name: 'Filter by' })).queryByRole('option', { name: 'Role' })).not.toBeInTheDocument()

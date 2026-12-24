@@ -63,13 +63,15 @@ export function withSaved(choices: readonly Choice[], saved: string | null | und
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 // the choices in which every typed word starts a word; first those with the whole words, so that "india" finds India before Indiana,
-// and in both groups first those that start with the text, so that "nether" finds Netherlands before Caribbean Netherlands
+// in both groups first those that start with the text, so that "nether" finds Netherlands before Caribbean Netherlands,
+// and then those with the words in their own text, so that "read-access" finds users.read-access before another permission whose detail mentions it
 export function searchChoices(choices: readonly Choice[], text: string): readonly Choice[] {
   const words = normalize(text).split(' ').filter(Boolean)
   if (words.length === 0) return [] // only punctuation
   const found = choices
     .map((choice) => ({ choice, text: ` ${normalize(`${choice.text} ${choice.detail ?? ''} ${choice.otherNames ?? ''} ${choice.value}`)} ` }))
     .filter(({ text }) => words.every((word) => text.includes(` ${word}`)))
-  const rank = ({ text }: { text: string }) => (words.every((word) => text.includes(` ${word} `)) ? 0 : 2) + (text.startsWith(` ${words.join(' ')}`) ? 0 : 1)
+  const hasInOwnText = (choice: Choice) => words.every((word) => ` ${normalize(choice.text)}`.includes(` ${word}`))
+  const rank = ({ choice, text }: (typeof found)[number]) => (words.every((word) => text.includes(` ${word} `)) ? 0 : 4) + (text.startsWith(` ${words.join(' ')}`) ? 0 : 2) + (hasInOwnText(choice) ? 0 : 1)
   return found.sort((a, b) => rank(a) - rank(b)).map((x) => x.choice) // those with the same rank stay in their order
 }

@@ -10,7 +10,7 @@ public sealed record UsersFilter : SoftDeletableFilter
     [Description(Filters.DescriptionNonNullExact)]
     public bool? IsActive { get; init; }
 
-    [Description("If non-null only the users who have the role with this name, ignoring case. Needs the permission " + Permissions.Users.ManageAccess)]
+    [Description("If non-null only the users who have the role with this name, ignoring case. Needs the permission " + Permissions.Users.ReadAccess)]
     public string? Role { get; init; } // the name of a role that the users have; applied by ListUsersRequestHandler, because it needs a query of its own
 
     [Description(Filters.DescriptionNonNullExactIgnoreCase)]

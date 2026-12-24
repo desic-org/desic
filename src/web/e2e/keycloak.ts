@@ -31,6 +31,17 @@ export async function createLogin(request: APIRequestContext): Promise<string> {
   return username
 }
 
+// signs in as someone new, and registers them with the username of their login; returns their id
+export async function register(page: Page, request: APIRequestContext): Promise<{ id: string; username: string }> {
+  const username = await createLogin(request)
+  await signIn(page, username)
+  await page.getByLabel('Username').fill(username)
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page.getByRole('heading', { name: 'Hello End To End' })).toBeVisible()
+  const { id } = await page.evaluate(async () => (await (await fetch('/api/v1/me')).json()) as { id: string })
+  return { id, username }
+}
+
 export async function signIn(page: Page, username: string, address = '/') {
   await page.goto(address)
   await page.getByRole('link', { name: 'Sign in' }).click()

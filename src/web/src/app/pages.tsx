@@ -47,7 +47,7 @@ export const pages: Page[] = [
   { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
   { path: '/users/:id', Component: UserDetails, entityType: 'user', permissions: ['users.read'] },
   { path: '/users/:id/edit', Component: EditUser, permissions: ['users.read', 'users.update'] },
-  { path: '/users/:id/access', Component: UserAccess, permissions: ['users.read', 'users.manage-access'] },
+  { path: '/users/:id/access', Component: UserAccess, permissions: ['users.read', 'users.read-access'] },
   { path: '/roles', Component: Roles, menuLabel: 'Roles', permissions: ['roles.read'] },
   { path: '/roles/new', Component: AddRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/roles/:id', Component: RoleDetails, entityType: 'role', permissions: ['roles.read'] },

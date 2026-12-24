@@ -14,6 +14,22 @@ async function expectFits(page: Page, content: Locator) {
   await expectAccessible(page)
 }
 
+// a new role with a permission of its own, given to the user, who then has one of the role and one of their own
+async function giveAccess(page: Page, id: string, roleName: string) {
+  const statuses = await page.evaluate(
+    async ([id, name]) => {
+      const role = await fetch('/api/v1/roles', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      const roleId = role.headers.get('Entity-Id')
+      const paths = [`roles/${roleId}/permissions/people.read-contact-details`, `users/${id}/roles/${roleId}`, `users/${id}/permissions/countries.read`]
+      const statuses = [role.status]
+      for (const path of paths) statuses.push((await fetch(`/api/v1/${path}`, { method: 'PUT' })).status)
+      return statuses
+    },
+    [id, roleName],
+  )
+  expect(statuses).toEqual([201, 204, 204, 204])
+}
+
 test('no page is wider than a phone, also with long names, and the lists and contact details show cards', async ({ page }) => {
   test.slow() // it checks every page, which takes about as long as a test may take otherwise
   await page.setViewportSize({ width: 360, height: 720 })
@@ -123,20 +139,8 @@ test('no page about a user is wider than a phone, also with a long username', as
   const username = `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // User.MaxLengthUsername
   const { id } = await createUser(page, username)
 
-  // a role with a long name and a permission of its own, given to the user, who has one of the role and one of their own
   const roleName = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
-  const statuses = await page.evaluate(
-    async ([id, name]) => {
-      const role = await fetch('/api/v1/roles', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })
-      const roleId = role.headers.get('Entity-Id')
-      const paths = [`roles/${roleId}/permissions/people.read-contact-details`, `users/${id}/roles/${roleId}`, `users/${id}/permissions/countries.read`]
-      const statuses = [role.status]
-      for (const path of paths) statuses.push((await fetch(`/api/v1/${path}`, { method: 'PUT' })).status)
-      return statuses
-    },
-    [id, roleName],
-  )
-  expect(statuses).toEqual([201, 204, 204, 204])
+  await giveAccess(page, id, roleName)
   await page.goto(`/users/${id}/access`)
   await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
   // a card shows a trash can without the label of its column, and nothing for a permission that can't be removed here
@@ -160,6 +164,25 @@ test('no page about a user is wider than a phone, also with a long username', as
   await expectFits(page, page.getByText(/^Delete u/))
   await page.getByRole('link', { name: 'Edit', exact: true }).click()
   await expectFits(page, page.getByRole('form', { name: 'Edit user' }))
+})
+
+test('the access of a user is not wider than a phone for someone who can not change it, also with long names', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const { id } = await createUser(page, `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x')) // User.MaxLengthUsername
+  const roleName = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
+  await giveAccess(page, id, roleName)
+  await page.route('**/api/v1/me', async (route) => {
+    const response = await route.fetch()
+    const user = (await response.json()) as { permissions: string[] }
+    await route.fulfill({ json: { ...user, permissions: user.permissions.filter((x) => x !== 'users.manage-access') }, response })
+  })
+
+  await page.goto(`/users/${id}/access`)
+  await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
+  await expect(page.getByRole('link', { name: roleName })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
 })
 
 test('no page about roles is wider than a phone, also with a long name', async ({ page }) => {

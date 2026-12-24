@@ -52,11 +52,11 @@ describe('RoleDetails', () => {
   })
 
   it.each([
-    [{}, ['users.manage-access', 'users.read'], '/users?role=R%26D+team'],
-    [{ isSystem: true }, ['users.manage-access', 'users.read'], '/users?role=R%26D+team'],
-    [{}, ['users.manage-access'], undefined],
-    [{}, ['users.read', 'roles.manage'], undefined],
-    [{ deleted }, ['users.manage-access', 'users.read'], undefined], // another role can have the name now
+    [{}, ['users.read-access', 'users.read'], '/users?role=R%26D+team'],
+    [{ isSystem: true }, ['users.read-access', 'users.read'], '/users?role=R%26D+team'],
+    [{}, ['users.read-access'], undefined],
+    [{}, ['users.read', 'users.manage-access', 'roles.manage'], undefined],
+    [{ deleted }, ['users.read-access', 'users.read'], undefined], // another role can have the name now
   ])('links a role with %j to the users who have it, for a user with %j: %s', async (values, permissions, address) => {
     load({ name: 'R&D team', ...values })
 

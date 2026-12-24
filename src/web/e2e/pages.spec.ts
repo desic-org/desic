@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
-import { administrator, signIn } from './keycloak.ts'
+import { administrator, register, signIn } from './keycloak.ts'
 import { createUser, expect, expectAccessible, test } from './test.ts'
 
 test('an administrator can open every page from the menu, a person and the profile', async ({ page }) => {
@@ -388,6 +388,29 @@ test('an administrator can give a user a role and a permission, find the user by
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('None', { exact: true })).toHaveCount(2)
   await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeFocused()
+})
+
+test('someone who may only see access finds it from the list of users, and has nothing to change it', async ({ browser, page, request }) => {
+  const { id, username } = await register(page, request)
+  const administratorPage = await browser.newPage()
+  await signIn(administratorPage, administrator)
+  await expect(administratorPage.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const statuses = await administratorPage.evaluate(async (id) => {
+    const statuses = []
+    for (const permission of ['users.read', 'users.read-access']) statuses.push((await fetch(`/api/v1/users/${id}/permissions/${permission}`, { method: 'PUT' })).status)
+    return statuses
+  }, id)
+  expect(statuses).toEqual([204, 204])
+  await administratorPage.close()
+
+  await page.goto(`/users?usernameContains=${username}`)
+  await page.getByRole('link', { name: username }).click()
+  await page.getByRole('link', { name: 'Access', exact: true }).click()
+  await expect(page.getByRole('heading', { name: `Access of ${username}`, level: 1 })).toBeFocused()
+  await expect(page.getByRole('table', { name: 'Permissions' }).getByRole('row', { name: 'users.read-access [Direct]' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+  await expectAccessible(page)
+  expect(await page.evaluate(async (id) => (await fetch(`/api/v1/users/${id}/permissions/users.read`, { method: 'DELETE' })).status, id)).toBe(403)
 })
 
 test('an administrator can add a role, change its permissions, rename it and delete it, but not the Administrator role', async ({ page }) => {

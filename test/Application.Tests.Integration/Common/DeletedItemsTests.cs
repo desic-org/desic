@@ -101,7 +101,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         }
 
         // act
-        var result = (await Send(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted), Filter = new UsersFilter { Deleted = deleted, Role = role }, Pagination = new Pagination { IncludeTotalCount = true } })).Value;
+        var result = (await Send(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted), Filter = new UsersFilter { Deleted = deleted, Role = role }, Pagination = new Pagination { IncludeTotalCount = true } })).Value;
 
         // assert
         result.Items.Select(x => x.Username).Should().Equal(expected);
@@ -109,9 +109,9 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     }
 
     [Theory]
-    [InlineData(DeletedItems.Exclude, Permissions.Users.ReadDeleted, Permissions.Users.ManageAccess)]
-    [InlineData(DeletedItems.Include, Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted)]
-    [InlineData(DeletedItems.Only, Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted)]
+    [InlineData(DeletedItems.Exclude, Permissions.Users.ReadDeleted, Permissions.Users.ReadAccess)]
+    [InlineData(DeletedItems.Include, Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted)]
+    [InlineData(DeletedItems.Only, Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted)]
     public async Task ListUsersRequestSend_RoleWithoutPermission_PermissionRequiredError(DeletedItems deleted, string permission, string missing)
     {
         var request = new ListUsersRequest { CurrentUser = CallerWith(permission), Filter = new UsersFilter { Deleted = deleted, Role = SystemRoles.Administrator.Name } };

@@ -55,7 +55,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=only&OrderBy=DeletedOn&Asc=false", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.Read, HttpStatusCode.OK)]
-    [InlineData("GET", "/v1/users?Role=Administrator", Permissions.Users.ManageAccess, HttpStatusCode.OK)] // both are needed
+    [InlineData("GET", "/v1/users?Role=Administrator", Permissions.Users.ReadAccess, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", "/v1/users?Role=Administrator", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Role=Administrator&Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", $"{DeletedUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
@@ -66,7 +66,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("DELETE", UnknownUserUri, Permissions.Users.Delete, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/disabled", Permissions.Users.Disable, HttpStatusCode.NotFound)]
     [InlineData("DELETE", $"{UnknownUserUri}/disabled", Permissions.Users.Disable, HttpStatusCode.NotFound)]
-    [InlineData("GET", $"{UnknownUserUri}/access", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
+    [InlineData("GET", $"{UnknownUserUri}/access", Permissions.Users.ReadAccess, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("DELETE", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/roles/00000009-0000-0000-0000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]

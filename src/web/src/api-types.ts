@@ -2763,7 +2763,7 @@ export interface operations {
                 StartIndex?: number;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
                 IsActive?: boolean;
-                /** @description If non-null only the users who have the role with this name, ignoring case. Needs the permission users.manage-access */
+                /** @description If non-null only the users who have the role with this name, ignoring case. Needs the permission users.read-access */
                 Role?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Username?: string;
