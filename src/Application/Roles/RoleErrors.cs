@@ -5,6 +5,9 @@ namespace Desic.Application.Roles;
 
 internal static class RoleErrors
 {
+    // for changes that don't depend on the version the caller knows (so not a VersionMismatchError) and can simply be repeated
+    internal static ConflictError ChangedConcurrently() => new("The role was changed by someone else at the same moment, try again");
+
     internal static NotFoundError NotFound(Guid id) => new($"Role with id '{id}' was not found");
 
     internal static ConflictError NameExists(string name) => new($"A role with name '{name}' already exists");

@@ -1066,6 +1066,11 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .HasColumnOrder(13)
                         .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(14);
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");

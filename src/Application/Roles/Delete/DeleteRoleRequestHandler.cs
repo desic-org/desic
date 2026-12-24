@@ -31,7 +31,14 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
         if (isUsed) return new ConflictError($"The role '{role.Name}' can't be deleted because there are users who have it");
 
         _dbContext.Roles.Remove(role); // soft deleted (see AuditingInterceptor in Infrastructure)
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return RoleErrors.ChangedConcurrently(); // renamed or deleted after it was loaded above
+        }
         // its permissions (and a user given the role by a concurrent request) remain linked to it, which is harmless because deleted roles don't grant anything
 
         _logger.LogInformation(LogEventId, "Role {RoleId} deleted", role.Id);

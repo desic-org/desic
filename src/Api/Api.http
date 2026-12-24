@@ -179,6 +179,19 @@ Prefer: return=representation
 
 ###
 
+// rename; needs the ETag of the role; expected: 412 when it is sent again, because the ETag changes
+PUT {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createRole.response.headers.ETag}}
+
+{
+  "name": "Test role renamed {{$datetime "yyyyMMddhhmmss"}}"
+}
+
+###
+
 PUT {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}/permissions/countries.read
 Authorization: Bearer {{AccessToken}}
 

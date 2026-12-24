@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Desic.Infrastructure.Data.SqlServer.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261220074036_Initial")]
+    [Migration("20261224113450_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -1068,6 +1068,11 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnOrder(13)
                         .UseCollation("Latin1_General_100_CI_AS_KS_WS_SC");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(14);
 
                     b.HasKey("Id");
 

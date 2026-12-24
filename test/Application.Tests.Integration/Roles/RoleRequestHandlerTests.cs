@@ -10,6 +10,7 @@ using Desic.Application.Roles.Delete;
 using Desic.Application.Roles.Get;
 using Desic.Application.Roles.List;
 using Desic.Application.Roles.RemovePermission;
+using Desic.Application.Roles.Update;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using Desic.Domain.Roles;
@@ -97,8 +98,92 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     [Theory]
     [InlineData("invisible\u200B")]
     [InlineData("\u202Eelbisivni")]
-    public async Task CreateRoleRequestSend_NameWithInvisibleCharacter_ValidationError(string name)
-        => (await SendCreate(name)).Error.Should().BeOfType<ValidationError>();
+    public async Task CreateAndUpdateRoleRequestSend_NameWithInvisibleCharacter_ValidationError(string name)
+    {
+        (await SendCreate(name)).Error.Should().BeOfType<ValidationError>();
+        (await Update(Guid.Empty, name, Guid.Empty)).Error.Should().BeOfType<ValidationError>();
+    }
+
+    [Fact]
+    public async Task UpdateRoleRequestSend_PermissionAddedInBetween_SavedWithNewVersion()
+    {
+        // arrange
+        var created = (await SendCreate("update-valid")).Value;
+        (await Add(created.Id)).IsSuccess.Should().BeTrue(); // doesn't change the version of the role
+
+        // act
+        var result = await Update(created.Id, "update-valid-new", created.Version);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Name.Should().Be("update-valid-new");
+        result.Value.Permissions.Should().Equal(Permissions.Users.Read);
+        result.Value.Version.Should().NotBe(created.Version);
+        var stored = await Get(created.Id);
+        stored.Should().BeEquivalentTo(result.Value);
+        stored.Modified.On.Should().BeAfter(stored.Created.On);
+        (await Update(created.Id, "update-valid-again", stored.Version)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateRoleRequestSend_OutdatedVersion_VersionMismatchErrorAndFirstChangeKept()
+    {
+        // arrange
+        var created = (await SendCreate("update-outdated")).Value;
+        (await Update(created.Id, "update-outdated-first", created.Version)).IsSuccess.Should().BeTrue();
+
+        // act
+        var result = await Update(created.Id, "update-outdated-second", created.Version);
+
+        // assert
+        result.Error.Should().BeOfType<VersionMismatchError>();
+        (await Get(created.Id)).Name.Should().Be("update-outdated-first");
+    }
+
+    [Fact]
+    public async Task UpdateRoleRequestSend_OtherCapitals_OnlyConflictWithOtherRole()
+    {
+        var created = (await SendCreate("update-capitals")).Value;
+        (await Update(created.Id, "aDMINISTRATOR", created.Version)).Error.Should().BeOfType<ConflictError>();
+        (await Update(created.Id, "Update-Capitals", created.Version)).IsSuccess.Should().BeTrue();
+        (await Get(created.Id)).Name.Should().Be("Update-Capitals");
+    }
+
+    [Fact]
+    public async Task UpdateRoleRequestSend_DeletedRole_NotFoundErrorAndNameAvailable()
+    {
+        // arrange
+        var deleted = (await SendCreate("update-deleted")).Value;
+        (await Delete(deleted.Id)).IsSuccess.Should().BeTrue();
+        var other = (await SendCreate("update-deleted-other")).Value;
+
+        // act and assert
+        (await Update(deleted.Id, "update-deleted-new", deleted.Version)).Error.Should().BeOfType<NotFoundError>();
+        (await Update(other.Id, "update-deleted", other.Version)).IsSuccess.Should().BeTrue();
+    }
+
+    // what the handlers rely on when a concurrent request renames the role between their own query and save
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveChanges_RenamedSinceLoaded_DbUpdateConcurrencyException(bool remove)
+    {
+        // arrange
+        var created = (await SendCreate($"update-loaded-{remove}")).Value;
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var role = await (remove ? dbContext.Roles : dbContext.Roles.AsTracking()).SingleAsync(x => x.Id == created.Id, TestContext.Current.CancellationToken); // tracked or not, as in the handlers
+        (await Update(created.Id, $"update-loaded-{remove}-first", created.Version)).IsSuccess.Should().BeTrue();
+        if (remove) dbContext.Roles.Remove(role);
+        else role.Name = $"update-loaded-{remove}-second";
+
+        // act
+        var act = () => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        await act.Should().ThrowAsync<DbUpdateConcurrencyException>();
+        (await Get(created.Id)).Name.Should().Be($"update-loaded-{remove}-first");
+    }
 
     [Fact]
     public async Task AddAndRemoveRolePermissionRequestSend_Repeated_CurrentPermissionsReturnedAndHistoryKept()
@@ -199,6 +284,8 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Get(id)).Permissions;
     private Task<Result<Success>> Remove(Guid id) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
     private Task<Result<CreateRoleResult>> SendCreate(string name) => Run(x => x.Send(new CreateRoleRequest { Model = new CreateRole { Name = name } }, TestContext.Current.CancellationToken));
+
+    private Task<Result<RoleModel>> Update(Guid id, string name, Guid version) => Run(x => x.Send(new UpdateRoleRequest { CurrentUser = _administrator, Id = id, Model = new UpdateRole { Name = name }, Version = version }, TestContext.Current.CancellationToken));
 
     // each request gets its own scope, as in the Api
     private async Task<T> Run<T>(Func<IMediator, Task<T>> send)

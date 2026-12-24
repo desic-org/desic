@@ -7,15 +7,19 @@ using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Delete;
 using Desic.Application.Roles.Get;
 using Desic.Application.Roles.RemovePermission;
+using Desic.Application.Roles.Update;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
+using Desic.Shared.Extensions;
 using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Moq;
 using Moq.EntityFrameworkCore;
 
@@ -24,6 +28,7 @@ namespace Desic.Application.Tests.Unit.Roles;
 // note: removed entities are really deleted here because soft deleting them is up to Infrastructure (see the integration tests)
 public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplicationDbContext>
 {
+    private static readonly Guid _callerId = Guid.CreateVersion7();
     private static readonly Guid _unknownId = Guid.CreateVersion7();
 
     public RoleRequestHandlerTests() : base(o => new(o)) { }
@@ -95,17 +100,82 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     [InlineData("role\u200B", false)] // invisible, so it would look the same as another role
     [InlineData("\u202Eelor", false)] // changes the direction of the text, so it is shown as "role"
     [InlineData(null, false)]
-    public void CreateValidator_Name_ExpectedValidity(string? name, bool expected)
-        => new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name! } }).IsValid.Should().Be(expected);
+    public void CreateAndUpdateValidator_Name_ExpectedValidity(string? name, bool expected)
+    {
+        new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name! } }).IsValid.Should().Be(expected);
+        new UpdateRoleRequestValidator().Validate(NewUpdateRequest(_unknownId, name!)).IsValid.Should().Be(expected);
+    }
 
     [Theory]
     [InlineData(Role.MaxLengthName, true)]
     [InlineData(Role.MaxLengthName + 1, false)]
-    public void CreateValidator_NameLength_ExpectedValidityKeyedByName(int length, bool expected)
+    public void CreateAndUpdateValidator_NameLength_ExpectedValidityKeyedByName(int length, bool expected)
     {
-        var result = new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = new string('a', length) } });
-        result.IsValid.Should().Be(expected);
-        result.Errors.Should().AllSatisfy(x => x.PropertyName.Should().Be(nameof(CreateRole.Name)));
+        var name = new string('a', length);
+        var create = new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name } });
+        var update = new UpdateRoleRequestValidator().Validate(NewUpdateRequest(_unknownId, name));
+        (create.IsValid, update.IsValid).Should().Be((expected, expected));
+        create.Errors.Concat(update.Errors).Should().AllSatisfy(x => x.PropertyName.Should().Be("Name"));
+    }
+
+    [Fact]
+    public async Task Update_CallerHasPermissionsOfRole_RenamedAndLoggedWithBothNames()
+    {
+        // arrange
+        var role = await AddRole("old", Permissions.Users.Read, "no-longer.exists"); // nobody can have the last one
+        var logger = new FakeLogger<UpdateRoleRequestHandler>();
+
+        // act
+        var result = await Update(role.Id, "new", callerPermissions: [Permissions.Users.Read], logger: logger);
+
+        // assert
+        result.Value.Name.Should().Be("new");
+        result.Value.Permissions.Should().Equal(Permissions.Users.Read);
+        (await DbContext.Roles.SingleAsync(TestContext.Current.CancellationToken)).Name.Should().Be("new");
+        logger.LogMessageExists($"^Role {role.Id} renamed from 'old' to 'new' by user {_callerId}$", LogEvents.UpdateRole, LogLevel.Information).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Update_SameName_SuccessAndNotLoggedAsRenamed()
+    {
+        var role = await AddRole("old");
+        var logger = new FakeLogger<UpdateRoleRequestHandler>();
+
+        (await Update(role.Id, "old", logger: logger)).Value.Name.Should().Be("old");
+
+        logger.Collector.Count.Should().Be(0);
+    }
+
+    // people choose a role by its name
+    [Fact]
+    public async Task Update_CallerDoesNotHaveAllPermissionsOfRole_PermissionRequiredErrorWithMissingOnesAndNotChanged()
+    {
+        // arrange
+        var role = await AddRole("old", Permissions.Users.Read, Permissions.Users.Delete, Permissions.Users.Create);
+
+        // act: also with an outdated version, because loading the role again wouldn't help
+        var result = await Update(role.Id, "new", callerPermissions: [Permissions.Roles.Manage, Permissions.Roles.Read, Permissions.Users.Read], version: 1.ToGuid());
+
+        // assert
+        result.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().EndWith($"missing: {Permissions.Users.Create}, {Permissions.Users.Delete}");
+        (await DbContext.Roles.SingleAsync(TestContext.Current.CancellationToken)).Name.Should().Be("old");
+    }
+
+    [Fact]
+    public async Task Update_OtherVersion_VersionMismatchErrorAndNotChanged()
+    {
+        var role = await AddRole("old");
+        (await Update(role.Id, "new", version: 1.ToGuid())).Error.Should().BeOfType<VersionMismatchError>();
+        (await DbContext.Roles.SingleAsync(TestContext.Current.CancellationToken)).Name.Should().Be("old");
+    }
+
+    [Fact]
+    public async Task Update_NameOfOtherRoleOrOwnName_OnlyOwnNameAllowed()
+    {
+        var role = await AddRole("role");
+        await AddRole("other");
+        (await Update(role.Id, "other")).Error.Should().BeOfType<ConflictError>();
+        (await Update(role.Id, "role")).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -215,6 +285,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     public async Task Change_UnknownRole_NotFoundError()
     {
         (await Delete(_unknownId)).Error.Should().BeOfType<NotFoundError>();
+        (await Update(_unknownId, "new")).Error.Should().BeOfType<NotFoundError>();
         (await AddPermission(_unknownId, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<NotFoundError>();
         (await RemovePermission(_unknownId, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>();
     }
@@ -224,13 +295,36 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     {
         await AddAdministratorRole();
         (await Delete(SystemRoles.Administrator.Id)).Error.Should().BeOfType<ConflictError>();
+        (await Update(SystemRoles.Administrator.Id, "new", callerPermissions: [.. Permissions.All])).Error.Should().BeOfType<ConflictError>();
         (await AddPermission(SystemRoles.Administrator.Id, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<ConflictError>();
         (await RemovePermission(SystemRoles.Administrator.Id, Permissions.Users.Read)).Error.Should().BeOfType<ConflictError>();
     }
 
+    // simulates a concurrent request changing the role after it was loaded but before saving
+    [Fact]
+    public async Task DeleteAndUpdate_ChangedByConcurrentRequestBeforeSaving_ConflictErrorAndVersionMismatchError()
+    {
+        // arrange
+        var role = new Role { Id = Guid.CreateVersion7(), Name = "role" };
+        var dbContext = new Mock<IApplicationDbContext>();
+        dbContext.Setup(x => x.Roles).ReturnsDbSet([role]);
+        dbContext.Setup(x => x.RolePermissions).ReturnsDbSet([]);
+        dbContext.Setup(x => x.UserRoles).ReturnsDbSet([]);
+        dbContext.Setup(x => x.Users).ReturnsDbSet([]);
+        dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateConcurrencyException());
+
+        // act
+        var delete = await Delete(role.Id, dbContext.Object);
+        var update = await Update(role.Id, "new", dbContext: dbContext.Object);
+
+        // assert
+        delete.Error.Should().BeOfType<ConflictError>().Which.Message.Should().Contain("try again");
+        update.Error.Should().BeOfType<VersionMismatchError>();
+    }
+
     // simulates a concurrent request making the same change after the check but before saving
     [Fact]
-    public async Task CreateAndAddPermission_UniqueConstraintViolatedOnSave_ConflictErrorAndSuccess()
+    public async Task CreateUpdateAndAddPermission_UniqueConstraintViolatedOnSave_ConflictErrorsAndSuccess()
     {
         // arrange
         var role = new Role { Id = Guid.CreateVersion7(), Name = "role" };
@@ -241,10 +335,12 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
 
         // act
         var create = await Create("new", dbContext: dbContext.Object);
+        var update = await Update(role.Id, "new", dbContext: dbContext.Object);
         var addPermission = await AddPermission(role.Id, Permissions.Users.Read, [Permissions.Users.Read], dbContext.Object);
 
         // assert
         create.Error.Should().BeOfType<ConflictError>();
+        update.Error.Should().BeOfType<ConflictError>();
         addPermission.IsSuccess.Should().BeTrue(); // the role has the permission, as requested
     }
 
@@ -275,13 +371,25 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     private Task<Result<CreateRoleResult>> Create(string name, bool returnRepresentation = false, IApplicationDbContext? dbContext = null)
         => new CreateRoleRequestHandler(NullLogger<CreateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new CreateRoleRequest { Model = new CreateRole { Name = name }, ReturnRepresentation = returnRepresentation }, TestContext.Current.CancellationToken);
 
-    private Task<Result<Success>> Delete(Guid id)
-        => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, DbContext).Handle(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken);
+    private Task<Result<Success>> Delete(Guid id, IApplicationDbContext? dbContext = null)
+        => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Application.Roles.RoleModel>> Get(Guid id)
         => new GetRoleByIdRequestHandler(NullLogger<GetRoleByIdRequestHandler>.Instance, DbContext).Handle(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> RemovePermission(Guid roleId, string permission)
         => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, DbContext).Handle(new RemoveRolePermissionRequest { Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);
+
+    private Task<Result<Application.Roles.RoleModel>> Update(Guid id, string name, string[]? callerPermissions = null, Guid version = default, ILogger<UpdateRoleRequestHandler>? logger = null, IApplicationDbContext? dbContext = null)
+        => new UpdateRoleRequestHandler(logger ?? NullLogger<UpdateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(NewUpdateRequest(id, name, callerPermissions, version), TestContext.Current.CancellationToken);
+
+    // roles have the default version here, because giving them another one is up to Infrastructure
+    private static UpdateRoleRequest NewUpdateRequest(Guid id, string name, string[]? callerPermissions = null, Guid version = default) => new()
+    {
+        CurrentUser = new CurrentUser(Id: _callerId, Username: "caller", Permissions: (callerPermissions ?? []).ToHashSet()),
+        Id = id,
+        Model = new UpdateRole { Name = name },
+        Version = version,
+    };
     #endregion
 }

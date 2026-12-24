@@ -1015,6 +1015,11 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                         .HasColumnOrder(13)
                         .UseCollation("NOCASE");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT")
+                        .HasColumnOrder(14);
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedById");

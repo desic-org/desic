@@ -31,7 +31,7 @@ public static class Permissions
 
     public static class Roles
     {
-        public const string Manage = "roles.manage"; // create and delete roles, and change their permissions
+        public const string Manage = "roles.manage"; // create, rename and delete roles, and change their permissions
         public const string Read = "roles.read";
         public const string ReadDeleted = "roles.read-deleted"; // deleted roles, in addition to Read
     }
@@ -58,7 +58,7 @@ public static class Permissions
         [People.ReadContactDetails] = "See the email addresses and phone numbers of people; also needed to change them",
         [People.ReadDeleted] = "See deleted people, in addition to people.read",
         [People.Update] = "Change people and their contact details",
-        [Roles.Manage] = "Add and delete roles, and change their permissions",
+        [Roles.Manage] = "Add, rename and delete roles, and change their permissions",
         [Roles.Read] = "See roles and their permissions; also needed to choose one for a user",
         [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",
         [Users.Create] = "Add users",

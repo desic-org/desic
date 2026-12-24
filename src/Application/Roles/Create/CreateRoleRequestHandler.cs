@@ -38,6 +38,6 @@ public sealed class CreateRoleRequestHandler(ILogger<CreateRoleRequestHandler> l
 
         _logger.LogInformation(LogEventId, "Role {RoleId} created", role.Id);
 
-        return new CreateRoleResult { Id = role.Id, Model = request.ReturnRepresentation ? new RoleModel(role, permissions: []) : null };
+        return new CreateRoleResult { Id = role.Id, Model = request.ReturnRepresentation ? new RoleModel(role, permissions: []) : null, Version = role.Version };
     }
 }

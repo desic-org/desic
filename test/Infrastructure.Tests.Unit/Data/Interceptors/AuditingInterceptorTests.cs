@@ -171,9 +171,9 @@ public class AuditingInterceptorTests
     {
         // arrange
         await using var context = NewContext();
-        var id = (await AddRole(context)).Id;
+        var added = await AddRole(context);
         context.ChangeTracker.Clear();
-        context.Roles.Remove(new Role { Id = id, Name = "" });
+        context.Roles.Remove(new Role { Id = added.Id, Name = "", Version = added.Version });
 
         // act
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);

@@ -1,11 +1,11 @@
 import { useRef, useState, type ComponentProps } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { addApi, deleteApi } from '../api'
 import type { PageProps } from '../app/pages'
 import { Breadcrumb } from '../shared/Breadcrumb'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { AddChoice } from '../shared/forms/AddChoice'
-import { usePageState } from '../shared/forms/useFormPage'
+import { usePageState, type PageState } from '../shared/forms/useFormPage'
 import { CreatedAndModified } from '../shared/items/CreatedAndModified'
 import { DeletedNote } from '../shared/items/DeletedNote'
 import { ItemId } from '../shared/items/ItemId'
@@ -18,15 +18,16 @@ import { usePermissionChoices } from './usePermissionChoices'
 
 const permissionColumn: Column<{ id: string }> = { label: 'Permission', value: ({ id }) => id }
 
-// one role with its permissions, which who may manage roles adds and removes here, each saved right away, and a button to delete it
+// one role with its permissions, which who may manage roles adds and removes here, each saved right away, and buttons to rename and delete it
 // also a deleted one for who may see them, and a system role: without these buttons, because the api refuses every change
 export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
   const id = useParams().id!
   const location = useLocation()
   const navigate = useNavigate()
-  const list = `/roles${usePageState().listSearch ?? ''}` // as it was when the role was chosen
+  const { listSearch } = usePageState()
+  const list = `/roles${listSearch ?? ''}` // as it was when the role was chosen
   const can = (permission: string) => user.permissions.includes(permission) // only decides what to show, the api checks them itself
-  const { data: role, error, reload } = useItem('/v1/roles/{id}', id, can('roles.read-deleted'))
+  const { data: role, error, etag, reload } = useItem('/v1/roles/{id}', id, can('roles.read-deleted'))
   const { ask, asking, element: question } = useQuestion() // one for the whole page, shown at what it is about
   const [adding, setAdding] = useState(false) // whether the form to add a permission is open
   const [saving, setSaving] = useState(false) // whether that form is saving
@@ -85,11 +86,18 @@ export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
             <ItemId id={role.id} />
           </dl>
           {role.isSystem && <p>This role has every permission, and can't be changed or deleted.</p>}
-          {canChange && asking !== 'delete' && (
+          {canChange && (
             <div className="actions">
-              <button id="delete" className="danger" onClick={() => ask({ buttonId: 'delete', confirmLabel: 'Delete', text: `Delete the role ${name}?`, onConfirm: remove })}>
-                Delete role
-              </button>
+              {etag && (
+                <Link className="button" to={`/roles/${id}/edit`} state={{ fromParent: true, listSearch } satisfies PageState}>
+                  Edit
+                </Link>
+              )}
+              {asking !== 'delete' && (
+                <button id="delete" className="danger" onClick={() => ask({ buttonId: 'delete', confirmLabel: 'Delete', text: `Delete the role ${name}?`, onConfirm: remove })}>
+                  Delete role
+                </button>
+              )}
             </div>
           )}
           {asking === 'delete' && question}

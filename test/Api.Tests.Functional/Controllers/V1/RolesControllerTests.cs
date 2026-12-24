@@ -4,6 +4,7 @@ using Desic.Application.Authorization;
 using Desic.Application.Roles;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.List;
+using Desic.Application.Roles.Update;
 using Desic.Application.Users;
 using Desic.Application.Users.Register;
 using Desic.Domain.Authorization;
@@ -100,6 +101,90 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     }
 
     [Fact]
+    public async Task Update_ETagsFromPreviousResponses_Status200WithRenamedRoleAndNewETag()
+    {
+        // arrange
+        var (roleUri, etagCreated) = await Create("update-valid");
+        (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Countries.Read}")).Should().Be(HttpStatusCode.NoContent); // doesn't change the ETag
+
+        // act
+        var responseFirst = await Update<RoleModel>(roleUri, "update-valid-first", etagCreated);
+        var responseSecond = await Update<RoleModel>(roleUri, "update-valid-second", responseFirst.Message.Headers.ETag!.ToString());
+        var responseGet = await HttpClient.SendAsyncAndReadResponseAsJson<RoleModel>(request: new FluentHttpRequest(HttpMethod.Get, roleUri), output: Output);
+
+        // assert
+        responseFirst.StatusCode.Should().Be(HttpStatusCode.OK);
+        responseFirst.Content!.Name.Should().Be("update-valid-first");
+        responseSecond.StatusCode.Should().Be(HttpStatusCode.OK);
+        responseGet.Content.Should().BeEquivalentTo(responseSecond.Content);
+        (responseGet.Content.Name, responseGet.Content.Permissions.Single(), responseGet.Content.Modified.By.Id).Should().Be(("update-valid-second", Permissions.Countries.Read, TestUsers.User01Active.Id));
+        responseGet.Message.Headers.ETag.Should().Be(responseSecond.Message.Headers.ETag);
+    }
+
+    [Fact]
+    public async Task Update_OutdatedETag_Status412AndFirstChangeKept()
+    {
+        // arrange
+        var (roleUri, etag) = await Create("update-outdated");
+        (await Update<RoleModel>(roleUri, "update-outdated-first", etag)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // act
+        var response = await Update<ProblemDetails>(roleUri, "update-outdated-second", etag);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        (await GetRole(roleUri)).Name.Should().Be("update-outdated-first");
+    }
+
+    [Fact]
+    public async Task Update_NoIfMatchHeader_Status428()
+    {
+        var (roleUri, _) = await Create("update-no-if-match");
+        (await Update<ProblemDetails>(roleUri, "update-no-if-match-new", etag: null)).StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+    }
+
+    [Theory]
+    [InlineData("update-invalid", "invalid\u200B", HttpStatusCode.BadRequest)] // invisible
+    [InlineData("update-exists", "administrator", HttpStatusCode.Conflict)]
+    public async Task Update_InvalidOrExistingName_ExpectedStatus(string name, string newName, HttpStatusCode expectedStatusCode)
+    {
+        var (roleUri, etag) = await Create(name);
+        (await Update<ProblemDetails>(roleUri, newName, etag)).StatusCode.Should().Be(expectedStatusCode);
+    }
+
+    [Fact]
+    public async Task Update_Administrator_Status409()
+    {
+        var roleUri = $"{RequestUri}/{SystemRoles.Administrator.Id}";
+        var get = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, roleUri), output: Output);
+        (await Update<ProblemDetails>(roleUri, "other", get.Message.Headers.ETag!.ToString())).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    // people choose a role by its name, so by exchanging the names of two roles someone could make an administrator give them the strong one
+    [Fact]
+    public async Task Update_CallerDoesNotHaveAllPermissionsOfRole_Status403WithMissingOnesAndNotRenamed()
+    {
+        // arrange
+        const string subject = "role-renamer";
+        var user = await Register(subject);
+        await Save(dbContext => dbContext.UserPermissions.AddRange(new[] { Permissions.Countries.Read, Permissions.Roles.Manage, Permissions.Roles.Read }.Select(x => new UserPermission { Id = dbContext.CreateSequentialGuid(), Permission = x, UserId = user.Id })));
+        var (roleUri, etag) = await Create("strong");
+        (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Countries.Read}")).Should().Be(HttpStatusCode.NoContent);
+
+        // act
+        var allowed = await Update<RoleModel>(roleUri, "still-weak", etag, subject);
+        (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Users.Delete}")).Should().Be(HttpStatusCode.NoContent);
+        var refused = await Update<ProblemDetails>(roleUri, "harmless", allowed.Message.Headers.ETag!.ToString(), subject);
+
+        // assert
+        allowed.StatusCode.Should().Be(HttpStatusCode.OK);
+        refused.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        refused.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+        refused.Content.Detail.Should().EndWith($"missing: {Permissions.Users.Delete}");
+        (await GetRole(roleUri)).Name.Should().Be("still-weak");
+    }
+
+    [Fact]
     public async Task Create_ExistingName_Status409()
     {
         var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = SystemRoles.Administrator.Name });
@@ -127,8 +212,7 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         // arrange
         const string subject = "role-manager";
         var token = TestTokens.Create(subject: subject);
-        var register = new FluentHttpRequest(HttpMethod.Post, "/v1/me").SetJsonContent(new RegisterUser { Username = subject }).SetAuthorizationHeader("Bearer", token);
-        var user = (await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: register, output: Output)).Content!;
+        var user = await Register(subject);
         var roleUri = await AddRole("own-role");
         await Save(dbContext =>
         {
@@ -147,10 +231,27 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         (await GetRole(roleUri)).Permissions.Should().BeEmpty();
     }
 
-    private async Task<string> AddRole(string name)
+    private async Task<string> AddRole(string name) => (await Create(name)).RoleUri;
+
+    private async Task<(string RoleUri, string ETag)> Create(string name)
     {
         var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name });
-        return (await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output)).Message.Headers.Location!.OriginalString;
+        var headers = (await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output)).Message.Headers;
+        return (headers.Location!.OriginalString, headers.ETag!.ToString());
+    }
+
+    private async Task<UserModel> Register(string subject)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Post, "/v1/me").SetJsonContent(new RegisterUser { Username = subject }).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        return (await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: request, output: Output)).Content!;
+    }
+
+    private Task<ObjectHttpResponse<T>> Update<T>(string roleUri, string name, string? etag, string? subject = null)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Put, roleUri).SetJsonContent(new UpdateRole { Name = name });
+        if (etag != null) request.AddHeader(Headers.Keys.IfMatch, etag);
+        if (subject != null) request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        return HttpClient.SendAsyncAndReadResponseAsJson<T>(request: request, output: Output);
     }
 
     private static Guid GetId(string roleUri) => Guid.Parse(roleUri.Split('/')[^1]);

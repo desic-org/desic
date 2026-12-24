@@ -65,6 +65,7 @@ public static class LogEvents
     public const int GetRole                               = StartRoles + OffsetGet;
     public const int ListRoles                             = StartRoles + OffsetList;
     public const int SeedRoles                             = StartRoles + OffsetSeed;
+    public const int UpdateRole                            = StartRoles + OffsetUpdate;
     #endregion
 
     #region RolePermissions

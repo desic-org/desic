@@ -209,6 +209,8 @@ describe('App', () => {
     ['/roles/r1', [], 'permission roles.read'],
     ['/roles/new', [], 'permissions roles.read and roles.manage'],
     ['/roles/new', ['roles.read'], 'permission roles.manage'],
+    ['/roles/r1/edit', [], 'permissions roles.read and roles.manage'],
+    ['/roles/r1/edit', ['roles.read'], 'permission roles.manage'],
   ])('shows which permissions are missing at %s with %j, and sends no request for its data', async (address, permissions, missing) => {
     const requests = recordRequests()
     signedInAs(permissions)

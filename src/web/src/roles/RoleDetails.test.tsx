@@ -25,7 +25,7 @@ function renderDetails(permissions = ['roles.manage', 'roles.read-deleted'], onO
 }
 
 // everything that changes the role; "Copy id" doesn't
-const changeButtons = () => screen.queryAllByRole('button').map((x) => x.textContent || x.title).filter((x) => x !== 'Copy id')
+const changeButtons = () => [...screen.queryAllByRole('link', { name: 'Edit' }), ...screen.queryAllByRole('button')].map((x) => x.textContent || x.title).filter((x) => x !== 'Copy id')
 
 describe('RoleDetails', () => {
   it('shows the values and the permissions of a role', async () => {
@@ -37,8 +37,18 @@ describe('RoleDetails', () => {
     expect(screen.getAllByRole('term').map((x) => x.textContent)).toEqual(['Name', 'Created', 'Modified', 'Id'])
     expect(within(screen.getByRole('table', { name: 'Permissions' })).getAllByRole('row').map((x) => x.textContent)).toEqual(['PermissionRemove', 'people.read', 'users.read'])
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/roles')
-    expect(changeButtons()).toEqual(['Delete role', 'Add permission', 'Remove permission people.read', 'Remove permission users.read'])
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/roles/r1/edit')
+    expect(changeButtons()).toEqual(['Edit', 'Delete role', 'Add permission', 'Remove permission people.read', 'Remove permission users.read'])
     expect(screen.queryByText(/every permission/)).not.toBeInTheDocument()
+  })
+
+  it('has no link to change the name without an ETag, which saving needs', async () => {
+    server.use(http.get('/api/v1/roles/r1', () => HttpResponse.json(role)))
+
+    renderDetails()
+
+    expect(await screen.findByRole('button', { name: 'Delete role' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
   })
 
   it('says that a role has no permissions', async () => {
@@ -63,7 +73,7 @@ describe('RoleDetails', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete role' }))
     expect(screen.getByText('Delete the role Support?')).toHaveFocus()
-    expect(changeButtons().slice(0, 2)).toEqual(['Delete', 'Cancel'])
+    expect(changeButtons().slice(0, 3)).toEqual(['Edit', 'Delete', 'Cancel'])
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent("The role 'Support' can't be deleted because there are users who have it")
@@ -96,7 +106,7 @@ describe('RoleDetails', () => {
   })
 
   it('shows a deleted role with the permissions that it had, without a button to change it', async () => {
-    server.use(http.get('/api/v1/roles/r1', ({ request }) => (new URL(request.url).searchParams.get('Deleted') === 'Only' ? HttpResponse.json({ ...role, deleted }) : HttpResponse.json({}, { status: 404 }))))
+    server.use(http.get('/api/v1/roles/r1', ({ request }) => (new URL(request.url).searchParams.get('Deleted') === 'Only' ? HttpResponse.json({ ...role, deleted }, { headers: { ETag: '"1"' } }) : HttpResponse.json({}, { status: 404 }))))
 
     renderDetails()
 

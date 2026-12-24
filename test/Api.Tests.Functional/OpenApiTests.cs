@@ -101,10 +101,12 @@ public sealed class OpenApiTests : IDisposable
             username.MaxLength.Should().Be(User.MaxLengthUsername);
             username.Pattern.Should().Be(User.RegexUsername);
         }
-        var roleName = schemas["CreateRole"].Properties!["name"];
-        roleName.MinLength.Should().Be(1); // not empty
-        roleName.MaxLength.Should().Be(Role.MaxLengthName);
-        roleName.Pattern.Should().Be(Person.RegexName);
+        foreach (var roleName in new[] { schemas["CreateRole"].Properties!["name"], schemas["UpdateRole"].Properties!["name"] })
+        {
+            roleName.MinLength.Should().Be(1); // not empty
+            roleName.MaxLength.Should().Be(Role.MaxLengthName);
+            roleName.Pattern.Should().Be(Person.RegexName);
+        }
         var address = schemas["UpdateEmailAddress"].Properties!["address"];
         address.MaxLength.Should().Be(EmailAddress.MaxLengthAddress);
         address.Pattern.Should().Be(EmailAddress.RegexAddress);

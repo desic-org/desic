@@ -18,7 +18,7 @@
 - [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
   - [ ] Users: create, edit, disable, enable and delete them
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
-  - [ ] Roles: create and delete them, and change their permissions (the api can't rename a role yet)
+  - [x] Roles: create, rename and delete them, and change their permissions
   - [ ] The roles and direct permissions of a user
 - [ ] Let an administrator invite someone: create a user, with their access, and give the person a link that works once. Whoever signs in with it gets that user. This needs a design first, also for its security
   - [ ] The repository can't send email, so at first the administrator sends the link

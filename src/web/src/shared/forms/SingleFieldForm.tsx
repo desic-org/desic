@@ -6,18 +6,22 @@ import { TextField } from './TextField'
 
 // the form of an item that has only one value to enter, e.g. the name of a role
 export function SingleFieldForm({
+  initialValue = '',
   name,
   onCancel,
+  onReload,
   onSave,
   property,
   ...field
 }: Pick<ComponentProps<typeof TextField>, 'description' | 'label' | 'patternText' | 'rules'> & {
+  initialValue?: string
   name: string // of the form, for screen readers
   onCancel: () => void
+  onReload?: () => void // loads the item again, shown after someone else changed it
   onSave: (value: string) => Promise<void>
   property: string // what the api calls the value in its validation errors
 }) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initialValue)
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
@@ -54,7 +58,7 @@ export function SingleFieldForm({
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
-      {error && !isRefused && !fieldError && <ErrorMessage error={error} />}
+      {error && !isRefused && !fieldError && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )
 }

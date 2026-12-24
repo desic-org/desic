@@ -282,7 +282,7 @@ test('changing the own time zone changes the times on the pages without signing 
   }
 })
 
-test('an administrator can add a role, change its permissions and delete it, but not the Administrator role', async ({ page }) => {
+test('an administrator can add a role, change its permissions, rename it and delete it, but not the Administrator role', async ({ page }) => {
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })
   await menu.getByRole('link', { name: 'Roles' }).click()
@@ -295,7 +295,8 @@ test('an administrator can add a role, change its permissions and delete it, but
   await expectAccessible(page)
   await page.goBack()
 
-  const name = `e2e ${randomUUID()}`
+  const firstName = `e2e ${randomUUID()}`
+  const name = `${firstName} renamed`
   await page.getByRole('link', { name: 'Add', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Add role', level: 1 })).toBeFocused()
   await expectAccessible(page)
@@ -304,9 +305,9 @@ test('an administrator can add a role, change its permissions and delete it, but
   await expect(page.getByRole('alert')).toContainText('already exists')
   await expect(page.getByLabel('Name')).toBeFocused()
   await expectAccessible(page)
-  await page.getByLabel('Name').fill(name)
+  await page.getByLabel('Name').fill(firstName)
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
+  await expect(page.getByRole('heading', { name: firstName, level: 1 })).toBeFocused()
   const address = page.url()
 
   // a put without a body, and the choices with what they allow
@@ -328,6 +329,15 @@ test('an administrator can add a role, change its permissions and delete it, but
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByText('None', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Permissions' })).toBeFocused()
+
+  // the changes of the permissions don't get in the way of a new name
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit role', level: 1 })).toBeFocused()
+  await expect(page.getByLabel('Name')).toHaveValue(firstName)
+  await expectAccessible(page)
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
 
   await page.getByRole('button', { name: 'Delete role' }).click()
   await expect(page.getByText(`Delete the role ${name}?`)).toBeFocused()

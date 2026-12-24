@@ -73,8 +73,9 @@ A newly registered user can only use `/v1/me`, `/v1/iana-time-zones` and `/v1/cl
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows where a user's permissions come from, and `/v1/permissions` lists what can be given, with a description of what each permission allows:
 
 - Nobody can give out a permission they don't have themselves, whether directly, by adding it to a role or by giving someone a role.
-- A role can only be deleted while no user has it.
-- The `Administrator` role can't be changed or deleted. Only administrators can give it to someone or take it away, and the last administrator who can sign in can't be removed, disabled or deleted.
+- `PUT /v1/roles/{id}` renames a role, see [below](#preventing-lost-updates) for the required `If-Match` header. It needs `roles.manage` and `roles.read`, because the response has the permissions of the role, and the caller needs to have all of these permissions as well. Otherwise someone could exchange the names of a harmless and a powerful role, so that others give out the powerful one by mistake. The old and the new name are in the log, with who changed it.
+- A role can only be deleted while no user has it. When someone renames it at the same moment, that is a 409 too: try again.
+- The `Administrator` role can't be renamed, changed or deleted. Only administrators can give it to someone or take it away, and the last administrator who can sign in can't be removed, disabled or deleted.
 
 Every endpoint must state who can call it, normally with `[RequirePermission(...)]` (see [AccessAttributes.cs](Common/AccessAttributes.cs)). A test fails for endpoints that don't.
 
@@ -201,7 +202,7 @@ A request body over 100 KB is rejected with a 413 before the action runs (`ApiCo
 
 ## Preventing Lost Updates
 
-If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, `/v1/people/{id}` and its contact details, and `/v1/me/person` and its contact details, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
+If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, `/v1/roles`, `/v1/people/{id}` and its contact details, and `/v1/me/person` and its contact details, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
 
 | `If-Match`                                  | Response                                                                     |
 |---------------------------------------------|------------------------------------------------------------------------------|
@@ -210,9 +211,9 @@ If two people edit the same item, the second one to save should not unknowingly 
 | missing                                     | 428                                                                          |
 | anything else, including `*` (any version)  | 400                                                                          |
 
-The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change (the `displayName` of a user, which belongs to the user's person) may be in the model, and a change to it elsewhere doesn't change the `ETag`.
+The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change may be in the model, and a change to it elsewhere doesn't change the `ETag`: the `displayName` of a user, which belongs to the user's person, and the permissions of a role, which have their own requests (these can't undo each other's changes, so they need no `If-Match`).
 
-A deleted user or person (see [Deleted Items](#deleted-items)) also has an `ETag`, but it can't be used: every change of a deleted user or person is a 404.
+A deleted user, role or person (see [Deleted Items](#deleted-items)) also has an `ETag`, but it can't be used: every change of a deleted item is a 404.
 
 See the [new entity guide](../../new-entity.md#updates) for adding this to other entities.
 

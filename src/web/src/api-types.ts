@@ -204,7 +204,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["Roles_Get"];
-        put?: never;
+        put: operations["Roles_Update"];
         post?: never;
         delete: operations["Roles_Delete"];
         options?: never;
@@ -624,6 +624,9 @@ export interface components {
         UpdatePhoneNumber: {
             number: string;
             isPrimary?: boolean;
+        };
+        UpdateRole: {
+            name: string;
         };
         UpdateUser: {
             username: string;
@@ -2007,6 +2010,8 @@ export interface operations {
                     Location: string;
                     /** @description The id of the created item */
                     "Entity-Id": string;
+                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    ETag: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2088,6 +2093,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    ETag: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2125,6 +2132,122 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Roles_Update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The ETag of the item the changes are based on */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRole"];
+                "text/json": components["schemas"]["UpdateRole"];
+                "application/*+json": components["schemas"]["UpdateRole"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    ETag: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["Role"];
+                    "application/json": components["schemas"]["Role"];
+                    "text/json": components["schemas"]["Role"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

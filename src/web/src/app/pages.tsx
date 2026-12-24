@@ -8,6 +8,7 @@ import { PersonDetails } from '../people/PersonDetails'
 import { EditMyContactDetails, EditMyDetails } from '../profile/EditMyDetails'
 import { Profile } from '../profile/Profile'
 import { AddRole } from '../roles/AddRole'
+import { EditRole } from '../roles/EditRole'
 import { RoleDetails } from '../roles/RoleDetails'
 import { Roles } from '../roles/Roles'
 import { UserDetails } from '../users/UserDetails'
@@ -46,4 +47,5 @@ export const pages: Page[] = [
   { path: '/roles', Component: Roles, menuLabel: 'Roles', permissions: ['roles.read'] },
   { path: '/roles/new', Component: AddRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/roles/:id', Component: RoleDetails, entityType: 'role', permissions: ['roles.read'] },
+  { path: '/roles/:id/edit', Component: EditRole, permissions: ['roles.read', 'roles.manage'] },
 ]
