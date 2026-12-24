@@ -282,6 +282,47 @@ test('changing the own time zone changes the times on the pages without signing 
   }
 })
 
+test('an administrator can add a role and delete it, but not the Administrator role', async ({ page }) => {
+  await signIn(page, administrator)
+  const menu = page.getByRole('navigation', { name: 'Main' })
+  await menu.getByRole('link', { name: 'Roles' }).click()
+  await expect(page.getByRole('heading', { name: 'Roles', level: 1 })).toBeFocused()
+  await expectAccessible(page)
+
+  await page.getByRole('link', { name: 'Administrator', exact: true }).click()
+  await expect(page.getByText("This role has every permission, and can't be changed or deleted.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete role' })).toHaveCount(0)
+  await expectAccessible(page)
+  await page.goBack()
+
+  const name = `e2e ${randomUUID()}`
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Add role', level: 1 })).toBeFocused()
+  await expectAccessible(page)
+  await page.getByLabel('Name').fill('administrator') // capitals don't matter for whether it is taken
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('alert')).toContainText('already exists')
+  await expect(page.getByLabel('Name')).toBeFocused()
+  await expectAccessible(page)
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
+  const address = page.url()
+
+  await page.getByRole('button', { name: 'Delete role' }).click()
+  await expect(page.getByText(`Delete the role ${name}?`)).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: 'Delete role' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page).toHaveURL(/\/roles$/)
+  await page.goto(address)
+  await expect(page.getByText(/^Deleted on/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete role' })).toHaveCount(0)
+  await expectAccessible(page)
+})
+
 // a page with a form, which returns to the page with the link
 async function openAndCancel(page: Page, link: string, heading: string) {
   const address = page.url()

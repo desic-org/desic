@@ -14,4 +14,6 @@ public static class SystemRoles
     {
         yield return Administrator;
     }
+
+    public static bool IsSystemRole(Guid id) => All().Any(x => x.Id == id);
 }

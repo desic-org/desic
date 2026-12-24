@@ -12,7 +12,7 @@ beforeEach(() => server.use(...choiceLists)) // for the form of a person
 
 const myPerson = http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } }))
 const notRegistered = () => HttpResponse.json({ type: problemTypes.userNotRegistered }, { status: 403 })
-const all = ['countries.read', 'people.read', 'users.read']
+const all = ['countries.read', 'people.read', 'users.read', 'roles.read']
 
 function signedInAs(permissions: string[]) {
   server.use(http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions })), myPerson)
@@ -151,7 +151,8 @@ describe('App', () => {
     [['countries.read'], ['Countries']],
     [['people.read'], ['People']],
     [['users.read'], ['Users']],
-    [all, ['Countries', 'People', 'Users']],
+    [['roles.read'], ['Roles']],
+    [all, ['Countries', 'People', 'Users', 'Roles']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -204,6 +205,10 @@ describe('App', () => {
     ['/people/2/contact-details/edit', ['people.read', 'people.update'], 'permission people.read-contact-details'],
     ['/users', [], 'permission users.read'],
     ['/users/1', [], 'permission users.read'],
+    ['/roles', [], 'permission roles.read'],
+    ['/roles/r1', [], 'permission roles.read'],
+    ['/roles/new', [], 'permissions roles.read and roles.manage'],
+    ['/roles/new', ['roles.read'], 'permission roles.manage'],
   ])('shows which permissions are missing at %s with %j, and sends no request for its data', async (address, permissions, missing) => {
     const requests = recordRequests()
     signedInAs(permissions)
@@ -223,7 +228,7 @@ describe('App', () => {
     renderPage(<App />, address)
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(menuItems()).toEqual(['Countries', 'People', 'Users'])
+    expect(menuItems()).toEqual(['Countries', 'People', 'Users', 'Roles'])
   })
 
   it('shows the own details and the account on the profile page', async () => {
@@ -307,7 +312,7 @@ describe('App', () => {
     renderPage(<App />, '/countries')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
-    expect(menuItems()).toEqual(['Countries', 'People', 'Users'])
+    expect(menuItems()).toEqual(['Countries', 'People', 'Users', 'Roles'])
     expect(logError).toHaveBeenCalled()
 
     await user.click(screen.getByRole('link', { name: 'People' }))

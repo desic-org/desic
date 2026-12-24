@@ -583,6 +583,7 @@ export interface components {
             on: string;
         };
         Role: {
+            isSystem: boolean;
             name: string;
             permissions: string[];
             deleted?: null | components["schemas"]["RequiredOnByType"];

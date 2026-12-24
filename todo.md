@@ -20,6 +20,13 @@
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
   - [ ] Roles: create and delete them, and change their permissions (the api can't rename a role yet)
   - [ ] The roles and direct permissions of a user
+- [ ] Let an administrator invite someone: create a user, with their access, and give the person a link that works once. Whoever signs in with it gets that user. This needs a design first, also for its security
+  - [ ] The repository can't send email, so at first the administrator sends the link
+  - [ ] An email address still never links a login to a user
+- [ ] Allow a verified email address or phone number as a condition to register
+  - [ ] It has to be a setting: Entra ID doesn't send whether an email address is verified, so nobody could register there
+- [ ] Save when an email address or phone number was verified. Identity providers only say whether it is, so this can only be when it was first or last seen as verified in a token
+  - [ ] "Last seen" needs a save when nothing else changed, which never happens now
 - [ ] Let an administrator change several roles and direct permissions of a user in one request, and save them together in the frontend. Now each one is a request of its own
   - [ ] All of the changes are saved or none of them, with the same rules as now (e.g. nobody can give what they don't have)
   - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)

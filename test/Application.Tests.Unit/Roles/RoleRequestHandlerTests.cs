@@ -40,15 +40,23 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
 
         // assert
         result.Value.Id.Should().Be(role.Id);
+        result.Value.IsSystem.Should().BeFalse();
         result.Value.Name.Should().Be("role");
         result.Value.Permissions.Should().Equal(Permissions.Countries.Read, Permissions.Users.Read);
     }
 
     [Fact]
-    public async Task Get_Administrator_AllPermissions()
+    public async Task Get_Administrator_SystemRoleWithAllPermissions()
     {
+        // arrange
         await AddAdministratorRole();
-        (await Get(SystemRoles.Administrator.Id)).Value.Permissions.Should().BeEquivalentTo(Permissions.All);
+
+        // act
+        var result = await Get(SystemRoles.Administrator.Id);
+
+        // assert
+        result.Value.IsSystem.Should().BeTrue();
+        result.Value.Permissions.Should().BeEquivalentTo(Permissions.All);
     }
 
     [Fact]
@@ -84,6 +92,8 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     [InlineData(" ", false)]
     [InlineData(" role", false)]
     [InlineData("role ", false)]
+    [InlineData("role\u200B", false)] // invisible, so it would look the same as another role
+    [InlineData("\u202Eelor", false)] // changes the direction of the text, so it is shown as "role"
     [InlineData(null, false)]
     public void CreateValidator_Name_ExpectedValidity(string? name, bool expected)
         => new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name! } }).IsValid.Should().Be(expected);

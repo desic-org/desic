@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Domain.EmailAddresses;
+using Desic.Domain.People;
 using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Roles;
 using Desic.Domain.Users;
@@ -103,7 +104,7 @@ public sealed class OpenApiTests : IDisposable
         var roleName = schemas["CreateRole"].Properties!["name"];
         roleName.MinLength.Should().Be(1); // not empty
         roleName.MaxLength.Should().Be(Role.MaxLengthName);
-        roleName.Pattern.Should().BeNull();
+        roleName.Pattern.Should().Be(Person.RegexName);
         var address = schemas["UpdateEmailAddress"].Properties!["address"];
         address.MaxLength.Should().Be(EmailAddress.MaxLengthAddress);
         address.Pattern.Should().Be(EmailAddress.RegexAddress);

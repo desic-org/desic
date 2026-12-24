@@ -14,4 +14,11 @@ public class SystemRolesTests
         items.Select(x => x.Name.ToUpperInvariant()).Should().OnlyHaveUniqueItems();
         items.Should().Contain(SystemRoles.Administrator);
     }
+
+    [Fact]
+    public void IsSystemRole_AdministratorAndOther_OnlyAdministrator()
+    {
+        SystemRoles.IsSystemRole(SystemRoles.Administrator.Id).Should().BeTrue();
+        SystemRoles.IsSystemRole(Guid.CreateVersion7()).Should().BeFalse();
+    }
 }

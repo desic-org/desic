@@ -88,6 +88,19 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     }
 
     [Fact]
+    public async Task GetRoleByIdRequestSend_AdministratorAndOther_OnlyAdministratorIsSystem()
+    {
+        (await Get(SystemRoles.Administrator.Id)).IsSystem.Should().BeTrue();
+        (await Get(await Create("not-system"))).IsSystem.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("invisible\u200B")]
+    [InlineData("\u202Eelbisivni")]
+    public async Task CreateRoleRequestSend_NameWithInvisibleCharacter_ValidationError(string name)
+        => (await SendCreate(name)).Error.Should().BeOfType<ValidationError>();
+
+    [Fact]
     public async Task AddAndRemoveRolePermissionRequestSend_Repeated_CurrentPermissionsReturnedAndHistoryKept()
     {
         // arrange
@@ -182,7 +195,8 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     private Task<Result<Success>> Add(Guid id) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
     private async Task<Guid> Create(string name) => (await SendCreate(name)).Value.Id;
     private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken));
-    private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value.Permissions;
+    private async Task<RoleModel> Get(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
+    private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Get(id)).Permissions;
     private Task<Result<Success>> Remove(Guid id) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
     private Task<Result<CreateRoleResult>> SendCreate(string name) => Run(x => x.Send(new CreateRoleRequest { Model = new CreateRole { Name = name } }, TestContext.Current.CancellationToken));
 

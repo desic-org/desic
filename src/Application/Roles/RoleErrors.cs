@@ -11,5 +11,5 @@ internal static class RoleErrors
 
     // system roles are defined in code
     internal static ConflictError? CheckCanChange(this Role role)
-        => SystemRoles.All().Any(x => x.Id == role.Id) ? new($"The role '{role.Name}' can't be changed or deleted") : null;
+        => SystemRoles.IsSystemRole(role.Id) ? new($"The role '{role.Name}' can't be changed or deleted") : null;
 }

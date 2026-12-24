@@ -10,7 +10,7 @@ export const CreatePerson = {
 }
 
 export const CreateRole = {
-  name: { minLength: 1, maxLength: 100 },
+  name: { minLength: 1, maxLength: 100, pattern: "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)" },
 }
 
 export const CreateUser = {

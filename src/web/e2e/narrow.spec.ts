@@ -116,6 +116,27 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('form', { name: 'Edit your contact details' }))
 })
 
+test('no page about roles is wider than a phone, also with a long name', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const name = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
+
+  await page.goto('/roles/new')
+  await expectFits(page, page.getByRole('form', { name: 'Add role' }))
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expectFits(page, page.getByRole('heading', { name, level: 1 }))
+  await page.getByRole('button', { name: 'Delete role' }).click()
+  await expectFits(page, page.getByText(`Delete the role ${name}?`))
+
+  await page.goto(`/roles?nameContains=${name}`)
+  await expectFits(page, page.getByRole('link', { name }))
+  await page.goto('/roles?nameContains=administrator')
+  await page.getByRole('link', { name: 'Administrator', exact: true }).click()
+  await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
+})
+
 test('the lists show their column headers and no "Sort by" when they have enough room themselves', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await signIn(page, administrator)

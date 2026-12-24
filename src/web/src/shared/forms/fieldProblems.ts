@@ -11,6 +11,9 @@ export interface FieldProblem {
   text: string
 }
 
+// the patternText of a name: its pattern refuses characters that nobody sees
+export const namePatternText = 'has a hidden character, probably copied with the text. Type it again'
+
 // e.g. "a username", "an email address", "phone number 2"
 export function nameOf(label: string): string {
   const name = label.charAt(0).toLowerCase() + label.slice(1)

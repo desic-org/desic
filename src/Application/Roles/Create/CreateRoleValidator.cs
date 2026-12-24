@@ -1,3 +1,4 @@
+using Desic.Application.People;
 using Desic.Domain.Roles;
 using FluentValidation;
 
@@ -7,9 +8,7 @@ public class CreateRoleValidator : AbstractValidator<CreateRole>
 {
     public CreateRoleValidator()
     {
-        RuleFor(x => x.Name)
-            .NotEmpty()
-            .MaximumLength(Role.MaxLengthName)
-            .Must(x => x == null || x == x.Trim()).WithMessage("'{PropertyName}' must not start or end with whitespace."); // would look the same as another role
+        // the rule of the names of people, which refuses spaces around it and most invisible characters: with those it would look the same as another role
+        RuleFor(x => x.Name).ValidRequiredName(Role.MaxLengthName);
     }
 }

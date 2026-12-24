@@ -4,6 +4,7 @@ import { UpdatePerson } from '../api-rules'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { ChoiceField } from '../shared/forms/ChoiceField'
 import { canonicalLocale, canonicalTimeZone, getLocaleChoices, getTimeZoneChoices, localeName, timeZoneName, withSaved } from '../shared/forms/choices'
+import { namePatternText } from '../shared/forms/fieldProblems'
 import { RequiredNote } from '../shared/forms/RequiredNote'
 import { TextField } from '../shared/forms/TextField'
 import { useApi } from '../shared/useApi'
@@ -135,7 +136,7 @@ export function PersonForm({
             key={key}
             label={label}
             error={fieldErrors[index]}
-            patternText={'list' in field ? undefined : 'has a hidden character, probably copied with the text. Type it again'}
+            patternText={'list' in field ? undefined : namePatternText}
             rules={'list' in field ? undefined : UpdatePerson[key]}
             value={'list' in field ? nameOf[field.list](values[key]) : values[key]}
             onChange={(text) => change(key, text)}

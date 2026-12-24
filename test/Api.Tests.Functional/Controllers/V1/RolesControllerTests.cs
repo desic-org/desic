@@ -68,6 +68,7 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         var created = await HttpClient.SendAsyncAndReadResponseAsJson<RoleModel>(request: request, output: Output);
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         created.Content!.Created.By.Id.Should().Be(TestUsers.User01Active.Id);
+        created.Content.IsSystem.Should().BeFalse();
         var roleUri = created.Message.Headers.Location!.OriginalString;
         roleUri.Should().Be($"/v1/roles/{created.Content.Id}");
 
@@ -84,9 +85,14 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     }
 
     [Fact]
-    public async Task Create_InvalidName_Status400KeyedByName()
+    public async Task Get_Administrator_Status200WithSystemRole() => (await GetRole($"{RequestUri}/{SystemRoles.Administrator.Id}")).IsSystem.Should().BeTrue();
+
+    [Theory]
+    [InlineData(" invalid")]
+    [InlineData("invalid\u200B")] // invisible
+    public async Task Create_InvalidName_Status400KeyedByName(string name)
     {
-        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = " invalid" });
+        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name });
         var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: request, output: Output);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content!.Errors.Should().ContainKey(nameof(CreateRole.Name));
