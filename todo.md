@@ -18,7 +18,6 @@
 - [ ] Improve the lists and the pages of items in the frontend
   - [ ] Let the user choose the page size of a list, e.g. 10, 25, 50 or 100 (the most that the api allows for people and users)
   - [ ] Add a shared button that copies a value, for what people copy often: email addresses, phone numbers and ids
-  - [ ] Make the link to an item look less odd in a list, e.g. the name of a person. Try another style before an icon in a column of its own, which takes space on a phone. Clicking the rest of the row does nothing, so that values are easy to copy
 - [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
   - [ ] Users: create, edit, disable, enable and delete them
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now

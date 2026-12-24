@@ -520,6 +520,11 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/* a link that is alone in its cell; elsewhere links are underlined, since only their color would tell them from the text around them */
+td a:not(:hover, :focus-visible) {
+  text-decoration: none;
+}
+
 /* the header of a column that can be sorted; the arrow always takes up space, so the columns don't move when it appears */
 .sort {
   padding: 0;
