@@ -20,6 +20,10 @@
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
   - [ ] Roles: create and delete them, and change their permissions (the api can't rename a role yet)
   - [ ] The roles and direct permissions of a user
+- [ ] Let an administrator change several roles and direct permissions of a user in one request, and save them together in the frontend. Now each one is a request of its own
+  - [ ] All of the changes are saved or none of them, with the same rules as now (e.g. nobody can give what they don't have)
+  - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)
+  - [ ] Decide whether the permissions of a role get the same
 - [ ] Let users customize the frontend, with good defaults and a way to return to them
   - [ ] First decide where their choices are stored: in the browser, or per user with the api
   - [ ] Theme: light, dark or the setting of the system (as now), and maybe a few main colors
