@@ -177,6 +177,15 @@ button:disabled {
   margin-bottom: 12px;
 }
 
+/* the heading of a part of a page with its button */
+.page-header:has(> h2) {
+  margin-top: 24px;
+}
+
+.page-header h2 {
+  margin: 0;
+}
+
 /* the filter button and "Add" */
 .header-actions {
   position: relative; /* for the filter panel */
@@ -733,8 +742,13 @@ td a:not(:hover, :focus-visible) {
     font-weight: bold;
   }
 
-  .cards td:first-child::before {
+  .cards td:first-child::before,
+  .cards td.action::before {
     content: none;
+  }
+
+  .cards td.action:has(> span:empty) {
+    display: none;
   }
 }
 

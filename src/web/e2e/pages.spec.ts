@@ -282,7 +282,7 @@ test('changing the own time zone changes the times on the pages without signing 
   }
 })
 
-test('an administrator can add a role and delete it, but not the Administrator role', async ({ page }) => {
+test('an administrator can add a role, change its permissions and delete it, but not the Administrator role', async ({ page }) => {
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })
   await menu.getByRole('link', { name: 'Roles' }).click()
@@ -308,6 +308,26 @@ test('an administrator can add a role and delete it, but not the Administrator r
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
   const address = page.url()
+
+  // a put without a body, and the choices with what they allow
+  await page.getByRole('button', { name: 'Add permission' }).click()
+  await expect(page.getByRole('combobox', { name: 'Permission' })).toBeFocused()
+  await page.keyboard.type('list of countries')
+  await expect(page.getByRole('option', { name: /^countries.read/ })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByRole('cell', { name: 'countries.read', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Permission' })).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('button', { name: 'Add permission' })).toBeFocused()
+  await page.getByRole('button', { name: 'Remove permission countries.read' }).click()
+  await expect(page.getByText(/^Remove the permission countries.read from /)).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByText('None', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Permissions' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Delete role' }).click()
   await expect(page.getByText(`Delete the role ${name}?`)).toBeFocused()

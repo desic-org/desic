@@ -3,6 +3,7 @@ import { SortableHeader } from './SortableHeader'
 import type { Order } from './useListParameters'
 
 export interface Column<Item, Property extends string = never> {
+  isAction?: boolean // has a button instead of a value: a card shows it without the label, and nothing for an item without a button
   label: string
   property?: Property // what the api calls it when sorting; leave it out when the api can't sort by it
   value: (item: Item) => ReactNode
@@ -51,8 +52,8 @@ export function Table<Item extends { id: string }, Property extends string = nev
       <tbody role="rowgroup">
         {items.map((item) => (
           <tr key={item.id} role="row">
-            {columns.map(({ label, value }) => (
-              <td key={label} role="cell" data-label={label}>
+            {columns.map(({ isAction, label, value }) => (
+              <td key={label} role="cell" className={isAction ? 'action' : undefined} data-label={label}>
                 <span>{value(item)}</span>
               </td>
             ))}

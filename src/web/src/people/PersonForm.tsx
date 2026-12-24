@@ -5,6 +5,7 @@ import { ErrorMessage } from '../shared/ErrorMessage'
 import { ChoiceField } from '../shared/forms/ChoiceField'
 import { canonicalLocale, canonicalTimeZone, getLocaleChoices, getTimeZoneChoices, localeName, timeZoneName, withSaved } from '../shared/forms/choices'
 import { namePatternText } from '../shared/forms/fieldProblems'
+import { listStatus } from '../shared/forms/listStatus'
 import { RequiredNote } from '../shared/forms/RequiredNote'
 import { TextField } from '../shared/forms/TextField'
 import { useApi } from '../shared/useApi'
@@ -45,8 +46,7 @@ function useChoices(person?: Person) {
   const timeZones = useApi(getUrl('/v1/iana-time-zones', { query: allEntries }))
   const localeChoices = useMemo(() => withSaved(getLocaleChoices((locales.data?.items ?? []).map((x) => x.tag)), person?.locale, canonicalLocale, localeName), [locales.data, person?.locale])
   const timeZoneChoices = useMemo(() => withSaved(getTimeZoneChoices(timeZones.data?.items ?? []), person?.timeZone, canonicalTimeZone, timeZoneName), [timeZones.data, person?.timeZone])
-  const getStatus = ({ data, error }: { data?: unknown; error?: ApiError }) => (error ? 'The list could not be loaded' : data ? undefined : 'Loading...')
-  return { locales: { choices: localeChoices, status: getStatus(locales) }, timeZones: { choices: timeZoneChoices, status: getStatus(timeZones) } }
+  return { locales: { choices: localeChoices, status: listStatus(locales) }, timeZones: { choices: timeZoneChoices, status: listStatus(timeZones) } }
 }
 
 // values whose source is the identity provider can't be changed here, since the provider sets them again at the next sign in

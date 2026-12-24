@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { generatePath, NavLink, Route, Routes, useLocation } from 'react-router'
+import { generatePath, matchPath, NavLink, Route, Routes, useLocation } from 'react-router'
 import { ItemPages } from '../shared/items/itemPages'
 import { PageHeading } from '../shared/PageHeading'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -8,7 +8,6 @@ import { pages, type PageProps } from './pages'
 // the menu and the page of the current address
 export function Layout(props: Omit<PageProps, 'hasMenu'>) {
   const { pathname } = useLocation()
-  const shownPathname = useRef(pathname)
   const content = useRef<HTMLDivElement>(null)
   const getMissing = (permissions: string[] = []) => permissions.filter((permission) => !props.user.permissions.includes(permission))
   const menu = pages.filter((page) => page.menuLabel && getMissing(page.permissions).length === 0)
@@ -18,12 +17,16 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
     return page && getMissing(page.permissions).length === 0 ? generatePath(page.path, { id }) : undefined
   }
 
+  const missing = getMissing(pages.find(({ path }) => matchPath(path, pathname))?.permissions)
+  const page = `${pathname} ${missing.length > 0}` // also changes when the page becomes "No access", because the user took a permission away from themselves
+  const shownPage = useRef(page)
+
   // the browser does this itself when it loads a page, but not when only the content changes
   useEffect(() => {
-    if (shownPathname.current === pathname) return
-    shownPathname.current = pathname
+    if (shownPage.current === page) return
+    shownPage.current = page
     content.current?.querySelector('h1')?.focus()
-  }, [pathname])
+  }, [page])
 
   return (
     <div className="layout">

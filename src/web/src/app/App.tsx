@@ -15,7 +15,7 @@ function App() {
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
 
   let content = <p>Loading...</p>
-  if (user) content = <Layout user={user} onPersonSaved={(person) => set({ ...user, displayName: person.displayName, locale: person.locale, timeZone: person.timeZone })} />
+  if (user) content = <Layout user={user} onOwnAccessChanged={reload} onPersonSaved={(person) => set({ ...user, displayName: person.displayName, locale: person.locale, timeZone: person.timeZone })} />
   else if (error?.status === 401) content = <SignIn />
   else if (error?.type === problemTypes.userNotRegistered) content = <Register onRegistered={reload} />
   else if (error) content = <ErrorMessage error={error} />

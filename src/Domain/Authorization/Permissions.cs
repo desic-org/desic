@@ -4,7 +4,7 @@ namespace Desic.Domain.Authorization;
 
 // what users can be allowed to do: granted through roles (RolePermission) or directly (UserPermission)
 // do not rename or reuse a value once it has been used in a non-development database, since the values are stored there
-// when adding a new item also add it to All
+// when adding a new item also add it to Descriptions
 public static class Permissions
 {
     public const int MaxLength = 100;
@@ -47,24 +47,28 @@ public static class Permissions
         public const string Update = "users.update";
     }
 
-    // compared exactly (case-sensitive)
-    public static readonly FrozenSet<string> All = FrozenSet.Create(StringComparer.Ordinal,
-        Countries.Read,
-        EntityTypes.Read,
-        People.Create,
-        People.Delete,
-        People.Read,
-        People.ReadContactDetails,
-        People.ReadDeleted,
-        People.Update,
-        Roles.Manage,
-        Roles.Read,
-        Roles.ReadDeleted,
-        Users.Create,
-        Users.Delete,
-        Users.Disable,
-        Users.ManageAccess,
-        Users.Read,
-        Users.ReadDeleted,
-        Users.Update);
+    // what each permission allows, for the people who give it; compared exactly (case-sensitive)
+    public static readonly FrozenDictionary<string, string> Descriptions = new Dictionary<string, string>
+    {
+        [Countries.Read] = "See the list of countries",
+        [EntityTypes.Read] = "See the list of entity types",
+        [People.Create] = "Add people",
+        [People.Delete] = "Delete people who have no user",
+        [People.Read] = "See people: their names, locale and time zone",
+        [People.ReadContactDetails] = "See the email addresses and phone numbers of people; also needed to change them",
+        [People.ReadDeleted] = "See deleted people, in addition to people.read",
+        [People.Update] = "Change people and their contact details",
+        [Roles.Manage] = "Add and delete roles, and change their permissions",
+        [Roles.Read] = "See roles and their permissions; also needed to choose one for a user",
+        [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",
+        [Users.Create] = "Add users",
+        [Users.Delete] = "Delete users, together with their person",
+        [Users.Disable] = "Disable users, and enable them again with the access that they had",
+        [Users.ManageAccess] = "See and change the roles and permissions of users. To add one on this site, roles.read is needed too",
+        [Users.Read] = "See users",
+        [Users.ReadDeleted] = "See deleted users, in addition to users.read",
+        [Users.Update] = "Change the username of users",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    public static readonly FrozenSet<string> All = Descriptions.Keys.ToFrozenSet(StringComparer.Ordinal);
 }

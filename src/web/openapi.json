@@ -4552,7 +4552,7 @@
           "items": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Permission"
             },
             "description": "The paginated items"
           }
@@ -4626,6 +4626,21 @@
           "Id",
           "ModifiedOn"
         ]
+      },
+      "Permission": {
+        "required": [
+          "description",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
       },
       "Person": {
         "required": [

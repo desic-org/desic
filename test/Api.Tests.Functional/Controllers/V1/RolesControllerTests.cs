@@ -25,11 +25,12 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     private const string RequestUri = "/v1/roles";
 
     [Fact]
-    public async Task ListPermissions_Status200WithAllPermissions()
+    public async Task ListPermissions_Status200WithAllPermissionsAndDescriptions()
     {
         var response = await HttpClient.SendAsyncAndReadResponseAsJson<ListPermissionsResult>(request: new FluentHttpRequest(HttpMethod.Get, "/v1/permissions"), output: Output);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content!.Items.Should().Equal(Permissions.All.Order(StringComparer.Ordinal));
+        response.Content!.Items.Select(x => x.Key).Should().Equal(Permissions.All.Order(StringComparer.Ordinal));
+        response.Content.Items.Single(x => x.Key == Permissions.People.Delete).Description.Should().Be("Delete people who have no user");
     }
 
     [Fact]

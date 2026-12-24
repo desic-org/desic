@@ -476,7 +476,7 @@ export interface components {
              */
             totalCount?: null | number;
             /** @description The paginated items */
-            items: string[];
+            items: components["schemas"]["Permission"][];
         };
         ListRolesResult: {
             /**
@@ -508,6 +508,10 @@ export interface components {
         };
         /** @enum {unknown} */
         PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "DeletedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
+        Permission: {
+            description: string;
+            key: string;
+        };
         Person: {
             displayName?: null | string;
             displayNameSource: components["schemas"]["ValueSource"];

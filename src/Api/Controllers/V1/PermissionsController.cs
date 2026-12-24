@@ -9,7 +9,10 @@ namespace Desic.Api.Controllers.V1;
 [Route("v1/[controller]")]
 public class PermissionsController : ApiControllerBase
 {
-    private static readonly ListPermissionsResult _result = new() { Items = [.. Permissions.All.Order(StringComparer.Ordinal)] };
+    private static readonly ListPermissionsResult _result = new()
+    {
+        Items = [.. Permissions.Descriptions.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => new PermissionModel { Description = x.Value, Key = x.Key })]
+    };
 
     // all of them are returned because they are defined in code and there are few
     [HttpGet]

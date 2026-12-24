@@ -6,6 +6,7 @@ interface Question {
   buttonId: string // the id of the button that asks, which gets the focus back when the question is cancelled
   confirmLabel: string
   onConfirm: () => Promise<void> // an ApiError is shown below the question, which then stays
+  returnTo?: string // the id of the element that gets the focus after it is done; the heading of the page when it is left out
   text: string
 }
 
@@ -42,12 +43,12 @@ export function useQuestion() {
     setQuestion(undefined)
   }
 
-  async function confirm({ onConfirm }: Question) {
+  async function confirm({ onConfirm, returnTo = '' }: Question) {
     setRunning(true)
     setError(undefined)
     try {
       await onConfirm()
-      close(() => document.querySelector('h1'))
+      close(() => document.getElementById(returnTo) ?? document.querySelector('h1'))
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       setError(error)

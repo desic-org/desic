@@ -129,6 +129,13 @@ test('no page about roles is wider than a phone, also with a long name', async (
   await expectFits(page, page.getByRole('heading', { name, level: 1 }))
   await page.getByRole('button', { name: 'Delete role' }).click()
   await expectFits(page, page.getByText(`Delete the role ${name}?`))
+  await page.getByRole('button', { name: 'Add permission' }).click()
+  await page.getByRole('combobox', { name: 'Permission' }).click()
+  await expectFits(page, page.getByRole('listbox', { name: 'Permission choices' }))
+  await page.getByRole('option', { name: /^people.read-contact-details/ }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove permission people.read-contact-details' }).click()
+  await expectFits(page, page.getByText(/^Remove the permission people.read-contact-details from /))
 
   await page.goto(`/roles?nameContains=${name}`)
   await expectFits(page, page.getByRole('link', { name }))

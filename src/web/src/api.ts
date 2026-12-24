@@ -23,6 +23,8 @@ type PostResult<P extends keyof paths> = paths[P] extends { post: { responses: {
 
 type PutBody<P extends keyof paths> = paths[P] extends { put: { requestBody: { content: { 'application/json': infer T } } } } ? T : never
 type PutResult<P extends keyof paths> = paths[P] extends { put: { responses: { 200: { content: { 'application/json': infer T } } } } } ? T : never
+// the paths whose put has no body, because the address says everything, e.g. a permission of a role
+type PathsToAdd = { [P in PathsWith<'put'>]: paths[P] extends { put: { requestBody: object } } ? never : P }[PathsWith<'put'>]
 // the path parameters of put and delete; an empty object when the path has none
 type PathParameters<P extends keyof paths> = PathOf<paths[P] extends { put: infer O } ? O : paths[P] extends { delete: infer O } ? O : never>
 type PathOf<Operation> = Operation extends { parameters: { path: infer T } } ? T : Record<string, never>
@@ -122,6 +124,11 @@ export async function putApi<P extends PathsWith<'put'>>(
     headers: { 'Content-Type': 'application/json', 'If-Match': etag },
     method: 'PUT',
   })
+}
+
+// a put without a body and an ETag, which adds something; the api changes nothing when it is already there
+export async function addApi<P extends PathsToAdd>(path: P, parameters: PathParameters<P>): Promise<void> {
+  await send(fillPath(path, parameters as Record<string, string>), { method: 'PUT' })
 }
 
 export async function deleteApi<P extends PathsWith<'delete'>>(path: P, parameters: PathParameters<P>): Promise<void> {

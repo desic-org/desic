@@ -70,7 +70,7 @@ The person is always the one of the caller's user (there is no id in the path), 
 
 A newly registered user can only use `/v1/me`, `/v1/iana-time-zones` and `/v1/cldr-locales`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
 
-Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows where a user's permissions come from, and `/v1/permissions` lists what can be given:
+Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows where a user's permissions come from, and `/v1/permissions` lists what can be given, with a description of what each permission allows:
 
 - Nobody can give out a permission they don't have themselves, whether directly, by adding it to a role or by giving someone a role.
 - A role can only be deleted while no user has it.

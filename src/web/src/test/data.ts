@@ -81,7 +81,7 @@ export function getPeople(request: Request, totalCount: number): PersonList {
 
 // the properties of a page, for a user with the given permissions
 export function pageProps(permissions: string[] = [], onPersonSaved: PageProps['onPersonSaved'] = () => {}): PageProps {
-  return { hasMenu: true, onPersonSaved, user: { ...userWithPermission, permissions } }
+  return { hasMenu: true, onOwnAccessChanged: () => {}, onPersonSaved, user: { ...userWithPermission, permissions } }
 }
 
 // the lists of the form for a person

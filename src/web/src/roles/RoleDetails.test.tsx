@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { createdAndModified, deleted, pageProps } from '../test/data'
+import App from '../app/App'
+import { createdAndModified, deleted, pageProps, userWithPermission } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { RoleDetails } from './RoleDetails'
@@ -14,10 +15,10 @@ function load(values: object = {}) {
   server.use(http.get('/api/v1/roles/r1', () => HttpResponse.json({ ...role, ...values }, { headers: { ETag: '"1"' } })))
 }
 
-function renderDetails(permissions = ['roles.manage', 'roles.read-deleted']) {
+function renderDetails(permissions = ['roles.manage', 'roles.read-deleted'], onOwnAccessChanged = () => {}) {
   renderPage(
     <Routes>
-      <Route path="/roles/:id" element={<RoleDetails {...pageProps(permissions)} />} />
+      <Route path="/roles/:id" element={<RoleDetails {...pageProps(permissions)} onOwnAccessChanged={onOwnAccessChanged} />} />
     </Routes>,
     '/roles/r1',
   )
@@ -34,9 +35,9 @@ describe('RoleDetails', () => {
 
     expect(await screen.findByRole('heading', { name: 'Support', level: 1 })).toBeInTheDocument()
     expect(screen.getAllByRole('term').map((x) => x.textContent)).toEqual(['Name', 'Created', 'Modified', 'Id'])
-    expect(within(screen.getByRole('table', { name: 'Permissions' })).getAllByRole('row').map((x) => x.textContent)).toEqual(['Permission', 'people.read', 'users.read'])
+    expect(within(screen.getByRole('table', { name: 'Permissions' })).getAllByRole('row').map((x) => x.textContent)).toEqual(['PermissionRemove', 'people.read', 'users.read'])
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/roles')
-    expect(changeButtons()).toEqual(['Delete role'])
+    expect(changeButtons()).toEqual(['Delete role', 'Add permission', 'Remove permission people.read', 'Remove permission users.read'])
     expect(screen.queryByText(/every permission/)).not.toBeInTheDocument()
   })
 
@@ -62,7 +63,7 @@ describe('RoleDetails', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete role' }))
     expect(screen.getByText('Delete the role Support?')).toHaveFocus()
-    expect(changeButtons()).toEqual(['Delete', 'Cancel'])
+    expect(changeButtons().slice(0, 2)).toEqual(['Delete', 'Cancel'])
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent("The role 'Support' can't be deleted because there are users who have it")
@@ -90,7 +91,7 @@ describe('RoleDetails', () => {
     renderDetails()
 
     expect(await screen.findByText("This role has every permission, and can't be changed or deleted.")).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: 'Permissions' })).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Permissions' })).getByRole('columnheader')).toHaveTextContent('Permission') // no other column
     expect(changeButtons()).toEqual([])
   })
 
@@ -112,6 +113,175 @@ describe('RoleDetails', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Not found')
     expect(asked).toEqual([''])
+  })
+
+  // a role whose permissions the test can change, as the api does
+  function loadChangingRole() {
+    const permissions = new Set(role.permissions)
+    const requests: string[] = []
+    server.use(
+      http.get('/api/v1/roles/r1', () => HttpResponse.json({ ...role, permissions: [...permissions] })),
+      http.get('/api/v1/permissions', () => {
+        requests.push('list')
+        return HttpResponse.json({ items: [{ description: 'See people', key: 'people.read' }, { description: 'See users', key: 'users.read' }, { description: 'Change users', key: 'users.update' }, { description: 'Delete users', key: 'users.delete' }] })
+      }),
+      http.put('/api/v1/roles/r1/permissions/:permission', async ({ params, request }) => {
+        requests.push(`put ${String(params.permission)}${await request.text()}`)
+        if (params.permission === 'users.delete') return HttpResponse.json({ detail: "You can't give the permission users.delete" }, { status: 403 })
+        permissions.add(String(params.permission))
+        return new HttpResponse(null, { status: 204 })
+      }),
+      http.delete('/api/v1/roles/r1/permissions/:permission', ({ params }) => {
+        requests.push(`delete ${String(params.permission)}`)
+        permissions.delete(String(params.permission))
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    return requests
+  }
+
+  it('adds permissions that the role does not have, one after the other', async () => {
+    const user = userEvent.setup()
+    const onOwnAccessChanged = vi.fn()
+    const requests = loadChangingRole()
+    renderDetails(['roles.manage'], onOwnAccessChanged)
+
+    const open = await screen.findByRole('button', { name: 'Add permission' })
+    expect(open).toHaveAttribute('aria-expanded', 'false')
+    expect(requests).toEqual([]) // the permissions to choose from are only needed now
+    await user.click(open)
+    const field = screen.getByRole('combobox', { name: 'Permission' })
+    expect(field).toHaveFocus()
+    await user.click(field)
+    await screen.findByRole('option', { name: /^users.update/ })
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'users.updateChange users', 'users.deleteDelete users'])
+    await user.click(screen.getByRole('option', { name: /^users.update/ }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByRole('button', { name: 'Remove permission users.update' })).toBeInTheDocument()
+    expect(requests).toEqual(['list', 'put users.update'])
+    expect(onOwnAccessChanged).toHaveBeenCalledOnce() // the user can have this role
+    await user.click(field)
+    expect(screen.getAllByRole('option').map((x) => x.textContent)).toEqual(['Choose...', 'users.deleteDelete users'])
+
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(field).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+  })
+
+  it('shows the message of the api for a permission that the user does not have', async () => {
+    const user = userEvent.setup()
+    const onOwnAccessChanged = vi.fn()
+    loadChangingRole()
+    renderDetails(['roles.manage'], onOwnAccessChanged)
+
+    await user.click(await screen.findByRole('button', { name: 'Add permission' }))
+    await user.click(screen.getByRole('combobox', { name: 'Permission' }))
+    await user.click(await screen.findByRole('option', { name: /^users.delete/ }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("You can't give the permission users.delete")
+    expect(screen.queryByRole('button', { name: 'Remove permission users.delete' })).not.toBeInTheDocument()
+    expect(onOwnAccessChanged).not.toHaveBeenCalled()
+  })
+
+  it('keeps the form open until the api has answered, otherwise nobody sees why it refuses', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => (answer = resolve))
+    loadChangingRole()
+    server.use(
+      http.put('/api/v1/roles/r1/permissions/users.delete', async () => {
+        await waiting
+        return HttpResponse.json({ detail: "You can't give this" }, { status: 403 })
+      }),
+    )
+    renderDetails()
+
+    const open = await screen.findByRole('button', { name: 'Add permission' })
+    await user.click(open)
+    await user.click(screen.getByRole('combobox', { name: 'Permission' }))
+    await user.click(await screen.findByRole('option', { name: /^users.delete/ }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(open)
+    answer()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("You can't give this")
+    await user.click(open)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('removes a permission after a question that says who loses it', async () => {
+    const user = userEvent.setup()
+    const requests = loadChangingRole()
+    renderDetails()
+
+    await user.click(await screen.findByRole('button', { name: 'Remove permission people.read' }))
+    expect(screen.getByText('Remove the permission people.read from Support? Users who only have it from this role lose it.')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Remove permission people.read' })).toHaveFocus()
+    expect(requests).toEqual([])
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Remove permission people.read' })).not.toBeInTheDocument())
+    expect(requests).toEqual(['delete people.read'])
+    expect(screen.queryByText(/^Remove the permission/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Permissions' })).toHaveFocus()
+  })
+
+  it('asks one question at a time, and none while the api still answers one', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => (answer = resolve))
+    load()
+    server.use(
+      http.delete('/api/v1/roles/r1', async () => {
+        await waiting
+        return HttpResponse.json({ detail: 'There are users who have it' }, { status: 409 })
+      }),
+    )
+    renderDetails()
+
+    await user.click(await screen.findByRole('button', { name: 'Remove permission people.read' }))
+    await user.click(screen.getByRole('button', { name: 'Delete role' }))
+    expect(screen.queryByText(/^Remove the permission/)).not.toBeInTheDocument()
+    expect(screen.getByText('Delete the role Support?')).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Remove permission users.read' }))
+    expect(screen.queryByText(/^Remove the permission/)).not.toBeInTheDocument()
+    answer()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There are users who have it')
+    expect(screen.getByText('Delete the role Support?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove permission users.read' })) // now it is possible, without the error of the other one
+    expect(screen.getByText(/^Remove the permission users.read/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['people.read', 'Permissions', ['Users', 'Roles']],
+    ['roles.read', 'No access', ['People', 'Users']],
+  ])('updates the menu and the page after removing %s from a role that the user has, and continues at "%s"', async (permission, heading, menu) => {
+    const user = userEvent.setup()
+    let permissions = ['people.read', 'roles.manage', 'roles.read', 'users.read'] // the user has them all from this role
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions })),
+      http.get('/api/v1/roles/r1', () => (permissions.includes('roles.read') ? HttpResponse.json({ ...role, permissions }) : HttpResponse.json({}, { status: 403 }))),
+      http.delete('/api/v1/roles/r1/permissions/:permission', ({ params }) => {
+        permissions = permissions.filter((x) => x !== params.permission)
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderPage(<App />, '/roles/r1')
+
+    await user.click(await screen.findByRole('button', { name: `Remove permission ${permission}` }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    await vi.waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((x) => x.textContent)).toEqual(menu))
+    const shown = await screen.findByRole('heading', { name: heading })
+    await vi.waitFor(() => expect(shown).toHaveFocus())
   })
 
   it('has no button to change it without the permission to manage roles', async () => {

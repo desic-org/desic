@@ -27,4 +27,7 @@ public class PermissionsTests
             x.Length.Should().BeLessThanOrEqualTo(Permissions.MaxLength);
         });
     }
+
+    [Fact]
+    public void Descriptions_AreNotEmptyAndDifferent() => Permissions.Descriptions.Values.Should().OnlyHaveUniqueItems().And.NotContain(x => string.IsNullOrWhiteSpace(x));
 }

@@ -17,6 +17,7 @@ import { Home } from './Home'
 export interface PageProps {
   user: CurrentUser
   hasMenu: boolean // false when the user's permissions allow none of the pages in the menu
+  onOwnAccessChanged: () => void // loads the user with their permissions again; call it after every change that can be about the user's own access
   onPersonSaved: (person: Person) => void // gets the user's own person after each change, since the greeting shows its name, and dates use its locale and time zone
 }
 
