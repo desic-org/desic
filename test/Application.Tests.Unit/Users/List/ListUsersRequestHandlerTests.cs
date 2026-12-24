@@ -1,11 +1,17 @@
 using AwesomeAssertions;
+using Desic.Application.Authorization;
 using Desic.Application.Common.Models;
 using Desic.Application.Users;
+using Desic.Application.Users.Current;
 using Desic.Application.Users.List;
+using Desic.Domain.Authorization;
 using Desic.Domain.People;
+using Desic.Domain.Roles;
+using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace Desic.Application.Tests.Unit.Users.List;
 
@@ -71,6 +77,36 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         (await ListUsernames(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { IsActive = false, UsernameContains = "carol" } })).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("Editors", null, "alice", "carol")]
+    [InlineData("Editors", true, "carol")] // together with another filter
+    [InlineData("Support", null, "carol")]
+    [InlineData("Empty", null)]
+    [InlineData("Unknown", null)]
+    public async Task Handle_Role_OnlyUsersWhoHaveIt(string role, bool? isActive, params string[] expected)
+    {
+        // arrange
+        DbContext.Roles.AddRange(new Role { Id = 21.ToGuid(), Name = "Editors" }, new Role { Id = 22.ToGuid(), Name = "Support" }, new Role { Id = 23.ToGuid(), Name = "Empty" });
+        DbContext.UserRoles.AddRange(NewUserRole(31, userId: 1, roleId: 21), NewUserRole(32, userId: 2, roleId: 21), NewUserRole(33, userId: 1, roleId: 22));
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var usernames = await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ManageAccess), Filter = new UsersFilter { IsActive = isActive, Role = role } });
+
+        // assert
+        usernames.Should().Equal(expected);
+
+        static UserRole NewUserRole(int id, int userId, int roleId) => new() { Id = id.ToGuid(), RoleId = roleId.ToGuid(), UserId = userId.ToGuid() };
+    }
+
+    // also for a role that doesn't exist, which would otherwise show which names do
+    [Fact]
+    public async Task Handle_RoleWithoutPermissionToManageAccess_PermissionRequiredError()
+    {
+        var request = new ListUsersRequest { CurrentUser = CallerWith([.. Permissions.All.Except([Permissions.Users.ManageAccess])]), Filter = new UsersFilter { Role = "Unknown" } };
+        (await _handler.Handle(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(Permissions.Users.ManageAccess);
+    }
+
     // not with the database of the other tests, since that may already return the users ordered by id
     [Fact]
     public void OrderBy_EqualValues_OrderedById()
@@ -78,6 +114,20 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         var users = Enumerable.Range(1, 3).Reverse().Select(x => new User { PersonId = Guid.CreateVersion7(), Id = x.ToGuid(), Username = $"user-{x}" }).AsQueryable();
         users.OrderBy(new OrderingMethod<UsersOrderingProperty> { OrderBy = [new() { Property = UsersOrderingProperty.IsActive }] }).Select(x => x.Username).Should().Equal("user-1", "user-2", "user-3");
     }
+
+    // src/Api/README.md, "Deleted Items": every request for deleted items is logged
+    [Fact]
+    public async Task Handle_DeletedAndRoleWithoutPermissions_RefusedAndLogged()
+    {
+        var logger = new FakeLogger<ListUsersRequestHandler>();
+        var request = new ListUsersRequest { CurrentUser = CallerWith(), Filter = new UsersFilter { Deleted = DeletedItems.Include, Role = "Editors" } };
+
+        (await new ListUsersRequestHandler(logger, DbContext).Handle(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<PermissionRequiredError>();
+
+        logger.LatestRecord.Message.Should().Contain("may not read deleted User records");
+    }
+
+    private static CurrentUser CallerWith(params string[] permissions) => new(Id: Guid.CreateVersion7(), Username: "caller", Permissions: permissions.ToHashSet());
 
     private async Task<IEnumerable<string>> ListUsernames(ListUsersRequest request) => (await _handler.Handle(request, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Username);
 }

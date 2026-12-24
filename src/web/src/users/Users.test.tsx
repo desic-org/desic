@@ -122,6 +122,7 @@ describe('Users', () => {
 
   it.each<[string, (user: UserEvent) => Promise<void>, string, string]>([
     ['Username contains', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Username contains' }), 'ada'), 'UsernameContains=ada', 'Username contains: ada'],
+    ['Role', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Role' }), 'R&D team'), 'Role=R&D team', 'Role: R&D team'],
     ['Active', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Active' }), 'No'), 'IsActive=false', 'Active: No'],
     ['Deleted', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included'), 'Deleted=Include', 'Deleted: Included'],
     ['Created from', (user) => typeDay(user, 'Created from'), 'CreatedOnMin', 'Created from: 12/09/2026'],
@@ -135,12 +136,12 @@ describe('Users', () => {
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
-        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Deleted|(Created|Modified|Deleted)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
+        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Role|Deleted|(Created|Modified|Deleted)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
-    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted', 'users.manage-access'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
     expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -150,6 +151,24 @@ describe('Users', () => {
 
     expect(await screen.findByRole('cell', { name: `IsActive,CreatedOn false,true from 0 ${parameter}` })).toBeInTheDocument()
     expect(screen.getByText(badge)).toBeInTheDocument()
+  })
+
+  // the api would refuse it, and then the whole list is an error
+  it('ignores a role in the address without the permission to manage access', async () => {
+    const user = userEvent.setup()
+    const asked: string[] = []
+    server.use(
+      http.get('/api/v1/users', ({ request }) => {
+        asked.push(new URL(request.url).search)
+        return HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })
+      }),
+    )
+    renderPage(<Users {...pageProps(['users.read-deleted', 'roles.read'])} />, '/users?role=Support')
+
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    expect(within(screen.getByRole('combobox', { name: 'Filter by' })).queryByRole('option', { name: 'Role' })).not.toBeInTheDocument()
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).not.toContain('Support')
   })
 
   it('keeps the order of several columns in the address, and shows the previous order again when going back', async () => {

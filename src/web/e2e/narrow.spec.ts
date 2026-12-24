@@ -152,6 +152,8 @@ test('no page about a user is wider than a phone, also with a long username', as
   await page.getByRole('combobox', { name: 'Role' }).click()
   await expectFits(page, page.getByRole('listbox', { name: 'Role choices' }))
 
+  await page.goto(`/users?role=${roleName}`)
+  await expectFits(page, page.getByRole('link', { name: username }))
   await page.goto(`/users/${id}`)
   await expectFits(page, page.getByRole('button', { name: 'Delete user' }))
   await page.getByRole('button', { name: 'Delete user' }).click()

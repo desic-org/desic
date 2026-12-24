@@ -35,6 +35,8 @@ export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
   const name = role?.name ?? 'Role' // until it is loaded
   const canChange = can('roles.manage') && role !== undefined && !role.isSystem && !role.deleted
 
+  const canSeeUsers = can('users.read') && can('users.manage-access') && !role?.deleted // the filter goes by the name, which another role can have now
+
   function onPermissionsChanged() {
     reload()
     onOwnAccessChanged() // the user can have this role themselves, which the site doesn't know
@@ -86,14 +88,19 @@ export function RoleDetails({ user, onOwnAccessChanged }: PageProps) {
             <ItemId id={role.id} />
           </dl>
           {role.isSystem && <p>This role has every permission, and can't be changed or deleted.</p>}
-          {canChange && (
+          {(canChange || canSeeUsers) && (
             <div className="actions">
-              {etag && (
+              {canChange && etag && (
                 <Link className="button" to={`/roles/${id}/edit`} state={{ fromParent: true, listSearch } satisfies PageState}>
                   Edit
                 </Link>
               )}
-              {asking !== 'delete' && (
+              {canSeeUsers && (
+                <Link className="button" to={`/users?${new URLSearchParams({ role: role.name })}`}>
+                  Users with this role
+                </Link>
+              )}
+              {canChange && asking !== 'delete' && (
                 <button id="delete" className="danger" onClick={() => ask({ buttonId: 'delete', confirmLabel: 'Delete', text: `Delete the role ${name}?`, onConfirm: remove })}>
                   Delete role
                 </button>

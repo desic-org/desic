@@ -49,12 +49,12 @@ public class CommonFilterTests
 
         filter.ToString().Should().Be($"UsersFilter {{ Id = [{1.ToGuid()}, {2.ToGuid()}], CreatedById = [{3.ToGuid()}], CreatedByTypeKey = [user, proc], CreatedOnMax = 2026-12-10T15:05:00.0000001Z, CreatedOnMin = 2026-12-09T15:05:00.0000001Z, "
             + $"ModifiedById = [{4.ToGuid()}], ModifiedByTypeKey = [labl], ModifiedOnMax = 2026-12-12T15:05:00.0000001Z, ModifiedOnMin = 2026-12-11T15:05:00.0000001Z, "
-            + $"Deleted = Only, DeletedById = [{5.ToGuid()}], DeletedByTypeKey = [user], DeletedOnMax = 2026-12-14T15:05:00.0000001Z, DeletedOnMin = 2026-12-13T15:05:00.0000001Z, IsActive = True, Username = , UsernameContains =  }}");
+            + $"Deleted = Only, DeletedById = [{5.ToGuid()}], DeletedByTypeKey = [user], DeletedOnMax = 2026-12-14T15:05:00.0000001Z, DeletedOnMin = 2026-12-13T15:05:00.0000001Z, IsActive = True, Role = , Username = , UsernameContains =  }}");
     }
 
     [Fact]
     public void ToString_NothingSet_NoValues()
-        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedById = , CreatedByTypeKey = , CreatedOnMax = , CreatedOnMin = , ModifiedById = , ModifiedByTypeKey = , ModifiedOnMax = , ModifiedOnMin = , Deleted = Exclude, DeletedById = , DeletedByTypeKey = , DeletedOnMax = , DeletedOnMin = , IsActive = , Username = , UsernameContains =  }");
+        => new UsersFilter().ToString().Should().Be("UsersFilter { Id = , CreatedById = , CreatedByTypeKey = , CreatedOnMax = , CreatedOnMin = , ModifiedById = , ModifiedByTypeKey = , ModifiedOnMax = , ModifiedOnMin = , Deleted = Exclude, DeletedById = , DeletedByTypeKey = , DeletedOnMax = , DeletedOnMin = , IsActive = , Role = , Username = , UsernameContains =  }");
 
     private static Type GetFilter(Type entity)
     {

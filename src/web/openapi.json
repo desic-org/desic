@@ -3413,6 +3413,14 @@
             }
           },
           {
+            "name": "Role",
+            "in": "query",
+            "description": "If non-null only the users who have the role with this name, ignoring case. Needs the permission users.manage-access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "Username",
             "in": "query",
             "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",

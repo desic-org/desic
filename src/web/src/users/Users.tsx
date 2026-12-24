@@ -21,6 +21,9 @@ const filters: FilterOf<'/v1/users'>[] = [
   ...modifiedFilters,
 ]
 
+// only for who may manage access, because it shows who has which role: the api refuses it otherwise; the page of a role links to it
+const roleFilter = { kind: 'text', label: 'Role', property: 'Role' } as const satisfies FilterOf<'/v1/users'>
+
 // can be sorted by several columns (the api doesn't accept more than three); a username links to the page of the user
 export function Users({ user }: PageProps) {
   return (
@@ -28,7 +31,7 @@ export function Users({ user }: PageProps) {
       canReadDeleted={user.permissions.includes('users.read-deleted')}
       cards
       columns={columns}
-      filters={filters}
+      filters={user.permissions.includes('users.manage-access') ? [roleFilter, ...filters] : filters}
       heading="Users"
       maxOrderCount={3}
       name="users"

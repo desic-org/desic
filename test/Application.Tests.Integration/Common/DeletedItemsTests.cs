@@ -21,6 +21,7 @@ using Desic.Domain.People;
 using Desic.Domain.PhoneNumbers;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
+using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
@@ -72,6 +73,49 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         // assert
         items.Select(x => x.DisplayName).Should().Equal(expected.Select(x => $"Name of {x}"));
         items.Select(x => x.UserId).Should().Equal(expected.Select(x => (Guid?)ids[x])); // also without users.read-deleted
+    }
+
+    // the name of a role finds who has the role with that name now; its deleted users still have the roles that they had when they were deleted
+    [Theory]
+    [InlineData(DeletedItems.Exclude, "ROLE-support", "role-present")]
+    [InlineData(DeletedItems.Include, "ROLE-support", "role-deleted", "role-present")]
+    [InlineData(DeletedItems.Only, "ROLE-support", "role-deleted")]
+    [InlineData(DeletedItems.Include, "role-unknown")]
+    public async Task ListUsersRequestSend_RoleWithOtherCapitals_OnlyUsersWhoHaveIt(DeletedItems deleted, string role, params string[] expected)
+    {
+        // arrange
+        if (!await Load(x => x.Roles.AnyAsync(r => r.Name == "role-support", Ct))) // the cases use the same users
+        {
+            // a deleted role with the same name, which only a deleted user still has
+            var previousRoleId = await AddRole("role-support");
+            await GiveRole(await AddUserOnce("role-previous"), previousRoleId);
+            await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce("role-previous") });
+            (await Send(new DeleteRoleRequest { Id = previousRoleId })).IsSuccess.Should().BeTrue();
+
+            var roleId = await AddRole("role-support");
+            foreach (var username in new[] { "role-present", "role-deleted", "role-taken-away" }) await GiveRole(await AddUserOnce(username), roleId);
+            await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce("role-deleted") });
+            var takenAwayId = await AddUserOnce("role-taken-away");
+            await Change(async x => x.UserRoles.Remove(await x.UserRoles.SingleAsync(r => r.UserId == takenAwayId, Ct)));
+            await GiveRole(await AddUserOnce("role-other"), await AddRole("role-other"));
+        }
+
+        // act
+        var result = (await Send(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted), Filter = new UsersFilter { Deleted = deleted, Role = role }, Pagination = new Pagination { IncludeTotalCount = true } })).Value;
+
+        // assert
+        result.Items.Select(x => x.Username).Should().Equal(expected);
+        result.TotalCount.Should().Be(expected.Length);
+    }
+
+    [Theory]
+    [InlineData(DeletedItems.Exclude, Permissions.Users.ReadDeleted, Permissions.Users.ManageAccess)]
+    [InlineData(DeletedItems.Include, Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted)]
+    [InlineData(DeletedItems.Only, Permissions.Users.ManageAccess, Permissions.Users.ReadDeleted)]
+    public async Task ListUsersRequestSend_RoleWithoutPermission_PermissionRequiredError(DeletedItems deleted, string permission, string missing)
+    {
+        var request = new ListUsersRequest { CurrentUser = CallerWith(permission), Filter = new UsersFilter { Deleted = deleted, Role = SystemRoles.Administrator.Name } };
+        (await Send(request)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(missing);
     }
 
     // a unique index on the name allows this, because it only has the roles that aren't deleted
@@ -290,6 +334,12 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         });
         return id;
     }
+
+    private Task GiveRole(Guid userId, Guid roleId) => Change(x =>
+    {
+        x.UserRoles.Add(new UserRole { Id = Guid.CreateVersion7(), RoleId = roleId, UserId = userId });
+        return Task.CompletedTask;
+    });
 
     private async Task<Guid> AddContactDetailsAndRemoveSome(Guid userId)
     {

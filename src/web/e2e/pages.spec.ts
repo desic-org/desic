@@ -328,7 +328,7 @@ test('an administrator can change, disable, enable and delete a user', async ({ 
   await expect(page.getByRole('button', { name: 'Delete user' })).toHaveCount(0)
 })
 
-test('an administrator can give a user a role and a permission, and take them away', async ({ page }) => {
+test('an administrator can give a user a role and a permission, find the user by the role, and take them away', async ({ page }) => {
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   const username = `e2e-${randomUUID()}`
@@ -354,6 +354,29 @@ test('an administrator can give a user a role and a permission, and take them aw
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(row.getByRole('cell', { name: '[Direct], Administrator' })).toBeVisible()
   await expectAccessible(page)
+
+  // the page of the role leads to exactly the users who have it, also with a name that an address can't have as it is
+  const roleName = `e2e R&D + 100% ${randomUUID()}`
+  const roleId = await page.evaluate(async (name) => (await fetch('/api/v1/roles', { body: JSON.stringify({ name }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })).headers.get('Entity-Id'), roleName)
+  await page.goto(`/roles/${roleId}`)
+  await page.getByRole('link', { name: 'Users with this role' }).click()
+  await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeFocused()
+  await expect(page.getByText('No users match your filters')).toBeVisible()
+  await page.goto(`/users/${id}/access`)
+  await page.getByRole('button', { name: 'Add role' }).click()
+  await page.getByRole('combobox', { name: 'Role' }).fill(roleName)
+  await page.getByRole('option', { name: roleName }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('table', { name: 'Roles' }).getByRole('link', { name: roleName }).click()
+  await page.getByRole('link', { name: 'Users with this role' }).click()
+  await expect(page.getByRole('button', { name: `Remove filter Role: ${roleName}` })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('link')).toHaveText([username])
+  await expectAccessible(page)
+  await page.getByRole('link', { name: username }).click()
+  await page.getByRole('link', { name: 'Access', exact: true }).click()
+  await page.getByRole('button', { name: `Remove role ${roleName}` }).click()
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByRole('button', { name: `Remove role ${roleName}` })).toHaveCount(0) // the page asks one question at a time
 
   await page.getByRole('button', { name: 'Remove role Administrator' }).click()
   await expect(page.getByText(`Remove the role Administrator from ${username}?`)).toBeFocused()
