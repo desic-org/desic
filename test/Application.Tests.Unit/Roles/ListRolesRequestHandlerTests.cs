@@ -62,5 +62,21 @@ public class ListRolesRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         (await ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = "EDITOR" } })).Should().Equal("Editor", "Editor in chief");
     }
 
+    [Fact]
+    public async Task Handle_OrderedByNameMatch_BestMatchesFirst()
+    {
+        // arrange
+        string[] names = ["Copy editor", "Subeditor", "Assistant editor", "Editor at large"];
+        DbContext.Roles.AddRange(names.Select((name, i) => new Role { Id = (i + 10).ToGuid(), Name = name }));
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act and assert
+        (await List("editor", RolesOrderingProperty.NameMatch, RolesOrderingProperty.Name)).Should().Equal("Editor", "Editor at large", "Editor in chief", "Assistant editor", "Copy editor", "Subeditor");
+        (await List(null, RolesOrderingProperty.NameMatch)).Should().Equal("Assistant editor", "Copy editor", "Editor", "Editor at large", "Editor in chief", "Subeditor", "Viewer"); // without a text it is the order by name
+
+        Task<IEnumerable<string>> List(string? text, params RolesOrderingProperty[] properties)
+            => ListNames(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = text }, OrderingMethod = new() { OrderBy = [.. properties.Select(x => new OrderBy<RolesOrderingProperty> { Property = x })] } });
+    }
+
     private async Task<IEnumerable<string>> ListNames(ListRolesRequest request) => (await _handler.Handle(request, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);
 }

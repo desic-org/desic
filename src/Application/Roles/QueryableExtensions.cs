@@ -14,8 +14,9 @@ public static class QueryableExtensions
         return result;
     }
 
-    public static IOrderedQueryable<Role> OrderBy(this IQueryable<Role> source, IOrderingMethod<RolesOrderingProperty> orderingMethod)
-        => new RolesOrderer().ApplyOrderingMethod(source, orderingMethod);
+    // the filter is the one that was applied: the order by NameMatch needs its text
+    public static IOrderedQueryable<Role> OrderBy(this IQueryable<Role> source, IOrderingMethod<RolesOrderingProperty> orderingMethod, RolesFilter filter)
+        => new RolesOrderer(filter.NameContains).ApplyOrderingMethod(source, orderingMethod);
 
     public static IQueryable<RoleView> SelectToView(this IQueryable<Role> source)
         => source.Select(x => new RoleView(x) { Name = x.Name });

@@ -60,6 +60,18 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     }
 
     [Fact]
+    public async Task List_OrderedByNameMatchAndName_RoleWithExactlyTheTextFirst()
+    {
+        foreach (var name in new[] { "A helpdesk", "B helpdesk", "C helpdesk", "D helpdesk", "E helpdesk", "Helpdesk managers", "Helpdesk" })
+            (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name }), output: Output)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ListRolesResult>(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?NameContains=HELPDESK&OrderBy=NameMatch&OrderBy=Name&Count=5"), output: Output);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Items.Select(x => x.Name).Should().Equal("Helpdesk", "Helpdesk managers", "A helpdesk", "B helpdesk", "C helpdesk");
+    }
+
+    [Fact]
     public async Task List_InvalidOrdering_Status400() => (await Send(HttpMethod.Get, $"{RequestUri}?orderBy=Name&asc=true&asc=false")).Should().Be(HttpStatusCode.BadRequest);
 
     [Fact]

@@ -612,8 +612,11 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
-        /** @enum {unknown} */
-        RolesOrderingProperty: "Name" | "CreatedOn" | "DeletedOn" | "Id" | "ModifiedOn";
+        /**
+         * @description NameMatch puts the best matches for NameContains first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others, ignoring case. Add Name to order the names within these groups. Without NameContains it is the same as Name
+         * @enum {unknown}
+         */
+        RolesOrderingProperty: "Name" | "CreatedOn" | "DeletedOn" | "Id" | "ModifiedOn" | "NameMatch";
         RoleView: {
             name: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];

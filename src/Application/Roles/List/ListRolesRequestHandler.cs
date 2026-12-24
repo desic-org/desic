@@ -24,7 +24,7 @@ public sealed class ListRolesRequestHandler(ILogger<ListRolesRequestHandler> log
 
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = roles.Value.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
+        var query = roles.Value.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod, filter: request.Filter).SelectToView();
         return await query.ToListResultAsync<RoleView, ListRolesResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

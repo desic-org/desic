@@ -3,6 +3,7 @@ using Desic.Application.Common;
 using Desic.Application.Common.Models;
 using Desic.Application.Users;
 using Desic.Application.Users.List;
+using Desic.Domain.Users;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
@@ -72,6 +73,10 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
         var result = await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { UsernameContains = TestUsers.User01Active.Username.ToUpperInvariant() } });
         result.Value.Items.Should().ContainSingle().Which.Id.Should().Be(TestUsers.User01Active.Id);
     }
+
+    [Fact]
+    public async Task ListUsersRequestSend_UsernameContainsTooLong_ValidationError()
+        => (await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { UsernameContains = new string('a', User.MaxLengthUsername + 1) } })).Error.Should().BeOfType<ValidationError>();
 
     [Fact]
     public async Task ListUsersRequestSend_SamePropertyTwice_ValidationError()

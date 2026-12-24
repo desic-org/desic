@@ -172,6 +172,8 @@ A value that is present is set and then belongs to the identity provider; a clai
 
 Most lists can be ordered with `OrderBy`, e.g. `?OrderBy=CreatedOn&Asc=false` for the newest first. The OpenAPI document has the values for each list. Without `Asc` the order is ascending. For more than one value, at most three, repeat both parameters: `?OrderBy=IsActive&Asc=false&OrderBy=Username&Asc=true` returns the active users first, and orders the users within each group by username.
 
+The list of roles can put the best matches for its filter `NameContains` first, e.g. to suggest a few while someone is typing: `?NameContains=support&OrderBy=NameMatch&OrderBy=Name&Count=5`. `NameMatch` makes four groups, ignoring capitals: names that are exactly the text, names that start with it, names with a later word that starts with it (so with a space before it), and all others. `Name` then orders the names within each group. Without `NameContains` it is the same as `Name`.
+
 Items for which all these values are the same also have a fixed order, so each item is on exactly one page, unless something changes between the requests (see [Dates](#dates)). Don't rely on what that order is: usually it is the one of their ids, and each database orders ids in its own way.
 
 ## Filters of Lists
@@ -179,6 +181,8 @@ Items for which all these values are the same also have a fixed order, so each i
 The lists of users, people, roles and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, and filter those by when and by whom they were deleted, see [Deleted Items](#deleted-items).
 
 The list of users can also be filtered by a role that they have (`Role`): its exact name, ignoring capitals. This shows who has which role, so it needs the permission `users.read-access` as well as `users.read`, otherwise it is a 403. A name that no role has is an empty list, also when a role was renamed. Together with `Deleted` it also finds the users who had the role when they were deleted, but not by the name of a role that was deleted itself.
+
+The filters that search in a text (`NameContains`, and `UsernameContains` for users) ignore capitals. A text that is longer than any name is a 400.
 
 The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
 

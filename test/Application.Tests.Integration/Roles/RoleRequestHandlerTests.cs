@@ -44,6 +44,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     [InlineData(RolesOrderingProperty.Id)]
     [InlineData(RolesOrderingProperty.ModifiedOn)]
     [InlineData(RolesOrderingProperty.Name)]
+    [InlineData(RolesOrderingProperty.NameMatch)] // all names start with the text, so ordered by id
     public async Task ListRolesRequestSend_OnePerPage_EveryRoleReturnedOnceInOrder(RolesOrderingProperty property)
     {
         // arrange: roles with the same dates, added in (about) the order of their ids, because a database can return equal ones in the order in which they were added, which is then not the expected one
@@ -80,6 +81,55 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
             return [.. (await Run(x => x.Send(request, TestContext.Current.CancellationToken))).Value.Items.Select(x => x.Name)];
         }
     }
+
+    // expected: one name of each group, or the first ones within a group by name; other databases order names with accents in another way
+    // the order by name alone is another one in every case, so that a group that is wrong is noticed
+    [Theory]
+    [InlineData("nmsupport", new[] { "Nmsupport", "Nmsupport managers", "Accounting nmsupport", "Billing nmsupport", "Customer nmsupport" }, new[] { "Desk nmsupport", "Europe nmsupport", "Help/nmsupport" })]
+    [InlineData("NMTEAM", new[] { "nmteam", "Nmteam leaders", "A nmteam", "An/nmteam" }, new string[0])]
+    [InlineData("nm%a", new[] { "nm%a", "nm%a more", "nmya nm%a", "nmxa/nm%a" }, new string[0])] // the last two would be in the second group if % meant anything, and the same for _ and [cd]
+    [InlineData("nm_b", new[] { "nm_b", "nm_b more", "nmyb nm_b", "nmxb/nm_b" }, new string[0])]
+    [InlineData("nm[cd]", new[] { "nm[cd]", "nm[cd] more", "nmd nm[cd]", "nmc/nm[cd]" }, new string[0])]
+    [InlineData("nméquipe", new[] { "NMÉquipe", "NMÉquipe b", "Cette nméquipe", "Avant/nméquipe" }, new string[0])]
+    [InlineData("NMÉCOLE", new[] { "nmécole", "Nmécole b", "Cette nmÉcole", "Avant/nmécole" }, new string[0])]
+    [InlineData("nmİzmir", new[] { "nmİzmir", "nmİzmir b", "Team in nmİzmir", "A team/nmİzmir" }, new string[0])] // the lowercase of this letter isn't the same everywhere
+    public async Task ListRolesRequestSend_OrderedByNameMatch_BestMatchesFirst(string text, string[] expected, string[] others)
+    {
+        // arrange: in another order than the expected one, because a database can return equal ones in the order in which they were added
+        foreach (var name in others.Concat(expected).Reverse()) (await SendCreate(name)).IsSuccess.Should().BeTrue();
+        var request = new ListRolesRequest
+        {
+            CurrentUser = TestCallers.Nobody,
+            Filter = new RolesFilter { NameContains = text },
+            OrderingMethod = new() { OrderBy = [new() { Property = RolesOrderingProperty.NameMatch }, new() { Property = RolesOrderingProperty.Name }] },
+            Pagination = new Pagination { Count = 5, IncludeTotalCount = true },
+        };
+
+        // act
+        var result = await Run(x => x.Send(request, TestContext.Current.CancellationToken));
+
+        // assert
+        result.Value.Items.Select(x => x.Name).Should().Equal(expected);
+        result.Value.TotalCount.Should().Be(expected.Length + others.Length);
+    }
+
+    // both are the order by name then, and SQL Server refuses the same order twice
+    [Fact]
+    public async Task ListRolesRequestSend_OrderedByNameMatchAndNameWithoutText_OrderedByName()
+    {
+        foreach (var name in new[] { "nmwithout b", "nmwithout a" }) (await SendCreate(name)).IsSuccess.Should().BeTrue();
+        (await List(RolesOrderingProperty.NameMatch, RolesOrderingProperty.Name)).Should().ContainInOrder("nmwithout a", "nmwithout b").And.Equal(await List(RolesOrderingProperty.Name));
+
+        async Task<List<string>> List(params RolesOrderingProperty[] properties)
+        {
+            var request = new ListRolesRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [.. properties.Select(x => new OrderBy<RolesOrderingProperty> { Property = x })] }, Pagination = new Pagination { Count = 100 } };
+            return [.. (await Run(x => x.Send(request, TestContext.Current.CancellationToken))).Value.Items.Select(x => x.Name)];
+        }
+    }
+
+    [Fact]
+    public async Task ListRolesRequestSend_NameContainsTooLong_ValidationError()
+        => (await Run(x => x.Send(new ListRolesRequest { CurrentUser = TestCallers.Nobody, Filter = new RolesFilter { NameContains = new string('a', Role.MaxLengthName + 1) } }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<ValidationError>();
 
     [Fact]
     public async Task ListRolesRequestSend_NameWithOtherCapitals_RoleFound()

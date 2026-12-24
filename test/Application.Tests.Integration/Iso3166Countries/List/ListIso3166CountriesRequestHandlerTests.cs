@@ -1,7 +1,9 @@
 ﻿using AwesomeAssertions;
+using Desic.Application.Common;
 using Desic.Application.Common.Models;
 using Desic.Application.Iso3166Countries;
 using Desic.Application.Iso3166Countries.List;
+using Desic.Domain.Iso3166Countries;
 using Desic.Testing.Integration.Db;
 using DispatchR;
 using Microsoft.Extensions.DependencyInjection;
@@ -128,6 +130,13 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
     [InlineData("ÅLAND", "Åland Islands")]
     public async Task ListIso3166CountriesRequestSend_NameContainsOtherCapitals_CountryFound(string text, string expectedName)
         => (await GetNames(new Iso3166CountriesFilter { NameContains = text })).Should().Equal(expectedName);
+
+    [Fact]
+    public async Task ListIso3166CountriesRequestSend_NameContainsTooLong_ValidationError()
+    {
+        var request = new ListIso3166CountriesRequest { Filter = new Iso3166CountriesFilter { NameContains = new string('a', Iso3166Country.MaxLengthName + 1) } };
+        (await ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<ValidationError>();
+    }
 
     private async Task<IEnumerable<string>> GetNames(Iso3166CountriesFilter filter)
         => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListIso3166CountriesRequest { Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Name);

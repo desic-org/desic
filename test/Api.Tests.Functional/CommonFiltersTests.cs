@@ -118,6 +118,19 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     public async Task List_InvalidValues_Status400KeyedByFilter(string query)
         => AssertInvalid(await Send($"/v1/roles?{query}"), filter: query[..query.IndexOfAny(['=', '['])], because: query);
 
+    // longer than any name; without a limit, SQL Server gives an error for a text of more than about 4,000 characters
+    [Theory]
+    [InlineData("/v1/iso3166-countries", "NameContains", 100)]
+    [InlineData("/v1/people", "NameContains", 200)]
+    [InlineData("/v1/roles", "NameContains", 100)]
+    [InlineData("/v1/users", "UsernameContains", 100)]
+    public async Task List_TextToSearchTooLong_Status400KeyedByFilter(string uri, string filter, int maximumLength)
+    {
+        (await Send($"{uri}?{filter}={new string('a', maximumLength)}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        AssertInvalid(await Send($"{uri}?{filter}={new string('a', maximumLength + 1)}"), filter, because: uri);
+        AssertInvalid(await Send($"{uri}?{filter}={new string('a', 5000)}"), filter, because: uri);
+    }
+
     [Theory]
     [InlineData(50, HttpStatusCode.OK)]
     [InlineData(51, HttpStatusCode.BadRequest)]

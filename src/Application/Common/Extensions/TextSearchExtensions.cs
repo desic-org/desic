@@ -24,6 +24,21 @@ internal static class TextSearchExtensions
         return source.Where(Expression.Lambda<Func<T, bool>>(condition, item));
     }
 
+    // how well an item matches the text, to put the best matches first in the order of a list that is searched with WhereContains, ignoring capitals in the same way:
+    // 1 when the property is exactly the text, 2 when it starts with it, 3 when a later word does (so with a space before it), and 4 for all others
+    public static Expression<Func<T, int>> GetMatchGroup<T>(string text, Expression<Func<T, string>> property)
+    {
+        var lower = text.ToLowerInvariant();
+        var word = $" {text}";
+        var lowerWord = $" {lower}";
+#pragma warning disable CA1304, CA1310, CA1311, CA1862 // see WhereContains
+        Expression<Func<string, int>> group = Ascii.IsValid(text)
+            ? x => x.ToLower() == lower ? 1 : x.ToLower().StartsWith(lower) ? 2 : x.ToLower().Contains(lowerWord) ? 3 : 4
+            : x => x == text || x.ToLower() == lower ? 1 : x.StartsWith(text) || x.ToLower().StartsWith(lower) ? 2 : x.Contains(word) || x.ToLower().Contains(lowerWord) ? 3 : 4;
+#pragma warning restore CA1304, CA1310, CA1311, CA1862
+        return Expression.Lambda<Func<T, int>>(Replace(group.Body, group.Parameters[0], property.Body), property.Parameters);
+    }
+
     private static Expression Replace(Expression body, ParameterExpression parameter, Expression replacement)
         => new ParameterReplacer(parameter, replacement).Visit(body);
 

@@ -5252,8 +5252,10 @@
           "CreatedOn",
           "DeletedOn",
           "Id",
-          "ModifiedOn"
-        ]
+          "ModifiedOn",
+          "NameMatch"
+        ],
+        "description": "NameMatch puts the best matches for NameContains first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others, ignoring case. Add Name to order the names within these groups. Without NameContains it is the same as Name"
       },
       "RoleView": {
         "required": [
