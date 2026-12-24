@@ -282,6 +282,52 @@ test('changing the own time zone changes the times on the pages without signing 
   }
 })
 
+test('an administrator can change, disable, enable and delete a user', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `e2e-${randomUUID()}`
+  const { id } = await createUser(page, username)
+  await page.goto(`/users/${id}`)
+
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Edit user', level: 1 })).toBeFocused()
+  await expect(page.getByLabel('Username')).toHaveValue(username)
+  await expectAccessible(page)
+  await page.getByLabel('Username').fill(`${username}-new`)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name: `${username}-new`, level: 1 })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Disable' }).click()
+  await expect(page.getByText(/^Disable e2e-/)).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Disable' }).click()
+  await expect(page.getByRole('button', { name: 'Enable' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expectAccessible(page)
+
+  // only a real browser takes the focus away from a button that is disabled
+  await page.route(`**/api/v1/users/${id}/disabled`, (route) => route.fulfill({ contentType: 'application/problem+json', json: { detail: 'Refused by the test' }, status: 403 }))
+  await page.getByRole('button', { name: 'Enable' }).click()
+  await expect(page.getByRole('alert')).toContainText('Refused by the test')
+  await expect(page.getByRole('button', { name: 'Enable' })).toBeFocused()
+  await expectAccessible(page)
+  await page.unroute(`**/api/v1/users/${id}/disabled`)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Disable' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Delete user' }).click()
+  await expect(page.getByText(/^Delete e2e-/)).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page).toHaveURL(/\/users$/)
+  await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeFocused()
+  await page.goto(`/users/${id}`)
+  await expect(page.getByText(/^Deleted on/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete user' })).toHaveCount(0)
+})
+
 test('an administrator can add a role, change its permissions, rename it and delete it, but not the Administrator role', async ({ page }) => {
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })

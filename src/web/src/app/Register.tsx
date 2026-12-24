@@ -3,6 +3,7 @@ import { ApiError, postApi } from '../api'
 import { RegisterUser } from '../api-rules'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { getBrowserTimeZone } from '../shared/forms/choices'
+import { usernamePatternText } from '../shared/forms/fieldProblems'
 import { RequiredNote } from '../shared/forms/RequiredNote'
 import { TextField } from '../shared/forms/TextField'
 import { PageHeading } from '../shared/PageHeading'
@@ -49,7 +50,7 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
           label="Username"
           description={`At least ${RegisterUser.username.minLength} characters: letters, digits, and . _ - between them`}
           error={usernameError}
-          patternText="can only have letters (a-z), digits, and . _ - between them"
+          patternText={usernamePatternText}
           rules={RegisterUser.username}
           value={username}
           onChange={setUsername}

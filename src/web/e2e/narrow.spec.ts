@@ -116,6 +116,21 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('form', { name: 'Edit your contact details' }))
 })
 
+test('no page about a user is wider than a phone, also with a long username', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // User.MaxLengthUsername
+  const { id } = await createUser(page, username)
+
+  await page.goto(`/users/${id}`)
+  await expectFits(page, page.getByRole('button', { name: 'Delete user' }))
+  await page.getByRole('button', { name: 'Delete user' }).click()
+  await expectFits(page, page.getByText(/^Delete u/))
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+  await expectFits(page, page.getByRole('form', { name: 'Edit user' }))
+})
+
 test('no page about roles is wider than a phone, also with a long name', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 })
   await signIn(page, administrator)

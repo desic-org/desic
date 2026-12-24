@@ -16,7 +16,8 @@
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
 - [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
-  - [ ] Users: create, edit, disable, enable and delete them
+  - [x] Users: edit, disable, enable and delete them
+  - [ ] Users: create them
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now
   - [x] Roles: create, rename and delete them, and change their permissions
   - [ ] The roles and direct permissions of a user
