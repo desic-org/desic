@@ -17,9 +17,9 @@ group('filters', () => {
   })
 
   it.each([
-    ['en-US', '2026-12-09', 'Created from: Dec 9, 2026'],
-    ['en-US', '2026-12-09T14:30', 'Created from: Dec 9, 2026, 2:30 PM'],
-    ['nl-NL', '2026-12-09T00:05', 'Created from: 9 dec 2026, 00:05'],
+    ['en-US', '2026-12-09', 'Created from: 12/09/2026'],
+    ['en-US', '2026-12-09T14:30', 'Created from: 12/09/2026, 02:30 PM'],
+    ['nl-NL', '2026-12-09T00:05', 'Created from: 09-12-2026, 00:05'],
   ])('describe a day or time in the format of the user (%s), without converting it', (locale, value, expected) => {
     expect(describe(createdFilters[0], value, createDateFormats({ locale, timeZone: 'Pacific/Kiritimati' }))).toBe(expected)
   })

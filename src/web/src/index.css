@@ -515,6 +515,11 @@ td {
   }
 }
 
+/* every digit is as wide as the others, also in a font where they aren't */
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 /* the header of a column that can be sorted; the arrow always takes up space, so the columns don't move when it appears */
 .sort {
   padding: 0;

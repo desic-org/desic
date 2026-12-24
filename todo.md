@@ -16,7 +16,6 @@
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
 - [ ] Improve the lists and the pages of items in the frontend
-  - [ ] Show dates with the same length everywhere: only digits, always two for the day, month, hour and minute. The locale of the user still decides the order of day and month, and whether to use AM/PM
   - [ ] Let the user choose the page size of a list, e.g. 10, 25, 50 or 100 (the most that the api allows for people and users)
   - [ ] Add a shared button that copies a value, for what people copy often: email addresses, phone numbers and ids
   - [ ] Make the link to an item look less odd in a list, e.g. the name of a person. Try another style before an icon in a column of its own, which takes space on a phone. Clicking the rest of the row does nothing, so that values are easy to copy

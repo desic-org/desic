@@ -124,12 +124,12 @@ describe('Users', () => {
     ['Username contains', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Username contains' }), 'ada'), 'UsernameContains=ada', 'Username contains: ada'],
     ['Active', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Active' }), 'No'), 'IsActive=false', 'Active: No'],
     ['Deleted', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included'), 'Deleted=Include', 'Deleted: Included'],
-    ['Created from', (user) => typeDay(user, 'Created from'), 'CreatedOnMin', 'Created from: Dec 9, 2026'],
-    ['Created until', (user) => typeDay(user, 'Created until'), 'CreatedOnMax', 'Created until: Dec 9, 2026'],
-    ['Modified from', (user) => typeDay(user, 'Modified from'), 'ModifiedOnMin', 'Modified from: Dec 9, 2026'],
-    ['Modified until', (user) => typeDay(user, 'Modified until'), 'ModifiedOnMax', 'Modified until: Dec 9, 2026'],
-    ['Deleted from', (user) => typeDay(user, 'Deleted from'), 'Deleted=Only,DeletedOnMin', 'Deleted from: Dec 9, 2026'],
-    ['Deleted until', (user) => typeDay(user, 'Deleted until'), 'Deleted=Only,DeletedOnMax', 'Deleted until: Dec 9, 2026'],
+    ['Created from', (user) => typeDay(user, 'Created from'), 'CreatedOnMin', 'Created from: 12/09/2026'],
+    ['Created until', (user) => typeDay(user, 'Created until'), 'CreatedOnMax', 'Created until: 12/09/2026'],
+    ['Modified from', (user) => typeDay(user, 'Modified from'), 'ModifiedOnMin', 'Modified from: 12/09/2026'],
+    ['Modified until', (user) => typeDay(user, 'Modified until'), 'ModifiedOnMax', 'Modified until: 12/09/2026'],
+    ['Deleted from', (user) => typeDay(user, 'Deleted from'), 'Deleted=Only,DeletedOnMin', 'Deleted from: 12/09/2026'],
+    ['Deleted until', (user) => typeDay(user, 'Deleted until'), 'Deleted=Only,DeletedOnMax', 'Deleted until: 12/09/2026'],
   ])('filters by %s, keeps the order of several columns, and starts at the first page', async (label, enter, parameter, badge) => {
     const user = userEvent.setup()
     server.use(

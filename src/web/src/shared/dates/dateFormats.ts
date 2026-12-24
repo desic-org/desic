@@ -15,17 +15,21 @@ function known(options: DateSettings, value?: string | null): string | undefined
   }
 }
 
-// short: shown on the page; full: with the time zone
+// only digits, always as many, so that the dates of a column are below each other; the locale decides their order and whether to use AM/PM
+const day = { day: '2-digit', month: '2-digit', year: 'numeric' } as const
+const time = { hour: '2-digit', minute: '2-digit' } as const
+
+// short: shown on the page; full: with the name of the month and the time zone
 export function createDateFormats({ locale, timeZone }: DateSettings) {
   const knownLocale = known({ locale }, locale)
   const zone = { timeZone: known({ timeZone }, timeZone) }
-  const short = new Intl.DateTimeFormat(knownLocale, { dateStyle: 'medium', timeStyle: 'short', ...zone })
+  const short = new Intl.DateTimeFormat(knownLocale, { ...day, ...time, ...zone })
   const usedTimeZone = short.resolvedOptions().timeZone
   return {
     full: new Intl.DateTimeFormat(knownLocale, { dateStyle: 'full', timeStyle: 'full', ...zone }),
     // a day or time that someone chose (see moments.ts), as it is: it is already in their time zone
     formatDayOrTime: (text: string) =>
-      new Intl.DateTimeFormat(knownLocale, { dateStyle: 'medium', timeStyle: text.includes('T') ? 'short' : undefined, timeZone: 'UTC' }).format(new Date(text.includes('T') ? `${text}Z` : text)),
+      new Intl.DateTimeFormat(knownLocale, { ...day, ...(text.includes('T') && time), timeZone: 'UTC' }).format(new Date(text.includes('T') ? `${text}Z` : text)),
     short,
     timeZone: known({ timeZone: usedTimeZone }, usedTimeZone) ?? 'UTC', // the one that is used; a browser that doesn't know the one of the computer uses UTC, under a name that it doesn't accept itself (Etc/Unknown)
   }

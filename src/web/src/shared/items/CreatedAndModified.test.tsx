@@ -28,8 +28,8 @@ describe('CreatedAndModified', () => {
   it('shows when and by whom, with a link that says what it leads to', () => {
     renderRows(alice, system)
 
-    expect(textOf('Created')).toBe('9 dec 2026, 14:58 by alice')
-    expect(textOf('Modified')).toBe('18 dec 2026, 09:05 by System')
+    expect(textOf('Created')).toBe('09-12-2026, 14:58 by alice')
+    expect(textOf('Modified')).toBe('18-12-2026, 09:05 by System')
     expect(screen.getAllByRole('link').map((x) => [x.getAttribute('aria-label'), x.getAttribute('href')])).toEqual([['User alice', '/users/7']])
   })
 

@@ -1062,7 +1062,7 @@ describe('App', () => {
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 1))),
     )
     renderPage(<App />, '/people')
-    expect(await screen.findByText('1 jan 2026, 15:30')).toBeInTheDocument()
+    expect(await screen.findByText('01-01-2026, 15:30')).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Profile' }))
     await user.click(await screen.findByRole('link', { name: 'Edit' }))
@@ -1073,7 +1073,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await user.click(await screen.findByRole('link', { name: 'People' }))
 
-    expect(await screen.findByText('1 Jan 2026, 10:00')).toBeInTheDocument()
+    expect(await screen.findByText('01/01/2026, 10:00')).toBeInTheDocument()
     expect(meRequests).toBe(1)
   })
 })

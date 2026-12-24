@@ -105,8 +105,8 @@ describe('People', () => {
     const user = userEvent.setup()
     const asked = useDeletedPeople()
     renderPage(<DateFormats value={createDateFormats({ locale: 'en-US', timeZone: 'UTC' })}><People {...mayReadDeleted} /></DateFormats>, '/people?deletedOnMin=2026-12-01')
-    expect(await screen.findByRole('row', { name: /^Grace .*Dec 9, 2026/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Deleted: Only', 'Deleted from: Dec 1, 2026'])
+    expect(await screen.findByRole('row', { name: /^Grace .*12\/09\/2026/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Deleted: Only', 'Deleted from: 12/01/2026'])
 
     await user.click(screen.getByRole('button', { name: 'Filter, 2 active' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Deleted')
@@ -490,12 +490,12 @@ describe('People', () => {
     expect(await screen.findByText('1-10 of 12')).toBeInTheDocument()
     expect(requests.at(-1)).toEqual(['2026-12-01T09:00:00.000Z', '2026-12-09T18:29:59.9999999Z', '2026-12-09T09:00:59.9999999Z'])
     expect(new URLSearchParams(window.location.search).get('createdOnMin')).toBe('2026-12-01T14:30')
-    expect(within(screen.getByRole('list', { name: 'Active filters' })).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Created from: Dec 1, 2026, 2:30 PM', 'Created until: Dec 9, 2026', 'Modified until: Dec 9, 2026, 2:30 PM'])
+    expect(within(screen.getByRole('list', { name: 'Active filters' })).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Created from: 12/01/2026, 02:30 PM', 'Created until: 12/09/2026', 'Modified until: 12/09/2026, 02:30 PM'])
 
     await user.click(screen.getByRole('button', { name: 'Move to Tokyo' }))
 
     await vi.waitFor(() => expect(requests.at(-1)).toEqual(['2026-12-01T05:30:00.000Z', '2026-12-09T14:59:59.9999999Z', '2026-12-09T05:30:59.9999999Z']))
-    expect(screen.getByText('Created until: Dec 9, 2026')).toBeInTheDocument()
+    expect(screen.getByText('Created until: 12/09/2026')).toBeInTheDocument()
   })
 
   it('keeps the other filter when one of two badges is removed', async () => {
@@ -612,7 +612,7 @@ describe('People', () => {
     const user = userEvent.setup()
     server.use(http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 12))))
     renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><People {...pageProps(['people.read'])} /></DateFormats>, '/people?createdOnMin=2026-12-09T14:30')
-    await user.click(await screen.findByRole('button', { name: 'Remove filter Created from: Dec 9, 2026, 2:30 PM' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove filter Created from: 12/09/2026, 02:30 PM' }))
     await user.click(screen.getByRole('button', { name: 'Filter' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), 'Created from')
     await user.type(screen.getByLabelText('Created from'), '2026-01-01') // not applied
