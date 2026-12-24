@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -88,7 +88,7 @@ describe('Users', () => {
     )
     renderPage(<Users {...pageProps()} />)
     expect(await screen.findByRole('cell', { name: 'Username true' })).toBeInTheDocument()
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created', 'Modified']) // not Name: the api can't sort by it
+    expect(within(screen.getByRole('combobox', { name: 'Sort by' })).getAllByRole('option').map((option) => option.textContent)).toEqual(['Username', 'Active', 'Created', 'Modified']) // not Name: the api can't sort by it
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Active')
     expect(await screen.findByRole('cell', { name: 'IsActive,Username true,true' })).toBeInTheDocument()
@@ -108,16 +108,16 @@ describe('Users', () => {
     server.use(
       http.get('/api/v1/users', ({ request }) => {
         const startIndex = Number(new URL(request.url).searchParams.get('StartIndex'))
-        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 6 })
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username: 'ada.lovelace' }], startIndex, totalCount: 11 })
       }),
     )
     renderPage(<Users {...pageProps()} />)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('6-6 of 6')).toBeInTheDocument()
+    expect(await screen.findByText('11-11 of 11')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Created' }))
 
-    expect(await screen.findByText('1-1 of 6')).toBeInTheDocument()
+    expect(await screen.findByText('1-1 of 11')).toBeInTheDocument()
   })
 
   it.each<[string, (user: UserEvent) => Promise<void>, string, string]>([
@@ -141,7 +141,7 @@ describe('Users', () => {
       }),
     )
     renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
-    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filter' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by' }), label)
@@ -162,7 +162,7 @@ describe('Users', () => {
       }),
     )
     renderPage(<Users {...pageProps()} />, '/users?sort=-IsActive,CreatedOn&page=2')
-    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Username' }))
 
@@ -171,6 +171,6 @@ describe('Users', () => {
 
     await go('back')
 
-    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 5' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
   })
 })

@@ -272,7 +272,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 ```
 
 ### List
-A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, and keeping the filters, order and page in the address. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
+A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, and keeping the filters, order, page size and page in the address. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
 
 ```tsx
 // invoices/Invoices.tsx
@@ -307,7 +307,7 @@ export function Invoices({ user }: PageProps) {
 ```
 
 - Use `cards` unless every row fits on a phone (360 px wide), also with the longest values. With it each row becomes a card when there is little room, and long words break. Without it neither happens, which is better for a few short columns, as in Countries.
-- `path` is the endpoint of the list, which has to be divided into pages. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
+- `path` is the endpoint of the list, which has to be divided into pages, and has to allow 100 items at once (`MaximumAllowedCount` in its handler, also the default): the user can choose up to 100 per page. Columns and filters that it doesn't have don't compile. For the filters of the api see e.g. [Iso3166CountriesFilter.cs](src/Application/Iso3166Countries/Iso3166CountriesFilter.cs).
 - Add a filter for what people look for in this list, not for everything the api can filter by: some filters, such as the id, are only useful for integrations. Start with the one that is used most, because the filter panel opens with it. Without `filters` there is no filter button, except for a user with `canReadDeleted`. Don't build a search box or another control to filter with.
 - End with the shared filters of the dates that the list shows, `createdFilters` and `modifiedFilters` ([filters.ts](src/web/src/shared/lists/filters.ts)). Leave them out when they don't help anyone, e.g. for countries, which nearly all have the same dates.
 - State `canReadDeleted` when the api of the list can return deleted items (the option `Deleted`), with the permission of this entity type; leave it out when it can't. Either mistake doesn't compile, but the permission of another entity type does. It also doesn't compile when the api can't sort by `DeletedOn`, or doesn't return `deleted` with each item: add these to the api first, otherwise a deleted item would say that it isn't. `ListPage` then adds the filters for deleted items and the column "Deleted" for a user who may see them. Never add `deletedFilters` to `filters` yourself: everyone would then get them, also without the permission.
@@ -333,7 +333,7 @@ Shows the values, with a link to each form that the user may open. Without an `E
 // invoices/InvoiceDetails.tsx
 export function InvoiceDetails({ user }: PageProps) {
   const id = useParams().id!
-  const { listSearch } = usePageState() // the filters, order and page of the list
+  const { listSearch } = usePageState() // the filters, order, page size and page of the list
   const { data: invoice, error, etag, reload } = useItem('/v1/invoices/{id}', id, user.permissions.includes('invoices.read-deleted'))
   const linkState: PageState = { listSearch, fromParent: true }
   const name = invoice?.number ?? 'Invoice' // until it is loaded

@@ -16,7 +16,6 @@
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
 - [ ] Improve the lists and the pages of items in the frontend
-  - [ ] Let the user choose the page size of a list, e.g. 10, 25, 50 or 100 (the most that the api allows for people and users)
   - [ ] Add a shared button that copies a value, for what people copy often: email addresses, phone numbers and ids
 - [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
   - [ ] Users: create, edit, disable, enable and delete them
@@ -27,6 +26,7 @@
   - [ ] First decide where their choices are stored: in the browser, or per user with the api
   - [ ] Theme: light, dark or the setting of the system (as now), and maybe a few main colors
   - [ ] Choose which columns a list shows, without dragging them to another position
+  - [ ] Remember the page size of a list, which is only kept in the address now
 - [ ] Add a way to make the system read-only or take it down, e.g. for maintenance. This needs a design first
   - [ ] Read-only: the frontend still shows everything but hides what changes data, and the api, jobs and integrations can still read
   - [ ] Down: the frontend shows a page that says so, the api refuses requests, and no job changes data

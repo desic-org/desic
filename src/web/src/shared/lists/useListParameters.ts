@@ -6,17 +6,20 @@ export interface Order<Property extends string> {
   property: Property
 }
 
+// how many items a page of a list can have, the first one is the default; the api of every list has to allow the last one (MaximumAllowedCount), otherwise "Next" skips items
+export const pageSizes = [10, 25, 50, 100] as const
+
 interface ListParameters<Property extends string> {
   filterValues: FilterValues
   order: Order<Property>[]
+  pageSize: number
   startIndex: number
 }
 
-// the filters, order and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
-// e.g. ?nameContains=ada&hasUser=true&sort=-CreatedOn,DisplayName&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
+// the filters, order, page size and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
+// e.g. ?nameContains=ada&hasUser=true&sort=-CreatedOn,DisplayName&pageSize=25&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
 export function useListParameters<Property extends string>(
   columns: readonly { isShown?: (values: FilterValues) => boolean; property: Property }[],
-  pageSize: number,
   maxOrderCount = 1,
   filters: readonly Filter[] = [],
 ) {
@@ -33,10 +36,11 @@ export function useListParameters<Property extends string>(
   if (order.length === 0) order.push({ ascending: true, property: columns[0].property })
 
   const page = /^[1-9]\d{0,5}$/.test(parameters.get('page') ?? '') ? Number(parameters.get('page')) : 1
-  const current: ListParameters<Property> = { filterValues, order, startIndex: (page - 1) * pageSize }
+  const pageSize = pageSizes.find((x) => String(x) === parameters.get('pageSize')) ?? pageSizes[0]
+  const current: ListParameters<Property> = { filterValues, order, pageSize, startIndex: (page - 1) * pageSize }
 
   // only what is not the default
-  function toQuery({ filterValues, order, startIndex }: ListParameters<Property>) {
+  function toQuery({ filterValues, order, pageSize, startIndex }: ListParameters<Property>) {
     const query = new URLSearchParams()
     for (const filter of filters) {
       const value = filterValues[filter.property]
@@ -44,6 +48,7 @@ export function useListParameters<Property extends string>(
     }
     const sort = order.filter((x) => isShown(x.property, filterValues)).map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
     if (sort && sort !== columns[0].property) query.set('sort', sort)
+    if (pageSize !== pageSizes[0]) query.set('pageSize', String(pageSize))
     if (startIndex > 0) query.set('page', String(startIndex / pageSize + 1))
     return query.toString()
   }

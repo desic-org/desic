@@ -31,7 +31,7 @@ const deletedColumn = {
 
 const getSortable = <Item, Property extends string>(columns: readonly Column<Item, Property>[]) => columns.flatMap(({ label, property }) => (property ? [{ label, property }] : []))
 
-// a whole list page: heading, optional filters and "Add", the table with sorting, and the pages; the address keeps the filters, order and page
+// a whole list page: heading, optional filters and "Add", the table with sorting, and the pages; the address keeps the filters, order, page size and page
 // maxOrderCount: how many columns it can be sorted by at once; each one decides the order of the items that have the same value in the columns before it
 export function ListPage<P extends ListPath>({
   addPath,
@@ -42,7 +42,6 @@ export function ListPage<P extends ListPath>({
   heading,
   maxOrderCount = 1,
   name,
-  pageSize = 10,
   path,
 }: {
   addPath?: string
@@ -53,13 +52,12 @@ export function ListPage<P extends ListPath>({
   heading: string
   maxOrderCount?: number
   name: string // of the items, e.g. countries
-  pageSize?: number
   path: P // of the api
 } & DeletedProps<P>) {
   // the casts: for any P the compiler can't see that a filter of a list is a Filter, nor that an api with deleted items can sort by when they were deleted
   const lastColumn = deletedColumn as unknown as Column<ListItem<P>, ListOrderingProperty<P>> & typeof deletedColumn
   const filters = [...ownFilters, ...(canReadDeleted ? deletedFilters : [])] as readonly Filter[] // what isn't here is ignored in the address
-  const { change, filterValues, order, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], pageSize, maxOrderCount, filters)
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], maxOrderCount, filters)
   const { timeZone } = use(DateFormats) // the one of the dates in the list
   const { data, error, isCurrent, reload } = useApi(
     getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...toApiValues(filters, filterValues, timeZone) }),
@@ -111,6 +109,7 @@ export function ListPage<P extends ListPath>({
         isEmpty={isEmpty}
         name={name}
         onChange={(startIndex, options) => change({ startIndex }, options)}
+        onPageSizeChange={(pageSize) => change({ pageSize, startIndex: Math.floor(startIndex / pageSize) * pageSize })} // the page that has the first item of this one
         pageSize={pageSize}
         startIndex={startIndex}
       />

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -37,6 +37,38 @@ describe('Countries', () => {
     expect(screen.queryByRole('combobox', { name: 'Sort by' })).not.toBeInTheDocument()
     expect(screen.queryByText('Sort by')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Alpha-3' })).toBeInTheDocument()
+  })
+
+  it('shows another number of items, from the page with the item that was the first one, and goes back to the earlier number', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 120))))
+    renderPage(<Countries />, '/countries?page=4')
+    expect(await screen.findByText('31-40 of 120')).toBeInTheDocument()
+    const size = screen.getByRole('combobox', { name: 'Per page' })
+    expect(within(size).getAllByRole('option').map((x) => x.textContent)).toEqual(['10', '25', '50', '100'])
+    expect(size).toHaveValue('10')
+
+    await user.selectOptions(size, '25')
+
+    expect(await screen.findByText('26-50 of 120')).toBeInTheDocument()
+    expect(window.location.search).toBe('?pageSize=25&page=2')
+    expect(size).toHaveFocus()
+
+    await user.selectOptions(size, '100')
+
+    expect(await screen.findByText('1-100 of 120')).toBeInTheDocument()
+    expect(window.location.search).toBe('?pageSize=100')
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByText('101-120 of 120')).toBeInTheDocument()
+    expect(window.location.search).toBe('?pageSize=100&page=2')
+
+    await go('back')
+    await go('back')
+
+    expect(await screen.findByText('26-50 of 120')).toBeInTheDocument()
+    expect(size).toHaveValue('25')
   })
 
   it('goes to the next and previous page', async () => {
@@ -306,12 +338,16 @@ describe('Countries', () => {
     expect(query.get('StartIndex')).toBe('10')
   })
 
-  it('goes to the last page when the page is past the end', async () => {
-    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 12))))
+  it.each([
+    ['?page=5', '11-12 of 12', '?page=2'],
+    ['?pageSize=50&page=9', '101-112 of 112', '?pageSize=50&page=3'],
+  ])('goes to the last page when the page of %s is past the end', async (search, status, expected) => {
+    const total = Number(status.split(' of ')[1])
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, total))))
 
-    renderPage(<Countries />, '/countries?page=5')
+    renderPage(<Countries />, `/countries${search}`)
 
-    expect(await screen.findByText('11-12 of 12')).toBeInTheDocument()
-    expect(window.location.search).toBe('?page=2')
+    expect(await screen.findByText(status)).toBeInTheDocument()
+    expect(window.location.search).toBe(expected)
   })
 })

@@ -32,7 +32,6 @@ export function Users({ user }: PageProps) {
       heading="Users"
       maxOrderCount={3}
       name="users"
-      pageSize={5}
       path="/v1/users"
     />
   )

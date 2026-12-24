@@ -17,22 +17,24 @@ const filters: Filter[] = [
 
 // shows what the hook reads from the address, and changes it with buttons
 function List() {
-  const { change, filterValues, order, startIndex } = useListParameters(columns, 10, 2, filters)
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters(columns, 2, filters)
   return (
     <>
-      <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), filterValues, startIndex })}</output>
+      <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), filterValues, pageSize, startIndex })}</output>
       <button onClick={() => change({ order: [{ ascending: true, property: 'Name' }] })}>Sort by Name</button>
       <button onClick={() => change({ order: [{ ascending: false, property: 'Code' }] })}>Sort by Code descending</button>
       <button onClick={() => change({ filterValues: { ...filterValues, NameContains: 'ada' } })}>Filter by ada</button>
       <button onClick={() => change({ filterValues: { ...filterValues, NameContains: undefined } })}>Remove ada</button>
       <button onClick={() => change({ startIndex: startIndex + 10 })}>Next</button>
       <button onClick={() => change({ startIndex: 0 })}>First</button>
+      <button onClick={() => change({ pageSize: 25, startIndex: 25 })}>Second page of 25</button>
+      <button onClick={() => change({ pageSize: 10 })}>Default size</button>
     </>
   )
 }
 
 function read() {
-  return JSON.parse(screen.getByRole('status').textContent) as { filterValues: FilterValues; order: string[]; startIndex: number } // without the filters that are undefined
+  return JSON.parse(screen.getByRole('status').textContent) as { filterValues: FilterValues; order: string[]; pageSize: number; startIndex: number } // without the filters that are undefined
 }
 
 describe('useListParameters', () => {
@@ -83,6 +85,38 @@ describe('useListParameters', () => {
     renderPage(<List />, `/list?page=${page}`)
 
     expect(read().startIndex).toBe(expected)
+  })
+
+  it.each([
+    ['', 10, 10],
+    ['&pageSize=10', 10, 10],
+    ['&pageSize=25', 25, 25],
+    ['&pageSize=100', 100, 100],
+    ['&pageSize=50&pageSize=25', 50, 50], // duplicate parameter, the first one counts
+    ['&pageSize=5', 10, 10], // not one of the choices
+    ['&pageSize=1000', 10, 10],
+    ['&pageSize=025', 10, 10],
+    ['&pageSize=', 10, 10],
+    ['&pageSize=abc', 10, 10],
+  ])('reads the page size and the start of page=2%s as %i and %i', (query, pageSize, startIndex) => {
+    renderPage(<List />, `/list?page=2${query}`)
+
+    expect(read()).toMatchObject({ pageSize, startIndex })
+  })
+
+  it('keeps the page size when a filter or the order changes, and leaves the default out of the address', async () => {
+    const user = userEvent.setup()
+    renderPage(<List />, '/list')
+
+    await user.click(screen.getByRole('button', { name: 'Second page of 25' }))
+    expect(window.location.search).toBe('?pageSize=25&page=2')
+
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
+    await user.click(screen.getByRole('button', { name: 'Sort by Code descending' }))
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code&pageSize=25')
+
+    await user.click(screen.getByRole('button', { name: 'Default size' }))
+    expect(window.location.search).toBe('?nameContains=ada&sort=-Code')
   })
 
   it.each([
@@ -155,7 +189,7 @@ describe('useListParameters', () => {
   it('keeps the values of the address as they are when it is opened', () => {
     renderPage(<List />, '/list?nameContains=ada&sort=-Code,Name&page=3')
 
-    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code', 'Name'], startIndex: 20 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code', 'Name'], pageSize: 10, startIndex: 20 })
     expect(window.location.search).toBe('?nameContains=ada&sort=-Code,Name&page=3')
   })
 
@@ -205,14 +239,14 @@ describe('useListParameters', () => {
     await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
     await user.click(screen.getByRole('button', { name: 'Sort by Code descending' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], startIndex: 10 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], pageSize: 10, startIndex: 10 })
 
     await go('back')
-    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], startIndex: 0 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['-Code'], pageSize: 10, startIndex: 0 })
     await go('back')
-    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['Name'], startIndex: 0 })
+    expect(read()).toEqual({ filterValues: { NameContains: 'ada' }, order: ['Name'], pageSize: 10, startIndex: 0 })
     await go('back')
-    expect(read()).toEqual({ filterValues: {}, order: ['Name'], startIndex: 0 })
+    expect(read()).toEqual({ filterValues: {}, order: ['Name'], pageSize: 10, startIndex: 0 })
   })
 
   it('adds no step to the back button when nothing changes, e.g. when the same filter is applied again', async () => {

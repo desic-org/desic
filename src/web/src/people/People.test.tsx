@@ -284,7 +284,7 @@ describe('People', () => {
     renderPage(<People {...pageProps(['people.read'])} />)
     expect(await screen.findByRole('link', { name: 'Sorted by DisplayName true' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveValue('DisplayName')
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Name', 'Given name', 'Family name', 'Created', 'Modified']) // only what can be sorted
+    expect(within(screen.getByRole('combobox', { name: 'Sort by' })).getAllByRole('option').map((option) => option.textContent)).toEqual(['Name', 'Given name', 'Family name', 'Created', 'Modified']) // only what can be sorted
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'Family name')
 
@@ -756,20 +756,24 @@ describe('People', () => {
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
   })
 
-  it.each(['Given name', 'Next'])('moves the focus to the filter button when going back to a list without results removes "%s", which has it', async (name) => {
+  it.each([
+    ['Given name', 'button'],
+    ['Next', 'button'],
+    ['Per page', 'combobox'],
+  ])('moves the focus to the filter button when going back to a list without results removes "%s", which has it', async (name, role) => {
     const user = userEvent.setup()
     server.use(
       http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, new URL(request.url).searchParams.has('NameContains') ? 0 : 12))),
     )
     renderPage(<People {...pageProps(['people.read'])} />, '/people?nameContains=Atlantis')
     await user.click(await screen.findByRole('button', { name: 'Clear filters' }))
-    const button = await screen.findByRole('button', { name })
-    button.focus()
+    const control = await screen.findByRole(role, { name })
+    control.focus()
 
     await go('back')
 
     expect(await screen.findByText('No people match your filters')).toBeInTheDocument()
-    expect(button).not.toBeInTheDocument()
+    expect(control).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Filter, 1 active' })).toHaveFocus()
   })
 

@@ -34,12 +34,23 @@ header {
   background: var(--bar);
 }
 
+/* the buttons stay in the same place, whatever the text between them is */
 .pages {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 64px;
+}
+
+.pages [role='status'] {
+  text-align: center;
+}
+
+.page-size {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
+  gap: 8px;
 }
 
 header .brand {
@@ -639,6 +650,17 @@ td a:not(:hover, :focus-visible) {
     grid-column: 1 / -1;
     margin: 0;
     padding: 0;
+  }
+
+  .pages {
+    grid-template-columns: auto 1fr auto;
+    min-height: 40px;
+    padding: 12px 0;
+  }
+
+  .page-size {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 
   /* a card per row instead of a table row: the first column is its title, the others show their label */
