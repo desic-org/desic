@@ -15,8 +15,6 @@
   - [ ] Let the api determine it from the number, also for numbers from the identity provider, which needs a package (e.g. `libphonenumber-csharp`), and fill it in for the numbers that were already saved
 - [ ] Compress the files of the frontend that the [Bff](src/Bff/Frontend.cs) serves, which makes them less than a third of the size
   - [ ] Only these files: compressing the answers of `/api` can reveal secrets in them (see [BREACH](https://breachattack.com/))
-- [ ] Improve the lists and the pages of items in the frontend
-  - [ ] Add a shared button that copies a value, for what people copy often: email addresses, phone numbers and ids
 - [ ] Add pages to the frontend to manage users, roles and permissions. The api can already do most of it
   - [ ] Users: create, edit, disable, enable and delete them
     - [ ] Decide how someone signs in as a user that an administrator created: only registering links a login to a user now

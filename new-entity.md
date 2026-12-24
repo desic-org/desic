@@ -350,6 +350,7 @@ export function InvoiceDetails({ user }: PageProps) {
             <dt>Description</dt>
             <dd>{invoice.description}</dd>
             <CreatedAndModified item={invoice} />
+            <ItemId id={invoice.id} />
           </dl>
         </>
       )}
@@ -363,7 +364,7 @@ export function InvoiceDetails({ user }: PageProps) {
 }
 ```
 
-Show when and by whom an item was created and last modified with [CreatedAndModified](src/web/src/shared/items/CreatedAndModified.tsx), as in the example, if the entity has these dates.
+Show when and by whom an item was created and last modified with [CreatedAndModified](src/web/src/shared/items/CreatedAndModified.tsx), as in the example, if the entity has these dates. End with [ItemId](src/web/src/shared/items/ItemId.tsx). Put a [CopyButton](src/web/src/shared/CopyButton.tsx) behind any other value that people often need elsewhere, such as an email address.
 
 If the api can also return a deleted item (the option `Deleted`), the page needs three things for it, as in the example. Nothing notices when one is forgotten, so test them:
 - [useItem](src/web/src/shared/items/useItem.ts) loads the item, and also a deleted one for a user with the permission to read deleted items of this entity type. It asks for that one separately, and only after a 404: the api logs every request for deleted items. For an entity that can't be deleted use `useApi(getUrl('/v1/invoices/{id}', { path: { id } }))` instead, since `useItem` doesn't compile for it.
@@ -441,7 +442,7 @@ export function EditInvoice() {
 ### Buttons
 A button, or a link with the class `button`, is outlined by default. Use `primary` only for the one main action of a page (Add, Save), and `danger` for deleting. Put buttons that belong together in a `<div className="actions">`. Colors only come from the variables at the top of [index.css](src/web/src/index.css).
 
-A button is only an icon, without a word, when all three are true: nearly everyone knows the icon, it is right next to what it applies to, and a wrong click is easy to undo or the site asks first. The trash can that removes a row in [ContactDetailsForm.tsx](src/web/src/people/ContactDetailsForm.tsx) is the example: it has the class `icon`, and its text in `aria-label` for screen readers and in `title` for the tooltip. Save, Cancel, "Add phone number" and "Delete person" keep their words.
+A button is only an icon, without a word, when all three are true: nearly everyone knows the icon, it is right next to what it applies to, and a wrong click is easy to undo or the site asks first. The trash can that removes a row in [ContactDetailsForm.tsx](src/web/src/people/ContactDetailsForm.tsx) is the example: it has the class `icon`, and its text in `aria-label` for screen readers and in `title` for the tooltip. The other one is [CopyButton](src/web/src/shared/CopyButton.tsx), which has a style of its own. Save, Cancel, "Add phone number" and "Delete person" keep their words.
 
 ### Tests
 - Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, filters, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. A list with `canReadDeleted` needs a test of its permission: that a user who may only read deleted items of another entity type has no filters for them, and that the api isn't asked for them, also with these filters in the address. Examples: [Users.test.tsx](src/web/src/users/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/people/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/people/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/people/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/people/EditPerson.test.tsx).

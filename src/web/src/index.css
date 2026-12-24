@@ -458,6 +458,40 @@ fieldset {
   height: 18px;
 }
 
+/* only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* right behind the value that it copies, no higher than its line */
+.copy {
+  font-size: 0.9rem;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.copy button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  vertical-align: top;
+  color: var(--accent);
+  background: none;
+}
+
+.copy svg {
+  width: 16px;
+  height: 16px;
+}
+
 label {
   display: block;
 }

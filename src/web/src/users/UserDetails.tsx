@@ -5,6 +5,7 @@ import { ErrorMessage } from '../shared/ErrorMessage'
 import { usePageState } from '../shared/forms/useFormPage'
 import { CreatedAndModified } from '../shared/items/CreatedAndModified'
 import { DeletedNote } from '../shared/items/DeletedNote'
+import { ItemId } from '../shared/items/ItemId'
 import { ItemLink } from '../shared/items/ItemLink'
 import { useItem } from '../shared/items/useItem'
 import { PageHeading } from '../shared/PageHeading'
@@ -38,6 +39,7 @@ export function UserDetails({ user: currentUser }: PageProps) {
               </>
             )}
             <CreatedAndModified item={user} />
+            <ItemId id={user.id} />
           </dl>
         </>
       )}

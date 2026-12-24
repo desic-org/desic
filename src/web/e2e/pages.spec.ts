@@ -69,12 +69,18 @@ test('an administrator can open every page from the menu, a person and the profi
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
 })
 
-test('a person leads to who created them, and to their own user, also after that user was deleted', async ({ page }) => {
+test('a person leads to who created them, and to their own user, also after that user was deleted', async ({ context, page }) => {
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   const username = `e2e-${randomUUID()}`
   const { id, personId } = await createUser(page, username)
   await page.goto(`/people/${personId}`)
+
+  // only a real browser can refuse to copy; the one of these tests does unless it is allowed, other ones allow it after a click
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy id' }).click()
+  await expect(page.getByText('Copied', { exact: true })).toBeAttached()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(personId)
 
   // whether it is a link depends on the key of the type that the api really returns
   await page.getByRole('link', { name: /^User / }).first().press('Enter')

@@ -1,7 +1,7 @@
 import type { Person } from '../../api'
 import { DateAndBy } from './DateAndBy'
 
-// the last rows of the <dl> on the page of an item
+// rows of the <dl> on the page of an item, only followed by ItemId
 export function CreatedAndModified({ item }: { item: Pick<Person, 'created' | 'modified'> }) {
   return (
     <>

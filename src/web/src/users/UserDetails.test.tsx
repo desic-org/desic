@@ -39,6 +39,9 @@ describe('UserDetails', () => {
     expect(['Username', 'Name', 'Active'].map(valueOf)).toEqual(expected)
     expect(valueOf('Created')).toMatch(/ by System$/)
     expect(valueOf('Modified')).toMatch(/ by System$/)
+    expect(screen.getAllByRole('term').at(-1)).toHaveTextContent(/^Id$/)
+    expect(valueOf('Id')).toBe(`${userItem.id} `)
+    expect(screen.getByRole('button', { name: 'Copy id' })).toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('ada.lovelace')).toHaveAttribute('aria-current', 'page')
   })
 

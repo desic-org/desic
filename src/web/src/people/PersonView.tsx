@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Person } from '../api'
+import { CopyButton } from '../shared/CopyButton'
 import { localeName, timeZoneName } from '../shared/forms/choices'
 import { formatPhoneNumber } from '../shared/forms/phoneNumbers'
 import { usePageState, type PageState } from '../shared/forms/useFormPage'
@@ -18,7 +19,7 @@ interface ContactItem {
 function ContactItems({ heading, items, valueLabel }: { heading: string; items: ContactItem[]; valueLabel: string }) {
   const headingId = useId()
   const columns: Column<ContactItem>[] = [
-    { label: valueLabel, value: (item) => item.value },
+    { label: valueLabel, value: (item) => <>{item.value} <CopyButton value={item.value} /></> },
     { label: 'Primary', value: (item) => (item.isPrimary ? 'Yes' : 'No') },
     { label: 'Verified', value: (item) => (item.isVerified ? 'Yes' : 'No') },
     { label: 'Source', value: (item) => (item.source === 'IdentityProvider' ? 'Identity provider' : 'Entered here') },

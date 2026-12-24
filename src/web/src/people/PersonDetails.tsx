@@ -7,6 +7,7 @@ import { ErrorMessage } from '../shared/ErrorMessage'
 import { usePageState } from '../shared/forms/useFormPage'
 import { CreatedAndModified } from '../shared/items/CreatedAndModified'
 import { DeletedNote } from '../shared/items/DeletedNote'
+import { ItemId } from '../shared/items/ItemId'
 import { ItemLink } from '../shared/items/ItemLink'
 import { useItem } from '../shared/items/useItem'
 import { PageHeading } from '../shared/PageHeading'
@@ -86,6 +87,7 @@ export function PersonDetails({ user }: PageProps) {
                 <dt>User</dt>
                 <dd>{person.userId ? <>Yes {canSeeUser && <ItemLink type="user" id={person.userId} withoutLink={null}>View user</ItemLink>}</> : 'No'}</dd>
                 <CreatedAndModified item={person} />
+                <ItemId id={person.id} />
               </>
             }
           >
