@@ -1,20 +1,22 @@
 import { use } from 'react'
-import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath, type ListQuery, type Person } from '../../api'
+import { getListUrl, type ListItem, type ListOrderingProperty, type ListPath, type ListPreference, type ListQuery, type Person } from '../../api'
 import { DateFormats } from '../dates/dateFormats'
 import { DateTime } from '../dates/DateTime'
 import { ErrorMessage } from '../ErrorMessage'
 import { PageHeading } from '../PageHeading'
 import { useListPreference } from '../preferences/preferences'
 import { useApi } from '../useApi'
+import { ColumnsButton } from './ColumnsButton'
 import { FilterBadges } from './FilterBadges'
 import { FilterButton } from './FilterButton'
 import { activeFilters, deletedFilters, includesDeleted, toApiValues, type Filter, type FilterOf } from './filters'
 import { focusFilterButton } from './focusFilterButton'
+import { isColumnShown } from './isColumnShown'
 import { ListLink } from './ListLink'
 import { Pages } from './Pages'
 import { SortBy } from './SortBy'
 import { Table, type Column } from './Table'
-import { useListParameters, type Order } from './useListParameters'
+import { pageSizes, useListParameters, type Order } from './useListParameters'
 
 // states whether the user may see deleted items, for a list whose api can return them; forgetting it doesn't compile, nor does stating it for another list
 // it also doesn't compile when the api can't sort by when they were deleted, or doesn't return that: a deleted item would then say No
@@ -66,12 +68,17 @@ export function ListPage<P extends ListPath>({
   )
 
   // also while the data is still the previous one, so that a deleted item is never shown without saying so
-  const columns = includesDeleted(filterValues) || data?.items.some((x) => 'deleted' in x && x.deleted) ? [...ownColumns, lastColumn] : ownColumns
-  const sortable = getSortable(columns)
+  const deletedColumns = includesDeleted(filterValues) || data?.items.some((x) => 'deleted' in x && x.deleted) ? [lastColumn] : []
+  const choosable = ownColumns.filter((x, index) => index > 0 && !x.isAction) // the first one names the item, and links to it
+  const shownColumns = ownColumns.filter((x) => !choosable.includes(x) || isColumnShown(x, preference))
+  const columns = [...shownColumns, ...deletedColumns]
+  const sortable = getSortable([...ownColumns, ...deletedColumns]) // hiding a column keeps the order by it
+  const offeredToSort = sortable.filter((x) => x.property === order[0].property || columns.some(({ property }) => property === x.property))
+  const hasCards = cards || shownColumns.some((x) => x.isExtra) // columns that fit on a phone don't anymore with an extra one
 
   // shows the page that has the first item of this one, and remembers the size for the next time
-  function choosePageSize(pageSize: number) {
-    changePreference({ pageSize })
+  function choosePageSize(pageSize: number, preferences: Partial<ListPreference> = { pageSize }) {
+    changePreference(preferences)
     change({ pageSize, startIndex: Math.floor(startIndex / pageSize) * pageSize }, { savesPageSize: true })
   }
 
@@ -95,6 +102,15 @@ export function ListPage<P extends ListPath>({
         <PageHeading>{heading}</PageHeading>
         <div className="header-actions">
           {filters.length > 0 && <FilterButton filters={filters} name={name} values={filterValues} onApply={(filterValues) => change({ filterValues })} />}
+          {choosable.length > 0 && (
+            <ColumnsButton
+              columns={choosable}
+              name={name}
+              preference={preference}
+              onChange={changePreference}
+              onReset={() => choosePageSize(pageSizes[0], { addedColumns: [], hiddenColumns: [], pageSize: undefined })}
+            />
+          )}
           {addPath && (
             <ListLink to={addPath} className="button primary" fromParent>
               Add
@@ -103,12 +119,12 @@ export function ListPage<P extends ListPath>({
         </div>
       </div>
       <FilterBadges filters={filters} values={filterValues} onChange={(filterValues) => change({ filterValues })} />
-      {cards && <SortBy columns={sortable} order={order[0]} onSort={sortBy} />}
+      {hasCards && <SortBy columns={offeredToSort} order={order[0]} onSort={sortBy} />}
       {((!data && !error) || (isEmpty && !isCurrent)) && <p>Loading...</p>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {data && !isEmpty && (
-        <div ref={focusFilterButton}>
-          <Table caption={`Sorted by ${orderDescription.join(', then ')}`} cards={cards} columns={columns} items={data.items} order={order} onSort={sortBy} />
+        <div ref={focusFilterButton} className={hasCards ? 'scrolls' : undefined}>
+          <Table caption={`Sorted by ${orderDescription.join(', then ')}`} cards={hasCards} columns={columns} items={data.items} order={order} onSort={sortBy} />
         </div>
       )}
       <Pages
@@ -117,7 +133,7 @@ export function ListPage<P extends ListPath>({
         isEmpty={isEmpty}
         name={name}
         onChange={(startIndex, options) => change({ startIndex }, options)}
-        onPageSizeChange={choosePageSize}
+        onPageSizeChange={(pageSize) => choosePageSize(pageSize)}
         pageSize={pageSize}
         startIndex={startIndex}
       />

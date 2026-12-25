@@ -32,16 +32,11 @@
   - [ ] All of the changes are saved or none of them, with the same rules as now (e.g. nobody can give what they don't have)
   - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)
   - [ ] Decide whether the permissions of a role get the same
-- [ ] Let users customize the frontend, with good defaults and a way to return to them
-  - [ ] First decide where their choices are stored: in the browser, or per user with the api
-  - [ ] Theme: light, dark or the setting of the system (as now), and maybe a few main colors
-  - [ ] Choose which columns a list shows, without dragging them to another position
-  - [ ] Remember the page size of a list, which is only kept in the address now
 - [ ] Add a way to make the system read-only or take it down, e.g. for maintenance. This needs a design first
   - [ ] Read-only: the frontend still shows everything but hides what changes data, and the api, jobs and integrations can still read
   - [ ] Down: the frontend shows a page that says so, the api refuses requests, and no job changes data
   - [ ] Refuse changes when they are saved, not by the method of the request: a `GET` can also save something (the details of a person from their login), and jobs don't have a request
   - [ ] An administrator can always switch it back
   - [ ] Decide what happens to someone who wants to register while the system is read-only
-  - [ ] No second database for what can still be saved then (e.g. the choices of a user): make an exception for those tables instead
+  - [ ] No second database for what can still be saved then: make an exception for the tables with the choices of a user instead (`UserAppearances` and `UserListPreferences`)
 - [ ] Add pages to the frontend for more entities, e.g. processes and labels, which also have no endpoints in the api yet

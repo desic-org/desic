@@ -3,8 +3,9 @@ import { SortableHeader } from './SortableHeader'
 import type { Order } from './useListParameters'
 
 export interface Column<Item, Property extends string = never> {
-  isAction?: boolean // has a button instead of a value: a card shows it without the label, and nothing for an item without a button
-  label: string
+  isAction?: boolean // has a button instead of a value: a card shows it without the label, and nothing for an item without a button; can't be hidden
+  isExtra?: boolean // in a list: only shown when the user chose it
+  label: string // differs from the others: in a list, what the user chose is saved by it (50 characters at most)
   property?: Property // what the api calls it when sorting; leave it out when the api can't sort by it
   value: (item: Item) => ReactNode
 }

@@ -274,7 +274,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 ```
 
 ### List
-A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, keeping the filters, order, page size and page in the address, and remembering the page size that the user chose for this list. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
+A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, keeping the filters, order, page size and page in the address, and remembering the columns and the page size that the user chose for this list. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
 
 ```tsx
 // invoices/Invoices.tsx
@@ -282,7 +282,10 @@ const columns: Column<InvoiceList['items'][number], InvoiceOrderingProperty>[] =
   { label: 'Number', property: 'Number', value: (invoice) => <ListLink to={`/invoices/${invoice.id}`}>{invoice.number}</ListLink> },
   { label: 'Description', value: (invoice) => invoice.description }, // no property: the api can't sort by it
   createdColumn,
+  createdByColumn,
   modifiedColumn,
+  modifiedByColumn,
+  idColumn,
 ]
 
 const filters: FilterOf<'/v1/invoices'>[] = [
@@ -314,7 +317,9 @@ export function Invoices({ user }: PageProps) {
 - End with the shared filters of the dates that the list shows, `createdFilters` and `modifiedFilters` ([filters.ts](src/web/src/shared/lists/filters.ts)). Leave them out when they don't help anyone, e.g. for countries, which nearly all have the same dates.
 - State `canReadDeleted` when the api of the list can return deleted items (the option `Deleted`), with the permission of this entity type; leave it out when it can't. Either mistake doesn't compile, but the permission of another entity type does. It also doesn't compile when the api can't sort by `DeletedOn`, or doesn't return `deleted` with each item: add these to the api first, otherwise a deleted item would say that it isn't. `ListPage` then adds the filters for deleted items and the column "Deleted" for a user who may see them. Never add `deletedFilters` to `filters` yourself: everyone would then get them, also without the permission.
 - The `kind` of a filter follows from the type of the parameter in the api: `text` for a string, `number` for an integer (0 or more), `yesNo` for a boolean and `choice` for a fixed set of values (an enum in the api). A `choice` also needs its `choices`, each a value of the api with its text, and `offText`, the text for "not filtered", e.g. `{ kind: 'choice', label: 'Status', property: 'Status', offText: 'Any', choices: [['Draft', 'Draft'], ['Sent', 'Sent']] }`. A date with a time is a `dateTime`, and its name has to end with `OnMin` or `OnMax` (e.g. `PaidOnMin`, with the label "Paid from"): `Min` sends the first moment of the chosen day or minute and `Max` the last one. For a parameter with ids whose name ends with `Id`, use an `item`: one item of another list, which the user finds by typing a part of its name, e.g. `{ kind: 'item', label: 'Customer', property: 'CustomerId', search: customerSearch }`. Its `search` is like [roleSearch.ts](src/web/src/roles/roleSearch.ts), and that list needs an order by the best match first (`NameMatch`). Only add the filter for a user who may also see that other list, as [Users.tsx](src/web/src/users/Users.tsx) does. There is no kind yet for a date without a time, although `dateTime` compiles for it when its name ends the same way (the api then refuses it). The label of a filter is also the start of its badge, e.g. "Number contains: 2026".
-- Show when an item was created and when it was last modified, if the entity has these dates, with the shared columns `createdColumn` and `modifiedColumn` ([dateColumns.tsx](src/web/src/shared/lists/dateColumns.tsx)). Leave them out when they don't help anyone, e.g. for countries, which nearly all have the same dates.
+- Show when an item was created and when it was last modified, if the entity has these dates, with the shared columns `createdColumn` and `modifiedColumn` ([dateColumns.tsx](src/web/src/shared/lists/dateColumns.tsx)). Make them extra when they don't help most people, e.g. for countries, which nearly all have the same dates: `{ ...createdColumn, isExtra: true }`.
+- Every list also has the shared extra columns: `createdByColumn` right after `createdColumn`, `modifiedByColumn` right after `modifiedColumn`, and `idColumn` last. An extra column (`isExtra`) is only shown for a user who chose it. Use it for your own columns that only a few people need, or that make the list too wide for the others.
+- What the user chose is saved by the label of the column. So the labels of a list have to differ from each other and have at most 50 characters, and after changing one, that column is back to its default. The list is saved by its path of the api, so that has to be one part after the version, as `/v1/invoices`. The user can't hide the first column: it names the item, and links to it.
 - `name` is used in sentences, such as "No invoices match your filters" and "No invoices yet".
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/shared/forms/phoneNumbers.ts)).
 

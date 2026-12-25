@@ -1,7 +1,7 @@
 import type { UserList, UserOrderingProperty } from '../api'
 import type { PageProps } from '../app/pages'
 import { roleSearch } from '../roles/roleSearch'
-import { createdColumn, modifiedColumn } from '../shared/lists/dateColumns'
+import { createdByColumn, createdColumn, idColumn, modifiedByColumn, modifiedColumn } from '../shared/lists/dateColumns'
 import { createdFilters, modifiedFilters, type FilterOf } from '../shared/lists/filters'
 import { ListLink } from '../shared/lists/ListLink'
 import { ListPage } from '../shared/lists/ListPage'
@@ -12,7 +12,10 @@ const columns: Column<UserList['items'][number], UserOrderingProperty>[] = [
   { label: 'Name', value: (user) => user.displayName }, // the api can't sort by it
   { label: 'Active', property: 'IsActive', value: (user) => (user.isActive ? 'Yes' : 'No') },
   createdColumn,
+  createdByColumn,
   modifiedColumn,
+  modifiedByColumn,
+  idColumn,
 ]
 
 const filters: FilterOf<'/v1/users'>[] = [

@@ -3,6 +3,9 @@ import type { Locator, Page } from '@playwright/test'
 import { administrator, signIn } from './keycloak.ts'
 import { createUser, expect, expectAccessible, test } from './test.ts'
 
+// how many pixels of a list are out of sight, for which it scrolls sideways
+const getListOverflow = (page: Page) => page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.scrolls')].map((x) => x.scrollWidth - x.clientWidth)))
+
 // a page that is still loading, or shows an error, is never too wide: wait for its content first
 async function expectFits(page: Page, content: Locator) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -11,6 +14,7 @@ async function expectFits(page: Page, content: Locator) {
   await expect(page.getByRole('alert')).toBeHidden()
   const { clientWidth, scrollWidth } = await page.evaluate(() => ({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }))
   expect(scrollWidth, page.url()).toBeLessThanOrEqual(clientWidth)
+  expect(await getListOverflow(page), page.url()).toBeLessThanOrEqual(0) // a list that is too wide scrolls inside the page
   await expectAccessible(page)
 }
 
@@ -261,6 +265,37 @@ test('no page about roles is wider than a phone, also with a long name', async (
   await page.goto('/roles?nameContains=administrator')
   await page.getByRole('link', { name: 'Administrator', exact: true }).click()
   await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
+})
+
+test('no list is wider than a phone with every column, and in a narrow window only the list scrolls', async ({ page }) => {
+  test.slow() // it checks four lists in two widths, which takes about as long as a test may take otherwise
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  // as if the user chose them; nothing is saved, because the tests share the administrator
+  const addedColumns = ['Created', 'Created by', 'Modified', 'Modified by', 'Id'] // the first and third one are only extra for the countries
+  await page.route('**/api/v1/me', async (route) => {
+    const response = await route.fetch()
+    const lists = ['iso3166-countries', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
+    await route.fulfill({ json: { ...((await response.json()) as object), preferences: { lists } }, response })
+  })
+
+  for (const address of ['/countries', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
+    await page.setViewportSize({ width: 360, height: 720 })
+    await page.goto(address)
+    await expectFits(page, page.getByRole('table'))
+    await expect(page.getByRole('cell', { name: /^Created by / }).first()).toBeVisible() // a card, with the label
+    const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+    expect((await page.getByRole('button', { name: 'Columns' }).boundingBox())!.y, address).toBeGreaterThanOrEqual(heading.y + heading.height) // next to it the heading can break inside a word
+    await page.getByRole('button', { name: 'Columns' }).click()
+    await expectFits(page, page.getByRole('group', { name: /^Columns of / }))
+    await page.keyboard.press('Escape')
+
+    await page.setViewportSize({ width: 870, height: 720 }) // just wide enough for a table
+    await expect(page.getByRole('columnheader', { name: 'Created by' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), address).toBe(0)
+    if (address !== '/roles?deleted=Include') expect(await getListOverflow(page), address).toBeGreaterThan(0) // so there was something to scroll
+    await expectAccessible(page)
+  }
 })
 
 test('the lists show their column headers and no "Sort by" when they have enough room themselves', async ({ page }) => {

@@ -1,6 +1,6 @@
 import type { PersonList, PersonOrderingProperty } from '../api'
 import type { PageProps } from '../app/pages'
-import { createdColumn, modifiedColumn } from '../shared/lists/dateColumns'
+import { createdByColumn, createdColumn, idColumn, modifiedByColumn, modifiedColumn } from '../shared/lists/dateColumns'
 import { createdFilters, modifiedFilters, type FilterOf } from '../shared/lists/filters'
 import { ListLink } from '../shared/lists/ListLink'
 import { ListPage } from '../shared/lists/ListPage'
@@ -12,8 +12,11 @@ const columns: Column<PersonList['items'][number], PersonOrderingProperty>[] = [
   { label: 'Given name', property: 'GivenName', value: (person) => person.givenName },
   { label: 'Family name', property: 'FamilyName', value: (person) => person.familyName },
   createdColumn,
+  createdByColumn,
   modifiedColumn,
+  modifiedByColumn,
   { label: 'User', value: (person) => (person.userId ? 'Yes' : 'No') },
+  idColumn,
 ]
 
 const filters: FilterOf<'/v1/people'>[] = [

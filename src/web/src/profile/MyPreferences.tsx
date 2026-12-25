@@ -19,13 +19,13 @@ export function MyPreferences() {
       <PageHeading>Preferences</PageHeading>
       <SelectField label="Theme" value={appearance.theme} choices={themes} onChange={(theme) => changeAppearance({ theme })} />
       <SelectField label="Main color" value={appearance.mainColor} choices={mainColors} onChange={(mainColor) => changeAppearance({ mainColor })} />
-      <p>The number of items per page is chosen in each list.</p>
+      <p>The columns and the number of items per page are chosen in each list.</p>
       {question.element ?? (
         <div className="actions">
           <button
             id="reset"
             onClick={() =>
-              question.ask({ buttonId: 'reset', confirmLabel: 'Reset', onConfirm: reset, text: 'Reset all preferences? This is about the theme, the main color, and the items per page of every list.' })
+              question.ask({ buttonId: 'reset', confirmLabel: 'Reset', onConfirm: reset, text: 'Reset all preferences? This is about the theme, the main color, and the columns and items per page of every list.' })
             }
           >
             Reset all preferences

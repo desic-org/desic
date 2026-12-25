@@ -105,7 +105,7 @@ main > :not(.layout) {
 /* the message that a choice couldn't be saved; it stays visible while scrolling, since something can be chosen at the end of a long page */
 .not-saved {
   position: sticky;
-  z-index: 2; /* above the filter panel */
+  z-index: 2; /* above the panel of a button */
   top: 0;
   border-bottom: 1px solid var(--border);
   background: var(--background);
@@ -197,12 +197,14 @@ button:disabled {
   margin: 0 8px;
 }
 
-/* the heading of a list with its buttons; as high without them */
+/* the heading of a list with its buttons, which are below it on a phone, see @container below; as high without them */
 .page-header {
+  position: relative; /* for the panels of the buttons */
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
   min-height: 38px;
   margin-bottom: 12px;
 }
@@ -216,10 +218,10 @@ button:disabled {
   margin: 0;
 }
 
-/* the filter button and "Add" */
+/* the buttons for the filters and the columns, and "Add" */
 .header-actions {
-  position: relative; /* for the filter panel */
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -326,15 +328,15 @@ svg {
   stroke-linecap: round;
 }
 
-.filter-button svg {
+:is(.filter-button, .columns-button) svg {
   width: 16px;
   height: 16px;
   margin-right: 6px;
   vertical-align: -2px;
 }
 
-/* the filter panel, over the list; as wide as the page when it has little room, see @container below */
-.filters {
+/* the panel of the button for the filters or the columns, over the list; as wide as the page when it has little room, see @container below */
+.panel {
   position: absolute;
   z-index: 1;
   top: 100%;
@@ -358,6 +360,15 @@ svg {
 .filters :is(input, select) {
   box-sizing: border-box;
   width: 100%;
+}
+
+/* the columns to choose, each name easy to click */
+.columns label {
+  padding: 4px 0;
+}
+
+.columns button {
+  margin-top: 8px;
 }
 
 /* the value with its button next to it, or below it when both don't fit */
@@ -573,6 +584,11 @@ input[aria-invalid='true'] {
   border-color: var(--error);
 }
 
+/* a list with cards, while there is room to show it as a table: with many columns only the table scrolls sideways, not the page */
+.scrolls {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -643,6 +659,11 @@ td a:not(:hover, :focus-visible) {
   overflow-wrap: anywhere;
 }
 
+/* a date or an id only breaks between its parts, not inside a number */
+.cards :is(time, .id) {
+  overflow-wrap: normal;
+}
+
 .error {
   color: var(--error);
 }
@@ -694,7 +715,12 @@ td a:not(:hover, :focus-visible) {
 
 /* 600px is the space of the page itself (.content), not of the window: the menu beside it and the padding also take up space */
 @container (max-width: 600px) {
-  .filters {
+  /* the buttons of every list are below its heading, since three of them don't fit next to it */
+  .page-header > h1 {
+    flex-basis: 100%;
+  }
+
+  .panel {
     width: 100cqw;
   }
 

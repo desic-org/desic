@@ -63,7 +63,7 @@ test('the chosen theme and main color are there from the first moment, and in an
   await otherBrowser.close()
 })
 
-test('the number of items that was chosen for a list is there in another browser too, and a link to a page shows everyone the same items', async ({ browser, page, request }) => {
+test('the columns and the number of items that were chosen for a list are there in another browser too, and a link to a page shows everyone the same items', async ({ browser, page, request }) => {
   const { id, username } = await register(page, request)
   const administratorBrowser = await browser.newContext({ ignoreHTTPSErrors: true })
   const administratorPage = await administratorBrowser.newPage()
@@ -74,17 +74,24 @@ test('the number of items that was chosen for a list is there in another browser
 
   await page.goto('/countries')
   await expect(page.getByText(/^1-10 of /)).toBeVisible()
-  const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
+  const saved = page.waitForResponse((response) => response.request().method() === 'PUT' && response.request().postData()!.includes('Alpha-3'))
   await page.getByRole('combobox', { name: 'Per page' }).selectOption('50')
   await expect(page.getByText(/^1-50 of /)).toBeVisible()
   await expect(page).toHaveURL(/\/countries$/)
+  await page.getByRole('button', { name: 'Columns' }).click()
+  await page.getByRole('checkbox', { name: 'Created by' }).check()
+  await page.getByRole('checkbox', { name: 'Alpha-3' }).uncheck()
+  await expectAccessible(page)
   expect((await saved).status()).toBe(204)
+  const headers = ['Name', 'Alpha-2', 'Number', 'Created by']
+  await expect(page.getByRole('columnheader')).toHaveText(headers.map((x) => new RegExp(`^${x}`)))
 
   const otherBrowser = await browser.newContext({ ignoreHTTPSErrors: true })
   const otherPage = await otherBrowser.newPage()
   await signIn(otherPage, username)
   await otherPage.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()
   await expect(otherPage.getByText(/^1-50 of /)).toBeVisible()
+  await expect(otherPage.getByRole('columnheader')).toHaveText(headers.map((x) => new RegExp(`^${x}`)))
   await otherPage.goto('/countries?page=3')
   await expect(otherPage.getByText(/^21-30 of /)).toBeVisible()
   await otherBrowser.close()
