@@ -722,6 +722,34 @@ describe('App', () => {
     expect(window.history.length).toBe(steps)
   })
 
+  it('opens each list from the menu with the number of items that was chosen for it', async () => {
+    const user = userEvent.setup()
+    const saved: string[] = []
+    signedInAs(['countries.read', 'people.read'])
+    server.use(
+      http.get('/api/v1/people', ({ request }) => HttpResponse.json(getPeople(request, 112))),
+      http.get('/api/v1/iso3166-countries', ({ request }) => HttpResponse.json(getCountries(request, 120))),
+      http.put('/api/v1/me/preferences/lists/:list', ({ params }) => {
+        saved.push(String(params.list))
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderPage(<App />, '/people')
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Per page' }), '25')
+    expect(await screen.findByText('1-25 of 112')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Countries' }))
+    expect(await screen.findByText('1-10 of 120')).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Per page' }), '50')
+    expect(await screen.findByText('1-50 of 120')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    expect(await screen.findByText('1-25 of 112')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Countries' }))
+    expect(await screen.findByText('1-50 of 120')).toBeInTheDocument()
+    await vi.waitFor(() => expect(saved).toEqual(['people', 'iso3166-countries']))
+  })
+
   it('starts with the plain list when People is chosen in the menu', async () => {
     const user = userEvent.setup()
     useListOfPeople(30)

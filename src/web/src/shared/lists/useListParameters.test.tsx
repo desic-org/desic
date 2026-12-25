@@ -16,8 +16,8 @@ const filters: Filter[] = [
 ]
 
 // shows what the hook reads from the address, and changes it with buttons
-function List() {
-  const { change, filterValues, order, pageSize, startIndex } = useListParameters(columns, 2, filters)
+function List({ savedPageSize }: { savedPageSize?: number }) {
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters(columns, 2, filters, savedPageSize)
   return (
     <>
       <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), filterValues, pageSize, startIndex })}</output>
@@ -102,6 +102,32 @@ describe('useListParameters', () => {
     renderPage(<List />, `/list?page=2${query}`)
 
     expect(read()).toMatchObject({ pageSize, startIndex })
+  })
+
+  it.each([
+    ['', 50, 0],
+    ['page=1', 50, 0],
+    ['page=0', 50, 0],
+    ['pageSize=33', 50, 0],
+    ['pageSize=10', 10, 0],
+    ['pageSize=25&page=2', 25, 25],
+    ['page=3', 10, 20], // never the saved one, so that a link to a page shows everyone the same items
+    ['pageSize=33&page=3', 10, 20],
+  ])('reads the page size and the start of ?%s as %i and %i when 50 is saved', (query, pageSize, startIndex) => {
+    renderPage(<List savedPageSize={50} />, `/list?${query}`)
+
+    expect(read()).toMatchObject({ pageSize, startIndex })
+  })
+
+  it('keeps the page size of the address when a filter changes and another one is saved', async () => {
+    const user = userEvent.setup()
+    renderPage(<List savedPageSize={50} />, '/list?page=3')
+
+    await user.click(screen.getByRole('button', { name: 'Filter by ada' }))
+    expect(window.location.search).toBe('?nameContains=ada&pageSize=10')
+
+    await user.click(screen.getByRole('button', { name: 'Second page of 25' }))
+    expect(window.location.search).toBe('?nameContains=ada&pageSize=25&page=2')
   })
 
   it('keeps the page size when a filter or the order changes, and leaves the default out of the address', async () => {

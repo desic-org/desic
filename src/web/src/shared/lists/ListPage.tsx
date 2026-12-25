@@ -4,6 +4,7 @@ import { DateFormats } from '../dates/dateFormats'
 import { DateTime } from '../dates/DateTime'
 import { ErrorMessage } from '../ErrorMessage'
 import { PageHeading } from '../PageHeading'
+import { useListPreference } from '../preferences/preferences'
 import { useApi } from '../useApi'
 import { FilterBadges } from './FilterBadges'
 import { FilterButton } from './FilterButton'
@@ -57,7 +58,8 @@ export function ListPage<P extends ListPath>({
   // the casts: for any P the compiler can't see that a filter of a list is a Filter, nor that an api with deleted items can sort by when they were deleted
   const lastColumn = deletedColumn as unknown as Column<ListItem<P>, ListOrderingProperty<P>> & typeof deletedColumn
   const filters = [...ownFilters, ...(canReadDeleted ? deletedFilters : [])] as readonly Filter[] // what isn't here is ignored in the address
-  const { change, filterValues, order, pageSize, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], maxOrderCount, filters)
+  const { change: changePreference, preference } = useListPreference(path)
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], maxOrderCount, filters, preference.pageSize)
   const { timeZone } = use(DateFormats) // the one of the dates in the list
   const { data, error, isCurrent, reload } = useApi(
     getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...toApiValues(filters, filterValues, timeZone) }),
@@ -66,6 +68,12 @@ export function ListPage<P extends ListPath>({
   // also while the data is still the previous one, so that a deleted item is never shown without saying so
   const columns = includesDeleted(filterValues) || data?.items.some((x) => 'deleted' in x && x.deleted) ? [...ownColumns, lastColumn] : ownColumns
   const sortable = getSortable(columns)
+
+  // shows the page that has the first item of this one, and remembers the size for the next time
+  function choosePageSize(pageSize: number) {
+    changePreference({ pageSize })
+    change({ pageSize, startIndex: Math.floor(startIndex / pageSize) * pageSize }, { savesPageSize: true })
+  }
 
   // the clicked column becomes the first one, or changes direction if it already is; the columns clicked before it follow, most recent first
   function sortBy(property: ListOrderingProperty<P>) {
@@ -109,7 +117,7 @@ export function ListPage<P extends ListPath>({
         isEmpty={isEmpty}
         name={name}
         onChange={(startIndex, options) => change({ startIndex }, options)}
-        onPageSizeChange={(pageSize) => change({ pageSize, startIndex: Math.floor(startIndex / pageSize) * pageSize })} // the page that has the first item of this one
+        onPageSizeChange={choosePageSize}
         pageSize={pageSize}
         startIndex={startIndex}
       />

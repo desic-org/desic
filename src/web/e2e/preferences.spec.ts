@@ -63,6 +63,33 @@ test('the chosen theme and main color are there from the first moment, and in an
   await otherBrowser.close()
 })
 
+test('the number of items that was chosen for a list is there in another browser too, and a link to a page shows everyone the same items', async ({ browser, page, request }) => {
+  const { id, username } = await register(page, request)
+  const administratorBrowser = await browser.newContext({ ignoreHTTPSErrors: true })
+  const administratorPage = await administratorBrowser.newPage()
+  await signIn(administratorPage, administrator)
+  await expect(administratorPage.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  expect(await administratorPage.evaluate(async (id) => (await fetch(`/api/v1/users/${id}/permissions/countries.read`, { method: 'PUT' })).status, id)).toBe(204)
+  await administratorBrowser.close()
+
+  await page.goto('/countries')
+  await expect(page.getByText(/^1-10 of /)).toBeVisible()
+  const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
+  await page.getByRole('combobox', { name: 'Per page' }).selectOption('50')
+  await expect(page.getByText(/^1-50 of /)).toBeVisible()
+  await expect(page).toHaveURL(/\/countries$/)
+  expect((await saved).status()).toBe(204)
+
+  const otherBrowser = await browser.newContext({ ignoreHTTPSErrors: true })
+  const otherPage = await otherBrowser.newPage()
+  await signIn(otherPage, username)
+  await otherPage.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Countries' }).click()
+  await expect(otherPage.getByText(/^1-50 of /)).toBeVisible()
+  await otherPage.goto('/countries?page=3')
+  await expect(otherPage.getByText(/^21-30 of /)).toBeVisible()
+  await otherBrowser.close()
+})
+
 test('every main color is easy to read, also in marks and buttons', async ({ page }) => {
   await signIn(page, administrator, '/people?nameContains=a') // a list with links and a badge
   await expect(page.getByRole('button', { name: 'Remove filter Name contains: a' })).toBeVisible()

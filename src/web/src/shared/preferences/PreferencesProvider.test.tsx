@@ -5,8 +5,15 @@ import type { UserPreferences } from '../../api'
 import { MyPreferences } from '../../profile/MyPreferences'
 import { renderPage } from '../../test/renderPage'
 import { server } from '../../test/server'
+import { useListPreference } from './preferences'
 
-// the requests wait until the test answers them, one after the other; each is noted as its theme and main color, or as Reset
+// chooses the page size of a list
+function PageSize({ list }: { list: string }) {
+  const { change, preference } = useListPreference(`/v1/${list}`)
+  return <input aria-label={list} value={preference.pageSize ?? ''} onChange={(event) => change({ pageSize: Number(event.target.value) })} />
+}
+
+// the requests wait until the test answers them, one after the other; each is noted as its theme and main color, as its list and page size, or as Reset
 function start(preferences?: UserPreferences) {
   const requests: string[] = []
   const answers: ((response: Response) => void)[] = []
@@ -19,9 +26,18 @@ function start(preferences?: UserPreferences) {
       const { mainColor, theme } = (await request.json()) as { mainColor: string; theme: string }
       return wait(`${theme} ${mainColor}`)
     }),
+    http.put('/api/v1/me/preferences/lists/:list', async ({ params, request }) => wait(`${String(params.list)} ${((await request.json()) as { pageSize: number }).pageSize}`)),
     http.delete('/api/v1/me/preferences', () => wait('Reset')),
   )
-  renderPage(<MyPreferences />, '/profile/preferences', preferences)
+  renderPage(
+    <>
+      <MyPreferences />
+      <PageSize list="people" />
+      <PageSize list="entity-types" />
+    </>,
+    '/profile/preferences',
+    preferences,
+  )
 
   let count = 0 // how many are answered
   return {
@@ -42,6 +58,7 @@ function start(preferences?: UserPreferences) {
 
 const theme = () => screen.getByRole('combobox', { name: 'Theme' })
 const mainColor = () => screen.getByRole('combobox', { name: 'Main color' })
+const pageSize = (list: string) => screen.getByRole('textbox', { name: list })
 const choose = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } })
 const tryAgain = () => screen.findByRole('button', { name: 'Try again' })
 const expectSaved = () => waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
@@ -107,6 +124,59 @@ describe('PreferencesProvider', () => {
     await answer('Light Teal')
     await expectSaved()
     await expectNoMore()
+  })
+
+  it('also saves the others while one keeps failing, and tries everything again that failed', async () => {
+    const { answer, expectNoMore } = start()
+
+    choose(pageSize('people'), '25')
+    await answer('people 25', 500)
+    await tryAgain()
+    choose(pageSize('entity-types'), '50')
+    await answer('entity-types 50')
+    choose(theme(), 'Dark')
+    await answer('Dark Blue', 500)
+    await expectNoMore()
+
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    fireEvent.click(await tryAgain())
+    await answer('people 25')
+    await answer('Dark Blue')
+    await expectSaved()
+    await expectNoMore()
+    expect(pageSize('people')).toHaveValue('25')
+    expect(pageSize('entity-types')).toHaveValue('50')
+  })
+
+  it('only sends the last choice for each list, in the order in which they were chosen first', async () => {
+    const { answer, expectNoMore, requests } = start()
+
+    choose(theme(), 'Dark')
+    await waitFor(() => expect(requests).toHaveLength(1))
+    choose(pageSize('people'), '25')
+    choose(pageSize('entity-types'), '50')
+    choose(pageSize('people'), '100')
+
+    await answer('Dark Blue')
+    await answer('people 100')
+    await answer('entity-types 50')
+    await expectNoMore()
+  })
+
+  it('resets every list, except one that is chosen during the reset', async () => {
+    const lists = ['people', 'entity-types'].map((list) => ({ addedColumns: [], hiddenColumns: [], list, pageSize: 25 }))
+    const { answer, expectNoMore } = start({ appearance: { mainColor: 'Teal', theme: 'Dark' }, lists })
+    expect(pageSize('people')).toHaveValue('25')
+
+    confirmReset()
+    choose(pageSize('entity-types'), '100')
+    await answer('Reset')
+
+    await answer('entity-types 100')
+    await expectNoMore()
+    expect(pageSize('people')).toHaveValue('')
+    expect(pageSize('entity-types')).toHaveValue('100')
+    expect(theme()).toHaveValue('System')
   })
 
   it('never sends an older choice with "Try again" while a newer one is on its way', async () => {

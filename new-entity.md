@@ -274,7 +274,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 ```
 
 ### List
-A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, and keeping the filters, order, page size and page in the address. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
+A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, keeping the filters, order, page size and page in the address, and remembering the page size that the user chose for this list. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
 
 ```tsx
 // invoices/Invoices.tsx
