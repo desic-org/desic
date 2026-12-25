@@ -8,7 +8,7 @@ internal static class Filters
 
     // the filters that can have more than one value: the same maximum as the number of items a list returns by default, so that looking up items by id doesn't silently miss some
     public const int MaximumValueCount = 50;
-    private const string SeveralValues = "Repeat the parameter for more than one value (at most 50): items that match any of them are returned.";
+    public const string SeveralValues = "Repeat the parameter for more than one value (at most 50): items that match any of them are returned.";
     private const string DateFormat = "A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).";
 
     public const string DescriptionId = $"Only items with this id. {SeveralValues} An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.";

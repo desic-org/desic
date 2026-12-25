@@ -108,14 +108,55 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         result.TotalCount.Should().Be(expected.Length);
     }
 
+    // the id of a role keeps finding its users after it is renamed, and never those of another role that got its name
+    [Theory]
+    [InlineData(DeletedItems.Exclude, "id-renamed", null, "id-present")]
+    [InlineData(DeletedItems.Include, "id-renamed", null, "id-both", "id-present")]
+    [InlineData(DeletedItems.Only, "id-renamed", null, "id-both")]
+    [InlineData(DeletedItems.Include, "id-first-name", null, "id-both", "id-other")] // the other role, which got the first name
+    [InlineData(DeletedItems.Include, "id-renamed id-first-name", null, "id-both", "id-other", "id-present")]
+    [InlineData(DeletedItems.Include, "id-renamed", "ID-first-NAME", "id-both")] // both filters have to match
+    [InlineData(DeletedItems.Include, "id-deleted", null)] // a deleted user still has this one
+    [InlineData(DeletedItems.Include, "id-deleted id-unknown", null)]
+    [InlineData(DeletedItems.Exclude, "id-deleted id-unknown id-renamed", null, "id-present")]
+    public async Task ListUsersRequestSend_RoleIds_OnlyUsersWhoHaveOneOfThem(DeletedItems deleted, string roles, string? role, params string[] expected)
+    {
+        // arrange
+        if (!await Load(x => x.Roles.AnyAsync(r => r.Name == "id-renamed", Ct))) // the cases use the same users
+        {
+            var renamedId = await AddRole("id-first-name");
+            await Change(async x => (await x.Roles.AsTracking().SingleAsync(r => r.Id == renamedId, Ct)).Name = "id-renamed");
+            var (otherId, deletedId) = (await AddRole("id-first-name"), await AddRole("id-deleted"));
+            await GiveRole(await AddUserOnce("id-present"), renamedId);
+            await GiveRole(await AddUserOnce("id-both"), renamedId);
+            await GiveRole(await AddUserOnce("id-both"), otherId);
+            await GiveRole(await AddUserOnce("id-other"), otherId);
+            await GiveRole(await AddUserOnce("id-previous"), deletedId);
+            foreach (var username in new[] { "id-both", "id-previous" }) await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce(username) });
+            (await Send(new DeleteRoleRequest { Id = deletedId })).IsSuccess.Should().BeTrue();
+        }
+        var ids = await Load(x => x.Roles.IgnoreQueryFilters().Where(r => r.Name.StartsWith("id-")).ToDictionaryAsync(r => r.Name, r => r.Id, Ct));
+        var filter = new UsersFilter { Deleted = deleted, Role = role, RoleId = [.. roles.Split(' ').Select(x => ids.GetValueOrDefault(x, Guid.CreateVersion7()))] };
+
+        // act
+        var result = (await Send(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted), Filter = filter, Pagination = new Pagination { IncludeTotalCount = true } })).Value;
+
+        // assert
+        result.Items.Select(x => x.Username).Should().Equal(expected);
+        result.TotalCount.Should().Be(expected.Length);
+    }
+
     [Theory]
     [InlineData(DeletedItems.Exclude, Permissions.Users.ReadDeleted, Permissions.Users.ReadAccess)]
     [InlineData(DeletedItems.Include, Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted)]
     [InlineData(DeletedItems.Only, Permissions.Users.ReadAccess, Permissions.Users.ReadDeleted)]
     public async Task ListUsersRequestSend_RoleWithoutPermission_PermissionRequiredError(DeletedItems deleted, string permission, string missing)
     {
-        var request = new ListUsersRequest { CurrentUser = CallerWith(permission), Filter = new UsersFilter { Deleted = deleted, Role = SystemRoles.Administrator.Name } };
-        (await Send(request)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(missing);
+        foreach (var filter in new[] { new UsersFilter { Role = SystemRoles.Administrator.Name }, new UsersFilter { RoleId = [SystemRoles.Administrator.Id] } })
+        {
+            var request = new ListUsersRequest { CurrentUser = CallerWith(permission), Filter = filter with { Deleted = deleted } };
+            (await Send(request)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(missing);
+        }
     }
 
     // a unique index on the name allows this, because it only has the roles that aren't deleted

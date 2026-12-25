@@ -9,13 +9,14 @@ interface Result<T> {
 }
 
 // loads the data when the component is shown and whenever the url changes; the previous data is kept until the new data arrives
-// isCurrent: whether the result belongs to the url, and not still to the previous one
-export function useApi<T>(url: ApiUrl<T>): Omit<Result<T>, 'url'> & { isCurrent: boolean; reload: () => void; set: (data: T) => void } {
+// isCurrent: whether the result belongs to the url, and not still to the previous one; without a url nothing is loaded
+export function useApi<T>(url: ApiUrl<T> | undefined): Omit<Result<T>, 'url'> & { isCurrent: boolean; reload: () => void; set: (data: T) => void } {
   const [result, setResult] = useState<Result<T>>({})
   const [loadCount, setLoadCount] = useState(0)
   const controllerRef = useRef<AbortController>(null)
 
   useEffect(() => {
+    if (url === undefined) return
     const controller = new AbortController() // ignores the response if something else was requested in the meantime
     controllerRef.current = controller
     getApi(url, controller.signal).then(

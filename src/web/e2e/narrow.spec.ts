@@ -156,7 +156,7 @@ test('no page about a user is wider than a phone, also with a long username', as
   await page.getByRole('combobox', { name: 'Role' }).click()
   await expectFits(page, page.getByRole('listbox', { name: 'Role choices' }))
 
-  await page.goto(`/users?role=${roleName}`)
+  await page.goto(`/users?usernameContains=${username}`)
   await expectFits(page, page.getByRole('link', { name: username }))
   await page.goto(`/users/${id}`)
   await expectFits(page, page.getByRole('button', { name: 'Delete user' }))
@@ -164,6 +164,27 @@ test('no page about a user is wider than a phone, also with a long username', as
   await expectFits(page, page.getByText(/^Delete u/))
   await page.getByRole('link', { name: 'Edit', exact: true }).click()
   await expectFits(page, page.getByRole('form', { name: 'Edit user' }))
+})
+
+test('the filter by a role is not wider than a phone, also with a long name', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `u${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // User.MaxLengthUsername
+  const { id } = await createUser(page, username)
+  const roleName = `r${randomUUID().replaceAll('-', '')}`.padEnd(100, 'x') // Role.MaxLengthName
+  await giveAccess(page, id, roleName)
+
+  await page.goto('/users')
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.keyboard.type(roleName.slice(0, 40))
+  await expect(page.getByRole('option', { name: roleName })).toBeVisible()
+  await expectFits(page, page.getByRole('listbox', { name: 'Role choices' }))
+  await page.keyboard.press('Enter')
+  await expectFits(page, page.getByRole('button', { name: 'Apply' }))
+  await page.keyboard.press('Enter')
+  await expectFits(page, page.getByRole('button', { name: `Remove filter Role: ${roleName}` }))
+  await expectFits(page, page.getByRole('link', { name: username }))
 })
 
 test('the access of a user is not wider than a phone for someone who can not change it, also with long names', async ({ page }) => {

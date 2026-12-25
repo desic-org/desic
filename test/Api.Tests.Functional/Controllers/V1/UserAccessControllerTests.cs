@@ -94,7 +94,7 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
         await Send(HttpMethod.Put, $"{userUri}/permissions/{Permissions.Countries.Read}");
         await RegisterWith("access-reader", Permissions.Users.Read, Permissions.Users.ReadAccess, Permissions.Countries.Read);
         await RegisterWith("access-changer", Permissions.Users.Read, Permissions.Users.ManageAccess, Permissions.Countries.Read);
-        var reads = new[] { $"{userUri}/access", "/v1/users?Role=Administrator" };
+        var reads = new[] { $"{userUri}/access", "/v1/users?Role=Administrator", $"/v1/users?RoleId={SystemRoles.Administrator.Id}" };
         var permissionUri = $"{userUri}/permissions/{Permissions.Countries.Read}";
 
         // act and assert

@@ -1,15 +1,22 @@
 import type { ListPath, ListQuery } from '../../api'
 import type { DateFormatters } from '../dates/dateFormats'
 import { isDayOrTime, toMoment } from '../dates/moments'
+import type { ItemSearch } from '../forms/useChoiceSearch'
 
 // a filter of a list: the api's parameter (property), which is also its name in the address, e.g. ?nameContains=ada
-// choice: one of a few values of the api, with their texts, or not filtered (offText); dateTime: a day, with or without a time, in the time zone of the user; number: a whole number; text: whatever the api does with a text, e.g. contains it; yesNo: yes, no, or not filtered
-export type Filter = { label: string; property: string } & ({ kind: 'dateTime' | 'number' | 'text' | 'yesNo' } | Choice<string>)
+// choice: one of a few values of the api, with their texts, or not filtered (offText); dateTime: a day, with or without a time, in the time zone of the user; item: one item of another list, by its id, chosen by typing a part of its name (search); number: a whole number; text: whatever the api does with a text, e.g. contains it; yesNo: yes, no, or not filtered
+export type Filter = { label: string; property: string } & ({ kind: 'dateTime' | 'number' | 'text' | 'yesNo' } | Choice<string> | Item)
+export type ItemFilter = Extract<Filter, Item>
 
 interface Choice<Value extends string> {
   kind: 'choice'
   choices: readonly (readonly [value: Value, text: string])[]
   offText: string
+}
+
+interface Item {
+  kind: 'item'
+  search: ItemSearch
 }
 
 // the filters that the api has for a list; another name, or the wrong kind for its type, doesn't compile
@@ -18,6 +25,7 @@ export type FilterOf<P extends ListPath> = {
   [K in FilterName<P>]-?: { label: string; property: K } & KindOf<K, NonNullable<ListQuery<P>[K]>>
 }[FilterName<P>]
 // the types of the api don't tell a date from a text, but its name does: every date with a time ends with On, and the two ends of a range with Min and Max
+// a parameter with ids also has a name for it, e.g. RoleId, but nothing says of what: the search has to be the one of that list; the id of the items themselves isn't something to choose
 type KindOf<K, T> = [T] extends [boolean]
   ? { kind: 'yesNo' }
   : [T] extends [number]
@@ -26,7 +34,13 @@ type KindOf<K, T> = [T] extends [boolean]
       ? string extends T
         ? { kind: K extends `${string}On${'Max' | 'Min'}` ? 'dateTime' : 'text' }
         : Choice<T>
-      : never
+      : [T] extends [string[]]
+        ? K extends 'Id'
+          ? never
+          : K extends `${string}Id`
+            ? Item
+            : never
+        : never
 
 // the filters that lists share: a list adds those of the dates that it shows, [...ownFilters, ...createdFilters, ...modifiedFilters]
 export const createdFilters = [
@@ -73,6 +87,7 @@ export const maxNumber = 999_999_999 // less than the largest one of the api (in
 export function parse(filter: Filter, text: string | null): FilterValue | undefined {
   const { kind } = filter
   if (kind === 'choice') return filter.choices.find(([value]) => value === text)?.[0]
+  if (kind === 'item') return text && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(text) ? text.toLowerCase() : undefined
   if (kind === 'text') return text?.trim() || undefined
   if (kind === 'number') {
     const number = text?.trim() ? Number(text) : NaN // also e.g. 036 and 1e3, as the number field of the browser
@@ -92,8 +107,8 @@ export function toApiValues(filters: readonly Filter[], values: FilterValues, ti
   )
 }
 
-// the text of its badge
-export function describe(filter: Filter, value: FilterValue, { formatDayOrTime }: DateFormatters): string {
+// the text of its badge; the one of an item first has to load its name, see useItemName
+export function describe(filter: Exclude<Filter, ItemFilter>, value: FilterValue, { formatDayOrTime }: DateFormatters): string {
   const { kind, label } = filter
   if (kind === 'choice') return `${label}: ${filter.choices.find((x) => x[0] === value)?.[1]}`
   if (kind === 'dateTime') return `${label}: ${formatDayOrTime(String(value))}`

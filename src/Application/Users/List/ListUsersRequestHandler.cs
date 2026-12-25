@@ -4,10 +4,12 @@ using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
+using Desic.Domain.Roles;
 using Desic.Domain.Users;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Linq.Expressions;
 
 namespace Desic.Application.Users.List;
 
@@ -24,25 +26,28 @@ public sealed class ListUsersRequestHandler(ILogger<ListUsersRequestHandler> log
         var users = _dbContext.Users.WithDeleted(request.Filter.Deleted, request.CurrentUser, Permissions.Users.ReadDeleted, _logger, LogEventId);
         if (users.IsFailure) return users.Error;
 
-        // the filter shows who has which role, like the access of a user; checked after WithDeleted, which logs everyone who asks for deleted users
-        if (request.Filter.Role != null && !request.CurrentUser.HasPermission(Permissions.Users.ReadAccess)) return new PermissionRequiredError($"This requires the permission '{Permissions.Users.ReadAccess}'");
+        // these filters show who has which role, like the access of a user; checked after WithDeleted, which logs everyone who asks for deleted users
+        var (roleName, roleIds) = (request.Filter.Role, request.Filter.RoleId);
+        if ((roleName != null || roleIds != null) && !request.CurrentUser.HasPermission(Permissions.Users.ReadAccess)) return new PermissionRequiredError($"This requires the permission '{Permissions.Users.ReadAccess}'");
 
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
         var people = _dbContext.People.IgnoreSoftDeleteFilter(); // a user and their person are always deleted together
         var filtered = users.Value.ApplyFilter(filter: request.Filter);
-        if (request.Filter.Role != null) filtered = await WhereHasRole(filtered, request.Filter.Role, cancellationToken);
+        if (roleName != null) filtered = await WhereHasRole(filtered, x => x.Name == roleName, cancellationToken);
+        if (roleIds != null) filtered = await WhereHasRole(filtered, x => roleIds.Contains(x.Id), cancellationToken);
         var query = filtered.OrderBy(orderingMethod: request.OrderingMethod).SelectToView(people: people);
         return await query.ToListResultAsync<UserView, ListUsersResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 
-    // written for speed with many users, whether few or nearly all of them have the role:
-    // the id is looked up first and is a constant, so that SQL Server makes a plan per role (there are few) and not one for the role that was asked for first
+    // the users who have at least one of the roles; written for speed with many users, whether few or nearly all of them have the role:
+    // the ids are looked up first and are constants, so that SQL Server makes a plan per role (there are few) and not one for the role that was asked for first
+    // so only the ids of roles that exist may get there, never the ones of the request: SQL Server would make and keep a plan for every id that someone makes up
     // Contains and not Any, because Sqlite otherwise goes through all users until it has found a page of them
-    private async Task<IQueryable<User>> WhereHasRole(IQueryable<User> users, string name, CancellationToken cancellationToken)
+    private async Task<IQueryable<User>> WhereHasRole(IQueryable<User> users, Expression<Func<Role, bool>> isRole, CancellationToken cancellationToken)
     {
-        var roleId = await _dbContext.Roles.Where(x => x.Name == name).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken) ?? Guid.Empty; // nobody has a role that doesn't exist
-        return users.Where(u => _dbContext.UserRoles.Where(x => x.RoleId == EF.Constant(roleId)).Select(x => x.UserId).Contains(u.Id));
+        var roleIds = await _dbContext.Roles.Where(isRole).OrderBy(x => x.Id).Select(x => x.Id).ToListAsync(cancellationToken); // in a fixed order, so that the same roles are the same query
+        return users.Where(u => _dbContext.UserRoles.Where(x => EF.Constant(roleIds).Contains(x.RoleId)).Select(x => x.UserId).Contains(u.Id));
     }
 
     private PaginationSanitizationSettings GetRequestSanitizationSettings() =>

@@ -85,25 +85,43 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
     [InlineData("Unknown", null)]
     public async Task Handle_Role_OnlyUsersWhoHaveIt(string role, bool? isActive, params string[] expected)
     {
-        // arrange
+        await AddRoles();
+        (await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess), Filter = new UsersFilter { IsActive = isActive, Role = role } })).Should().Equal(expected);
+    }
+
+    // role 21 is Editors (alice and carol), 22 Support (carol) and 23 Empty (nobody); 24 doesn't exist
+    [Theory]
+    [InlineData(new[] { 21 }, null, "alice", "carol")]
+    [InlineData(new[] { 22 }, null, "carol")]
+    [InlineData(new[] { 23 }, null)]
+    [InlineData(new[] { 24 }, null)]
+    [InlineData(new[] { 21, 22 }, null, "alice", "carol")] // one of them is enough, and carol is there once
+    [InlineData(new[] { 24, 22, 22 }, null, "carol")]
+    [InlineData(new[] { 21 }, "Support", "carol")] // both filters have to match
+    [InlineData(new[] { 22 }, "Unknown")]
+    public async Task Handle_RoleId_OnlyUsersWhoHaveOneOfThem(int[] roleIds, string? role, params string[] expected)
+    {
+        await AddRoles();
+        (await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess), Filter = new UsersFilter { Role = role, RoleId = [.. roleIds.Select(x => x.ToGuid())] } })).Should().Equal(expected);
+    }
+
+    private Task AddRoles()
+    {
         DbContext.Roles.AddRange(new Role { Id = 21.ToGuid(), Name = "Editors" }, new Role { Id = 22.ToGuid(), Name = "Support" }, new Role { Id = 23.ToGuid(), Name = "Empty" });
         DbContext.UserRoles.AddRange(NewUserRole(31, userId: 1, roleId: 21), NewUserRole(32, userId: 2, roleId: 21), NewUserRole(33, userId: 1, roleId: 22));
-        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        // act
-        var usernames = await ListUsernames(new ListUsersRequest { CurrentUser = CallerWith(Permissions.Users.ReadAccess), Filter = new UsersFilter { IsActive = isActive, Role = role } });
-
-        // assert
-        usernames.Should().Equal(expected);
+        return DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         static UserRole NewUserRole(int id, int userId, int roleId) => new() { Id = id.ToGuid(), RoleId = roleId.ToGuid(), UserId = userId.ToGuid() };
     }
 
-    // also for a role that doesn't exist, which would otherwise show which names do
-    [Fact]
-    public async Task Handle_RoleWithoutPermissionToReadAccess_PermissionRequiredError()
+    // also for a role that doesn't exist, which would otherwise show which names and ids do
+    [Theory]
+    [InlineData("Unknown", null)]
+    [InlineData(null, 24)]
+    public async Task Handle_RoleWithoutPermissionToReadAccess_PermissionRequiredError(string? role, int? roleId)
     {
-        var request = new ListUsersRequest { CurrentUser = CallerWith([.. Permissions.All.Except([Permissions.Users.ReadAccess])]), Filter = new UsersFilter { Role = "Unknown" } };
+        var filter = new UsersFilter { Role = role, RoleId = roleId is { } id ? [id.ToGuid()] : null };
+        var request = new ListUsersRequest { CurrentUser = CallerWith([.. Permissions.All.Except([Permissions.Users.ReadAccess])]), Filter = filter };
         (await _handler.Handle(request, TestContext.Current.CancellationToken)).Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().Contain(Permissions.Users.ReadAccess);
     }
 

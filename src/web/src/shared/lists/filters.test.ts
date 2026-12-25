@@ -1,7 +1,8 @@
 import { describe as group, expect, it } from 'vitest'
 import type { ListPath } from '../../api'
+import { roleSearch } from '../../roles/roleSearch'
 import { createDateFormats } from '../dates/dateFormats'
-import { createdFilters, deletedFilters, describe, modifiedFilters, parameterOf, syncDeleted, toApiValues, type Filter, type FilterOf, type FilterValues } from './filters'
+import { createdFilters, deletedFilters, describe, modifiedFilters, parameterOf, parse, syncDeleted, toApiValues, type Filter, type FilterOf, type FilterValues } from './filters'
 
 group('filters', () => {
   it('are named in the address like the parameter of the api, with a small first letter', () => {
@@ -35,6 +36,18 @@ group('filters', () => {
       ModifiedOnMin: undefined,
       NameContains: '2026-12-09',
     })
+  })
+
+  it.each([
+    ['019b0000-0000-7000-8000-00000000000a', '019b0000-0000-7000-8000-00000000000a'],
+    ['019B0000-0000-7000-8000-00000000000A', '019b0000-0000-7000-8000-00000000000a'],
+    ['Support', undefined],
+    ['019b0000-0000-7000-8000-00000000000', undefined],
+    ['019b0000-0000-7000-8000-00000000000a,019b0000-0000-7000-8000-00000000000b', undefined],
+    ['', undefined],
+    [null, undefined],
+  ])('only accept the id of an item in an address: %s', (text, expected) => {
+    expect(parse({ kind: 'item', label: 'Role', property: 'RoleId', search: roleSearch }, text)).toBe(expected)
   })
 
   const [min, max] = [{ DeletedOnMin: '2026-12-01' }, { DeletedOnMax: '2026-12-09' }]
@@ -84,8 +97,15 @@ group('filters', () => {
     const noChoice: FilterOf<'/v1/people'> = { kind: 'choice', label: 'Name contains', property: 'NameContains', offText: 'Any', choices: [['ada', 'Ada']] }
     // @ts-expect-error the api has no deleted items for this list
     const noDeleted: FilterOf<'/v1/iso3166-countries'>[] = [...deletedFilters]
-    // @ts-expect-error a list of ids, which no kind of filter can be
-    const severalIds: FilterOf<'/v1/people'> = { kind: 'text', label: 'Id', property: 'Id' }
+    const item: FilterOf<'/v1/users'> = { kind: 'item', label: 'Role', property: 'RoleId', search: roleSearch }
+    // @ts-expect-error ids, which a text can't be
+    const notAnItem: FilterOf<'/v1/users'> = { kind: 'text', label: 'Role', property: 'RoleId' }
+    // @ts-expect-error a name, not ids
+    const noItem: FilterOf<'/v1/users'> = { kind: 'item', label: 'Role', property: 'Role', search: roleSearch }
+    // @ts-expect-error the ids of the items themselves
+    const ownId: FilterOf<'/v1/people'> = { kind: 'item', label: 'Id', property: 'Id', search: roleSearch }
+    // @ts-expect-error several values, but not ids
+    const severalKeys: FilterOf<'/v1/people'> = { kind: 'item', label: 'Created by', property: 'CreatedByTypeKey', search: roleSearch }
     // @ts-expect-error a parameter of the page, which the list sets itself
     const startIndex: FilterOf<'/v1/people'>['property'] = 'StartIndex'
     // @ts-expect-error not a list
@@ -93,6 +113,6 @@ group('filters', () => {
     // @ts-expect-error its items have no id
     const withoutId: ListPath = '/v1/entity-types'
 
-    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, choice, notAChoice, unknownChoice, noChoice, noDeleted, severalIds, startIndex, notAList, withoutId]).toHaveLength(20)
+    expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, choice, notAChoice, unknownChoice, noChoice, noDeleted, item, notAnItem, noItem, ownId, severalKeys, startIndex, notAList, withoutId]).toHaveLength(24)
   })
 })

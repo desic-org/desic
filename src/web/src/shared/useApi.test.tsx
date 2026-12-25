@@ -29,6 +29,19 @@ describe('useApi', () => {
     expect(result.current.data).not.toBe(previous)
   })
 
+  it('loads nothing without a url, until there is one', async () => {
+    server.use(http.get('/api/v1/me', () => HttpResponse.json({ id: '1' })))
+    const { rerender, result } = renderHook(({ url }) => useApi(url), { initialProps: { url: undefined as ReturnType<typeof getUrl<'/v1/me'>> | undefined } })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(result.current).toMatchObject({ isCurrent: true })
+    expect(result.current.data).toBeUndefined()
+    expect(result.current.error).toBeUndefined()
+
+    rerender({ url: getUrl('/v1/me') })
+
+    await waitFor(() => expect(result.current.data).toEqual({ id: '1' }))
+  })
+
   it('keeps the value set after a change when a load that started earlier answers later', async () => {
     let answer = () => {}
     const waiting = new Promise<void>((resolve) => (answer = resolve))

@@ -11,11 +11,13 @@ interface Props {
   error?: string // of the api
   given?: readonly string[] // the values of entries that are shown, but can't be chosen, because there is nothing to add
   label: string
+  name?: string // for a form that reads its fields: that of a hidden field with the value, since the text field only has its text
   notChosenText?: string // for a form that uses the value right after typing: what it says when nothing was chosen for the text, instead of using the earlier value
   onChange: (value: string, text: string) => void
   search?: ChoiceSearch & { count: number } // instead of choices: the api searches while typing, and at most count entries are shown
   status?: string // shown instead of the entries, e.g. while they are loaded
   value: string
+  valueText?: string // of a value that wasn't chosen here, e.g. one of an address, for a list that doesn't have it (yet)
 }
 
 const pageSize = 8 // entries that Page Up and Page Down move by
@@ -36,7 +38,7 @@ function ignoreDoubleClick() {
 // a text field to search in a long list; only an entry of the list can be chosen, and leaving the field without choosing keeps the value
 // with notChosenText it also keeps the text then, and the form can't be submitted until something is chosen for it, or it is emptied (which means no value), or Escape
 // the combobox pattern of the W3C: the focus stays in the text field, and aria-activedescendant says which entry is active
-export function ChoiceField({ choices = [], 'data-row': dataRow, emptyText, error: apiError, given, label, notChosenText, onChange, search, status: choicesStatus, value }: Props) {
+export function ChoiceField({ choices = [], 'data-row': dataRow, emptyText, error: apiError, given, label, name, notChosenText, onChange, search, status: choicesStatus, value, valueText }: Props) {
   const id = useId()
   const currentApiError = useErrorUntilChanged(apiError, value)
   const input = useRef<HTMLInputElement>(null)
@@ -53,7 +55,7 @@ export function ChoiceField({ choices = [], 'data-row': dataRow, emptyText, erro
   const status = search ? found.status : choicesStatus
   const shown = !isOpen || status ? [] : getShown()
   const index = active === undefined && shown.length > 0 ? 0 : shown.findIndex((x) => x.value === active)
-  const currentText = value === '' ? emptyText : (choices.find((x) => x.value === value) ?? (chosen?.value === value ? chosen : undefined))?.text ?? value
+  const currentText = value === '' ? emptyText : (choices.find((x) => x.value === value) ?? (chosen?.value === value ? chosen : undefined))?.text ?? valueText ?? value
   const isNotChosen = notChosenText !== undefined && text !== ''
   const error = isRefused && isNotChosen ? notChosenText : currentApiError
 
@@ -126,6 +128,7 @@ export function ChoiceField({ choices = [], 'data-row': dataRow, emptyText, erro
       event.preventDefault() // doesn't save the form
       if (shown[index]) choose(shown[index])
     } else if (event.key === 'Escape') {
+      if (isOpen) event.stopPropagation() // first closes the list, and only the next time what the field is in, e.g. the panel of the filters
       close() // also forgets a text for which nothing was chosen
     }
   }
@@ -165,6 +168,7 @@ export function ChoiceField({ choices = [], 'data-row': dataRow, emptyText, erro
           onKeyDown={handleKey}
           onMouseUp={(event) => !isOpen && event.preventDefault()} // keeps the text selected in Safari
         />
+        {name && <input type="hidden" name={name} value={value} />}
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
         {isOpen && (
           // the mouse doesn't take the focus from the text field, which would close the list before the click; without tabIndex Tab goes to the list, since it scrolls

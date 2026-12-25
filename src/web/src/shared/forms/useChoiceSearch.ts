@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ApiError, getApi, getListUrl, type ListItem, type ListOrderingProperty, type ListPath, type ListQuery } from '../../api'
+import { ApiError, getApi, getListUrl, type ListItem, type ListOrderingProperty, type ListPath, type ListPathWithItem, type ListQuery } from '../../api'
 import type { Choice } from './choices'
 import { listStatus } from './listStatus'
 
@@ -15,6 +15,9 @@ export type ChoiceSearch = {
     text: TextProperty<ListItem<P>> // the value of an item that is shown, e.g. its name
   }
 }[ListPath]
+
+// one that can also show the name of an item of which only the id is known, e.g. in an address
+export type ItemSearch = Extract<ChoiceSearch, { path: ListPathWithItem }>
 
 const delay = 250 // ms after the last key
 

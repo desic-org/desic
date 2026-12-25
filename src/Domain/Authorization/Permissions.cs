@@ -60,7 +60,7 @@ public static class Permissions
         [People.ReadDeleted] = "See deleted people, in addition to people.read",
         [People.Update] = "Change people and their contact details",
         [Roles.Manage] = "Add, rename and delete roles, and change their permissions. Everyone who has a role can see its name, so that isn't the place for a remark about people",
-        [Roles.Read] = "See roles and their permissions; also needed to choose one for a user",
+        [Roles.Read] = "See roles and their permissions; also needed to choose one for a user, and to filter the users by a role on this site",
         [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",
         [Users.Create] = "Add users",
         [Users.Delete] = "Delete users, together with their person",

@@ -137,6 +137,24 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     public async Task List_ManyIds_AtMost50(int count, HttpStatusCode expected)
         => (await Send($"/v1/roles?{string.Join('&', Enumerable.Repeat($"Id={AnyId}", count))}")).StatusCode.Should().Be(expected);
 
+    // the filter by role of the users follows the same rules as the common ones by id
+    [Theory]
+    [InlineData("RoleId=")]
+    [InlineData("RoleId=nonsense")]
+    [InlineData($"RoleId={AnyId}&RoleId=")]
+    [InlineData($"RoleId={AnyId}&RoleId=nonsense")]
+    [InlineData($"RoleId={AnyId},{AnyId}")]
+    [InlineData($"RoleId[]={AnyId}")]
+    public async Task List_InvalidRoleIds_Status400KeyedByFilter(string query)
+        => AssertInvalid(await Send($"/v1/users?{query}"), filter: "RoleId", because: query);
+
+    [Theory]
+    [InlineData(1, HttpStatusCode.OK)]
+    [InlineData(50, HttpStatusCode.OK)]
+    [InlineData(51, HttpStatusCode.BadRequest)]
+    public async Task List_ManyRoleIds_AtMost50(int count, HttpStatusCode expected)
+        => (await Send($"/v1/users?{string.Join('&', Enumerable.Repeat($"RoleId={AnyId}", count))}")).StatusCode.Should().Be(expected);
+
     [Theory]
     [InlineData("2026-12-09T15:05:00")] // no offset
     [InlineData("2026-12-09")]

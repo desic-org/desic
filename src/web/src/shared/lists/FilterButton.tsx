@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { ChoiceField } from '../forms/ChoiceField'
+import { nameOf } from '../forms/fieldProblems'
 import { SelectField } from '../forms/SelectField'
 import { TextField } from '../forms/TextField'
 import { DateTimeField } from './DateTimeField'
-import { activeFilters, maxNumber, parse, type Filter, type FilterValues } from './filters'
+import { activeFilters, maxNumber, parse, type Filter, type FilterValues, type ItemFilter } from './filters'
 import { focusFilterButton } from './focusFilterButton'
+import { useItemName } from './useItemName'
 
 interface Props {
   filters: readonly Filter[]
@@ -21,7 +24,7 @@ export function FilterButton({ filters, name, onApply, values }: Props) {
 
   useEffect(() => {
     if (!isOpen) return
-    const isInside = (event: Event) => !!container.current?.contains(event.target as Node)
+    const isInside = (event: Event) => event.composedPath().includes(container.current!) // also when the click removed what was clicked on, e.g. a suggestion
     let pressedInside = false // selecting text by dragging can end outside, which is not a click elsewhere
     const press = (event: Event) => {
       pressedInside = isInside(event)
@@ -36,7 +39,7 @@ export function FilterButton({ filters, name, onApply, values }: Props) {
   }, [isOpen])
 
   return (
-    <div ref={container} onKeyDown={(event) => event.key === 'Escape' && setIsOpen(false)}>
+    <div ref={container} onKeyDown={(event) => event.key === 'Escape' && !event.nativeEvent.isComposing && setIsOpen(false)}>
       {/* always has an aria-label, so that the word can be left out */}
       <button
         className="filter-button"
@@ -101,9 +104,29 @@ function FilterField({ filter, value }: { filter: Filter; value: string }) {
     setText(value)
   }
 
+  if (kind === 'item') return <ItemField filter={filter} appliedId={value} value={text} onChange={setText} />
   if (kind === 'choice') return <SelectField label={label} name={property} value={text} onChange={setText} choices={[['', filter.offText], ...filter.choices]} />
   if (kind === 'yesNo') return <SelectField label={label} name={property} value={text} onChange={setText} choices={yesNo} />
   if (kind === 'dateTime') return <DateTimeField key={value} label={label} name={property} value={value} />
   const inputProps = kind === 'number' ? { max: maxNumber, min: 0, type: 'number' } : { type: 'search' }
   return <TextField label={label} {...inputProps} name={property} value={text} onChange={setText} />
+}
+
+const maxItems = 5 // the best matches: typing more of the name finds the others
+
+// appliedId: the one in the address, whose name isn't known yet; a text for which nothing was chosen can't be applied
+function ItemField({ appliedId, filter: { label, property, search }, onChange, value }: { appliedId: string; filter: ItemFilter; onChange: (value: string) => void; value: string }) {
+  const appliedName = useItemName(search, appliedId || undefined)
+  return (
+    <ChoiceField
+      emptyText="Any"
+      label={label}
+      name={property}
+      notChosenText={`Choose ${nameOf(label)}`}
+      search={{ ...search, count: maxItems }}
+      value={value}
+      valueText={appliedName}
+      onChange={onChange}
+    />
+  )
 }

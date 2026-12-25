@@ -58,6 +58,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/users?Role=Administrator", Permissions.Users.ReadAccess, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", "/v1/users?Role=Administrator", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Role=Administrator&Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users?RoleId=00000000-0000-0000-0000-000000000001", Permissions.Users.ReadAccess, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users?RoleId=00000000-0000-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", $"{DeletedUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", $"{UnknownUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]

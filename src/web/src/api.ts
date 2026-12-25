@@ -42,6 +42,8 @@ export type ListItem<P extends ListPath> = GetResult<P> extends { items: (infer 
 export type ListOrderingProperty<P extends ListPath> = ListQuery<P> extends { OrderBy?: (infer Property extends string)[] } ? Property : never
 // the paths of a single item that can also return a deleted one (?Deleted=Only)
 export type ItemPath = Extract<PathWithParameter<'Deleted'>, `${string}/{id}`>
+// the lists whose items can also be loaded one by one
+export type ListPathWithItem = { [P in ListPath]: `${P}/{id}` extends ItemPath ? P : never }[ListPath]
 interface ListResult<P extends ListPath> {
   items: ListItem<P>[]
   startIndex: number

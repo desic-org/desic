@@ -3,11 +3,17 @@ using Desic.Application.Common;
 using Desic.Application.Common.Models;
 using Desic.Application.Users;
 using Desic.Application.Users.List;
+using Desic.Domain.Authorization;
+using Desic.Domain.Roles;
 using Desic.Domain.Users;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace Desic.Application.Tests.Integration.Users.List;
 
@@ -78,10 +84,51 @@ public class ListUsersRequestHandlerTests(SeededAppDatabase testDatabase) : Test
     public async Task ListUsersRequestSend_UsernameContainsTooLong_ValidationError()
         => (await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, Filter = new UsersFilter { UsernameContains = new string('a', User.MaxLengthUsername + 1) } })).Error.Should().BeOfType<ValidationError>();
 
+    // SQL Server makes and keeps a plan for every id that is in the text of a query, so an id that someone makes up may never get there
+    [Fact]
+    public async Task ListUsersRequestSend_RoleIds_OnlyIdsOfExistingRolesInTextOfQuery()
+    {
+        // arrange
+        var (existingId, unknownId) = (SystemRoles.Administrator.Id, Guid.CreateVersion7());
+        var queries = new ConcurrentQueue<string>(); // also those of other tests
+        using var commands = new Observer<KeyValuePair<string, object?>>(x =>
+        {
+            if (x.Value is CommandEventData data && x.Key == RelationalEventId.CommandExecuting.Name) queries.Enqueue(data.Command.CommandText);
+        });
+        using var listeners = new Observer<DiagnosticListener>(x =>
+        {
+            if (x.Name == DbLoggerCategory.Name) commands.SubscribeTo(x);
+        });
+        listeners.SubscribeTo(DiagnosticListener.AllListeners);
+        var caller = TestCallers.Nobody with { Permissions = new HashSet<string> { Permissions.Users.ReadAccess } };
+
+        // act
+        var result = await Send(new ListUsersRequest { CurrentUser = caller, Filter = new UsersFilter { RoleId = [unknownId, existingId] } });
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        queries.Should().Contain(x => x.Contains(existingId.ToString(), StringComparison.OrdinalIgnoreCase)).And.NotContain(x => x.Contains(unknownId.ToString(), StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task ListUsersRequestSend_SamePropertyTwice_ValidationError()
         => (await Send(new ListUsersRequest { CurrentUser = TestCallers.Nobody, OrderingMethod = new() { OrderBy = [new(), new()] } })).Error.Should().BeOfType<ValidationError>();
 
     private async Task<Result<ListUsersResult>> Send(ListUsersRequest request)
         => await ServiceProvider.GetRequiredService<IMediator>().Send(request, TestContext.Current.CancellationToken);
+
+    private sealed class Observer<T>(Action<T> onNext) : IObserver<T>, IDisposable
+    {
+        private readonly ConcurrentQueue<IDisposable> _subscriptions = [];
+
+        public void SubscribeTo(IObservable<T> source) => _subscriptions.Enqueue(source.Subscribe(this));
+        public void OnNext(T value) => onNext(value);
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+
+        public void Dispose()
+        {
+            foreach (var x in _subscriptions) x.Dispose();
+        }
+    }
 }

@@ -400,6 +400,67 @@ test('an administrator can give a user a role and a permission, find the user by
   await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeFocused()
 })
 
+test('users are filtered by a role with only the keyboard, and the link still works after the role is renamed', async ({ page }) => {
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const username = `e2e-${randomUUID()}`
+  const { id } = await createUser(page, username)
+  const name = randomUUID()
+  const send = (method: string, path: string, body?: object, ifMatch?: string) =>
+    page.evaluate(
+      async ({ body, ifMatch, method, path }) => {
+        const response = await fetch(`/api/v1${path}`, { body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(ifMatch && { 'If-Match': ifMatch }) }, method })
+        return { etag: response.headers.get('ETag')!, id: response.headers.get('Entity-Id')!, ok: response.ok }
+      },
+      { body, ifMatch, method, path },
+    )
+  const [, role] = [await send('POST', '/roles', { name: `${name} managers` }), await send('POST', '/roles', { name })]
+  expect((await send('PUT', `/users/${id}/roles/${role.id}`)).ok).toBe(true)
+
+  await page.goto('/users')
+  await page.getByRole('button', { name: 'Filter' }).focus()
+  await page.keyboard.press('Enter')
+  const field = page.getByRole('combobox', { name: 'Role' })
+  await expect(field).toBeFocused()
+  await page.keyboard.type(name)
+  await expect(page.getByRole('option', { name })).toHaveText([name, `${name} managers`])
+  await expectAccessible(page)
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveValue(name)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`/users\\?roleId=${role.id}$`))
+  await expect(page.getByRole('button', { name: `Remove filter Role: ${name}` })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('link')).toHaveText([username])
+  await expectAccessible(page)
+  const link = page.url()
+
+  // another role gets the name
+  const { etag } = await send('GET', `/roles/${role.id}`)
+  expect((await send('PUT', `/roles/${role.id}`, { name: `${name} renamed` }, etag)).ok).toBe(true)
+  expect((await send('POST', '/roles', { name })).ok).toBe(true)
+  await page.goto('/countries')
+  await page.goto(link)
+  await expect(page.getByRole('button', { name: `Remove filter Role: ${name} renamed` })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('link')).toHaveText([username])
+
+  // Escape first closes the suggestions, and then the panel
+  await page.getByRole('button', { name: 'Filter, 1 active' }).click()
+  await expect(field).toHaveValue(`${name} renamed`)
+  await page.keyboard.type(name)
+  await expect(page.getByRole('listbox', { name: 'Role choices' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox', { name: 'Role choices' })).toBeHidden()
+  await expect(field).toHaveValue(`${name} renamed`)
+  await page.keyboard.type(name)
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await expect(field).toHaveAccessibleDescription('Choose a role')
+  await expect(field).toBeFocused()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('search')).toBeHidden()
+  await expect(page).toHaveURL(link)
+})
+
 test('typing the name of a role and pressing Enter at once never gives another role', async ({ page }) => {
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in

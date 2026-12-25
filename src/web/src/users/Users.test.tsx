@@ -1,12 +1,23 @@
 import { screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createDateFormats, DateFormats } from '../shared/dates/dateFormats'
 import { createdAndModified, pageProps } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Users } from './Users'
+
+const [supportId, editorsId] = ['019b0000-0000-7000-8000-000000000001', '019b0000-0000-7000-8000-000000000002']
+const roles = [{ id: editorsId, name: 'Editors' }, { id: supportId, name: 'R&D support' }]
+const roleHandlers = [
+  http.get('/api/v1/roles', () => HttpResponse.json({ items: roles, startIndex: 0, totalCount: 2 })),
+  http.get('/api/v1/roles/:id', ({ params }) => HttpResponse.json(roles.find((role) => role.id === params.id))),
+]
+async function chooseRole(user: UserEvent, name: string) {
+  await user.click(screen.getByRole('combobox', { name: 'Role' }))
+  await user.click(await screen.findByRole('option', { name }))
+}
 
 const typeDay = (user: UserEvent, label: string) => user.type(screen.getByLabelText(label), '2026-12-09')
 
@@ -122,7 +133,7 @@ describe('Users', () => {
 
   it.each<[string, (user: UserEvent) => Promise<void>, string, string]>([
     ['Username contains', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Username contains' }), 'ada'), 'UsernameContains=ada', 'Username contains: ada'],
-    ['Role', (user: UserEvent) => user.type(screen.getByRole('searchbox', { name: 'Role' }), 'R&D team'), 'Role=R&D team', 'Role: R&D team'],
+    ['Role', (user: UserEvent) => chooseRole(user, 'R&D support'), `RoleId=${supportId}`, 'Role: R&D support'],
     ['Active', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Active' }), 'No'), 'IsActive=false', 'Active: No'],
     ['Deleted', (user: UserEvent) => user.selectOptions(screen.getByRole('combobox', { name: 'Deleted' }), 'Included'), 'Deleted=Include', 'Deleted: Included'],
     ['Created from', (user) => typeDay(user, 'Created from'), 'CreatedOnMin', 'Created from: 12/09/2026'],
@@ -134,14 +145,15 @@ describe('Users', () => {
   ])('filters by %s, keeps the order of several columns, and starts at the first page', async (label, enter, parameter, badge) => {
     const user = userEvent.setup()
     server.use(
+      ...roleHandlers,
       http.get('/api/v1/users', ({ request }) => {
         const query = new URL(request.url).searchParams
-        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Role|Deleted|(Created|Modified|Deleted)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
+        const filters = [...query].filter(([name]) => /^(UsernameContains|IsActive|Role|RoleId|Deleted|(Created|Modified|Deleted)On(Min|Max))$/.test(name)).map(([name, value]) => (name.includes('On') ? name : `${name}=${value}`)) // the moment depends on the time zone of the computer
         const username = `${query.getAll('OrderBy').join()} ${query.getAll('Asc').join()} from ${query.get('StartIndex')} ${filters.join()}`
         return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 30 })
       }),
     )
-    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted', 'users.read-access'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
+    renderPage(<DateFormats value={createDateFormats({ locale: 'en-US' })}><Users {...pageProps(['users.read-deleted', 'users.read-access', 'roles.read'])} /></DateFormats>, '/users?sort=-IsActive,CreatedOn&page=2')
     expect(await screen.findByRole('cell', { name: 'IsActive,CreatedOn false,true from 10' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Filter' }))
@@ -150,11 +162,40 @@ describe('Users', () => {
     await user.click(screen.getByRole('button', { name: 'Apply' }))
 
     expect(await screen.findByRole('cell', { name: `IsActive,CreatedOn false,true from 0 ${parameter}` })).toBeInTheDocument()
-    expect(screen.getByText(badge)).toBeInTheDocument()
+    expect(await screen.findByText(badge)).toBeInTheDocument()
   })
 
-  // the api would refuse it, and then the whole list is an error
-  it('ignores a role in the address without the permission to see access', async () => {
+  it('shows the users and the name of the previous role again after going back from another one', async () => {
+    const user = userEvent.setup()
+    server.use(
+      ...roleHandlers,
+      http.get('/api/v1/users', ({ request }) => {
+        const username = `has ${new URL(request.url).searchParams.get('RoleId')}`
+        return HttpResponse.json({ items: [{ ...createdAndModified('2026-01-15T12:00:00Z'), id: '1', isActive: true, personId: '11', username }], startIndex: 0, totalCount: 1 })
+      }),
+    )
+    renderPage(<Users {...pageProps(['users.read-access', 'roles.read'])} />, `/users?roleId=${supportId}`)
+    expect(await screen.findByRole('cell', { name: `has ${supportId}` })).toBeInTheDocument()
+    expect(await screen.findByText('Role: R&D support')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Filter, 1 active' }))
+    await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Role' })).toHaveValue('R&D support'))
+    await chooseRole(user, 'Editors')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByRole('cell', { name: `has ${editorsId}` })).toBeInTheDocument()
+    expect(await screen.findByText('Role: Editors')).toBeInTheDocument()
+
+    await go('back')
+    expect(screen.queryByText('Role: Editors')).not.toBeInTheDocument() // not for a moment either
+    expect(await screen.findByText('Role: R&D support')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: `has ${supportId}` })).toBeInTheDocument()
+  })
+
+  // without users.read-access the api would refuse it, and then the whole list is an error; without roles.read there is no name for it
+  it.each([
+    ['users.read-access', ['users.read-deleted', 'roles.read', 'users.manage-access']],
+    ['roles.read', ['users.read-deleted', 'users.read-access', 'users.manage-access']],
+  ])('ignores a role in the address without %s', async (_, permissions) => {
     const user = userEvent.setup()
     const asked: string[] = []
     server.use(
@@ -163,12 +204,13 @@ describe('Users', () => {
         return HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })
       }),
     )
-    renderPage(<Users {...pageProps(['users.read-deleted', 'roles.read', 'users.manage-access'])} />, '/users?role=Support')
+    renderPage(<Users {...pageProps(permissions)} />, `/users?roleId=${supportId}`)
 
     await user.click(await screen.findByRole('button', { name: 'Filter' }))
     expect(within(screen.getByRole('combobox', { name: 'Filter by' })).queryByRole('option', { name: 'Role' })).not.toBeInTheDocument()
     expect(asked).toHaveLength(1)
-    expect(asked[0]).not.toContain('Support')
+    expect(asked[0]).not.toContain('Role')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).not.toBeInTheDocument()
   })
 
   it('keeps the order of several columns in the address, and shows the previous order again when going back', async () => {

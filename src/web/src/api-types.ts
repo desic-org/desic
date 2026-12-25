@@ -2833,6 +2833,8 @@ export interface operations {
                 IsActive?: boolean;
                 /** @description If non-null only the users who have the role with this name, ignoring case. Needs the permission users.read-access */
                 Role?: string;
+                /** @description Only users who have the role with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that isn't one of a role isn't an error. Needs the permission users.read-access */
+                RoleId?: string[];
                 /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
                 Username?: string;
                 /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
