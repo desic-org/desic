@@ -10,7 +10,9 @@ using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.Tags;
+using Desic.Domain.UserAppearances;
 using Desic.Domain.UserIdentities;
+using Desic.Domain.UserListPreferences;
 using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
@@ -44,7 +46,9 @@ public class TestApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<Role> Roles { get; set; }
     public DbSet<Tag> Tags { get; set; }
+    public DbSet<UserAppearance> UserAppearances { get; set; }
     public DbSet<UserIdentity> UserIdentities { get; set; }
+    public DbSet<UserListPreference> UserListPreferences { get; set; }
     public DbSet<UserPermission> UserPermissions { get; set; }
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<User> Users { get; set; }

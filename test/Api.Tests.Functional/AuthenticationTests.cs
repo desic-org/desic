@@ -1,5 +1,8 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
+using Desic.Application.Users.Preferences.UpdateAppearance;
+using Desic.Application.Users.Preferences.UpdateList;
+using Desic.Domain.UserAppearances;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -64,6 +67,27 @@ public class AuthenticationTests(SeededAppDatabase testDatabase, ITestOutputHelp
         response.Content.Should().NotBeNull();
         response.Content.Status.Should().Be((int)HttpStatusCode.Forbidden);
         response.Content.Type.Should().Be(expectedProblemType);
+    }
+
+    [Theory]
+    [InlineData("not-registered", ProblemTypes.UserNotRegistered)]
+    [InlineData(TestTokens.SubjectInactiveUser, ProblemTypes.UserNotActive)]
+    [InlineData(TestTokens.SubjectDeletedUser, ProblemTypes.UserNotActive)]
+    public async Task ChangePreferences_ValidTokenWithoutActiveUser_Status403WithProblemType(string subject, string expectedProblemType)
+    {
+        FluentHttpRequest[] requests =
+        [
+            new FluentHttpRequest(HttpMethod.Put, "/v1/me/preferences/appearance").SetJsonContent(new UpdateUserAppearance { MainColor = MainColor.Teal, Theme = Theme.Dark }),
+            new FluentHttpRequest(HttpMethod.Put, "/v1/me/preferences/lists/people").SetJsonContent(new UpdateUserListPreference { AddedColumns = [], HiddenColumns = [] }),
+            new FluentHttpRequest(HttpMethod.Delete, "/v1/me/preferences"),
+        ];
+        foreach (var request in requests)
+        {
+            var response = await HttpClient.SendAsyncAndReadResponseAsJson<ProblemDetails>(request: request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject)), output: Output);
+
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            response.Content!.Type.Should().Be(expectedProblemType);
+        }
     }
 
     [Theory]

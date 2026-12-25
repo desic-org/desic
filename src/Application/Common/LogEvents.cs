@@ -117,6 +117,17 @@ public static class LogEvents
     public const int ListCldrLocales                       = StartCldrLocales + OffsetList;
     #endregion
 
+    #region UserAppearances
+    internal const int StartUserAppearances                = StartCldrLocales + OffsetEntity;
+    public const int UpdateUserAppearance                  = StartUserAppearances + OffsetUpdate;
+    #endregion
+
+    #region UserListPreferences
+    internal const int StartUserListPreferences            = StartUserAppearances + OffsetEntity;
+    public const int ResetUserPreferences                  = StartUserListPreferences + OffsetDelete;
+    public const int UpdateUserListPreferences             = StartUserListPreferences + OffsetUpdate;
+    #endregion
+
     #region Offsets
     internal const int OffsetNonEntities                   = 1000000;
     internal const int OffsetEntity                        = 1000;

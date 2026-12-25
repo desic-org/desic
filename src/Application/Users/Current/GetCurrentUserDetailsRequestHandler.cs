@@ -1,5 +1,6 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.Users.Preferences;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,8 +20,10 @@ public sealed class GetCurrentUserDetailsRequestHandler(ILogger<GetCurrentUserDe
         var details = await (
             from user in _dbContext.Users
             join person in _dbContext.People on user.PersonId equals person.Id
+            join appearance in _dbContext.UserAppearances on user.Id equals appearance.UserId into appearances
+            from appearance in appearances.DefaultIfEmpty()
             where user.Id == id
-            select new { User = user, person.DisplayName, person.Locale, person.TimeZone })
+            select new { User = user, Appearance = appearance, person.DisplayName, person.Locale, person.TimeZone })
             .SingleOrDefaultAsync(cancellationToken);
         if (details == null)
         {
@@ -28,6 +31,13 @@ public sealed class GetCurrentUserDetailsRequestHandler(ILogger<GetCurrentUserDe
             return UserErrors.NotFound(id);
         }
 
-        return new CurrentUserModel(details.User.ToModel(displayName: details.DisplayName), request.CurrentUser.Permissions) { Locale = details.Locale, TimeZone = details.TimeZone };
+        var lists = await _dbContext.UserListPreferences.Where(x => x.UserId == id).OrderBy(x => x.List).ToListAsync(cancellationToken);
+        var preferences = new UserPreferencesModel
+        {
+            Appearance = details.Appearance == null ? null : new UserAppearanceModel { MainColor = details.Appearance.MainColor, Theme = details.Appearance.Theme },
+            Lists = [.. lists.Select(UserListPreferenceModel.From)],
+        };
+
+        return new CurrentUserModel(details.User.ToModel(displayName: details.DisplayName), request.CurrentUser.Permissions, preferences) { Locale = details.Locale, TimeZone = details.TimeZone };
     }
 }

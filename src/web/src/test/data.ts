@@ -19,6 +19,7 @@ export const userWithPermission: CurrentUser = {
   modified: createdOrModified,
   permissions: ['countries.read'],
   personId: '2',
+  preferences: { lists: [] },
   username: 'ada.lovelace',
 }
 

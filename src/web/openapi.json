@@ -1184,6 +1184,245 @@
         }
       }
     },
+    "/v1/me/preferences/appearance": {
+      "put": {
+        "tags": [
+          "MyPreferences"
+        ],
+        "operationId": "MyPreferences_UpdateAppearance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserAppearance"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserAppearance"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserAppearance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/preferences/lists/{list}": {
+      "put": {
+        "tags": [
+          "MyPreferences"
+        ],
+        "operationId": "MyPreferences_UpdateList",
+        "parameters": [
+          {
+            "name": "list",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserListPreference"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserListPreference"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserListPreference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/preferences": {
+      "delete": {
+        "tags": [
+          "MyPreferences"
+        ],
+        "operationId": "MyPreferences_Reset",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/people": {
       "get": {
         "tags": [
@@ -4449,6 +4688,7 @@
       "CurrentUser": {
         "required": [
           "permissions",
+          "preferences",
           "isActive",
           "personId",
           "username",
@@ -4475,6 +4715,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/UserPreferences"
           },
           "isActive": {
             "type": "boolean"
@@ -4878,6 +5121,14 @@
             "description": "The paginated items"
           }
         }
+      },
+      "MainColor": {
+        "enum": [
+          "Blue",
+          "Purple",
+          "Teal",
+          "Green"
+        ]
       },
       "PeopleOrderingProperty": {
         "enum": [
@@ -5303,6 +5554,13 @@
           }
         }
       },
+      "Theme": {
+        "enum": [
+          "System",
+          "Light",
+          "Dark"
+        ]
+      },
       "UpdateContactDetails": {
         "required": [
           "emailAddresses",
@@ -5436,6 +5694,49 @@
           }
         }
       },
+      "UpdateUserAppearance": {
+        "required": [
+          "mainColor",
+          "theme"
+        ],
+        "type": "object",
+        "properties": {
+          "mainColor": {
+            "$ref": "#/components/schemas/MainColor"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/Theme"
+          }
+        }
+      },
+      "UpdateUserListPreference": {
+        "required": [
+          "addedColumns",
+          "hiddenColumns"
+        ],
+        "type": "object",
+        "properties": {
+          "pageSize": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "addedColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hiddenColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "User": {
         "required": [
           "isActive",
@@ -5536,6 +5837,77 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "UserAppearance": {
+        "required": [
+          "mainColor",
+          "theme"
+        ],
+        "type": "object",
+        "properties": {
+          "mainColor": {
+            "$ref": "#/components/schemas/MainColor"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/Theme"
+          }
+        }
+      },
+      "UserListPreference": {
+        "required": [
+          "list",
+          "addedColumns",
+          "hiddenColumns"
+        ],
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "string"
+          },
+          "pageSize": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "addedColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hiddenColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "UserPreferences": {
+        "required": [
+          "lists"
+        ],
+        "type": "object",
+        "properties": {
+          "appearance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserAppearance"
+              }
+            ]
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserListPreference"
             }
           }
         }
@@ -5684,6 +6056,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "MyPreferences"
     },
     {
       "name": "People"

@@ -82,6 +82,37 @@ If-Match: {{getOwnPerson.response.headers.ETag}}
   "phoneNumbers": []
 }
 
+###
+
+// how the caller wants to see the frontend, which GET /v1/me returns; every registered user can use the three requests on /v1/me/preferences
+PUT {{HostAddressApi}}/v1/me/preferences/appearance
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "theme": "Dark",
+  "mainColor": "Teal"
+}
+
+###
+
+// replaces everything that was saved for this list; the api doesn't know which lists and columns exist
+PUT {{HostAddressApi}}/v1/me/preferences/lists/people
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "pageSize": 25,
+  "addedColumns": ["Id"],
+  "hiddenColumns": ["Given name"]
+}
+
+###
+
+// removes all choices, so that the defaults apply again
+DELETE {{HostAddressApi}}/v1/me/preferences
+Authorization: Bearer {{AccessToken}}
+
 ### Entity Types
 
 GET {{HostAddressApi}}/v1/entity-types

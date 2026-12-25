@@ -1203,6 +1203,33 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                     b.ToTable("Tags", "app");
                 });
 
+            modelBuilder.Entity("Desic.Domain.UserAppearances.UserAppearance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.Property<int>("MainColor")
+                        .HasColumnType("int")
+                        .HasColumnOrder(3);
+
+                    b.Property<int>("Theme")
+                        .HasColumnType("int")
+                        .HasColumnOrder(2);
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserAppearances", "app");
+                });
+
             modelBuilder.Entity("Desic.Domain.UserIdentities.UserIdentity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1272,6 +1299,46 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("UserIdentities", "app");
+                });
+
+            modelBuilder.Entity("Desic.Domain.UserListPreferences.UserListPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(0);
+
+                    b.PrimitiveCollection<string>("AddedColumns")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnOrder(4);
+
+                    b.PrimitiveCollection<string>("HiddenColumns")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnOrder(5);
+
+                    b.Property<string>("List")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnOrder(2)
+                        .UseCollation("Latin1_General_100_CS_AS_KS_WS_SC");
+
+                    b.Property<int?>("PageSize")
+                        .HasColumnType("int")
+                        .HasColumnOrder(3);
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnOrder(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "List")
+                        .IsUnique();
+
+                    b.ToTable("UserListPreferences", "app");
                 });
 
             modelBuilder.Entity("Desic.Domain.UserPermissions.UserPermission", b =>
@@ -1818,6 +1885,15 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Desic.Domain.UserAppearances.UserAppearance", b =>
+                {
+                    b.HasOne("Desic.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Desic.Domain.UserIdentities.UserIdentity", b =>
                 {
                     b.HasOne("Desic.Domain.EntityTypes.EntityType", null)
@@ -1826,6 +1902,15 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Desic.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Desic.Domain.UserListPreferences.UserListPreference", b =>
+                {
                     b.HasOne("Desic.Domain.Users.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

@@ -33,6 +33,8 @@ public static class SystemEntityTypes
     public static readonly SystemEntityType EmailAddress                  = new(Id: new("00000014-0000-0000-0000-000000000000"), Key: "emad", Name: nameof(EmailAddress));
     public static readonly SystemEntityType PhoneNumber                   = new(Id: new("00000015-0000-0000-0000-000000000000"), Key: "phon", Name: nameof(PhoneNumber));
     public static readonly SystemEntityType IanaTimeZone                  = new(Id: new("00000016-0000-0000-0000-000000000000"), Key: "tmzn", Name: nameof(IanaTimeZone));
+    public static readonly SystemEntityType UserAppearance                = new(Id: new("00000017-0000-0000-0000-000000000000"), Key: "usap", Name: nameof(UserAppearance));
+    public static readonly SystemEntityType UserListPreference            = new(Id: new("00000018-0000-0000-0000-000000000000"), Key: "uslp", Name: nameof(UserListPreference));
 #pragma warning restore format
 
     // this should be ordered by Id (i.e. same order as list above)
@@ -54,6 +56,8 @@ public static class SystemEntityTypes
         yield return EmailAddress;
         yield return PhoneNumber;
         yield return IanaTimeZone;
+        yield return UserAppearance;
+        yield return UserListPreference;
     }
 
     private static readonly Dictionary<Guid, SystemEntityType> _dictionaryById = All().ToDictionary(x => x.Id);

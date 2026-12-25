@@ -33,7 +33,7 @@ For example as environment variables: `Authentication__Schemes__Bearer__Authorit
 
 ### Users
 
-A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. It can also send the `locale` and `timeZone` of the browser, which are used where the token has none (see Profile Claims). The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user with their permissions, and the locale and time zone of their person, which the client uses to show dates.
+A login at the identity provider is linked to a user by the token's issuer and subject (the `UserIdentity` entity). Anyone with a valid token can register once using `POST /v1/me` with a username, which creates the user and the link. It can also send the `locale` and `timeZone` of the browser, which are used where the token has none (see Profile Claims). The login of a disabled or deleted user stays linked, so it can't be used to register again. `GET /v1/me` returns the calling user with their permissions, the locale and time zone of their person, which the client uses to show dates, and how they want to see the frontend (see [Own Details](#own-details)).
 
 Requests with a valid token but without access get a 403 response with one of these problem `type` values:
 
@@ -56,7 +56,7 @@ Disabling and deleting take effect with the user's next request. Only administra
 
 #### Own Details
 
-Every registered user, without any permission, can see their own access, and read and change their own person (see People):
+Every registered user, without any permission, can see their own access, read and change their own person (see People), and choose how they see the frontend:
 
 | Request                           | Effect                                                                                                 |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------|
@@ -64,12 +64,21 @@ Every registered user, without any permission, can see their own access, and rea
 | `GET /v1/me/person`               | the person with its email addresses and phone numbers, and an `ETag`                                    |
 | `PUT /v1/me/person`               | the same as `PUT /v1/people/{id}` for the caller's own person                                           |
 | `PUT /v1/me/person/contact-details` | the same as `PUT /v1/people/{id}/contact-details` for the caller's own person                         |
+| `PUT /v1/me/preferences/appearance` | saves the theme and the main color, both are required                                                  |
+| `PUT /v1/me/preferences/lists/{list}` | saves the page size and the columns of one list, e.g. `people`; it replaces everything that was saved for that list |
+| `DELETE /v1/me/preferences`       | removes all of these choices, so that the defaults apply again                                          |
 
-The access and the person are always those of the caller's user (there is no id in the path). The rules for the person are those of the people endpoints: `If-Match` is required, the values that come from the identity provider can't be changed, a new locale or time zone must be in its list, and a body can't set a source, a verified flag or an id. A change of the values that come from the identity provider (a request with a token that has other values, or without a value that was there) changes the person's version, so a `PUT` with an `ETag` loaded before it gets a 412: load the person again.
+The access, the person and the preferences are always those of the caller's user (there is no id in the path). The rules for the person are those of the people endpoints: `If-Match` is required, the values that come from the identity provider can't be changed, a new locale or time zone must be in its list, and a body can't set a source, a verified flag or an id. A change of the values that come from the identity provider (a request with a token that has other values, or without a value that was there) changes the person's version, so a `PUT` with an `ETag` loaded before it gets a 412: load the person again.
+
+The preferences have no request of their own to read them: `GET /v1/me` returns them (`preferences`), since the frontend needs them before it shows anything.
+
+- They only contain what the user chose, because only the frontend knows the defaults. So someone who never chose anything has no records. For the columns of a list these are two lists: `addedColumns` are shown although they aren't by default, and `hiddenColumns` the other way around. A new column that is shown by default is then also there for someone who once hid another one.
+- The API doesn't know which lists and columns exist. It only checks the notation of the name of a list (lowercase words with a hyphen between them), and the limits: a user can have preferences for 50 lists, each with 30 added and 30 hidden columns, a name has at most 50 characters, and a page size is 1 to 1000. The limits are there because anyone can register. Someone who does it on purpose can still store about 900,000 characters, and exceed the 50 lists by as many requests as they send at the same moment, which only makes their own `/v1/me` larger.
+- They aren't part of the user or the person, so saving them doesn't change when those were modified, or their version. Nobody needs their history, so they have no created and modified values and are really deleted. The ones of a deleted user stay, as their roles do.
 
 ### Permissions
 
-A newly registered user can only use `/v1/me`, `/v1/iana-time-zones` and `/v1/cldr-locales`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
+A newly registered user can only use `/v1/me` and the addresses below it, `/v1/iana-time-zones` and `/v1/cldr-locales`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
 
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions`. `/v1/users/{id}/access` shows a user's username and where their permissions come from, and `/v1/permissions` lists what can be given, with a description of what each permission allows:
 
@@ -223,6 +232,8 @@ If two people edit the same item, the second one to save should not unknowingly 
 | anything else, including `*` (any version)  | 400                                                                          |
 
 The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change may be in the model, and a change to it elsewhere doesn't change the `ETag`: the `displayName` of a user, which belongs to the user's person, and the permissions of a role, which have their own requests (these can't undo each other's changes, so they need no `If-Match`).
+
+The preferences of a user (see [Own Details](#own-details)) have no `ETag` and need no `If-Match`: only the user changes them, and the last request counts. A request always has everything for one list, or the theme with the main color. So a window that has been open for longer can also put back its older page size when only a column is changed there. Two requests that save the first choice for the same thing at the same moment, or a change during a reset, can give a 409: try again.
 
 A deleted user, role or person (see [Deleted Items](#deleted-items)) also has an `ETag`, but it can't be used: every change of a deleted item is a 404.
 

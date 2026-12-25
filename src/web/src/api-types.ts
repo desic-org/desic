@@ -132,6 +132,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/preferences/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MyPreferences_UpdateAppearance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/preferences/lists/{list}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["MyPreferences_UpdateList"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MyPreferences_Reset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/people": {
         parameters: {
             query?: never;
@@ -364,6 +412,7 @@ export interface components {
             locale?: null | string;
             timeZone?: null | string;
             permissions: string[];
+            preferences: components["schemas"]["UserPreferences"];
             isActive: boolean;
             /** Format: uuid */
             personId: string;
@@ -523,6 +572,8 @@ export interface components {
             items: components["schemas"]["UserView"][];
         };
         /** @enum {unknown} */
+        MainColor: "Blue" | "Purple" | "Teal" | "Green";
+        /** @enum {unknown} */
         PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "DeletedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
         Permission: {
             description: string;
@@ -625,6 +676,8 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @enum {unknown} */
+        Theme: "System" | "Light" | "Dark";
         UpdateContactDetails: {
             emailAddresses: components["schemas"]["UpdateEmailAddress"][];
             phoneNumbers: components["schemas"]["UpdatePhoneNumber"][];
@@ -650,6 +703,16 @@ export interface components {
         UpdateUser: {
             username: string;
         };
+        UpdateUserAppearance: {
+            mainColor: components["schemas"]["MainColor"];
+            theme: components["schemas"]["Theme"];
+        };
+        UpdateUserListPreference: {
+            /** Format: int32 */
+            pageSize?: null | number;
+            addedColumns: string[];
+            hiddenColumns: string[];
+        };
         User: {
             isActive: boolean;
             /** Format: uuid */
@@ -673,6 +736,21 @@ export interface components {
             id: string;
             name: string;
             permissions: string[];
+        };
+        UserAppearance: {
+            mainColor: components["schemas"]["MainColor"];
+            theme: components["schemas"]["Theme"];
+        };
+        UserListPreference: {
+            list: string;
+            /** Format: int32 */
+            pageSize?: null | number;
+            addedColumns: string[];
+            hiddenColumns: string[];
+        };
+        UserPreferences: {
+            appearance?: null | components["schemas"]["UserAppearance"];
+            lists: components["schemas"]["UserListPreference"][];
         };
         /** @enum {unknown} */
         UsersOrderingProperty: "Username" | "CreatedOn" | "DeletedOn" | "Id" | "IsActive" | "ModifiedOn";
@@ -1399,6 +1477,209 @@ export interface operations {
             };
             /** @description Precondition Required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MyPreferences_UpdateAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserAppearance"];
+                "text/json": components["schemas"]["UpdateUserAppearance"];
+                "application/*+json": components["schemas"]["UpdateUserAppearance"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MyPreferences_UpdateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserListPreference"];
+                "text/json": components["schemas"]["UpdateUserListPreference"];
+                "application/*+json": components["schemas"]["UpdateUserListPreference"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MyPreferences_Reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

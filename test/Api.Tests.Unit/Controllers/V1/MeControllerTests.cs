@@ -33,7 +33,7 @@ public class MeControllerTests
     {
         // arrange
         var currentUser = new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string> { "a" });
-        var expected = new CurrentUserModel { Id = currentUser.Id, IsActive = true, PersonId = Guid.CreateVersion7(), Username = "username", Permissions = ["a"], Locale = "nl-NL", TimeZone = "Europe/Amsterdam" };
+        var expected = new CurrentUserModel { Id = currentUser.Id, IsActive = true, PersonId = Guid.CreateVersion7(), Username = "username", Permissions = ["a"], Preferences = new() { Lists = [] }, Locale = "nl-NL", TimeZone = "Europe/Amsterdam" };
         _mediator.Setup(x => x.Send(It.Is<GetCurrentUserDetailsRequest>(r => r.CurrentUser == currentUser), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<CurrentUserModel>(expected));
         var controller = NewController(_identity, currentUser);
 

@@ -34,6 +34,8 @@ public class GetCurrentUserDetailsRequestHandlerTests(SeededAppDatabase testData
         result.Value.Should().BeEquivalentTo(registered); // the same user
         (result.Value.DisplayName, result.Value.Locale, result.Value.TimeZone).Should().Be((displayName, locale, timeZone));
         result.Value.Permissions.Should().Equal("a");
+        result.Value.Preferences.Appearance.Should().BeNull(); // someone who never chose anything has no records
+        result.Value.Preferences.Lists.Should().BeEmpty();
     }
 
     [Fact]

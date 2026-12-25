@@ -8,6 +8,8 @@ using Desic.Application.Roles.Update;
 using Desic.Application.Users;
 using Desic.Application.Users.Create;
 using Desic.Application.Users.Current;
+using Desic.Application.Users.Preferences.UpdateAppearance;
+using Desic.Application.Users.Preferences.UpdateList;
 using Desic.Application.Users.Register;
 using Desic.Application.Users.Update;
 using Desic.Domain.Authorization;
@@ -16,6 +18,7 @@ using Desic.Domain.Common.Extensions;
 using Desic.Domain.Labels;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
+using Desic.Domain.UserAppearances;
 using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
 using Desic.Infrastructure.Data;
@@ -288,6 +291,28 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetMe(subject)).Permissions.Should().BeEmpty();
+    }
+
+    // the same for changing how they see the frontend
+    [Theory]
+    [InlineData("PUT", "/v1/me/preferences/appearance")]
+    [InlineData("PUT", "/v1/me/preferences/lists/people")]
+    [InlineData("DELETE", "/v1/me/preferences")]
+    public async Task ChangePreferences_NewlyRegisteredUser_Status204WithoutPermissions(string method, string requestUri)
+    {
+        // arrange
+        var subject = $"new-{Guid.CreateVersion7()}";
+        await Register(subject);
+        var request = new FluentHttpRequest(new HttpMethod(method), requestUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        if (requestUri.EndsWith("/appearance", StringComparison.Ordinal)) request.SetJsonContent(new UpdateUserAppearance { MainColor = MainColor.Teal, Theme = Theme.Dark });
+        else if (method == "PUT") request.SetJsonContent(new UpdateUserListPreference { AddedColumns = [], HiddenColumns = [] });
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await GetMe(subject)).Permissions.Should().BeEmpty();
     }
 

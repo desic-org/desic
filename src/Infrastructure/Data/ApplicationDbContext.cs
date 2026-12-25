@@ -10,7 +10,9 @@ using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.Tags;
+using Desic.Domain.UserAppearances;
 using Desic.Domain.UserIdentities;
+using Desic.Domain.UserListPreferences;
 using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
@@ -47,7 +49,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<Role> Roles { get; set; }
     public DbSet<Tag> Tags { get; set; }
+    public DbSet<UserAppearance> UserAppearances { get; set; }
     public DbSet<UserIdentity> UserIdentities { get; set; }
+    public DbSet<UserListPreference> UserListPreferences { get; set; }
     public DbSet<UserPermission> UserPermissions { get; set; }
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<User> Users { get; set; }
@@ -84,8 +88,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new RoleConfiguration(Database));
         modelBuilder.ApplyConfiguration(new RolePermissionConfiguration(Database));
         modelBuilder.ApplyConfiguration(new TagConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new UserAppearanceConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserIdentityConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new UserListPreferenceConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserPermissionConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserRoleConfiguration(Database));
         modelBuilder.SetConcurrencyTokenForAllVersionedEntities();

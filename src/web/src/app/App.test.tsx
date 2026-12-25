@@ -1022,7 +1022,7 @@ describe('App', () => {
     const user = userEvent.setup()
     let username: string | undefined
     server.use(
-      http.get('/api/v1/me', () => (username ? HttpResponse.json({ id: '1', permissions: [], username }) : notRegistered())),
+      http.get('/api/v1/me', () => (username ? HttpResponse.json({ id: '1', permissions: [], preferences: { lists: [] }, username }) : notRegistered())),
       myPerson,
       http.post<never, { username: string }>('/api/v1/me', async ({ request }) => {
         username = (await request.json()).username

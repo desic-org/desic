@@ -9,7 +9,9 @@ using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.Tags;
+using Desic.Domain.UserAppearances;
 using Desic.Domain.UserIdentities;
+using Desic.Domain.UserListPreferences;
 using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
@@ -36,7 +38,9 @@ public interface IApplicationDbContext : IBaseDbContext
     DbSet<RolePermission> RolePermissions { get; }
     DbSet<Role> Roles { get; }
     DbSet<Tag> Tags { get; }
+    DbSet<UserAppearance> UserAppearances { get; }
     DbSet<UserIdentity> UserIdentities { get; }
+    DbSet<UserListPreference> UserListPreferences { get; }
     DbSet<UserPermission> UserPermissions { get; }
     DbSet<UserRole> UserRoles { get; }
     DbSet<User> Users { get; }
