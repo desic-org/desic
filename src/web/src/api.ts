@@ -1,6 +1,7 @@
 // requests go to the bff (same address as this page), which forwards them to the api with the user's access token
 import type { components, paths } from './api-types' // generated, see the readme
 
+export type Appearance = components['schemas']['UserAppearance']
 export type CountryList = components['schemas']['ListIso3166CountriesResult']
 export type CountryOrderingProperty = components['schemas']['Iso3166CountriesOrderingProperty']
 export type CurrentUser = components['schemas']['CurrentUser']
@@ -15,6 +16,7 @@ export type User = components['schemas']['User']
 export type UserAccess = components['schemas']['UserAccess']
 export type UserList = components['schemas']['ListUsersResult']
 export type UserOrderingProperty = components['schemas']['UsersOrderingProperty']
+export type UserPreferences = components['schemas']['UserPreferences']
 type Problem = components['schemas']['ValidationProblemDetails'] // the other errors have the same properties, except for errors
 
 type PathsWith<Method extends string> = { [P in keyof paths]: paths[P] extends Record<Method, object> ? P : never }[keyof paths]
@@ -128,6 +130,11 @@ export async function putApi<P extends PathsWith<'put'>>(
     headers: { 'Content-Type': 'application/json', 'If-Match': etag },
     method: 'PUT',
   })
+}
+
+// a put without an ETag, so the last one counts: for what only the user themselves can change
+export async function saveApi<P extends PathsWith<'put'>>(path: P, parameters: PathParameters<P>, body: PutBody<P>): Promise<void> {
+  await send(fillPath(path, parameters as Record<string, string>), { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, method: 'PUT' })
 }
 
 // a put without a body and an ETag, which adds something; the api changes nothing when it is already there

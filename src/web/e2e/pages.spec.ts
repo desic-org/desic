@@ -67,6 +67,10 @@ test('an administrator can open every page from the menu, a person and the profi
   await expectAccessible(page)
   await openAndCancel(page, 'Edit', 'Edit your details')
   await openAndCancel(page, 'Edit contact details', 'Edit your contact details')
+  await page.getByRole('link', { name: 'Preferences' }).click()
+  await expect(page).toHaveURL(/\/profile\/preferences$/)
+  await expect(page.getByRole('heading', { name: 'Preferences', level: 1 })).toBeFocused()
+  await expectAccessible(page)
 })
 
 test('someone without any permission can open their own access from the profile', async ({ page, request }) => {

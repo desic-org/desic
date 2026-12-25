@@ -1037,6 +1037,31 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Hello grace.hopper' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['the same one, who can have chosen something else in the meantime', '1', 'dark'],
+    ['another one', '9', 'light'],
+  ])('starts with the saved theme, and after loading the user again as %s (id %s) it is %s', async (_, id, theme) => {
+    const user = userEvent.setup()
+    const permissions = ['users.read', 'users.update']
+    const answers = [
+      { ...userWithPermission, permissions, preferences: { appearance: { mainColor: 'Teal', theme: 'Dark' }, lists: [] } },
+      { ...userWithPermission, id, permissions: [...permissions, 'people.read'], preferences: { appearance: { mainColor: 'Teal', theme: 'Light' }, lists: [] } },
+    ]
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(answers.shift())),
+      http.get('/api/v1/users/1', () => HttpResponse.json(userItem, { headers: { ETag: '"1"' } })),
+      http.put('/api/v1/users/1', () => HttpResponse.json(userItem, { headers: { ETag: '"2"' } })),
+    )
+    renderPage(<App />, '/users/1/edit')
+
+    const save = await screen.findByRole('button', { name: 'Save' })
+    expect(document.documentElement.dataset).toMatchObject({ mainColor: 'teal', theme: 'dark' })
+    await user.click(save) // of the user themselves, which loads them again
+
+    await vi.waitFor(() => expect(menuItems()).toEqual(['People', 'Users'])) // from the second answer
+    expect(document.documentElement.dataset).toMatchObject({ mainColor: 'teal', theme })
+  })
+
   it('shows a message instead of a blank page when something can not be rendered', async () => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {}) // react logs the error
     server.use(http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: undefined })))

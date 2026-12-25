@@ -130,6 +130,10 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('form', { name: 'Edit your details' }))
   await page.goto('/profile/contact-details/edit')
   await expectFits(page, page.getByRole('form', { name: 'Edit your contact details' }))
+  await page.goto('/profile/preferences')
+  await expectFits(page, page.getByLabel('Main color'))
+  await page.getByRole('button', { name: 'Reset all preferences' }).click()
+  await expectFits(page, page.getByText(/^Reset all preferences\?/))
 })
 
 test('no page about a user is wider than a phone, also with a long username', async ({ page }) => {

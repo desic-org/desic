@@ -19,6 +19,27 @@
   background: var(--background);
 }
 
+/* what the user chose, see src/shared/preferences/appearance.ts; without an attribute it is blue, and light or dark as the device */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-main-color='purple'] {
+  --accent: light-dark(#7a3fc4, #c4a1f5);
+}
+
+:root[data-main-color='teal'] {
+  --accent: light-dark(#0b7a75, #5cc9c2);
+}
+
+:root[data-main-color='green'] {
+  --accent: light-dark(#2e7d32, #81c784);
+}
+
 body {
   margin: 0;
 }
@@ -79,6 +100,15 @@ header button {
 /* the pages without the menu: signing in, registering, loading and errors */
 main > :not(.layout) {
   padding: 0 24px;
+}
+
+/* the message that a choice couldn't be saved; it stays visible while scrolling, since something can be chosen at the end of a long page */
+.not-saved {
+  position: sticky;
+  z-index: 2; /* above the filter panel */
+  top: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
 }
 
 section {

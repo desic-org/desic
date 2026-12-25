@@ -7,12 +7,13 @@ import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { Profile } from './Profile'
 
-// the username above the other values, and "Access" next to the other link of its row
+// the username above the other values, and "Access" and "Preferences" next to the other link of their row
 function expectAccount({ labels, links }: { labels: string[]; links: string[] }) {
   expect(screen.getAllByRole('term').map((x) => x.textContent)).toEqual(labels)
   expect(screen.getAllByRole('definition')[0]).toHaveTextContent('ada.lovelace')
   const access = screen.getByRole('link', { name: 'Access' })
   expect(access).toHaveAttribute('href', '/profile/access')
+  expect(screen.getByRole('link', { name: 'Preferences' })).toHaveAttribute('href', '/profile/preferences')
   expect(within(access.parentElement!).getAllByRole('link').map((x) => x.textContent)).toEqual(links)
 }
 
@@ -66,22 +67,22 @@ describe('Profile', () => {
     expect(screen.getByRole('link', { name: 'Edit contact details' })).toHaveAttribute('href', '/profile/contact-details/edit')
   })
 
-  it('starts with the username, and has a link to the own access next to Edit', async () => {
+  it('starts with the username, and has links to the own access and preferences next to Edit', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json(person, { headers: { ETag: '"1"' } })))
 
     renderPage(<Profile {...pageProps()} />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
-    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Edit', 'Access'] })
+    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Edit', 'Access', 'Preferences'] })
   })
 
-  it('has the username and the link to the own access also when the details can not be loaded', async () => {
+  it('has the username and the links to the own access and preferences also when the details can not be loaded', async () => {
     server.use(http.get('/api/v1/me/person', () => HttpResponse.json({ detail: 'No details today' }, { status: 500 })))
 
     renderPage(<Profile {...pageProps()} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No details today')
-    expectAccount({ labels: ['Username'], links: ['Access'] })
+    expectAccount({ labels: ['Username'], links: ['Access', 'Preferences'] })
   })
 
   it('does not offer editing without an ETag', async () => {
@@ -92,6 +93,6 @@ describe('Profile', () => {
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit contact details' })).not.toBeInTheDocument()
-    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Access'] })
+    expectAccount({ labels: ['Username', 'Display name', 'Given name', 'Family name', 'Locale', 'Time zone'], links: ['Access', 'Preferences'] })
   })
 })

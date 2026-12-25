@@ -9,5 +9,7 @@ afterEach(() => {
   server.resetHandlers()
   window.history.replaceState(null, '', '/')
   document.title = ''
+  localStorage.clear()
+  for (const name of Object.keys(document.documentElement.dataset)) delete document.documentElement.dataset[name] // the theme and main color
 })
 afterAll(() => server.close())

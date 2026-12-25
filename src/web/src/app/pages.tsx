@@ -7,6 +7,7 @@ import { People } from '../people/People'
 import { PersonDetails } from '../people/PersonDetails'
 import { EditMyContactDetails, EditMyDetails } from '../profile/EditMyDetails'
 import { MyAccess } from '../profile/MyAccess'
+import { MyPreferences } from '../profile/MyPreferences'
 import { Profile } from '../profile/Profile'
 import { AddRole } from '../roles/AddRole'
 import { EditRole } from '../roles/EditRole'
@@ -40,6 +41,7 @@ export const pages: Page[] = [
   { path: '/profile/access', Component: MyAccess },
   { path: '/profile/edit', Component: EditMyDetails },
   { path: '/profile/contact-details/edit', Component: EditMyContactDetails },
+  { path: '/profile/preferences', Component: MyPreferences },
   { path: '/countries', Component: Countries, menuLabel: 'Countries', permissions: ['countries.read'] },
   { path: '/people', Component: People, menuLabel: 'People', permissions: ['people.read'] },
   { path: '/people/new', Component: AddPerson, permissions: ['people.read', 'people.create'] },

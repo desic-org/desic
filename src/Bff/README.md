@@ -14,7 +14,9 @@ Login and logout continue at the identity provider, so the browser has to naviga
 
 Requests that can change something are only accepted from the frontend itself (see [CrossSiteRequestProtection.cs](CrossSiteRequestProtection.cs)). Browsers state this on their own, other clients should use the api directly.
 
-Every response has security headers (see [SecurityHeaders.cs](SecurityHeaders.cs)). Their Content-Security-Policy only allows scripts, styles, fonts, requests, etc. from the BFF's own address, and no inline scripts. If the frontend needs something from another address (e.g. a font or a map), add that address there.
+Every response has security headers (see [SecurityHeaders.cs](SecurityHeaders.cs)). Their Content-Security-Policy only allows scripts, styles, fonts, requests, etc. from the BFF's own address, and no inline scripts. If the frontend needs something from another address (e.g. a font or a map), add that address there. The small script that sets the theme before the page is visible is a file of its own for the same reason ([theme.js](../web/public/theme.js)).
+
+The frontend stores nothing in the browser itself, except the names of the theme and the main color that the user chose (`localStorage`), and nothing for the defaults. So a script that gets into the page anyway finds no tokens or personal data there.
 
 Browsers don't store responses of `/api/...` (`Cache-Control: no-store`), since they can contain personal data. An endpoint of the api can allow it by sending its own `Cache-Control` header, e.g. `private, max-age=3600` for data that rarely changes.
 

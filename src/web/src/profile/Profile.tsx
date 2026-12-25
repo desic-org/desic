@@ -6,7 +6,7 @@ import { ErrorMessage } from '../shared/ErrorMessage'
 import { PageHeading } from '../shared/PageHeading'
 import { useApi } from '../shared/useApi'
 
-// the signed-in user's own person, with their username and a link to their access, which are also there when the person can't be loaded
+// the signed-in user's own person, with their username and links to their access and preferences, which are also there when the person can't be loaded
 export function Profile({ user }: PageProps) {
   const { data: person, error, etag, reload } = useApi(getUrl('/v1/me/person'))
   const username = (
@@ -15,7 +15,12 @@ export function Profile({ user }: PageProps) {
       <dd>{user.username}</dd>
     </>
   )
-  const accessLink = <Link className="button" to="/profile/access">Access</Link>
+  const links = (
+    <>
+      <Link className="button" to="/profile/access">Access</Link>
+      <Link className="button" to="/profile/preferences">Preferences</Link>
+    </>
+  )
 
   return (
     <section>
@@ -24,7 +29,7 @@ export function Profile({ user }: PageProps) {
         <>
           <ErrorMessage error={error} onRetry={reload} />
           <dl>{username}</dl>
-          <div className="actions">{accessLink}</div>
+          <div className="actions">{links}</div>
         </>
       )}
       {person && (
@@ -34,7 +39,7 @@ export function Profile({ user }: PageProps) {
           editPath={etag && '/profile/edit'}
           editContactDetailsPath={etag && '/profile/contact-details/edit'}
           firstValues={username}
-          links={accessLink}
+          links={links}
         />
       )}
     </section>
