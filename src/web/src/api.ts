@@ -82,11 +82,13 @@ export const problemTypes = {
 
 // the mode of the system, which every answer of the api has in a header; components get it from useSystemMode
 let systemMode: SystemMode = 'Normal'
+let refusalMessage: string | undefined // of the last answer that was refused because the system is down; for who can't load the status
 let requestCount = 0
 let requestOfMode = 0 // the number of the request whose answer said it
 const modeListeners = new Set<() => void>()
 
 export const getSystemMode = () => systemMode
+export const getRefusalMessage = () => refusalMessage
 
 export function onSystemModeChanged(listener: () => void) {
   modeListeners.add(listener)
@@ -96,13 +98,16 @@ export function onSystemModeChanged(listener: () => void) {
 }
 
 // without a session (401) the api doesn't tell the mode, and signing in has to be possible, also when it was down before
-// a refusal because the system is down also counts without the header, which something between the site and the api can remove
-function updateSystemMode(request: number, response: Response, problem?: Problem) {
-  const mode = response.status === 401 ? 'Normal' : problem?.type === problemTypes.down ? 'Down' : (response.headers.get('System-Mode') as SystemMode | null)
+// something between the site and the api can remove the header: a refusal because the system is down also counts without it, and the status says the mode itself, otherwise nothing would end it
+function updateSystemMode(request: number, response: Response, problem?: Problem, modeOfStatus?: SystemMode) {
+  const isRefusal = problem?.type === problemTypes.down
+  const mode = response.status === 401 ? 'Normal' : isRefusal ? 'Down' : ((response.headers.get('System-Mode') as SystemMode | null) ?? modeOfStatus)
   if (!mode || request < requestOfMode) return // the answer to an older request can arrive later
   requestOfMode = request
-  if (mode === systemMode) return
+  const message = isRefusal ? (problem.detail ?? undefined) : refusalMessage
+  if (mode === systemMode && message === refusalMessage) return
   systemMode = mode
+  refusalMessage = message
   modeListeners.forEach((listener) => listener())
 }
 
@@ -194,7 +199,9 @@ async function send<T>(url: string, init: RequestInit): Promise<{ data: T; etag?
   const etag = response.headers.get('ETag') ?? undefined
   if (response.status === 204) return { data: undefined as T, etag }
   try {
-    return { data: (await response.json()) as T, etag }
+    const data = (await response.json()) as T
+    if (url === '/v1/system-status') updateSystemMode(request, response, undefined, (data as SystemStatus).mode)
+    return { data, etag }
   } catch (error) {
     if (init.signal?.aborted) throw error
     throw new ApiError(0, { title: 'The answer of the server could not be read' }) // e.g. the connection was lost halfway; a change can have been saved

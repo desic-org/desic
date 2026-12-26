@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useMatch } from 'react-router'
 import { getUrl, problemTypes } from '../api'
 import { createDateFormats, DateFormats } from '../shared/dates/dateFormats'
@@ -6,6 +6,7 @@ import { ErrorMessage } from '../shared/ErrorMessage'
 import { PreferencesProvider } from '../shared/preferences/PreferencesProvider'
 import { LoadedSystemStatus, useSystemMode, useSystemStatus } from '../shared/systemMode'
 import { useApi } from '../shared/useApi'
+import { Down } from './Down'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Layout } from './Layout'
 import { ReadOnlyBanner } from './ReadOnlyBanner'
@@ -15,10 +16,24 @@ import { SignIn } from './SignIn'
 function App() {
   const { data: user, error, reload, set } = useApi(getUrl('/v1/me'))
   const dateFormats = useMemo(() => createDateFormats({ locale: user?.locale, timeZone: user?.timeZone }), [user?.locale, user?.timeZone])
-  const isReadOnly = useSystemMode() === 'ReadOnly'
+  const mode = useSystemMode()
+  const isDown = mode === 'Down'
+  const isReadOnly = mode === 'ReadOnly'
   const isSystemPage = useMatch('/system') !== null && user?.permissions.includes('system.manage-mode')
-  const systemStatus = useSystemStatus(user !== undefined && (isReadOnly || isSystemPage === true))
+  const systemStatus = useSystemStatus(isDown || (user !== undefined && (isReadOnly || isSystemPage === true)))
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
+  const isNew = error?.type === problemTypes.userNotRegistered
+  const wasDown = useRef(false)
+
+  // after it was down the title and the focus go to the page, which can still have to be loaded; not the focus when the user has moved on to something else
+  useLayoutEffect(() => {
+    if (isDown) wasDown.current = true
+    const heading = document.querySelector('h1')
+    if (isDown || !wasDown.current || !heading) return
+    wasDown.current = false
+    document.title = `${heading.textContent} - Desic`
+    if (document.activeElement === document.body) heading.focus()
+  })
 
   let content = <p>Loading...</p>
   if (user) {
@@ -29,14 +44,15 @@ function App() {
       </PreferencesProvider>
     )
   } else if (error?.status === 401) content = <SignIn />
-  else if (error?.type === problemTypes.userNotRegistered) content = <Register onRegistered={reload} />
-  else if (error) content = <ErrorMessage error={error} />
+  else if (isNew) content = <Register onRegistered={reload} />
+  else if (error) content = <ErrorMessage error={error} onRetry={error.type === problemTypes.down ? reload : undefined} />
 
   return (
     <>
       <header>
-        <Link to="/" className="brand">Desic</Link>
-        {user && <Link to="/profile">Profile</Link>}
+        {/* no links while it is down: they would open another page behind the one for down, and what was typed would be lost */}
+        {isDown ? <span className="brand">Desic</span> : <Link to="/" className="brand">Desic</Link>}
+        {user && !isDown && <Link to="/profile">Profile</Link>}
         {signedIn && (
           // a form, not fetch, because signing out continues at the identity provider
           <form method="post" action="/bff/logout">
@@ -48,7 +64,11 @@ function App() {
         <DateFormats value={dateFormats}>
           <LoadedSystemStatus value={systemStatus}>
             {user && isReadOnly && <ReadOnlyBanner />}
-            <ErrorBoundary>{content}</ErrorBoundary>
+            {isDown && <Down hasPage={user !== undefined || isNew} />}
+            {/* the page that was open stays, with what was typed */}
+            <div className="app" hidden={isDown}>
+              <ErrorBoundary>{content}</ErrorBoundary>
+            </div>
           </LoadedSystemStatus>
         </DateFormats>
       </main>

@@ -29,6 +29,14 @@ async function choose(mode: string, message = '') {
   await expect(administratorPage.getByRole('heading', { name: 'System' })).toBeFocused()
 }
 
+async function takeDown(message: string) {
+  await administratorPage.getByRole('combobox', { name: 'Mode' }).selectOption('Down')
+  await administratorPage.getByLabel('Message').fill(message)
+  await administratorPage.getByRole('button', { name: 'Save' }).click()
+  await administratorPage.getByRole('button', { name: 'Take down' }).click()
+  await expect(administratorPage.getByRole('heading', { name: 'Down for maintenance' })).toBeVisible()
+}
+
 const getOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 test('an open form keeps what was typed while the system is read-only, and can be saved afterwards', async ({ page }) => {
@@ -104,4 +112,63 @@ test('someone new can register when the system is no longer read-only', async ({
   await page.getByRole('button', { name: 'Register' }).click()
 
   await expect(page.getByRole('heading', { name: 'Hello End To End' })).toBeVisible()
+})
+
+test('an open form is still there after the site was down, and who may change the mode can end that in a new tab', async ({ page }) => {
+  await signIn(page, administrator, '/people/new')
+  const name = `Ada ${randomUUID()}`
+  await page.getByLabel('Display name').fill(name)
+  await takeDown('Until 15:00 UTC.')
+
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  const heading = page.getByRole('heading', { name: 'Down for maintenance' })
+  await expect(heading).toBeFocused()
+  await expect(page).toHaveTitle('Down for maintenance - Desic')
+  await expect(page.getByText('Until 15:00 UTC.')).toBeVisible()
+  await expect(page.getByLabel('Display name')).toBeHidden()
+  await expect(page.getByRole('link')).toHaveCount(0)
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 720 })
+    expect(await getOverflow(page), String(width)).toBe(0)
+    await expectAccessible(page)
+  }
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(heading).toBeVisible()
+
+  // a new tab, by the user who took the site down
+  const newTab = await administratorPage.context().newPage()
+  await newTab.goto('/countries')
+  await expect(newTab.getByRole('heading', { name: 'Down for maintenance' })).toBeVisible()
+  await expect(newTab.getByText(/^What you were typing/)).toHaveCount(0)
+  await newTab.getByRole('button', { name: 'Change the mode' }).click()
+  await expectAccessible(newTab)
+  await newTab.getByRole('combobox', { name: 'Mode' }).selectOption('Normal')
+  await newTab.getByRole('button', { name: 'Save' }).click()
+  await expect(newTab.getByRole('table')).toBeVisible()
+  await expect(newTab.getByRole('heading', { name: 'Countries' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByLabel('Display name')).toHaveValue(name)
+  await expect(page).toHaveTitle('Add person - Desic')
+  await expect(page.getByRole('alert')).toHaveText('Not saved: the site was down for maintenance. What you typed is still here.')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+})
+
+test('someone new sees the message while the site is down, and can not change the mode', async ({ page, request }) => {
+  const username = await createLogin(request)
+  await takeDown('Until 15:00 UTC.')
+
+  await signIn(page, username)
+
+  await expect(page.getByRole('heading', { name: 'Down for maintenance' })).toBeVisible()
+  await expect(page.getByText('Until 15:00 UTC.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change the mode' })).toHaveCount(0)
+  await administratorPage.getByRole('button', { name: 'Change the mode' }).click()
+  await administratorPage.getByRole('combobox', { name: 'Mode' }).selectOption('Normal')
+  await administratorPage.getByRole('button', { name: 'Save' }).click()
+  await expect(administratorPage.getByRole('heading', { name: 'System' })).toBeFocused()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible()
 })

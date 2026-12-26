@@ -97,8 +97,9 @@ header button {
   background: none;
 }
 
-/* the pages without the menu: signing in, registering, loading and errors */
-main > :not(.layout) {
+/* the pages without the menu: signing in, registering, loading and errors, and the one for down */
+main > section,
+.app > :not(.layout) {
   padding: 0 24px;
 }
 
@@ -829,7 +830,8 @@ td a:not(:hover, :focus-visible) {
     padding: 0 16px;
   }
 
-  main > :not(.layout) {
+  main > section,
+  .app > :not(.layout) {
     padding: 0 16px;
   }
 

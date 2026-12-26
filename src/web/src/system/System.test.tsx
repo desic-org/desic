@@ -33,7 +33,7 @@ describe('System', () => {
     expect(await mode()).toHaveValue('Normal')
     expect(screen.getByRole('heading', { name: 'System', level: 1 })).toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'System' })).toHaveAttribute('aria-current', 'page')
-    expect(choices()).toEqual(['Normal', 'Read-only: nothing can be changed'])
+    expect(choices()).toEqual(['Normal', 'Read-only: nothing can be changed', 'Down: nobody can use the site'])
     expect(message()).toHaveValue('Until 15:00 UTC')
     expect(message()).toHaveAccessibleDescription(/write nothing internal/)
     expect(screen.getByRole('definition')).toHaveTextContent('12/09/2026, 12:00 PM by bob')
@@ -91,13 +91,49 @@ describe('System', () => {
     expect(sent).toEqual([])
   })
 
+  it('asks before it takes the site down, and keeps the form when that is cancelled', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/system')
+    await user.selectOptions(await mode(), 'Down')
+    await user.type(message(), 'Until 15:00 UTC.')
+
+    await user.click(save())
+
+    const question = screen.getByText("Take the site down? Nobody can use it until someone with your permission changes the mode again. Everyone sees: Until 15:00 UTC.")
+    expect(question).toHaveFocus()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument() // nothing can be changed in the meantime
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(save()).toHaveFocus()
+    expect(await mode()).toHaveValue('Down')
+    expect(message()).toHaveValue('Until 15:00 UTC.')
+    expect(sent).toEqual([])
+
+    await user.click(save())
+    await user.click(screen.getByRole('button', { name: 'Take down' }))
+    expect(await screen.findByRole('heading', { name: 'Down for maintenance' })).toBeInTheDocument()
+    expect(sent).toEqual([{ message: 'Until 15:00 UTC.', mode: 'Down' }])
+  })
+
+  it('keeps the question with the reason when the site could not be taken down', async () => {
+    const user = userEvent.setup()
+    server.use(http.put('/api/v1/system-status', () => answer({ detail: 'Someone else changed the mode at the same moment' }, { status: 409 })))
+    renderPage(<App />, '/system')
+    await user.selectOptions(await mode(), 'Down')
+    await user.click(save())
+
+    await user.click(screen.getByRole('button', { name: 'Take down' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed the mode at the same moment')
+    expect(screen.getByRole('button', { name: 'Take down' })).toHaveFocus()
+  })
+
   it('only offers what the configuration of the server allows', async () => {
     Object.assign(status, { minimumMode: 'ReadOnly', mode: 'ReadOnly' })
 
     renderPage(<App />, '/system')
 
     expect(await mode()).toHaveValue('ReadOnly')
-    expect(choices()).toEqual(['Read-only: nothing can be changed'])
+    expect(choices()).toEqual(['Read-only: nothing can be changed', 'Down: nobody can use the site'])
     expect(screen.getByText("The configuration of the server doesn't allow a less strict mode.")).toBeInTheDocument()
   })
 

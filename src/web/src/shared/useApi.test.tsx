@@ -42,6 +42,20 @@ describe('useApi', () => {
     await waitFor(() => expect(result.current.data).toEqual({ id: '1' }))
   })
 
+  // only a refusal because the system is down keeps it, see App.systemMode.test.tsx
+  it('no longer has the data when loading it again fails, e.g. because it was deleted', async () => {
+    server.use(http.get('/api/v1/me', () => HttpResponse.json({ id: '1' }, { headers: { ETag: '"1"' } })))
+    const { result } = renderHook(() => useApi(getUrl('/v1/me')))
+    await waitFor(() => expect(result.current.data).toEqual({ id: '1' }))
+    server.use(http.get('/api/v1/me', () => HttpResponse.json({ title: 'Not found' }, { status: 404 })))
+
+    act(() => result.current.reload())
+
+    await waitFor(() => expect(result.current.error).toMatchObject({ status: 404 }))
+    expect(result.current.data).toBeUndefined()
+    expect(result.current.etag).toBeUndefined()
+  })
+
   it('keeps the value set after a change when a load that started earlier answers later', async () => {
     let answer = () => {}
     const waiting = new Promise<void>((resolve) => (answer = resolve))

@@ -322,6 +322,329 @@ describe('while the system is read-only', () => {
   })
 })
 
+describe('while the system is down', () => {
+  const heading = 'Down for maintenance'
+  const stillThere = 'What you were typing is still there when the site works again, as long as you keep this page open.'
+  const tryAgain = () => screen.getByRole('button', { name: 'Try again' }) // the one of the page that was open is hidden
+
+  it('keeps an open form behind the page for down, also after "Try again" while it is still down', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/people/new')
+    const field = await screen.findByLabelText(/^Display name/)
+    await user.type(field, 'Grace')
+    Object.assign(status, { message: 'Until 15:00 UTC.', mode: 'Down' })
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('heading', { name: heading, level: 1 })).toHaveFocus()
+    expect(document.title).toBe(`${heading} - Desic`)
+    expect(screen.getByText('Until 15:00 UTC.')).toBeInTheDocument()
+    expect(screen.getByText(stillThere)).toBeInTheDocument()
+    expect(field).not.toBeVisible()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+
+    status.message = 'Until 17:00 UTC.'
+    await user.click(tryAgain())
+    expect(await screen.findByText('Until 17:00 UTC.')).toBeInTheDocument()
+    await user.dblClick(tryAgain())
+    await askApi()
+    expect(field).not.toBeVisible()
+
+    status.mode = 'Normal'
+    await user.dblClick(tryAgain())
+
+    await waitFor(() => expect(field).toBeVisible())
+    expect(screen.getByLabelText(/^Display name/)).toBe(field) // the same one, not a new form
+    expect(field).toHaveValue('Grace')
+    expect(screen.queryByText(heading)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Add person', level: 1 })).toHaveFocus()
+    expect(document.title).toBe('Add person - Desic')
+    expect(screen.getByRole('alert').textContent.trim()).toBe('Not saved: the site was down for maintenance. What you typed is still here.')
+    expect(saved).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toMatchObject([{ displayName: 'Grace' }]))
+  })
+
+  it('keeps the form to add a permission, first read-only and then down, and says what happened', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/roles/r1')
+    await user.click(await screen.findByRole('button', { name: 'Add permission' }))
+    await user.type(screen.getByRole('combobox', { name: 'Permission' }), 'users.read')
+    await screen.findByRole('option', { name: /users.read/ })
+    await user.keyboard('{Enter}')
+    const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Permission' })
+    const chosen = field.value
+    await switchTo('ReadOnly')
+    status.mode = 'Down'
+
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await screen.findByText(heading)
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    expect((await screen.findByRole('alert')).textContent.trim()).toBe('The site was down for maintenance.')
+    expect(screen.getByRole('combobox', { name: 'Permission' })).toBe(field)
+    expect(field).toHaveValue(chosen)
+  })
+
+  it('keeps a form that was opened while the user was still loaded again, which is then refused', async () => {
+    const user = userEvent.setup()
+    let send = () => {}
+    const waiting = new Promise<void>((resolve) => (send = resolve))
+    renderPage(<App />, '/roles/r1')
+    await user.click(await screen.findByRole('button', { name: 'Add permission' }))
+    await user.type(screen.getByRole('combobox', { name: 'Permission' }), 'users.read')
+    await screen.findByRole('option', { name: /users.read/ })
+    await user.keyboard('{Enter}')
+    server.use(
+      http.get('/api/v1/me', async () => {
+        await waiting
+        return undefined // so refused by then
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Add' })) // the user can have this role, so it loads the user again
+    await waitFor(() => expect(saved).toHaveLength(1))
+    await user.click(screen.getByRole('link', { name: 'People' }))
+    await user.click(await screen.findByRole('link', { name: 'Add' }))
+    const field = await screen.findByLabelText(/^Display name/)
+    await user.type(field, 'Grace')
+
+    status.mode = 'Down'
+    send()
+    await screen.findByText(heading)
+    expect(screen.getByText(stillThere)).toBeInTheDocument()
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    await waitFor(() => expect(field).toBeVisible())
+    expect(field).toHaveValue('Grace')
+  })
+
+  it('shows the message of now, and not the one of an earlier time, while the status is loading', async () => {
+    renderPage(<App />, '/countries')
+    await screen.findByRole('cell', { name: 'Country 1' })
+    status.message = 'Until 15:00 UTC.'
+    await switchTo('Down')
+    expect(await screen.findByText('Until 15:00 UTC.')).toBeInTheDocument()
+    await switchTo('Normal')
+    server.use(http.get('/api/v1/system-status', () => new Promise<undefined>(() => {}))) // e.g. without the database
+    Object.assign(status, { message: 'Until 17:00 UTC.', mode: 'Down' })
+
+    await act(async () => void (await getApi(getUrl('/v1/me')).catch(() => {})))
+
+    expect(await screen.findByText('Until 17:00 UTC.')).toBeInTheDocument()
+  })
+
+  it('has no links, so that nothing opens another page behind it', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/roles/new')
+    await user.type(await screen.findByLabelText(/^Name/), 'Editors')
+
+    await switchTo('Down')
+
+    expect(screen.queryAllByRole('link')).toEqual([])
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    await user.click(screen.getByText('Desic'))
+    await switchTo('Normal')
+    expect(screen.getByLabelText(/^Name/)).toHaveValue('Editors')
+    expect(screen.getByRole('link', { name: 'Desic' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument()
+  })
+
+  it('shows a tab that is opened then its page afterwards, with the title and the focus', async () => {
+    const user = userEvent.setup()
+    status.mode = 'Down'
+    renderPage(<App />, '/countries')
+
+    expect(await screen.findByRole('heading', { name: heading })).toHaveFocus()
+    expect(await screen.findByText("This site can't be used at the moment. Please come back later.")).toBeInTheDocument()
+    expect(screen.queryByText(stillThere)).not.toBeInTheDocument()
+
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Countries' })).toHaveFocus()
+    expect(document.title).toBe('Countries - Desic')
+  })
+
+  it('leaves the focus where the user put it in the meantime', async () => {
+    renderPage(<App />, '/countries')
+    await screen.findByRole('cell', { name: 'Country 1' })
+    await switchTo('Down')
+    screen.getByRole('button', { name: 'Sign out' }).focus()
+
+    await switchTo('Normal')
+
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveFocus()
+  })
+
+  it('loads the next page of a list that was refused by itself afterwards', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/countries')
+    await screen.findByRole('cell', { name: 'Country 1' })
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText(heading)
+
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    expect(await screen.findByRole('cell', { name: 'Country 11' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the message of the refusal without the database, and still knows when it works again', async () => {
+    const user = userEvent.setup()
+    let hasDatabase = false
+    server.use(http.get('/api/v1/system-status', () => (hasDatabase ? undefined : answer({ title: 'Something is wrong' }, { status: 500 }))))
+    renderPage(<App />, '/people/new')
+    await user.type(await screen.findByLabelText(/^Display name/), 'Grace')
+    Object.assign(status, { message: 'Of the configuration', mode: 'Down' })
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Of the configuration')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change the mode' })).not.toBeInTheDocument()
+    await user.click(tryAgain())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(screen.getByText('Of the configuration')).toBeInTheDocument()
+
+    hasDatabase = true
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+    await waitFor(() => expect(screen.getByLabelText(/^Display name/)).toBeVisible())
+    expect(screen.getByLabelText(/^Display name/)).toHaveValue('Grace')
+  })
+
+  it('shows the message to someone who is not registered, who can register afterwards', async () => {
+    const user = userEvent.setup()
+    const refuseNew = () => answer({ status: 403, title: 'Not registered', type: problemTypes.userNotRegistered }, { status: 403 })
+    server.use(
+      http.get('/api/v1/system-status', refuseNew),
+      http.get('/api/v1/me', () => (status.mode === 'Down' ? undefined : refuseNew())),
+    )
+    Object.assign(status, { message: 'Until 15:00 UTC.', mode: 'Down' })
+    renderPage(<App />)
+
+    expect(await screen.findByText('Until 15:00 UTC.')).toBeInTheDocument()
+    expect(screen.queryByText(stillThere)).not.toBeInTheDocument()
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+    const field = await screen.findByRole('textbox', { name: 'Username' })
+    await user.type(field, 'ada.lovelace')
+
+    // down again, now with a form that is open
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Register' }))
+    expect(await screen.findByText(stillThere)).toBeInTheDocument()
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    await waitFor(() => expect(field).toBeVisible())
+    expect(field).toHaveValue('ada.lovelace')
+    expect(screen.getByRole('alert')).toHaveTextContent('Not saved: the site was down for maintenance. What you typed is still here.')
+  })
+
+  it('shows the form again when the session ended in the meantime, which says so when it is saved', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/people/new')
+    await user.type(await screen.findByLabelText(/^Display name/), 'Grace')
+    await switchTo('Down')
+    server.use(http.all('/api/*', () => HttpResponse.json({}, { status: 401 })))
+
+    await user.click(tryAgain())
+
+    await waitFor(() => expect(screen.getByLabelText(/^Display name/)).toBeVisible())
+    expect(screen.getByLabelText(/^Display name/)).toHaveValue('Grace')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('link', { name: 'Sign in again' })).toBeInTheDocument()
+  })
+
+  it('lets someone whose session ended sign in, in a tab that was opened while it was down', async () => {
+    const user = userEvent.setup()
+    status.mode = 'Down'
+    renderPage(<App />, '/countries')
+    await screen.findByText(heading)
+    server.use(http.all('/api/*', () => HttpResponse.json({}, { status: 401 })))
+
+    await user.click(tryAgain())
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('only lets who may change the mode do that, also in a new tab', async () => {
+    status.canChange = false
+    status.mode = 'Down'
+    const { unmount } = renderPage(<App />, '/countries')
+    await screen.findByText(heading)
+    await askApi()
+    expect(screen.queryByRole('button', { name: 'Change the mode' })).not.toBeInTheDocument()
+    unmount()
+
+    const user = userEvent.setup()
+    status.canChange = true
+    renderPage(<App />, '/countries')
+    await user.click(await screen.findByRole('button', { name: 'Change the mode' }))
+    expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Change the mode' })).toHaveFocus()
+
+    // another message, while it stays down
+    await user.click(screen.getByRole('button', { name: 'Change the mode' }))
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Until 17:00 UTC.')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Until 17:00 UTC.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: heading })).toHaveFocus()
+    expect(screen.queryByRole('combobox', { name: 'Mode' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Change the mode' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Mode' }), 'Normal')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
+    expect(status).toMatchObject({ message: 'Until 17:00 UTC.', mode: 'Normal' })
+    expect(screen.getByRole('heading', { name: 'Countries' })).toHaveFocus()
+  })
+
+  it('starts the page "System" that was open behind it anew, with the mode of now', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/system')
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Mode' }), 'Down')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Take down' }))
+    expect(await screen.findByRole('heading', { name: heading })).toHaveFocus()
+
+    await user.click(await screen.findByRole('button', { name: 'Change the mode' }))
+    const ids = [...document.querySelectorAll('[id]')].map((x) => x.id)
+    expect(ids).toEqual([...new Set(ids)]) // the same form is also on the page behind it
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Mode' }), 'ReadOnly')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('heading', { name: 'System' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveValue('ReadOnly'))
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Until 15:00 UTC.')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/at the moment\. Until 15:00 UTC\.$/)).toBeInTheDocument()
+    expect(status).toMatchObject({ message: 'Until 15:00 UTC.', mode: 'ReadOnly' })
+  })
+
+  it('does not lose a preference that could not be saved', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/profile/preferences')
+    await screen.findByRole('combobox', { name: 'Theme' })
+    status.mode = 'Down'
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Theme' }), 'Dark')
+    await screen.findByText(heading)
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    expect(await screen.findByText(/^Your preferences are not saved\. The site was down for maintenance\./)).toBeInTheDocument()
+    await user.click(tryAgain())
+    await waitFor(() => expect(saved).toEqual([{ mainColor: 'Blue', theme: 'Dark' }]))
+  })
+})
+
 describe('when the answers do not agree about the mode', () => {
   it('ignores the mode of an answer to an older request', async () => {
     renderPage(<App />, '/countries')
@@ -346,13 +669,18 @@ describe('when the answers do not agree about the mode', () => {
   })
 
   // e.g. while the instances of the api restart with another setting
-  it.each(['/countries', '/system'])('stops asking for the status at %s', async (address) => {
+  it.each([
+    ['/countries', 'ReadOnly'],
+    ['/countries', 'Down'],
+    ['/system', 'ReadOnly'],
+    ['/system', 'Down'],
+  ] as const)('stops asking at %s when some of them say %s', async (address, other) => {
     let count = 0
-    const change = () => (status.mode = count++ % 2 ? 'Normal' : 'ReadOnly')
+    const change = () => (status.mode = count++ % 2 ? 'Normal' : other)
     server.use(
       http.get('/api/v1/iso3166-countries', ({ request }) => {
         change()
-        return answer(getCountries(request, 3))
+        return status.mode === 'Down' ? undefined : answer(getCountries(request, 3))
       }),
       http.get('/api/v1/system-status', () => {
         change()
@@ -367,10 +695,10 @@ describe('when the answers do not agree about the mode', () => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(count).toBe(settled)
     expect(count).toBeGreaterThan(0)
-    expect(count).toBeLessThan(6)
+    expect(count).toBeLessThan(8)
   })
 
-  it('asks for the status only once more when its answers have no header', async () => {
+  it('takes the mode from the status itself when its answer has no header, without asking again', async () => {
     let count = 0
     server.use(
       http.get('/api/v1/system-status', () => {
@@ -381,7 +709,113 @@ describe('when the answers do not agree about the mode', () => {
 
     renderPage(<App />, '/system')
 
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(await screen.findByText('Read-only.')).toBeInTheDocument()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect(count).toBe(1)
+  })
+
+  // something between the site and the api can remove the header
+  it('comes back with what was typed when no answer has the header, also for who changes the mode', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('/api/v1/me', () => (status.mode === 'Down' ? undefined : HttpResponse.json(me))),
+      http.get('/api/v1/system-status', () => HttpResponse.json(status)),
+      http.put('/api/v1/system-status', async ({ request }) => HttpResponse.json(Object.assign(status, await request.json()))),
+      http.post('/api/v1/people', () => HttpResponse.json({ status: 503, title: 'Down', type: problemTypes.down }, { status: 503 })),
+    )
+    renderPage(<App />, '/people/new')
+    const field = await screen.findByLabelText(/^Display name/)
+    await user.type(field, 'Grace')
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Down for maintenance')
+
+    status.mode = 'Normal'
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(field).toBeVisible())
+
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(await screen.findByRole('button', { name: 'Change the mode' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Mode' }), 'Normal')
+    await user.click(within(screen.getByRole('form', { name: 'Change the mode' })).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(field).toBeVisible())
+    expect(field).toHaveValue('Grace')
+  })
+
+  it('does not keep asking when a refusal because it is down has no header', async () => {
+    let count = 0
+    const refusal = { status: 503, title: 'Down', type: problemTypes.down }
+    server.use(
+      http.get('/api/v1/me', () => HttpResponse.json(me)),
+      http.get('/api/v1/system-status', () => {
+        count++
+        return HttpResponse.json({ ...status, mode: 'Down' })
+      }),
+      http.get('/api/v1/iso3166-countries', () => {
+        count++
+        return HttpResponse.json(refusal, { status: 503 })
+      }),
+    )
+
+    renderPage(<App />, '/countries')
+
+    expect(await screen.findByRole('heading', { name: 'Down for maintenance' })).toBeInTheDocument()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
     expect(count).toBe(2)
+  })
+
+  it('loads a list by itself whose refusal arrives after a newer answer, but only once until something is loaded', async () => {
+    const user = userEvent.setup()
+    let count = 0
+    let send = () => {}
+    const refuse = () => HttpResponse.json({ status: 503, title: 'Down', type: problemTypes.down }, { headers: { 'System-Mode': 'Down' }, status: 503 })
+    const refuseLate = async () => {
+      count++
+      await new Promise<void>((resolve) => (send = resolve))
+      return refuse()
+    }
+    server.use(http.get('/api/v1/iso3166-countries', refuseLate))
+    renderPage(<App />, '/countries')
+    await waitFor(() => expect(count).toBe(1))
+    await askApi() // it already works again
+    send()
+    await waitFor(() => expect(count).toBe(2))
+    await askApi()
+    send()
+
+    expect((await screen.findByText(/^The site was down for maintenance\./)).closest('[role=alert]')).toBeVisible()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(count).toBe(2)
+    expect(screen.queryByText('Down for maintenance')).not.toBeInTheDocument()
+
+    server.use(http.get('/api/v1/iso3166-countries', ({ request }) => (status.mode === 'Down' ? refuse() : answer(getCountries(request, 30)))))
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
+
+    // so the next time it does it again
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText('Down for maintenance')
+    await switchTo('Normal')
+    expect(await screen.findByRole('cell', { name: 'Country 11' })).toBeInTheDocument()
+  })
+
+  it('offers "Try again" when the user is refused again', async () => {
+    const user = userEvent.setup()
+    let count = 0
+    server.use(
+      http.get('/api/v1/me', () => {
+        if (++count > 2) return undefined
+        return HttpResponse.json({ status: 503, title: 'Down', type: problemTypes.down }, { headers: { 'System-Mode': 'Down' }, status: 503 })
+      }),
+    )
+    renderPage(<App />, '/countries')
+
+    expect((await screen.findByText(/^The site was down for maintenance\./)).closest('[role=alert]')).toBeVisible() // by now the status says that it works
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(count).toBe(2)
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('cell', { name: 'Country 1' })).toBeInTheDocument()
   })
 })

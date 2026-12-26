@@ -9,6 +9,7 @@ function keepFocus(button: HTMLButtonElement) {
 }
 
 function getMessage(error: ApiError, isForm?: boolean) {
+  if (error.type === problemTypes.down) return isForm ? 'Not saved: the site was down for maintenance. What you typed is still here.' : 'The site was down for maintenance.' // it is only visible afterwards
   if (error.type === problemTypes.readOnly) return `Not saved: the site is read-only at the moment.${isForm ? ' What you typed stays here, so you can save it later.' : ''}`
   return error.status === 412 ? 'Someone else changed this in the meantime. Reload to see their changes.' : error.message
 }
