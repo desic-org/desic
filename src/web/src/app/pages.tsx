@@ -13,6 +13,7 @@ import { AddRole } from '../roles/AddRole'
 import { EditRole } from '../roles/EditRole'
 import { RoleDetails } from '../roles/RoleDetails'
 import { Roles } from '../roles/Roles'
+import { System } from '../system/System'
 import { EditUser } from '../users/EditUser'
 import { UserAccess } from '../users/UserAccess'
 import { UserDetails } from '../users/UserDetails'
@@ -20,7 +21,7 @@ import { Users } from '../users/Users'
 import { Home } from './Home'
 
 export interface PageProps {
-  user: CurrentUser
+  user: CurrentUser // while the system is read-only without the permissions to change something
   hasMenu: boolean // false when the user's permissions allow none of the pages in the menu
   onOwnAccessChanged: () => void // loads the user with their permissions again; call it after every change that can be about the user's own access
   onPersonSaved: (person: Person) => void // gets the user's own person after each change, since the greeting shows its name, and dates use its locale and time zone
@@ -56,4 +57,5 @@ export const pages: Page[] = [
   { path: '/roles/new', Component: AddRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/roles/:id', Component: RoleDetails, entityType: 'role', permissions: ['roles.read'] },
   { path: '/roles/:id/edit', Component: EditRole, permissions: ['roles.read', 'roles.manage'] },
+  { path: '/system', Component: System, menuLabel: 'System', permissions: ['system.manage-mode'] },
 ]

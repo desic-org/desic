@@ -1,18 +1,23 @@
 import { useMemo } from 'react'
-import { Link } from 'react-router'
+import { Link, useMatch } from 'react-router'
 import { getUrl, problemTypes } from '../api'
 import { createDateFormats, DateFormats } from '../shared/dates/dateFormats'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { PreferencesProvider } from '../shared/preferences/PreferencesProvider'
+import { LoadedSystemStatus, useSystemMode, useSystemStatus } from '../shared/systemMode'
 import { useApi } from '../shared/useApi'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Layout } from './Layout'
+import { ReadOnlyBanner } from './ReadOnlyBanner'
 import { Register } from './Register'
 import { SignIn } from './SignIn'
 
 function App() {
   const { data: user, error, reload, set } = useApi(getUrl('/v1/me'))
   const dateFormats = useMemo(() => createDateFormats({ locale: user?.locale, timeZone: user?.timeZone }), [user?.locale, user?.timeZone])
+  const isReadOnly = useSystemMode() === 'ReadOnly'
+  const isSystemPage = useMatch('/system') !== null && user?.permissions.includes('system.manage-mode')
+  const systemStatus = useSystemStatus(user !== undefined && (isReadOnly || isSystemPage === true))
   const signedIn = user !== undefined || (error !== undefined && error.status !== 401)
 
   let content = <p>Loading...</p>
@@ -41,7 +46,10 @@ function App() {
       </header>
       <main>
         <DateFormats value={dateFormats}>
-          <ErrorBoundary>{content}</ErrorBoundary>
+          <LoadedSystemStatus value={systemStatus}>
+            {user && isReadOnly && <ReadOnlyBanner />}
+            <ErrorBoundary>{content}</ErrorBoundary>
+          </LoadedSystemStatus>
         </DateFormats>
       </main>
     </>

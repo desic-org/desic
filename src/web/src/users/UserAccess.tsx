@@ -6,11 +6,13 @@ import { roleSearch } from '../roles/roleSearch'
 import { usePermissionChoices } from '../roles/usePermissionChoices'
 import { Breadcrumb } from '../shared/Breadcrumb'
 import { ErrorMessage } from '../shared/ErrorMessage'
+import { focusOrHeading } from '../shared/focusOrHeading'
 import { AddChoice } from '../shared/forms/AddChoice'
 import { usePageState } from '../shared/forms/useFormPage'
 import { RemoveButton } from '../shared/items/RemoveButton'
 import { useQuestion } from '../shared/items/useQuestion'
 import { PageHeading } from '../shared/PageHeading'
+import { useSystemMode } from '../shared/systemMode'
 import { useApi } from '../shared/useApi'
 import { AccessTables } from './AccessTables'
 
@@ -23,6 +25,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
   const { data: access, error, reload } = useApi(getUrl('/v1/users/{id}/access', { path: { id } }))
   const { ask, asking, element: question } = useQuestion() // one for the whole page, shown above the table that it is about
   const [adding, setAdding] = useState<'permission' | 'role'>() // the form that is open
+  const keepsForm = useSystemMode() === 'ReadOnly' // a form that is open then stays, although the user can no longer open it
   const [saving, setSaving] = useState(false) // whether that form is saving
   const addRoleButton = useRef<HTMLButtonElement>(null)
   const addPermissionButton = useRef<HTMLButtonElement>(null)
@@ -49,7 +52,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
           roleChanges={{
             above: (
               <>
-                {canAdd && adding === 'role' && (
+                {(canAdd || keepsForm) && adding === 'role' && (
                   <AddChoice
                     given={access.roles.map((role) => role.id)}
                     label="Role"
@@ -62,7 +65,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
                     }}
                     onClose={() => {
                       setAdding(undefined)
-                      addRoleButton.current?.focus()
+                      focusOrHeading(addRoleButton.current)
                     }}
                   />
                 )}
@@ -98,7 +101,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
           permissionChanges={{
             above: (
               <>
-                {canAdd && adding === 'permission' && (
+                {(canAdd || keepsForm) && adding === 'permission' && (
                   <AddPermission
                     given={access.directPermissions}
                     saving={saving}
@@ -109,7 +112,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
                     }}
                     onClose={() => {
                       setAdding(undefined)
-                      addPermissionButton.current?.focus()
+                      focusOrHeading(addPermissionButton.current)
                     }}
                   />
                 )}

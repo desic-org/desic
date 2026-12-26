@@ -4,11 +4,14 @@ import type { PageProps } from '../app/pages'
 import { PersonView } from '../people/PersonView'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { PageHeading } from '../shared/PageHeading'
+import { useSystemMode } from '../shared/systemMode'
 import { useApi } from '../shared/useApi'
 
 // the signed-in user's own person, with their username and links to their access and preferences, which are also there when the person can't be loaded
 export function Profile({ user }: PageProps) {
   const { data: person, error, etag, reload } = useApi(getUrl('/v1/me/person'))
+  const isNormal = useSystemMode() === 'Normal'
+  const canChange = isNormal && etag !== undefined // needs no permission, which would be gone while the system is read-only
   const username = (
     <>
       <dt>Username</dt>
@@ -36,8 +39,8 @@ export function Profile({ user }: PageProps) {
         <PersonView
           person={person}
           showContactDetails
-          editPath={etag && '/profile/edit'}
-          editContactDetailsPath={etag && '/profile/contact-details/edit'}
+          editPath={canChange ? '/profile/edit' : undefined}
+          editContactDetailsPath={canChange ? '/profile/contact-details/edit' : undefined}
           firstValues={username}
           links={links}
         />

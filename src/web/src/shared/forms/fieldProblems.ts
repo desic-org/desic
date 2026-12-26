@@ -11,7 +11,7 @@ export interface FieldProblem {
   text: string
 }
 
-// the patternText of a name: its pattern refuses characters that nobody sees
+// the patternText of a name, or of another text of one line: its pattern refuses characters that nobody sees
 export const namePatternText = 'has a hidden character, probably copied with the text. Type it again'
 
 // the patternText of a username

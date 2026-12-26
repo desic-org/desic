@@ -18,6 +18,11 @@ test('an administrator can open every page from the menu, a person and the profi
     await expectAccessible(page)
   }
 
+  await menu.getByRole('link', { name: 'System' }).click()
+  await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Mode' })).toHaveValue('Normal') // only system-mode.spec.ts changes it
+  await expectAccessible(page)
+
   await menu.getByRole('link', { name: 'People' }).click()
   await page.getByRole('button', { name: 'Filter' }).click()
   await expect(page.getByRole('searchbox', { name: 'Name contains' })).toBeFocused()

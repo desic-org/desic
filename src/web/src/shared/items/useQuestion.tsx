@@ -68,7 +68,7 @@ export function useQuestion() {
           <button className="danger" ref={confirmButton} disabled={running} onClick={() => confirm(question)}>
             {question.confirmLabel}
           </button>
-          <button disabled={running} onClick={() => close(() => document.getElementById(question.buttonId))}>
+          <button disabled={running} onClick={() => close(() => document.getElementById(question.buttonId) ?? document.querySelector('h1'))}>
             Cancel
           </button>
         </div>

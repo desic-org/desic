@@ -7,10 +7,13 @@ import { usernamePatternText } from '../shared/forms/fieldProblems'
 import { RequiredNote } from '../shared/forms/RequiredNote'
 import { TextField } from '../shared/forms/TextField'
 import { PageHeading } from '../shared/PageHeading'
+import { useSystemMode } from '../shared/systemMode'
 
 // shown to someone who signed in for the first time
 export function Register({ onRegistered }: { onRegistered: () => void }) {
+  const isReadOnly = useSystemMode() === 'ReadOnly'
   const [username, setUsername] = useState('')
+  const [wasTyped, setWasTyped] = useState(false) // also when the field is empty again
   const [error, setError] = useState<ApiError>()
   const [saving, setSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
@@ -40,6 +43,16 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
     }
   }
 
+  if (isReadOnly && !wasTyped) {
+    return (
+      <section>
+        <PageHeading>Register</PageHeading>
+        <p>You can't register at the moment, because nothing can be changed on this site. Please come back later.</p>
+        <button className="primary" onClick={onRegistered}>Try again</button>
+      </section>
+    )
+  }
+
   return (
     <section>
       <PageHeading>Register</PageHeading>
@@ -53,14 +66,17 @@ export function Register({ onRegistered }: { onRegistered: () => void }) {
           patternText={usernamePatternText}
           rules={RegisterUser.username}
           value={username}
-          onChange={setUsername}
+          onChange={(text) => {
+            setUsername(text)
+            setWasTyped(true)
+          }}
           autoComplete="username"
           autoFocus
           required
         />
         <button className="primary" disabled={saving}>Register</button>
       </form>
-      {error && !isRefused && !usernameError && <ErrorMessage error={error} />}
+      {error && !isRefused && !usernameError && <ErrorMessage error={error} isForm />}
     </section>
   )
 }

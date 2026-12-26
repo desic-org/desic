@@ -4,6 +4,7 @@ import { addApi, ApiError, deleteApi } from '../api'
 import type { PageProps } from '../app/pages'
 import { Breadcrumb } from '../shared/Breadcrumb'
 import { ErrorMessage } from '../shared/ErrorMessage'
+import { focusOrHeading } from '../shared/focusOrHeading'
 import { usePageState, type PageState } from '../shared/forms/useFormPage'
 import { CreatedAndModified } from '../shared/items/CreatedAndModified'
 import { DeletedNote } from '../shared/items/DeletedNote'
@@ -35,9 +36,9 @@ export function UserDetails({ user: currentUser, onOwnAccessChanged }: PageProps
   const isOwn = user?.id === currentUser.id // not the id in the address, which can have capitals
   const warning = isOwn ? " This is you: you can't use this site afterwards." : ''
 
-  // continue at the button, which lost the focus while it was disabled
+  // continue at the button, which lost the focus while it was disabled, and is gone when the system became read-only
   useEffect(() => {
-    if (enableError && !enabling) enableButton.current?.focus()
+    if (enableError && !enabling) focusOrHeading(enableButton.current)
   }, [enableError, enabling])
 
   async function disable() {

@@ -1,4 +1,4 @@
-import type { ApiError } from '../api'
+import { problemTypes, type ApiError } from '../api'
 import { loginUrl } from './loginUrl'
 
 // the retry button is removed when it works; the focus then moves to the heading of the page, unless the user has moved on to something else
@@ -8,8 +8,14 @@ function keepFocus(button: HTMLButtonElement) {
   }
 }
 
+function getMessage(error: ApiError, isForm?: boolean) {
+  if (error.type === problemTypes.readOnly) return `Not saved: the site is read-only at the moment.${isForm ? ' What you typed stays here, so you can save it later.' : ''}`
+  return error.status === 412 ? 'Someone else changed this in the meantime. Reload to see their changes.' : error.message
+}
+
+// isForm: for a form with text, which has to say that what was typed isn't lost when the system refuses every change
 // text: what went wrong, in front of the reason, when the page itself doesn't say it
-export function ErrorMessage({ error, onRetry, text }: { error: ApiError; onRetry?: () => void; text?: string }) {
+export function ErrorMessage({ error, isForm, onRetry, text }: { error: ApiError; isForm?: boolean; onRetry?: () => void; text?: string }) {
   const start = text && `${text} `
   if (error.status === 401) {
     return (
@@ -18,10 +24,9 @@ export function ErrorMessage({ error, onRetry, text }: { error: ApiError; onRetr
       </p>
     )
   }
-  const message = error.status === 412 ? 'Someone else changed this in the meantime. Reload to see their changes.' : error.message
   return (
     <p role="alert" className="error">
-      {start}{message} {onRetry && (
+      {start}{getMessage(error, isForm)} {onRetry && (
         <button type="button" ref={keepFocus} onClick={onRetry}>
           {error.status === 412 ? 'Reload' : 'Try again'}
         </button>

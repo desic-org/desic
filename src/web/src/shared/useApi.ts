@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, getApi, type ApiUrl } from '../api'
 
 interface Result<T> {
@@ -30,11 +30,13 @@ export function useApi<T>(url: ApiUrl<T> | undefined): Omit<Result<T>, 'url'> & 
     return () => controller.abort()
   }, [url, loadCount])
 
+  const reload = useCallback(() => setLoadCount((count) => count + 1), [])
+
   // replaces the loaded value after a successful change, without an ETag, which was the one of the old value; a load still running would overwrite it with older data
   function set(data: T) {
     controllerRef.current?.abort()
     setResult({ data, url })
   }
 
-  return { ...result, isCurrent: result.url === url, reload: () => setLoadCount((count) => count + 1), set }
+  return { ...result, isCurrent: result.url === url, reload, set }
 }

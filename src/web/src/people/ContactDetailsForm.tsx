@@ -285,7 +285,7 @@ export function ContactDetailsForm({
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
-      {error && showGeneral && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
+      {error && showGeneral && <ErrorMessage error={error} isForm onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )
 }

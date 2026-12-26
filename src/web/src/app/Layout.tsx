@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react'
 import { generatePath, matchPath, NavLink, Route, Routes, useLocation } from 'react-router'
 import { ItemPages } from '../shared/items/itemPages'
 import { PageHeading } from '../shared/PageHeading'
+import { useSystemMode, withoutChanges } from '../shared/systemMode'
 import { ErrorBoundary } from './ErrorBoundary'
 import { pages, type PageProps } from './pages'
 
 // the menu and the page of the current address
 export function Layout(props: Omit<PageProps, 'hasMenu'>) {
+  // only for what a page shows; which pages someone may open doesn't change, otherwise an open form would disappear, with what was typed
+  const pageUser = useSystemMode() === 'ReadOnly' ? withoutChanges(props.user) : props.user
   const { pathname } = useLocation()
   const content = useRef<HTMLDivElement>(null)
   const getMissing = (permissions: string[] = []) => permissions.filter((permission) => !props.user.permissions.includes(permission))
@@ -48,7 +51,7 @@ export function Layout(props: Omit<PageProps, 'hasMenu'>) {
             <Routes>
               {pages.map(({ path, Component, permissions }) => {
                 const missing = getMissing(permissions)
-                return <Route key={path} path={path} element={missing.length > 0 ? <PermissionsRequired missing={missing} /> : <Component {...props} hasMenu={menu.length > 0} />} />
+                return <Route key={path} path={path} element={missing.length > 0 ? <PermissionsRequired missing={missing} /> : <Component {...props} user={pageUser} hasMenu={menu.length > 0} />} />
               })}
               <Route path="*" element={<NotFound />} />
             </Routes>

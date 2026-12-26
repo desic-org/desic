@@ -12,6 +12,8 @@ export type PersonOrderingProperty = components['schemas']['PeopleOrderingProper
 export type Role = components['schemas']['Role']
 export type RoleList = components['schemas']['ListRolesResult']
 export type RoleOrderingProperty = components['schemas']['RolesOrderingProperty']
+export type SystemMode = components['schemas']['SystemMode']
+export type SystemStatus = components['schemas']['SystemStatus']
 export type UpdateContactDetails = components['schemas']['UpdateContactDetails']
 export type User = components['schemas']['User']
 export type UserAccess = components['schemas']['UserAccess']
@@ -73,7 +75,35 @@ export class ApiError extends Error {
 }
 
 export const problemTypes = {
+  down: 'urn:problem-type:down',
+  readOnly: 'urn:problem-type:read-only',
   userNotRegistered: 'urn:problem-type:user-not-registered',
+}
+
+// the mode of the system, which every answer of the api has in a header; components get it from useSystemMode
+let systemMode: SystemMode = 'Normal'
+let requestCount = 0
+let requestOfMode = 0 // the number of the request whose answer said it
+const modeListeners = new Set<() => void>()
+
+export const getSystemMode = () => systemMode
+
+export function onSystemModeChanged(listener: () => void) {
+  modeListeners.add(listener)
+  return () => {
+    modeListeners.delete(listener)
+  }
+}
+
+// without a session (401) the api doesn't tell the mode, and signing in has to be possible, also when it was down before
+// a refusal because the system is down also counts without the header, which something between the site and the api can remove
+function updateSystemMode(request: number, response: Response, problem?: Problem) {
+  const mode = response.status === 401 ? 'Normal' : problem?.type === problemTypes.down ? 'Down' : (response.headers.get('System-Mode') as SystemMode | null)
+  if (!mode || request < requestOfMode) return // the answer to an older request can arrive later
+  requestOfMode = request
+  if (mode === systemMode) return
+  systemMode = mode
+  modeListeners.forEach((listener) => listener())
 }
 
 // e.g. getUrl('/v1/users/{id}', { path: { id } }); the parameters can only be omitted if none are required
@@ -133,7 +163,7 @@ export async function putApi<P extends PathsWith<'put'>>(
   })
 }
 
-// a put without an ETag, so the last one counts: for what only the user themselves can change
+// a put without an ETag, so the last one counts: for what only the user themselves can change, and for the mode of the system
 export async function saveApi<P extends PathsWith<'put'>>(path: P, parameters: PathParameters<P>, body: PutBody<P>): Promise<void> {
   await send(fillPath(path, parameters as Record<string, string>), { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, method: 'PUT' })
 }
@@ -150,6 +180,7 @@ export async function deleteApi<P extends PathsWith<'delete'>>(path: P, paramete
 // the data is undefined when the response has no content (204); the etag when there is no ETag header
 // throws an ApiError, or an AbortError when cancelled with the signal
 async function send<T>(url: string, init: RequestInit): Promise<{ data: T; etag?: string }> {
+  const request = ++requestCount
   let response: Response
   try {
     response = await fetch(`/api${url}`, init)
@@ -157,7 +188,9 @@ async function send<T>(url: string, init: RequestInit): Promise<{ data: T; etag?
     if (init.signal?.aborted) throw error
     throw new ApiError(0, { title: 'The server could not be reached' })
   }
-  if (!response.ok) throw new ApiError(response.status, (await response.json().catch(() => ({}))) as Problem)
+  const problem = response.ok ? undefined : ((await response.json().catch(() => ({}))) as Problem)
+  updateSystemMode(request, response, problem)
+  if (problem) throw new ApiError(response.status, problem)
   const etag = response.headers.get('ETag') ?? undefined
   if (response.status === 204) return { data: undefined as T, etag }
   try {

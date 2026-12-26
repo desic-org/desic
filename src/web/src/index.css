@@ -102,6 +102,16 @@ main > :not(.layout) {
   padding: 0 24px;
 }
 
+/* above everything else while the system is read-only */
+main > .read-only {
+  margin: 0;
+  padding: 10px 24px 10px 20px;
+  border-bottom: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  color: var(--text-strong);
+  background: var(--badge);
+}
+
 /* the message that a choice couldn't be saved; it stays visible while scrolling, since something can be chosen at the end of a long page */
 .not-saved {
   position: sticky;
@@ -821,6 +831,10 @@ td a:not(:hover, :focus-visible) {
 
   main > :not(.layout) {
     padding: 0 16px;
+  }
+
+  main > .read-only {
+    padding: 10px 16px 10px 12px;
   }
 
   .layout {

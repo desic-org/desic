@@ -18,7 +18,11 @@ export default defineConfig({
     ignoreHTTPSErrors: true, // the development certificate isn't trusted everywhere
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
+  projects: [
+    { name: 'chromium', testIgnore: 'system-mode.spec.ts', use: devices['Desktop Chrome'] },
+    // alone and after all others, which fail while the system isn't in its normal mode; it is skipped when one of them fails
+    { name: 'system-mode', dependencies: ['chromium'], fullyParallel: false, testMatch: 'system-mode.spec.ts', use: devices['Desktop Chrome'] },
+  ],
   webServer: {
     command: 'npm run build && node e2e/start-app.ts',
     url: `${address}/v1/healthz/ready`,

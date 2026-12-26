@@ -152,7 +152,8 @@ describe('App', () => {
     [['people.read'], ['People']],
     [['users.read'], ['Users']],
     [['roles.read'], ['Roles']],
-    [all, ['Countries', 'People', 'Users', 'Roles']],
+    [['system.manage-mode'], ['System']],
+    [[...all, 'system.manage-mode'], ['Countries', 'People', 'Users', 'Roles', 'System']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -215,6 +216,7 @@ describe('App', () => {
     ['/roles/new', ['roles.read'], 'permission roles.manage'],
     ['/roles/r1/edit', [], 'permissions roles.read and roles.manage'],
     ['/roles/r1/edit', ['roles.read'], 'permission roles.manage'],
+    ['/system', [], 'permission system.manage-mode'],
   ])('shows which permissions are missing at %s with %j, and sends no request for its data', async (address, permissions, missing) => {
     const requests = recordRequests()
     signedInAs(permissions)

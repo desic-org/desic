@@ -151,7 +151,7 @@ export function PersonForm({
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
-      {error && !isRefused && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} onRetry={error.status === 412 ? onReload : undefined} />}
+      {error && !isRefused && (error.status === 412 || !fieldErrors.some(Boolean)) && <ErrorMessage error={error} isForm onRetry={error.status === 412 ? onReload : undefined} />}
     </form>
   )
 }
