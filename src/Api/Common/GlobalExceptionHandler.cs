@@ -40,6 +40,8 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             // expected, whichever use case it was: nothing was saved
             _logger.LogInformation(LogEvents.RequestRefusedByMode, "Request {RequestMethod} {RequestPath} refused, because the mode of the system is {SystemMode}", httpContext.Request.Method, httpContext.Request.Path, refused.Mode);
+            var statusAccessor = httpContext.RequestServices.GetRequiredService<SystemStatusAccessor>();
+            if (statusAccessor.Status is { } status) statusAccessor.Status = status with { Mode = refused.Mode, Message = refused.UserMessage }; // for the header of the answer, since the mode can have changed after the start of the request
             var problem = SystemModeProblems.Create(httpContext, refused.Mode, refused.UserMessage);
             httpContext.Response.StatusCode = problem.Status!.Value;
             return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, Exception = exception, ProblemDetails = problem });

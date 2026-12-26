@@ -48,6 +48,16 @@ public class CurrentSystemStatusTests
         result.MinimumMode.Should().Be(configuration is SystemMode.Normal or SystemMode.ReadOnly ? configuration : SystemMode.Down);
     }
 
+    // an empty environment variable is the same as none
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Create_MessageWithoutText_NoMessage(string message)
+    {
+        CurrentSystemStatus.Create(new SystemStatus { Id = SystemStatus.SingleId, Mode = SystemMode.ReadOnly, Message = message }, new SystemStatusOptions()).Message.Should().BeNull();
+        CurrentSystemStatus.Create(status: null, new SystemStatusOptions { Message = message, Mode = SystemMode.Down }).Message.Should().BeNull();
+    }
+
     [Fact]
     public void Create_NothingStated_Normal()
         => CurrentSystemStatus.Create(status: null, new SystemStatusOptions()).Should().Be(new CurrentSystemStatus { Mode = SystemMode.Normal, MinimumMode = SystemMode.Normal });

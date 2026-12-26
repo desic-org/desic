@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 using ServiceDefaults = Microsoft.Extensions.Hosting.Extensions;
@@ -78,7 +79,9 @@ builder.Services.AddControllers(options =>
     });
 
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<ApplicationDbContext>(tags: [ServiceDefaults.HealthCheckTagReady])
+    // not while the configuration says that the system is down: the database can be unavailable then, and an orchestrator would restart the api again and again
+    .AddDbContextCheck<ApplicationDbContext>(tags: [ServiceDefaults.HealthCheckTagReady], customTestQuery: async (context, cancellationToken) =>
+        context.GetService<IOptions<SystemStatusOptions>>().Value.Mode == SystemMode.Down || await context.Database.CanConnectAsync(cancellationToken))
     .AddCheck<StartupHealthCheck>("Startup", tags: [ServiceDefaults.HealthCheckTagReady]);
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -94,6 +97,7 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer<OpenApiCreatedResponses>();
     options.AddOperationTransformer<OpenApiETags>();
     options.AddOperationTransformer<OpenApiProblemResponses>();
+    options.AddOperationTransformer<OpenApiSystemMode>(); // after the ones that can add responses
     options.AddOperationTransformer<OpenApiResponseOrdering>(); // last, since the others can add responses
 });
 
@@ -140,6 +144,8 @@ if (httpsRedirectionEnabled) // disable when tls is terminated before the app (e
 }
 
 app.UseAuthentication();
+
+app.UseMiddleware<SystemModeMiddleware>();
 
 app.UseAuthorization();
 

@@ -4,6 +4,7 @@ using Desic.Application.Common;
 using Desic.Application.SystemStatuses;
 using Desic.Domain.SystemStatuses;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -135,7 +136,12 @@ public class GlobalExceptionHandlerTests
     {
         // arrange
         var handler = NewHandler(environmentName: EnvironmentNameNotDevelopment);
-        var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(authenticationType: authenticated ? "Bearer" : null)) };
+        var statusAccessor = new SystemStatusAccessor { Status = new() { Mode = SystemMode.Normal, MinimumMode = SystemMode.Normal } }; // as at the start of the request
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton(statusAccessor).BuildServiceProvider(),
+            User = new ClaimsPrincipal(new ClaimsIdentity(authenticationType: authenticated ? "Bearer" : null)),
+        };
 
         // act
         var handled = await handler.TryHandleAsync(httpContext, new SystemModeException(mode, "Back at 14:00"), TestContext.Current.CancellationToken);
@@ -145,6 +151,7 @@ public class GlobalExceptionHandlerTests
         httpContext.Response.StatusCode.Should().Be(expectedStatus);
         _capturedContext!.ProblemDetails.Should().BeEquivalentTo(new { Status = expectedStatus, Type = expectedType, Title = expectedTitle, Detail = authenticated ? "Back at 14:00" : null });
         httpContext.Response.Headers.RetryAfter.Should().BeEmpty();
+        statusAccessor.Status.Mode.Should().Be(mode);
         var record = _logger.Collector.GetSnapshot().Should().ContainSingle().Which;
         record.Level.Should().Be(LogLevel.Information);
         record.Id.Id.Should().Be(LogEvents.RequestRefusedByMode);

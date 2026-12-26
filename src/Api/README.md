@@ -89,6 +89,7 @@ Roles and their permissions are managed with `/v1/roles`, and the roles and dire
 - `PUT /v1/roles/{id}` renames a role, see [below](#preventing-lost-updates) for the required `If-Match` header. It needs `roles.manage` and `roles.read`, because the response has the permissions of the role, and the caller needs to have all of these permissions as well. Otherwise someone could exchange the names of a harmless and a powerful role, so that others give out the powerful one by mistake. The old and the new name are in the log, with who changed it.
 - Renaming only checks the permissions that a role has at that moment, and permissions can be taken away from a role without having them. So before giving a role more permissions, or back what it lost, check who has it, with the filter `RoleId` of `/v1/users`: its name can be the one that another role had before (the log says who renamed a role).
 - A role can only be deleted while no user has it. When someone renames it at the same moment, that is a 409 too: try again.
+- `system.manage-mode` is for making the system read-only or taking it down. Someone who has it can keep the site closed for everyone, see [Maintenance](#maintenance).
 - The `Administrator` role can't be renamed, changed or deleted. Only administrators can give it to someone or take it away, and the last administrator who can sign in can't be removed, disabled or deleted.
 
 Every endpoint must state who can call it, normally with `[RequirePermission(...)]` (see [AccessAttributes.cs](Common/AccessAttributes.cs)). A test fails for endpoints that don't.
@@ -239,9 +240,98 @@ A deleted user, role or person (see [Deleted Items](#deleted-items)) also has an
 
 See the [new entity guide](../../new-entity.md#updates) for adding this to other entities.
 
+## Maintenance
+
+The system has a mode, for example for while it is updated or its database is restored:
+
+| Mode       | Requests that only read | Requests that change something                                        |
+|------------|-------------------------|----------------------------------------------------------------------|
+| `Normal`   | work                    | work                                                                 |
+| `ReadOnly` | work                    | 403 `urn:problem-type:read-only`, except the [preferences](#own-details) |
+| `Down`     | 503 `urn:problem-type:down` | 503 `urn:problem-type:down`                                      |
+
+- `GET /v1/system-status` returns the mode, a message, and whether the caller can change them, to every registered user. Who can change them also sees when and by whom that was done last. `PUT /v1/system-status` changes both, and needs the permission `system.manage-mode`. These two requests work in every mode.
+- The message is one line of at most 500 characters, and also in the `detail` of the 403 and the 503. While the system is down everyone who can sign in sees it, also someone who is disabled or never registered, so don't write anything internal in it. There is no planned time to start or end: write it in the message.
+- Every answer to someone with a valid token has the header `System-Mode` with the mode, also an error, so clients notice a change without asking for it. An answer without a valid token (401), and the health checks, say nothing about the mode.
+- **Once `PUT /v1/system-status` has succeeded, nothing is saved anymore** that the mode doesn't allow, by any instance of the API. It waits for the changes that are busy, and new ones wait for it. If a change takes more than 30 seconds, the switch fails and nothing has changed: try again.
+- The last request counts, so there is no `ETag`. Two requests that change the mode for the first time ever, at the same moment, can give a 409: try again.
+- Every switch is logged as a warning, with the id of the user, the old and the new mode, and the message. That log is the only history.
+- New details from someone's login (see [Profile Claims](#profile-claims)) are saved by their first request after the mode is normal again.
+- What isn't found or isn't valid still gets its own error while the system is read-only, and a request that changes nothing succeeds.
+- The 403 and the 503 have no `Retry-After`, because nobody knows when it works again. Don't repeat a refused request automatically.
+
+`system.manage-mode` is as powerful as being an administrator: while the system isn't normal nobody can take a permission away from someone, so whoever has it can keep the site closed for everyone, until someone uses the [statement](#when-nobody-can-switch-back) below. Only give it to people whom you would also trust as an administrator.
+
+### The Setting
+
+The mode can also be set in the configuration, for when the database is unavailable: `SystemStatus:Mode` and `SystemStatus:Message`, or as environment variables `SystemStatus__Mode` and `SystemStatus__Message`.
+
+- **The strictest of the two counts**, so the setting can only make the system stricter. `minimumMode` of `GET /v1/system-status` is the mode of the setting. A less strict mode can still be chosen, but it only counts once the setting is gone.
+- It is read when the API starts, so restart every instance after changing it. An instance only knows its own setting, and doesn't wait for changes that are busy in another one. So for maintenance switch with `PUT /v1/system-status` first, and only then change the setting.
+- A wrong value stops the API at the start, with an error. A misspelled name can't be noticed like that, so the API logs the mode of the setting when it starts (`Startup settings: system mode Down, ...`), as a warning when it isn't normal.
+- With the setting on down the API doesn't use the database for the mode, and the readiness check is healthy without looking at the database. Otherwise an orchestrator restarts the API again and again while the database is unavailable. **So the health checks say nothing about the database then**, also not to monitoring. When only `PUT /v1/system-status` was used, they check the database as always.
+
+### Steps for Maintenance
+
+1. Switch to read-only, with a message that says what will happen and when. People can still look at things.
+2. Switch to down when the work starts. If the database will be unavailable, also use the setting, as in the steps for a restore.
+3. Do the work. The [DbUpdater](../Infrastructure.Tools.DbUpdater/README.md) works in every mode.
+4. Switch to read-only, and look at the result.
+5. Switch to normal.
+
+A version of the API from before the modes doesn't know them, and saves in every mode. Stop all its instances before you rely on them.
+
+### Steps for Restoring the Database
+
+A restore also brings back old access: someone who was disabled, or lost a role, after the backup was made has it again. These steps take it away before the system opens.
+
+1. **Switch to down** with `PUT /v1/system-status`, which waits for the changes that are busy. Only skip this when the database is already unavailable.
+2. **Set the setting to down** and restart every instance. Check for each instance that its log says at the start that the mode is down, and that `GET /v1/system-status` has `"minimumMode":"Down"`. The header `System-Mode` proves nothing here, since the first step already made the system down. Without the database the status is a 500; then the log and the header are the proof.
+3. **If the old database can still be read, make a backup of it, and write down whose access was taken away since the backup that you will restore**: disabled and deleted users, and removed roles and permissions. Otherwise use the log. If that isn't enough either, everyone except known administrators has to be disabled in step 6.
+4. **Restore the database.** SQL Server needs it for itself, and the API still uses it to look up the user for `/v1/system-status`: stop the API, or only let administrators of the server in (`ALTER DATABASE ... SET RESTRICTED_USER WITH ROLLBACK IMMEDIATE`, and `SET MULTI_USER` afterwards). For Sqlite always stop the API first, and don't leave the old `-wal` and `-shm` files next to the restored one.
+5. **Run the DbUpdater**, because an older backup can lack tables.
+6. **While the setting is still down, disable everyone of step 3**, with the first `UPDATE` of the [statement](#when-nobody-can-switch-back) below, or block their logins at the identity provider. Disabling is enough for now: correct their roles and permissions when the system is normal, and enable them again.
+7. **Set the setting to read-only**, check it as in step 2, and look at the result. The mode in the restored database is probably normal, so removing the setting here would open the system completely. If the system is still down, the backup was made during maintenance: switch to another mode.
+8. **Remove the setting**, restart every instance, and check in the same way that it is gone.
+
+### When Nobody Can Switch Back
+
+Someone with the password of the database can switch to normal and disable users, e.g. someone who keeps closing the system. (When there is only no administrator left who can sign in, the DbUpdater can [make one](../Infrastructure.Tools.DbUpdater/README.md#first-administrator), in every mode.) Leave out the first `UPDATE` when nobody has to be disabled, and the second one to only disable users. For SQL Server:
+
+```sql
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE app.Users SET IsActive = 0 WHERE Username IN ('first-username', 'second-username');
+UPDATE app.SystemStatuses SET Mode = 0, Message = NULL;
+COMMIT;
+```
+
+For Sqlite:
+
+```sql
+BEGIN IMMEDIATE;
+UPDATE Users SET IsActive = 0 WHERE Username IN ('first-username', 'second-username');
+UPDATE SystemStatuses SET Mode = 0, Message = NULL;
+COMMIT;
+```
+
+- The first `UPDATE` has to change as many records as there are usernames, and the second one exactly 1. Check this: a misspelled username isn't an error.
+- Use the username and not the id: Sqlite has the ids in capitals and the API returns them in lowercase, so a copied one changes nothing.
+- Look at the mode afterwards. A request that was already allowed can still switch once more; then use the statement again.
+- The setting still counts, so remove it if there is one.
+- This isn't logged, and the site still shows who changed the mode and the user before.
+
+### What the Modes Don't Do
+
+- They protect against accidents, not against someone with the password of the database.
+- The API itself has to be running. While it is stopped or replaced, clients get the error of the gateway, and while the identity provider is unavailable nobody can sign in.
+- Requests that were already reading when the system went down finish.
+- While the system isn't normal nobody's access can be taken away. Switch to normal for a moment, switch to down, or block the login at the identity provider.
+- Code that changes the database without `SaveChanges`, see [CLAUDE.md](../../CLAUDE.md) (Read-only and down).
+
 ## Rate Limiting
 
-Neither the API nor the [BFF](../Bff/README.md) limits how many requests a client can send. That is left to the API gateway or reverse proxy in front of them when deployed (e.g. Azure API Management), so requests over the limit never reach the applications. Every request costs the API two database queries just to look up the user and their permissions, and registering (`POST /v1/me`) is open to anyone with a valid token, so don't deploy without it.
+Neither the API nor the [BFF](../Bff/README.md) limits how many requests a client can send. That is left to the API gateway or reverse proxy in front of them when deployed (e.g. Azure API Management), so requests over the limit never reach the applications. Every request costs the API three database queries just to look up the mode of the system, the user and their permissions, and registering (`POST /v1/me`) is open to anyone with a valid token, so don't deploy without it.
 
 - Limit requests to both the BFF and the API. Browsers only talk to the BFF, which also handles signing in and the frontend files itself.
 - Requests forwarded by the BFF all come from the BFF's address, so a limit per IP address in front of the API would apply to all users together. Key that limit on the user instead, e.g. the `sub` claim of the access token. API Management accepts any value as the key ([rate-limit-by-key](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-by-key-policy)), and rejects requests over the limit with a 429.

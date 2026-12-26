@@ -243,6 +243,36 @@ Authorization: Bearer {{AccessToken}}
 DELETE {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}
 Authorization: Bearer {{AccessToken}}
 
+### System status
+
+GET {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+// mode: Normal, ReadOnly or Down, for everyone (needs system.manage-mode); this also works while the system is down
+PUT {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "mode": "ReadOnly",
+  "message": "The database is being updated. We expect to be back at 14:00 (UTC)."
+}
+
+###
+
+PUT {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "mode": "Normal"
+}
+
 ### Users
 
 // what changed since a moment, the newest change first (see "Dates" in the readme)

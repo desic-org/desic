@@ -6,6 +6,21 @@ namespace Desic.Application.Common.Extensions;
 
 internal static class ModelExtensions
 {
+    public static RequiredOnByType GetModified(this Domain.Common.Interfaces.IReadOnlyModifiable from)
+    {
+        var entityType = SystemEntityTypes.GetById(from.ModifiedByTypeId);
+        return new RequiredOnByType
+        {
+            By = new RequiredBy
+            {
+                Id = from.ModifiedById,
+                Name = from.ModifiedByName,
+                Type = new RequiredByType { Key = entityType?.Key ?? string.Empty, Name = entityType?.Name ?? string.Empty },
+            },
+            On = from.ModifiedOn,
+        };
+    }
+
     public static void MapCreated(this ICreatable item, Domain.Common.Interfaces.IReadOnlyCreatable from)
     {
         var entityType = SystemEntityTypes.GetById(from.CreatedByTypeId);
@@ -60,11 +75,6 @@ internal static class ModelExtensions
 
     public static void MapModified(this IModifiable item, Domain.Common.Interfaces.IReadOnlyModifiable from)
     {
-        var entityType = SystemEntityTypes.GetById(from.ModifiedByTypeId);
-        item.Modified.By.Id = from.ModifiedById;
-        item.Modified.By.Name = from.ModifiedByName;
-        item.Modified.By.Type.Key = entityType?.Key ?? string.Empty;
-        item.Modified.By.Type.Name = entityType?.Name ?? string.Empty;
-        item.Modified.On = from.ModifiedOn;
+        item.Modified = from.GetModified();
     }
 }

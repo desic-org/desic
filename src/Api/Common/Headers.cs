@@ -19,6 +19,7 @@ public static class Headers
         public const string ETag = nameof(ETag);
         public const string IfMatch = "If-Match";
         public const string Prefer = nameof(Prefer);
+        public const string SystemMode = "System-Mode"; // see SystemModeMiddleware
     }
 
     public static class Values

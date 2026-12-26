@@ -24,6 +24,7 @@ public class RegisteredUserAuthorizationHandlerTests
     private readonly Mock<IMediator> _mediator = new();
     private readonly FakeLogger<RegisteredUserAuthorizationHandler> _logger = new();
     private readonly CurrentUserAccessor _accessor = new();
+    private readonly SystemStatusAccessor _statusAccessor = new();
     private readonly CurrentUser _user = new(Guid.CreateVersion7(), "username", new HashSet<string>()) { PersonId = Guid.CreateVersion7(), LoginId = Guid.CreateVersion7() };
 
     public RegisteredUserAuthorizationHandlerTests()
@@ -96,6 +97,23 @@ public class RegisteredUserAuthorizationHandlerTests
         var record = _logger.Collector.GetSnapshot().Should().ContainSingle(x => x.Level == LogLevel.Error).Which;
         record.Exception.Should().BeOfType<InvalidOperationException>();
         record.Message.Should().Contain(_user.Id.ToString()).And.Contain(_user.LoginId.ToString()).And.NotContain("Ann");
+    }
+
+    [Theory]
+    [InlineData(SystemMode.Normal, true)]
+    [InlineData(SystemMode.ReadOnly, false)]
+    [InlineData(SystemMode.Down, false)]
+    public async Task HandleAsync_AnyMode_SyncOnlyWhenNormalAndRequirementSucceeds(SystemMode mode, bool expected)
+    {
+        // arrange
+        _statusAccessor.Status = new() { Mode = mode, MinimumMode = SystemMode.Normal };
+
+        // act
+        var context = await Handle(new RegisteredUserRequirement(), Claims(new Claim("name", "Ann Smith")));
+
+        // assert
+        context.HasSucceeded.Should().BeTrue();
+        _mediator.Verify(x => x.Send(It.IsAny<SyncPersonFromLoginRequest>(), It.IsAny<CancellationToken>()), Times.Exactly(expected ? 1 : 0));
     }
 
     [Fact]
@@ -180,7 +198,7 @@ public class RegisteredUserAuthorizationHandlerTests
     private async Task<AuthorizationHandlerContext> Handle(IAuthorizationRequirement requirement, ClaimsPrincipal principal, HttpContext? httpContext = null)
     {
         var reader = new ExternalIdentityReader(Options.Create(new ExternalIdentityOptions()), new FixedTimeProvider(Now));
-        var handler = new RegisteredUserAuthorizationHandler(_logger, _mediator.Object, reader, _accessor);
+        var handler = new RegisteredUserAuthorizationHandler(_logger, _mediator.Object, reader, _accessor, _statusAccessor);
         var context = new AuthorizationHandlerContext([requirement], principal, resource: httpContext);
         await handler.HandleAsync(context);
         return context;

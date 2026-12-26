@@ -1,6 +1,7 @@
 using Desic.Application.People.SyncFromLogin;
 using Desic.Application.SystemStatuses;
 using Desic.Application.Users.Current;
+using Desic.Domain.SystemStatuses;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -17,12 +18,13 @@ internal sealed class RegisteredUserRequirement : IAuthorizationRequirement
 internal sealed record PermissionRequirement(string Permission) : IAuthorizationRequirement;
 
 // handles both requirements because permissions can only be checked once the user is known (the order of separate handlers would matter)
-internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserAuthorizationHandler> logger, IMediator mediator, IExternalIdentityReader externalIdentityReader, CurrentUserAccessor currentUserAccessor) : IAuthorizationHandler
+internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserAuthorizationHandler> logger, IMediator mediator, IExternalIdentityReader externalIdentityReader, CurrentUserAccessor currentUserAccessor, SystemStatusAccessor systemStatusAccessor) : IAuthorizationHandler
 {
     private readonly ILogger<RegisteredUserAuthorizationHandler> _logger = logger;
     private readonly IMediator _mediator = mediator;
     private readonly IExternalIdentityReader _externalIdentityReader = externalIdentityReader;
     private readonly CurrentUserAccessor _currentUserAccessor = currentUserAccessor;
+    private readonly SystemStatusAccessor _systemStatusAccessor = systemStatusAccessor;
 
     public async Task HandleAsync(AuthorizationHandlerContext context)
     {
@@ -54,7 +56,7 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
 
         var user = result.Value;
         _currentUserAccessor.User = user;
-        await SyncPersonAsync(context, user, cancellationToken);
+        if (_systemStatusAccessor.Status is null or { Mode: SystemMode.Normal }) await SyncPersonAsync(context, user, cancellationToken); // otherwise the first request after the mode is normal again does it
         foreach (var requirement in requirements)
         {
             if (requirement is PermissionRequirement { Permission: var permission } && !user.HasPermission(permission))
@@ -83,7 +85,7 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
         }
         catch (SystemModeException)
         {
-            // not a failure: the values are saved by the first request after the mode is normal again
+            // not a failure: the mode has changed since the start of this request, see HandleAsync
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {

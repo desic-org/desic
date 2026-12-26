@@ -131,6 +131,7 @@ public static class LogEvents
 
     #region SystemStatuses
     internal const int StartSystemStatuses                 = StartUserListPreferences + OffsetEntity;
+    public const int UpdateSystemStatus                    = StartSystemStatuses + OffsetUpdate;
     #endregion
 
     #region Offsets

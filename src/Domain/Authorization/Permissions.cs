@@ -36,6 +36,11 @@ public static class Permissions
         public const string ReadDeleted = "roles.read-deleted"; // deleted roles, in addition to Read
     }
 
+    public static class System
+    {
+        public const string ManageMode = "system.manage-mode"; // make the system read-only, take it down, and make it work normally again
+    }
+
     public static class Users
     {
         public const string Create = "users.create";
@@ -62,6 +67,7 @@ public static class Permissions
         [Roles.Manage] = "Add, rename and delete roles, and change their permissions. Everyone who has a role can see its name, so that isn't the place for a remark about people",
         [Roles.Read] = "See roles and their permissions; also needed to choose one for a user, and to filter the users by a role on this site",
         [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",
+        [System.ManageMode] = "Make the site read-only for everyone, take it down, and make it work normally again. Someone with this permission can keep the site closed for everyone, also for administrators, so only give it to people whom you would trust as an administrator",
         [Users.Create] = "Add users",
         [Users.Delete] = "Delete users, together with their person",
         [Users.Disable] = "Disable users, and enable them again with the access that they had",

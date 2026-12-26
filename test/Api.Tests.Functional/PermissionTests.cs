@@ -5,6 +5,7 @@ using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Update;
+using Desic.Application.SystemStatuses.Update;
 using Desic.Application.Users;
 using Desic.Application.Users.Create;
 using Desic.Application.Users.Current;
@@ -18,6 +19,7 @@ using Desic.Domain.Common.Extensions;
 using Desic.Domain.Labels;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
+using Desic.Domain.SystemStatuses;
 using Desic.Domain.UserAppearances;
 using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
@@ -54,6 +56,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.Read, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", $"{DeletedPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", $"{UnknownPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.NotFound)]
+    [InlineData("PUT", "/v1/system-status", Permissions.System.ManageMode, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=only&OrderBy=DeletedOn&Asc=false", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
@@ -117,6 +120,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 ("POST", "/v1/people") => request.SetJsonContent(new CreatePerson { DisplayName = "Created With Permission" }),
                 ("PUT", UnknownPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Updated With Permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 ("PUT", $"{UnknownPersonUri}/contact-details") => request.SetJsonContent(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
+                ("PUT", "/v1/system-status") => request.SetJsonContent(new UpdateSystemStatus { Mode = SystemMode.Normal }),
                 ("POST", "/v1/users") => request.SetJsonContent(new CreateUser { Username = "created-with-permission" }),
                 ("PUT", UnknownUserUri) => request.SetJsonContent(new UpdateUser { Username = "updated-with-permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 _ => request,
@@ -279,6 +283,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("/v1/me/person")]
     [InlineData("/v1/cldr-locales")]
     [InlineData("/v1/iana-time-zones")]
+    [InlineData("/v1/system-status")]
     public async Task Get_NewlyRegisteredUser_Status200WithoutPermissions(string requestUri)
     {
         // arrange

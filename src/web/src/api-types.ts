@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SystemStatus_Get"];
+        put: operations["SystemStatus_Update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/{id}/access": {
         parameters: {
             query?: never;
@@ -677,6 +693,15 @@ export interface components {
             id: string;
         };
         /** @enum {unknown} */
+        SystemMode: "Normal" | "ReadOnly" | "Down";
+        SystemStatus: {
+            mode: components["schemas"]["SystemMode"];
+            minimumMode: components["schemas"]["SystemMode"];
+            message?: null | string;
+            canChange: boolean;
+            modified?: null | components["schemas"]["RequiredOnByType"];
+        };
+        /** @enum {unknown} */
         Theme: "System" | "Light" | "Dark";
         UpdateContactDetails: {
             emailAddresses: components["schemas"]["UpdateEmailAddress"][];
@@ -699,6 +724,10 @@ export interface components {
         };
         UpdateRole: {
             name: string;
+        };
+        UpdateSystemStatus: {
+            mode: components["schemas"]["SystemMode"];
+            message?: null | string;
         };
         UpdateUser: {
             username: string;
@@ -785,7 +814,10 @@ export interface components {
     responses: never;
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description The mode of the system after this request */
+        "System-Mode": components["schemas"]["SystemMode"];
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -809,6 +841,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -820,6 +853,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -838,6 +872,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -871,6 +916,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -882,6 +928,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -900,6 +947,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -927,6 +985,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -938,6 +997,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -956,6 +1016,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1013,6 +1084,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1024,6 +1096,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1042,6 +1115,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1062,6 +1146,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1082,6 +1167,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1112,6 +1208,7 @@ export interface operations {
                     Location: string;
                     /** @description The id of the created item */
                     "Entity-Id": string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1123,6 +1220,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1141,6 +1239,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1150,6 +1249,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1159,6 +1259,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1168,6 +1269,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1188,6 +1300,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1208,6 +1321,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1217,6 +1331,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1239,6 +1364,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1259,6 +1385,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1268,6 +1395,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1299,6 +1437,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1310,6 +1449,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1328,6 +1468,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1337,6 +1478,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1346,6 +1488,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1355,6 +1498,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1364,6 +1508,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1373,6 +1518,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1404,6 +1560,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1415,6 +1572,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1433,6 +1591,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1442,6 +1601,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1451,6 +1611,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1460,6 +1621,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1469,6 +1631,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1478,6 +1641,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1504,6 +1678,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -1511,6 +1686,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1529,6 +1705,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1538,6 +1715,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1547,6 +1725,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1556,6 +1735,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1584,6 +1774,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -1591,6 +1782,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1609,6 +1801,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1618,6 +1811,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1627,6 +1821,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1636,6 +1831,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1656,6 +1862,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -1672,6 +1879,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1681,6 +1889,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1742,6 +1961,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1753,6 +1973,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1771,6 +1992,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1806,6 +2038,7 @@ export interface operations {
                     "Entity-Id": string;
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1817,6 +2050,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1835,6 +2069,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1844,6 +2079,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1853,6 +2089,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1880,6 +2127,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1891,6 +2139,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1909,6 +2158,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1918,6 +2168,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1951,6 +2212,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1962,6 +2224,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1980,6 +2243,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1989,6 +2253,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -1998,6 +2263,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2007,6 +2273,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2016,6 +2283,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2025,6 +2293,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2047,6 +2326,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2054,6 +2334,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2072,6 +2353,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2081,6 +2363,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2090,6 +2373,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2123,6 +2417,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2134,6 +2429,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2152,6 +2448,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2161,6 +2458,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2170,6 +2468,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2179,6 +2478,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2188,6 +2488,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2197,6 +2498,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2217,6 +2529,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2237,6 +2550,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2298,6 +2622,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2309,6 +2634,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2327,6 +2653,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2362,6 +2699,7 @@ export interface operations {
                     "Entity-Id": string;
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2373,6 +2711,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2391,6 +2730,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2400,6 +2740,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2409,6 +2750,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2418,6 +2760,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2445,6 +2798,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2456,6 +2810,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2474,6 +2829,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2483,6 +2839,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2516,6 +2883,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2527,6 +2895,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2545,6 +2914,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2554,6 +2924,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2563,6 +2934,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2572,6 +2944,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2581,6 +2954,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2590,6 +2964,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2599,6 +2974,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2621,6 +3007,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2628,6 +3015,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2646,6 +3034,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2655,6 +3044,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2664,6 +3054,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2687,6 +3088,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2694,6 +3096,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2712,6 +3115,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2721,6 +3125,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2730,6 +3135,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2753,6 +3169,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2760,6 +3177,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2778,6 +3196,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2787,6 +3206,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2796,6 +3216,147 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SystemStatus_Get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["SystemStatus"];
+                    "application/json": components["schemas"]["SystemStatus"];
+                    "text/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SystemStatus_Update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSystemStatus"];
+                "text/json": components["schemas"]["UpdateSystemStatus"];
+                "application/*+json": components["schemas"]["UpdateSystemStatus"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["SystemStatus"];
+                    "application/json": components["schemas"]["SystemStatus"];
+                    "text/json": components["schemas"]["SystemStatus"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2818,6 +3379,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2829,6 +3391,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2847,6 +3410,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2856,6 +3420,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2879,6 +3454,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2886,6 +3462,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2904,6 +3481,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2913,6 +3491,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2936,6 +3525,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -2943,6 +3533,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2961,6 +3552,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2970,6 +3562,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -2979,6 +3572,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3002,6 +3606,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3009,6 +3614,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3027,6 +3633,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3036,6 +3643,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3059,6 +3677,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3066,6 +3685,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3084,6 +3704,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3093,6 +3714,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3160,6 +3792,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3171,6 +3804,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3189,6 +3823,17 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3224,6 +3869,7 @@ export interface operations {
                     "Entity-Id": string;
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3235,6 +3881,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3253,6 +3900,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3262,6 +3910,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3271,6 +3920,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3280,6 +3930,17 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3307,6 +3968,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3318,6 +3980,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3336,6 +3999,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3345,6 +4009,17 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3378,6 +4053,7 @@ export interface operations {
                 headers: {
                     /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
                     ETag: string;
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3389,6 +4065,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3407,6 +4084,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3416,6 +4094,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3425,6 +4104,7 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3434,6 +4114,7 @@ export interface operations {
             /** @description Precondition Failed */
             412: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3443,6 +4124,7 @@ export interface operations {
             /** @description Payload Too Large */
             413: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3452,6 +4134,7 @@ export interface operations {
             /** @description Unsupported Media Type */
             415: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3461,6 +4144,17 @@ export interface operations {
             /** @description Precondition Required */
             428: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3483,6 +4177,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3490,6 +4185,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3508,6 +4204,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3517,6 +4214,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3526,6 +4224,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3548,6 +4257,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3555,6 +4265,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3573,6 +4284,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3582,6 +4294,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3591,6 +4304,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3613,6 +4337,7 @@ export interface operations {
             /** @description No Content */
             204: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3620,6 +4345,7 @@ export interface operations {
             /** @description Bad Request */
             400: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3638,6 +4364,7 @@ export interface operations {
             /** @description Forbidden */
             403: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3647,6 +4374,7 @@ export interface operations {
             /** @description Not Found */
             404: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3656,6 +4384,17 @@ export interface operations {
             /** @description Conflict */
             409: {
                 headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
                 content: {
