@@ -35,6 +35,7 @@ public static class SystemEntityTypes
     public static readonly SystemEntityType IanaTimeZone                  = new(Id: new("00000016-0000-0000-0000-000000000000"), Key: "tmzn", Name: nameof(IanaTimeZone));
     public static readonly SystemEntityType UserAppearance                = new(Id: new("00000017-0000-0000-0000-000000000000"), Key: "usap", Name: nameof(UserAppearance));
     public static readonly SystemEntityType UserListPreference            = new(Id: new("00000018-0000-0000-0000-000000000000"), Key: "uslp", Name: nameof(UserListPreference));
+    public static readonly SystemEntityType SystemStatus                  = new(Id: new("00000019-0000-0000-0000-000000000000"), Key: "syst", Name: nameof(SystemStatus));
 #pragma warning restore format
 
     // this should be ordered by Id (i.e. same order as list above)
@@ -58,6 +59,7 @@ public static class SystemEntityTypes
         yield return IanaTimeZone;
         yield return UserAppearance;
         yield return UserListPreference;
+        yield return SystemStatus;
     }
 
     private static readonly Dictionary<Guid, SystemEntityType> _dictionaryById = All().ToDictionary(x => x.Id);

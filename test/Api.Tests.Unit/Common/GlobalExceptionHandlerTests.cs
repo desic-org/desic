@@ -1,11 +1,14 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Application.Common;
+using Desic.Application.SystemStatuses;
+using Desic.Domain.SystemStatuses;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Moq;
+using System.Security.Claims;
 
 namespace Desic.Api.Tests.Unit.Common;
 
@@ -122,6 +125,30 @@ public class GlobalExceptionHandlerTests
         record.Level.Should().Be(LogLevel.Information);
         record.Id.Id.Should().Be(LogEvents.RequestCancelled);
         record.Exception.Should().Be(exception);
+    }
+
+    [Theory]
+    [InlineData(SystemMode.ReadOnly, true, 403, "urn:problem-type:read-only", "The system is read-only, so nothing can be changed at the moment.")]
+    [InlineData(SystemMode.Down, true, 503, "urn:problem-type:down", "The system is down for maintenance.")]
+    [InlineData(SystemMode.ReadOnly, false, 403, "urn:problem-type:read-only", "The system is read-only, so nothing can be changed at the moment.")] // the message isn't for everyone
+    public async Task TryHandleAsync_NotAllowedByTheMode_ProblemWithTypeAndNoError(SystemMode mode, bool authenticated, int expectedStatus, string expectedType, string expectedTitle)
+    {
+        // arrange
+        var handler = NewHandler(environmentName: EnvironmentNameNotDevelopment);
+        var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(authenticationType: authenticated ? "Bearer" : null)) };
+
+        // act
+        var handled = await handler.TryHandleAsync(httpContext, new SystemModeException(mode, "Back at 14:00"), TestContext.Current.CancellationToken);
+
+        // assert
+        handled.Should().BeTrue();
+        httpContext.Response.StatusCode.Should().Be(expectedStatus);
+        _capturedContext!.ProblemDetails.Should().BeEquivalentTo(new { Status = expectedStatus, Type = expectedType, Title = expectedTitle, Detail = authenticated ? "Back at 14:00" : null });
+        httpContext.Response.Headers.RetryAfter.Should().BeEmpty();
+        var record = _logger.Collector.GetSnapshot().Should().ContainSingle().Which;
+        record.Level.Should().Be(LogLevel.Information);
+        record.Id.Id.Should().Be(LogEvents.RequestRefusedByMode);
+        record.Exception.Should().BeNull();
     }
 
     private GlobalExceptionHandler NewHandler(string environmentName)

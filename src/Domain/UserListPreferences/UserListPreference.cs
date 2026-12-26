@@ -6,7 +6,7 @@ namespace Desic.Domain.UserListPreferences;
 
 // how a user wants to see one list of the frontend, as far as that differs from how the list is by default
 // only the frontend knows which lists and columns there are, so names that don't exist (anymore) can be here, and are ignored there
-public class UserListPreference : BaseEntity, IStaticEntityType
+public class UserListPreference : BaseEntity, ISavedWhileReadOnly, IStaticEntityType
 {
     public static SystemEntityType ClassEntityType => SystemEntityTypes.UserListPreference;
     public override SystemEntityType SystemEntityType => ClassEntityType;

@@ -8,6 +8,7 @@ using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
+using Desic.Domain.SystemStatuses;
 using Desic.Domain.Tags;
 using Desic.Domain.UserAppearances;
 using Desic.Domain.UserIdentities;
@@ -37,6 +38,7 @@ public interface IApplicationDbContext : IBaseDbContext
     DbSet<Process> Processes { get; }
     DbSet<RolePermission> RolePermissions { get; }
     DbSet<Role> Roles { get; }
+    DbSet<SystemStatus> SystemStatuses { get; }
     DbSet<Tag> Tags { get; }
     DbSet<UserAppearance> UserAppearances { get; }
     DbSet<UserIdentity> UserIdentities { get; }

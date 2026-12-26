@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.SystemStatuses;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -33,6 +34,15 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                     Extensions = { [ExtensionTraceIdKey] = Activity.Current?.Id ?? httpContext.TraceIdentifier },
                 },
             });
+        }
+
+        if (exception is SystemModeException refused)
+        {
+            // expected, whichever use case it was: nothing was saved
+            _logger.LogInformation(LogEvents.RequestRefusedByMode, "Request {RequestMethod} {RequestPath} refused, because the mode of the system is {SystemMode}", httpContext.Request.Method, httpContext.Request.Path, refused.Mode);
+            var problem = SystemModeProblems.Create(httpContext, refused.Mode, refused.UserMessage);
+            httpContext.Response.StatusCode = problem.Status!.Value;
+            return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext { HttpContext = httpContext, Exception = exception, ProblemDetails = problem });
         }
 
         if (httpContext.RequestAborted.IsCancellationRequested)

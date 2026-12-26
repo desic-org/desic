@@ -9,6 +9,7 @@ using Desic.Domain.PhoneNumbers;
 using Desic.Domain.Processes;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
+using Desic.Domain.SystemStatuses;
 using Desic.Domain.Tags;
 using Desic.Domain.UserAppearances;
 using Desic.Domain.UserIdentities;
@@ -48,6 +49,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<Process> Processes { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<Role> Roles { get; set; }
+    public DbSet<SystemStatus> SystemStatuses { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<UserAppearance> UserAppearances { get; set; }
     public DbSet<UserIdentity> UserIdentities { get; set; }
@@ -87,6 +89,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.ApplyConfiguration(new ProcessConfiguration(Database));
         modelBuilder.ApplyConfiguration(new RoleConfiguration(Database));
         modelBuilder.ApplyConfiguration(new RolePermissionConfiguration(Database));
+        modelBuilder.ApplyConfiguration(new SystemStatusConfiguration(Database));
         modelBuilder.ApplyConfiguration(new TagConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserAppearanceConfiguration(Database));
         modelBuilder.ApplyConfiguration(new UserConfiguration(Database));

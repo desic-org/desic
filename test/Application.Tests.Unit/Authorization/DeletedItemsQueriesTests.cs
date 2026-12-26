@@ -7,7 +7,6 @@ using Desic.Domain.Roles;
 using Desic.Shared.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
-using System.Text.RegularExpressions;
 
 namespace Desic.Application.Tests.Unit.Authorization;
 
@@ -59,13 +58,7 @@ public class DeletedItemsQueriesTests
     [Fact]
     public void SoftDeleteFilterIgnored_InSourceCode_OnlyWhereItIsKnownToBeSafe()
     {
-        var source = Path.Combine(GetSolutionFolder(), "src");
-        var uses = Directory.EnumerateDirectories(source).Where(x => Path.GetFileName(x) != "web").SelectMany(x => Directory.EnumerateFiles(x, "*.cs", SearchOption.AllDirectories))
-            .Select(x => (Path: Path.GetRelativePath(source, x).Replace('\\', '/'), FullPath: x))
-            .Where(x => !x.Path.Split('/').Any(part => part is "bin" or "obj"))
-            .Select(x => (x.Path, Count: Regex.Count(File.ReadAllText(x.FullPath), @"\.(IgnoreSoftDeleteFilter|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b", RegexOptions.None, TimeSpan.FromSeconds(1))))
-            .Where(x => x.Count > 0)
-            .ToDictionary(x => x.Path, x => x.Count);
+        var uses = SourceCode.CountUses(@"\.(IgnoreSoftDeleteFilter|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b");
 
         uses.Should().BeEquivalentTo(new Dictionary<string, int>
         {
@@ -100,11 +93,4 @@ public class DeletedItemsQueriesTests
     }
 
     private static CurrentUser NewUser(params string[] permissions) => new(Id: 1.ToGuid(), Username: "somebody", Permissions: permissions.ToHashSet());
-
-    private static string GetSolutionFolder()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(folder.FullName, "Desic.slnx"))) folder = folder.Parent ?? throw new InvalidOperationException("The solution folder was not found");
-        return folder.FullName;
-    }
 }

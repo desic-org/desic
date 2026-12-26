@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using Desic.Domain.Labels;
 using Desic.Domain.Roles;
+using Desic.Domain.SystemStatuses;
 using Desic.Infrastructure.Data;
 using Desic.Testing.Integration.Db;
 using Microsoft.Data.SqlClient;
@@ -52,6 +54,30 @@ public class DbUpdaterTests
         user.Username.Should().Be("first-admin");
         var userRole = await context.UserRoles.SingleAsync(TestContext.Current.CancellationToken);
         (userRole.UserId, userRole.RoleId).Should().Be((user.Id, SystemRoles.Administrator.Id));
+    }
+
+    [Fact]
+    public async Task Run_SystemDownInDatabaseAndConfiguration_StillSeedsAndSystemStaysDown() // it is for maintenance, which is when this tool runs
+    {
+        // arrange
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString(), "--SystemStatus:Mode", "Down"];
+        var first = await DbUpdaterProcess.Run(args);
+        first.ExitCode.Should().Be(0, because: first.Output);
+        using var factory = new Data.Sqlite.ApplicationDbContextFactory();
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
+        context.SystemStatuses.Add(new SystemStatus { Id = SystemStatus.SingleId, Mode = SystemMode.Down });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var second = await DbUpdaterProcess.Run(args);
+
+        // assert
+        second.ExitCode.Should().Be(0, because: second.Output);
+        (await context.Labels.AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.SystemStatuses.SingleAsync(TestContext.Current.CancellationToken)).Mode.Should().Be(SystemMode.Down);
     }
 
     [Fact]

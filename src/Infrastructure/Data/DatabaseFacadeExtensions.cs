@@ -48,6 +48,18 @@ internal static class DatabaseFacadeExtensions
         };
     }
 
+    // follows the name of a table in a query, for a record that nobody may change until the transaction ends, also when that record doesn't exist yet
+    // an unknown provider is an error, since a change could be saved after the mode of the system no longer allows it (see SystemModeInterceptor)
+    internal static string LockUntilTransactionEndsHint(this DatabaseFacade source)
+    {
+        return source.ProviderName switch
+        {
+            ProviderNames.Sqlite => string.Empty, // only one transaction at a time can write, and the one of a save can from its start
+            ProviderNames.SqlServer => " WITH (HOLDLOCK)",
+            _ => throw new NotSupportedException($"No lock until the end of a transaction is known for {source.ProviderName}"),
+        };
+    }
+
     private static bool IsSqlite(this DatabaseFacade source) => source.ProviderName == ProviderNames.Sqlite;
 
     internal static bool IsSqlServer(this DatabaseFacade source) => source.ProviderName == ProviderNames.SqlServer;

@@ -24,6 +24,22 @@ public class DatabaseFacadeExtensionsTests
         act.Should().Throw<NotSupportedException>();
     }
 
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore.Sqlite", "")]
+    [InlineData("Microsoft.EntityFrameworkCore.SqlServer", " WITH (HOLDLOCK)")]
+    public void LockUntilTransactionEndsHint_KnownProvider_ItsHint(string providerName, string expected)
+        => Database(providerName).LockUntilTransactionEndsHint().Should().Be(expected);
+
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore.InMemory")]
+    [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL")]
+    [InlineData(null)]
+    public void LockUntilTransactionEndsHint_UnknownProvider_Throws(string? providerName) // without a lock something could be saved after the system became read-only
+    {
+        var act = () => Database(providerName).LockUntilTransactionEndsHint();
+        act.Should().Throw<NotSupportedException>();
+    }
+
     private static DatabaseFacade Database(string? providerName)
     {
         var mock = new Mock<DatabaseFacade>(new DbContext(new DbContextOptions<DbContext>()));

@@ -2,7 +2,9 @@ using Desic.Api.BackgroundServices;
 using Desic.Api.Common;
 using Desic.Api.HealthChecks;
 using Desic.Application;
+using Desic.Application.SystemStatuses;
 using Desic.Domain;
+using Desic.Domain.SystemStatuses;
 using Desic.Infrastructure;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.Providers;
@@ -11,6 +13,7 @@ using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Text.Json.Serialization;
 using ServiceDefaults = Microsoft.Extensions.Hosting.Extensions;
 
@@ -106,7 +109,9 @@ if (httpLoggingEnabled)
 var app = builder.Build();
 
 // the configuration driven choices (the framework already logs the environment, content root and listening urls)
-app.Logger.LogInformation("Startup settings: database provider {DbProvider}, http logging {HttpLoggingEnabled}, https redirection {HttpsRedirectionEnabled}", dbProvider, httpLoggingEnabled, httpsRedirectionEnabled);
+// a warning when the mode isn't normal, and always with the mode, since a setting with a misspelled name isn't an error, and maintenance relies on it
+var systemMode = app.Services.GetRequiredService<IOptions<SystemStatusOptions>>().Value.Mode;
+app.Logger.Log(systemMode == SystemMode.Normal ? LogLevel.Information : LogLevel.Warning, "Startup settings: system mode {SystemMode}, database provider {DbProvider}, http logging {HttpLoggingEnabled}, https redirection {HttpsRedirectionEnabled}", systemMode, dbProvider, httpLoggingEnabled, httpsRedirectionEnabled);
 
 app.UseExceptionHandler();
 

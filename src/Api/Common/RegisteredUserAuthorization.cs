@@ -1,4 +1,5 @@
 using Desic.Application.People.SyncFromLogin;
+using Desic.Application.SystemStatuses;
 using Desic.Application.Users.Current;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
@@ -80,6 +81,10 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
             var result = await _mediator.Send(new SyncPersonFromLoginRequest { CurrentUser = user, Profile = profile }, cancellationToken);
             if (result.IsFailure) _logger.LogWarning("Syncing the person {PersonId} of user {UserId} with login {LoginId} failed: {Error}", user.PersonId, user.Id, user.LoginId, result.Error.Message);
         }
+        catch (SystemModeException)
+        {
+            // not a failure: the values are saved by the first request after the mode is normal again
+        }
         catch (Exception ex) when (ex is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(ex, "Syncing the person {PersonId} of user {UserId} with login {LoginId} failed", user.PersonId, user.Id, user.LoginId);
@@ -87,10 +92,12 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
     }
 }
 
-// problem type values clients can rely on to tell 403 responses apart
+// problem type values clients can rely on to tell responses with the same status code apart
 internal static class ProblemTypes
 {
+    internal const string Down = "urn:problem-type:down"; // 503
     internal const string PermissionRequired = "urn:problem-type:permission-required";
+    internal const string ReadOnly = "urn:problem-type:read-only";
     internal const string UserNotActive = "urn:problem-type:user-not-active";
     internal const string UserNotRegistered = "urn:problem-type:user-not-registered"; // the client can register using POST /v1/me
 }

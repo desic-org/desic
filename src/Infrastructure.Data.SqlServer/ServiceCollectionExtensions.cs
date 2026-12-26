@@ -10,5 +10,6 @@ public static class ServiceCollectionExtensions
             dbProvider: DbProviders.SqlServer,
             connectionString: connectionString,
             migrationsAssembly: setMigrationsAssembly ? typeof(IAssemblyReference).Assembly.GetName().Name : null,
-            configure: useSeeding ? (serviceProvider, options) => options.UseApplicationDbContextSeeding(serviceProvider) : null);
+            configure: useSeeding ? (serviceProvider, options) => options.UseApplicationDbContextSeeding(serviceProvider) : null,
+            checkSystemMode: false); // migrating and seeding work in every mode, e.g. during maintenance
 }

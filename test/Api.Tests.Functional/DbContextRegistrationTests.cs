@@ -81,6 +81,21 @@ public sealed class DbContextRegistrationTests : IDisposable
         options.GetExtension<CoreOptionsExtension>().IsSensitiveDataLoggingEnabled.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("Sqlite")]
+    [InlineData("SqlServer")]
+    public void ApplicationDbContext_AnyProvider_ModeOfTheSystemCheckedWhenSaving(string dbProvider) // the DbUpdater doesn't, see the DependencyInjectionTests of both providers
+    {
+        // arrange
+        using var scope = CreateScope(("DbProvider", dbProvider), ("Databases:Application:SqlServer:Api:ConnectionBehavior:Password", "api-password"));
+
+        // act
+        var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>();
+
+        // assert
+        options.GetExtension<CoreOptionsExtension>().Interceptors!.Select(x => x.GetType().Name).Should().Contain("SystemModeInterceptor");
+    }
+
     public void Dispose() => _factory.Dispose();
 
     private IServiceScope CreateScope(params (string Key, string Value)[] settings)

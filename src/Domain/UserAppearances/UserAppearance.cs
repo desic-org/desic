@@ -6,7 +6,7 @@ namespace Desic.Domain.UserAppearances;
 
 // how the frontend looks for a user; without a record they never chose anything, and the frontend decides
 // not part of User: saving it there would change when the user was modified and their version
-public class UserAppearance : BaseEntity, IStaticEntityType
+public class UserAppearance : BaseEntity, ISavedWhileReadOnly, IStaticEntityType
 {
     public static SystemEntityType ClassEntityType => SystemEntityTypes.UserAppearance;
     public override SystemEntityType SystemEntityType => ClassEntityType;

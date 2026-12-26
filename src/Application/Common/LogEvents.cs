@@ -10,6 +10,7 @@ public static class LogEvents
     public const int UnhandledException                    = Start;
     public const int RequestRejected                       = Start + 1;
     public const int RequestCancelled                      = Start + 2;
+    public const int RequestRefusedByMode                  = Start + 3;
     #endregion
 
     internal const int StartEntities                       = Start + OffsetNonEntities;
@@ -126,6 +127,10 @@ public static class LogEvents
     internal const int StartUserListPreferences            = StartUserAppearances + OffsetEntity;
     public const int ResetUserPreferences                  = StartUserListPreferences + OffsetDelete;
     public const int UpdateUserListPreferences             = StartUserListPreferences + OffsetUpdate;
+    #endregion
+
+    #region SystemStatuses
+    internal const int StartSystemStatuses                 = StartUserListPreferences + OffsetEntity;
     #endregion
 
     #region Offsets

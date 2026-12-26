@@ -36,7 +36,7 @@ public class DependencyInjectionTests
         scope.ServiceProvider.GetService<ApplicationDatabaseInitializer>().Should().NotBeNull();
         using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.Database.GetConnectionString().Should().StartWith(ConnectionString); // ef core adds some things to the connection string
-        // the auditing interceptor is attached
+        // only the auditing interceptor is attached: migrating and seeding work in every mode of the system
         context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()!.Interceptors.Should().ContainSingle(x => x is SaveChangesInterceptor);
     }
 

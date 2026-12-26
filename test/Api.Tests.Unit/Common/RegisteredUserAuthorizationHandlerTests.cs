@@ -3,7 +3,9 @@ using Desic.Api.Common;
 using Desic.Application.Common;
 using Desic.Application.People.IdentityProvider;
 using Desic.Application.People.SyncFromLogin;
+using Desic.Application.SystemStatuses;
 using Desic.Application.Users.Current;
+using Desic.Domain.SystemStatuses;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -94,6 +96,20 @@ public class RegisteredUserAuthorizationHandlerTests
         var record = _logger.Collector.GetSnapshot().Should().ContainSingle(x => x.Level == LogLevel.Error).Which;
         record.Exception.Should().BeOfType<InvalidOperationException>();
         record.Message.Should().Contain(_user.Id.ToString()).And.Contain(_user.LoginId.ToString()).And.NotContain("Ann");
+    }
+
+    [Fact]
+    public async Task HandleAsync_SyncNotAllowedByTheMode_RequirementStillSucceedsAndNothingLogged()
+    {
+        // arrange
+        _mediator.Setup(x => x.Send(It.IsAny<SyncPersonFromLoginRequest>(), It.IsAny<CancellationToken>())).ThrowsAsync(new SystemModeException(SystemMode.ReadOnly, null));
+
+        // act
+        var context = await Handle(new RegisteredUserRequirement(), Claims(new Claim("name", "Ann Smith")));
+
+        // assert
+        context.HasSucceeded.Should().BeTrue();
+        _logger.Collector.Count.Should().Be(0);
     }
 
     [Fact]

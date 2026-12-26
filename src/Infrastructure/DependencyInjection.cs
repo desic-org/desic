@@ -1,5 +1,6 @@
 ﻿using Desic.Application.CldrLocales;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.SystemStatuses;
 using Desic.Infrastructure.Common;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.CldrLocales;
@@ -13,6 +14,7 @@ using Desic.Infrastructure.Data.Roles;
 using Desic.Infrastructure.Data.UserRoles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Desic.Infrastructure;
 
@@ -21,7 +23,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
         services.AddOptions<SeedApplicationDatabaseOptions>().BindConfiguration(ApplicationDatabaseConfigKeys.SectionSeeding);
+        services.AddOptions<SystemStatusOptions>().BindConfiguration(SystemStatusOptions.SectionName).ValidateOnStart();
         services
+            .AddSingleton<IValidateOptions<SystemStatusOptions>, SystemStatusOptionsValidator>()
             .AddApplicationDbContextInterceptors()
             .AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>())
             .AddSingleton<ICldrLocales, CldrLocalesReader>()
@@ -48,6 +52,8 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<ICurrentActor, SystemCurrentActor>();
         services.TryAddScoped<AuditingInterceptor>();
+        services.TryAddScoped<SystemModeInterceptor>(); // AddInfrastructure binds its options to the configuration
+        services.TryAddScoped<SystemStatusAccessor>();
         return services;
     }
 }

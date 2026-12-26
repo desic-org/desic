@@ -32,7 +32,7 @@ public class DependencyInjectionTests
         using var scope = serviceProvider.CreateScope();
         using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.Database.GetConnectionString().Should().Be(ConnectionString);
-        // the auditing interceptor is attached
+        // only the auditing interceptor is attached: migrating and seeding work in every mode of the system
         context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()!.Interceptors.Should().ContainSingle(x => x is SaveChangesInterceptor);
     }
 
