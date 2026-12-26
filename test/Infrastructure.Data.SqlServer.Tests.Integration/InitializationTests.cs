@@ -9,13 +9,15 @@ using Microsoft.Extensions.Options;
 
 namespace Desic.Infrastructure.Data.SqlServer.Tests.Integration;
 
-public class InitializationTests
+public class InitializationTests(SqlServerBasedOnConfig sqlServer)
 {
+    private readonly SqlServerBasedOnConfig _sqlServer = sqlServer;
+
     [Fact]
     public async Task Handle_ValidRequest_InitializesDatabaseCorrectly()
     {
         // arrange
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         await using var host = new TestHost();
         void registerServices(IServiceCollection services, IConfiguration config)
@@ -80,7 +82,7 @@ public class InitializationTests
     public async Task InitializeAsync_DatabaseExistsAndSkipIfDbExists_DoesNotChangeDatabase()
     {
         // arrange
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         var options = new InitializeApplicationDatabaseOptions();
         ConfigureOptions(options, databaseName: database.DatabaseName);
@@ -98,7 +100,7 @@ public class InitializationTests
     public async Task InitializeAsync_InvalidLogin_Throws()
     {
         // arrange
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         var connectionString = new SqlConnectionStringBuilder(database.GetConnectionString()) { UserID = "does_not_exist", Password = UserAllDmlPassword, IntegratedSecurity = false }.ConnectionString;
         var initializer = NewInitializer(new InitializeApplicationDatabaseOptions { Name = database.DatabaseName });
@@ -114,10 +116,10 @@ public class InitializationTests
     public async Task InitializeAsync_NotContainedAndRepeated_CreatesLoginWithDefaultDatabaseAndPermissions()
     {
         // arrange
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: false);
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: false);
         await database.InitializeAsync();
         const string userName = "user_select";
-        var loginName = $"login_{Guid.NewGuid():N}"; // logins belong to the server, which is shared when it is local
+        var loginName = $"login_{Guid.NewGuid():N}"; // logins belong to the server, which other tests also use
         var options = new InitializeApplicationDatabaseOptions
         {
             Contained = false,

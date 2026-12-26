@@ -6,14 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Desic.Infrastructure.Data.SqlServer.Tests.Integration;
 
-public class MigrationAndSeedingTests
+public class MigrationAndSeedingTests(SqlServerBasedOnConfig sqlServer)
 {
+    private readonly SqlServerBasedOnConfig _sqlServer = sqlServer;
+
     [Fact]
     public async Task MigrateAsync_FromApplicationDbContextFactory_MigratesAndSeedsDatabase()
     {
         // arrange
         using var factory = new ApplicationDbContextFactory();
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: true);
         await database.InitializeAsync();
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName]);
 
@@ -34,7 +36,7 @@ public class MigrationAndSeedingTests
         // arrange
         const string name = "Europe/Amsterdam";
         using var factory = new ApplicationDbContextFactory();
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: true);
         await database.InitializeAsync();
         string[] args = ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
         await using var contextBefore = factory.CreateDbContext(args);
@@ -57,7 +59,7 @@ public class MigrationAndSeedingTests
         // arrange
         const int count = 1100; // each user is two parameters: the id and the username
         using var factory = new ApplicationDbContextFactory();
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: true);
         await database.InitializeAsync();
         string[] args = ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
         await using var contextBefore = factory.CreateDbContext(args);
@@ -79,7 +81,7 @@ public class MigrationAndSeedingTests
     {
         // arrange
         using var factory = new ApplicationDbContextFactory();
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(contained: true);
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: true);
         await database.InitializeAsync();
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName, $"--{ApplicationDatabaseConfigKeys.SeedingEnabled}", $"{false}"]);
 

@@ -9,9 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Desic.Infrastructure.Tools.DbUpdater.Tests.Integration;
 
-public class DbUpdaterTests
+public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
 {
     private const string MigrationsEnabledKey = "--Databases:Application:Migrations:Enabled";
+    private readonly SqlServerBasedOnConfig _sqlServer = sqlServer;
 
     [Fact]
     public async Task Run_SqliteAndRepeated_MigratesAndSeedsDatabase()
@@ -106,7 +107,7 @@ public class DbUpdaterTests
     {
         // arrange
         const string apiPassword = "IntegrationTesting!1";
-        await using var database = new EmptyDatabaseSqlServerBasedOnConfig();
+        await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         var connectionStringMaster = new SqlConnectionStringBuilder(database.GetConnectionString()) { InitialCatalog = "master" }.ConnectionString;
         await DropDatabase(connectionStringMaster, database.DatabaseName); // the tool should create it

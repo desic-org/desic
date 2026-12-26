@@ -2,11 +2,11 @@
 
 namespace Desic.Testing.Integration.Db;
 
-public sealed class EmptyDatabaseSqlServerBasedOnConfig(bool contained = true) : IDatabaseSqlServer
+public sealed class EmptyDatabaseSqlServerBasedOnConfig(SqlServerBasedOnConfig sqlServer, bool contained = true) : IDatabaseSqlServer
 {
     private readonly bool _contained = contained;
     private IDatabaseSqlServer? _database;
-    private readonly IntegrationTestsOptions? _options = TestConfiguration.Options;
+    private readonly SqlServerBasedOnConfig _sqlServer = sqlServer;
 
     public SqlConnection GetSqlServerConnection() => _database?.GetSqlServerConnection() ?? throw Exceptions.DatabaseNotInitialized();
     public string GetConnectionString() => _database?.GetConnectionString() ?? throw Exceptions.DatabaseNotInitialized();
@@ -14,18 +14,7 @@ public sealed class EmptyDatabaseSqlServerBasedOnConfig(bool contained = true) :
 
     public async ValueTask InitializeAsync()
     {
-        if (_options?.DbProviders?.SqlServer?.UseContainer ?? false) // container
-        {
-            var image = _options?.DbProviders?.SqlServer?.ContainerImage ?? Containers.DefaultImageSqlServer;
-            Console.WriteLine($"Using database: {DbProvider.SqlServer} (container) {image}");
-            _database = new EmptyDatabaseSqlServerContainer(contained: _contained, image: image);
-        }
-        else // local
-        {
-            var connectionString = _options?.ConnectionStrings?.SqlServer ?? throw new InvalidOperationException($"Connection string for local {DbProvider.SqlServer} could not be determined");
-            Console.WriteLine($"Using database: {DbProvider.SqlServer} (local)");
-            _database = new EmptyDatabaseSqlServerLocal(contained: _contained, connectionString: connectionString);
-        }
+        _database = new EmptyDatabaseSqlServer(contained: _contained, connectionString: await _sqlServer.GetConnectionString());
         await _database.InitializeAsync();
     }
 

@@ -10,7 +10,7 @@ namespace Desic.Testing.Integration.Db;
 
 // class is sealed for simper IAsyncLifetime implementation
 // see https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-disposeasync#sealed-alternative-async-dispose-pattern
-public sealed class SeededAppDatabaseTemplateSqlServerLocal(string connectionStringInitialization, string backupDirectoryPath, InitializeApplicationDatabaseOptions options) : IDatabaseTemplate, IDatabaseSqlServer
+public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringInitialization, string backupDirectoryPath, bool backupIsLocal, InitializeApplicationDatabaseOptions options) : IDatabaseTemplate, IDatabaseSqlServer
 {
     private List<SqlServerDatabaseFile>? _backupFileList;
     private string? _connectionStringApi;
@@ -18,6 +18,7 @@ public sealed class SeededAppDatabaseTemplateSqlServerLocal(string connectionStr
     private string? _connectionStringMigrations;
     private bool? _contained;
     private readonly string _backupDirectoryPath = backupDirectoryPath;
+    private readonly bool _backupIsLocal = backupIsLocal; // otherwise it is in a container, with a linux path
     private string? _databaseBackupFilePath;
     private readonly InitializeApplicationDatabaseOptions _options = options;
     private readonly string _databaseName = $"{Constants.DatabaseName.ToLowerInvariant()}_template_{Guid.CreateVersion7():N}";
@@ -36,14 +37,13 @@ public sealed class SeededAppDatabaseTemplateSqlServerLocal(string connectionStr
     public IDatabase NewDatabase()
     {
         if (string.IsNullOrEmpty(_databaseBackupFilePath)) throw Exceptions.DatabaseNotInitialized();
-        return new SeededAppDatabaseSqlServerLocal(databaseTemplate: this);
+        return new SeededAppDatabaseSqlServer(databaseTemplate: this);
     }
 
     public async ValueTask InitializeAsync()
     {
-        Directory.CreateDirectory(_backupDirectoryPath);
-
-        var connectionStringDatabase = new SqlConnectionStringBuilder(_connectionStringInitialization) { InitialCatalog = _databaseName, IntegratedSecurity = false }.ConnectionString;
+        // without the user and password for the initialization, otherwise a wrong setting could make the tests use a user with permission for everything
+        var connectionStringDatabase = new SqlConnectionStringBuilder(_connectionStringInitialization) { InitialCatalog = _databaseName, IntegratedSecurity = false, UserID = string.Empty, Password = string.Empty }.ConnectionString;
 
         var hostBuilder = ApplicationDbContextFactory.CreateHostBuilder(["--ConnectionStrings:SqlServer", connectionStringDatabase, "--environment", Constants.TestEnvironmentName]);
         _connectionStringMigrations = hostBuilder.Configuration.GetSqlServerConnectionString(ConnectionStringType.Migrations);
@@ -71,7 +71,7 @@ public sealed class SeededAppDatabaseTemplateSqlServerLocal(string connectionStr
         await connection.CloseAsync();
         Console.WriteLine($"Successfully connected to database [{_databaseName}] as api user");
 
-        var databaseBackupFilePath = Path.Combine(_backupDirectoryPath, $"{_databaseName}.bak");
+        var databaseBackupFilePath = _backupIsLocal ? Path.Combine(_backupDirectoryPath, $"{_databaseName}.bak") : $"{_backupDirectoryPath}/{_databaseName}.bak";
         _backupFileList = await SqlServerOperations.BackupDatabaseReturningFileList(connectionString: _connectionStringInitialization, databaseBackupFilePath: databaseBackupFilePath, databaseName: _databaseName);
         _databaseBackupFilePath = databaseBackupFilePath;
         Console.WriteLine($"Successfully backed up database: {_databaseBackupFilePath}");
@@ -79,7 +79,7 @@ public sealed class SeededAppDatabaseTemplateSqlServerLocal(string connectionStr
 
     public async ValueTask DisposeAsync()
     {
-        if (!string.IsNullOrEmpty(_databaseBackupFilePath)) try { File.Delete(_databaseBackupFilePath); } catch { /* nothing */ }
+        if (_backupIsLocal && !string.IsNullOrEmpty(_databaseBackupFilePath)) try { File.Delete(_databaseBackupFilePath); } catch { /* nothing */ }
         await SqlServerOperations.DropDatabase(connectionString: _connectionStringInitialization, databaseName: _databaseName);
     }
 }

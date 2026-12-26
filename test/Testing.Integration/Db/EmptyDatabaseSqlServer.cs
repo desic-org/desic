@@ -4,7 +4,7 @@ namespace Desic.Testing.Integration.Db;
 
 // class is sealed for simpler IAsyncLifetime implementation
 // see https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-disposeasync#sealed-alternative-async-dispose-pattern
-public sealed class EmptyDatabaseSqlServerLocal : IDatabaseSqlServer
+public sealed class EmptyDatabaseSqlServer : IDatabaseSqlServer
 {
     private readonly string _connectionString;
     private readonly bool _contained;
@@ -12,7 +12,7 @@ public sealed class EmptyDatabaseSqlServerLocal : IDatabaseSqlServer
     private readonly DatabaseCreator? _databaseCreator;
     private readonly string _databaseName;
 
-    public EmptyDatabaseSqlServerLocal(string connectionString, bool contained = true, string? databaseNamePrefix = null, DatabaseCreator? databaseCreator = null)
+    public EmptyDatabaseSqlServer(string connectionString, bool contained = true, string? databaseNamePrefix = null, DatabaseCreator? databaseCreator = null)
     {
         _connectionString = connectionString;
         _contained = contained;

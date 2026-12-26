@@ -111,7 +111,7 @@ internal static class SqlServerOperations
         builder.Append(CultureInfo.InvariantCulture, $"RESTORE DATABASE [{databaseName}] FROM DISK = N'{backupFilePath}' WITH RECOVERY");
         foreach (var file in backupFileList)
         {
-            var newFilePath = Path.Combine(Path.GetDirectoryName(file.PhysicalName)!, Path.GetFileName(file.PhysicalName).Replace(backupDatabaseName, databaseName));
+            var newFilePath = file.PhysicalName.Replace(backupDatabaseName, databaseName); // not with Path, because in a container it is a linux path
             builder.Append(CultureInfo.InvariantCulture, $", MOVE '{file.LogicalName}' TO '{newFilePath}'");
         }
         builder.Append(';');

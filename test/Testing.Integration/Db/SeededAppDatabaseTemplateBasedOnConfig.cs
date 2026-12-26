@@ -4,6 +4,7 @@ public sealed class SeededAppDatabaseTemplateBasedOnConfig : IDatabaseTemplate
 {
     private IDatabaseTemplate? _database;
     private readonly IntegrationTestsOptions? _options = TestConfiguration.Options;
+    private readonly SqlServerBasedOnConfig _sqlServer = new();
 
     public DbProvider DbProvider => _options?.DbProvider == DbProvider.Sqlite ? DbProvider.Sqlite : DbProvider.SqlServer;
     public IDatabase NewDatabase() => _database?.NewDatabase() ?? throw Exceptions.DatabaseNotInitialized();
@@ -21,25 +22,22 @@ public sealed class SeededAppDatabaseTemplateBasedOnConfig : IDatabaseTemplate
         }
         else // sql server
         {
-            if (_options?.DbProviders?.SqlServer?.UseContainer ?? false) // container
-            {
-                var image = _options?.DbProviders?.SqlServer?.ContainerImage ?? Containers.DefaultImageSqlServer;
-                Console.WriteLine($"Using database: {DbProvider} (container) {image}");
-                _database = new SeededAppDatabaseTemplateSqlServerContainer(image: image);
-            }
-            else // local
-            {
-                var connectionStringInitialization = _options?.ConnectionStrings?.SqlServer ?? throw new InvalidOperationException($"Connection string for local {DbProvider} could not be determined");
-                var databaseInitializerOptions = _options?.Databases?.Application?.SqlServer?.Initialization ?? throw new InvalidOperationException($"Database initializer options for {DbProvider} is not configured");
-                Console.WriteLine($"Using database: {DbProvider} (local)");
-                _database = new SeededAppDatabaseTemplateSqlServerLocal(connectionStringInitialization: connectionStringInitialization, backupDirectoryPath: tempDirectoryPath, options: databaseInitializerOptions);
-            }
+            var databaseInitializerOptions = _options?.Databases?.Application?.SqlServer?.Initialization ?? throw new InvalidOperationException($"Database initializer options for {DbProvider} is not configured");
+            _database = new SeededAppDatabaseTemplateSqlServer(connectionStringInitialization: await _sqlServer.GetConnectionString(), backupDirectoryPath: _sqlServer.IsContainer ? SqlServerContainer.BackupDirectoryPath : tempDirectoryPath,
+                backupIsLocal: !_sqlServer.IsContainer, options: databaseInitializerOptions);
         }
         await _database.InitializeAsync();
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_database != null) await _database.DisposeAsync();
+        try
+        {
+            if (_database != null) await _database.DisposeAsync();
+        }
+        finally
+        {
+            await _sqlServer.DisposeAsync();
+        }
     }
 }

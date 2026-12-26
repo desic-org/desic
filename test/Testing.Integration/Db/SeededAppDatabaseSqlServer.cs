@@ -4,13 +4,13 @@ namespace Desic.Testing.Integration.Db;
 
 // class is sealed for simpler IAsyncLifetime implementation
 // see https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-disposeasync#sealed-alternative-async-dispose-pattern
-public sealed class SeededAppDatabaseSqlServerLocal(SeededAppDatabaseTemplateSqlServerLocal databaseTemplate) : IDatabaseSqlServer
+public sealed class SeededAppDatabaseSqlServer(SeededAppDatabaseTemplateSqlServer databaseTemplate) : IDatabaseSqlServer
 {
     private string? _connectionString;
-    private readonly EmptyDatabaseSqlServerLocal _database = new(connectionString: databaseTemplate.ConnectionStringInitialization, contained: databaseTemplate.IsContained,
+    private readonly EmptyDatabaseSqlServer _database = new(connectionString: databaseTemplate.ConnectionStringInitialization, contained: databaseTemplate.IsContained,
         databaseCreator: async (connectionString, databaseName, contained) => await SqlServerOperations.RestoreDatabase(connectionString: connectionString, databaseName: databaseName, backupFilePath: databaseTemplate.BackupFilePath,
             backupDatabaseName: databaseTemplate.DatabaseName, backupFileList: databaseTemplate.GetBackupFileList()));
-    private readonly SeededAppDatabaseTemplateSqlServerLocal _databaseTemplate = databaseTemplate;
+    private readonly SeededAppDatabaseTemplateSqlServer _databaseTemplate = databaseTemplate;
 
     public string DatabaseName => _database.DatabaseName;
     public SqlConnection GetSqlServerConnection() => new(_connectionString ?? throw Exceptions.DatabaseNotInitialized());
