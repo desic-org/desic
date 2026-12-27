@@ -84,5 +84,30 @@ Their names and email addresses are in the access tokens Keycloak issues, so the
 
 See the [Api readme](src/Api/README.md#authentication) to use an actual identity provider.
 
+## Working In Several Checkouts
+You can work in several checkouts of the repository on the same computer, e.g. with [git worktrees](https://git-scm.com/docs/git-worktree). This is what can run at the same time:
+
+|                                                        | At the same time                                            |
+|--------------------------------------------------------|-------------------------------------------------------------|
+| `dotnet test`                                          | yes, each run has its own databases                         |
+| `npm test`                                             | yes                                                         |
+| [End-to-end tests](src/web/README.md#end-to-end-tests) | yes, one run per checkout, also while an AppHost is running |
+| AppHost                                                | no, only one, because its ports are always the same         |
+
+How many runs are possible depends mostly on the memory. With 32 GB and 8 threads, three runs of `dotnet test` pass at the same time, and two of the end-to-end tests. Each of them takes longer than a single run.
+
+LocalDB needs less memory for `dotnet test` than the SQL Server containers, which are the default. To use it in all checkouts on your computer:
+
+```powershell
+dotnet user-secrets set "DbProviders:SqlServer:UseContainer" false --project src/Api
+```
+
+Use `dotnet user-secrets remove "DbProviders:SqlServer:UseContainer" --project src/Api` to go back to containers.
+
+All checkouts share these:
+- The user secrets, so create the [passwords](#secrets) only once.
+- The development databases that are kept: `desic.db` in your temp folder (`Sqlite`), and `Desic` on LocalDB. When the migrations of two checkouts differ, the database of one doesn't fit the other.
+- LocalDB itself. [clean-localdb.cmd](tools/localdb/clean-localdb.cmd) drops all of its databases, also those of tests that are running in another checkout.
+
 ## Adding A New Entity
 See the dedicated guide [here](new-entity.md).

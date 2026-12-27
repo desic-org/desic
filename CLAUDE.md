@@ -43,6 +43,8 @@ Running a single test: use `--filter` with the test runner, e.g.
 
 **Preferred:** launch the **AppHost** project (Aspire) with the `https` profile. AppHost orchestrates the full dependency graph in order: database resource → `db-updater` (runs to completion) → `api` → `bff` (which also waits for `web`, the Vite dev server, and Keycloak). Open the application with the address of the `bff`. It generates the passwords it needs (`AddGeneratedSecret`, stored by Aspire outside of the repository) and passes them to the projects as environment variables. Tests and projects started without Aspire read the database passwords from user secrets instead (`tools/create-user-secrets.ps1`).
 
+Only one AppHost can run at a time on a computer, but tests can run in several checkouts at once; see `development.md` (Working In Several Checkouts) for what they share.
+
 Individual projects (`Api`, `Infrastructure.Tools.DbUpdater`) can be launched directly, but only if their dependencies (a running DB server, an initialized/migrated/seeded application database) are already available.
 
 The active database is chosen at runtime by the `DbProvider` configuration value: `Sqlite` or `SqlServer` (default in the Api). AppHost provisions the matching resource and passes the connection string down to `db-updater` (via `--ConnectionStrings:*` args) and `api` (via `ConnectionStrings__*` env vars).
