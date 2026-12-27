@@ -9,7 +9,9 @@ internal static class DbUpdaterProcess
     private static readonly string _path = Path.GetFullPath(typeof(DbUpdaterProcess).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(x => x.Key == "DbUpdaterPath").Value!);
     private static readonly TimeSpan _timeout = TimeSpan.FromMinutes(2);
 
-    public static async Task<(int ExitCode, string Output)> Run(params string[] args)
+    public static Task<(int ExitCode, string Output)> Run(params string[] args) => Run([], args);
+
+    public static async Task<(int ExitCode, string Output)> Run(Dictionary<string, string> environment, string[] args)
     {
         var startInfo = new ProcessStartInfo("dotnet", [_path, .. args])
         {
@@ -22,6 +24,7 @@ internal static class DbUpdaterProcess
         {
             startInfo.Environment.Remove(name); // the workflow sets the passwords for the other tests
         }
+        foreach (var (name, value) in environment) startInfo.Environment[name] = value;
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(_timeout);

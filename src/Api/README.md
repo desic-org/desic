@@ -294,6 +294,19 @@ A restore also brings back old access: someone who was disabled, or lost a role,
 7. **Set the setting to read-only**, check it as in step 2, and look at the result. The mode in the restored database is probably normal, so removing the setting here would open the system completely. If the system is still down, the backup was made during maintenance: switch to another mode.
 8. **Remove the setting**, restart every instance, and check in the same way that it is gone.
 
+### Steps for Undoing a Release
+
+When the older API still works with the current database, [as it should](../../migrations.md#the-previous-version-has-to-keep-working), only deploy that. The steps below are for when it doesn't. They delete everything that was saved in the new tables and columns, by everyone, since the release.
+
+1. **Switch to down** with `PUT /v1/system-status`, and also set the setting to down, as in the first two steps for a restore. The database can be wrong for the current API until the older one is deployed.
+2. **Make a backup.** Do this after switching to down, so that it has everything.
+3. **Run the DbUpdater of the current, newer version** with `--target-migration` and the last migration of the older version (see [Going back to an earlier migration](../Infrastructure.Tools.DbUpdater/README.md#going-back-to-an-earlier-migration)). The older one can't undo a migration that it doesn't know. Check that its log only names the migrations that you expect.
+4. **Deploy the older API**, still with the setting on down. If its DbUpdater runs too, that puts back the older reference data.
+5. **Set the setting to read-only**, switch to read-only as well, and look at the result.
+6. **Remove the setting**, and switch to normal.
+
+If something goes wrong after step 2, restore the backup.
+
 ### When Nobody Can Switch Back
 
 Someone with the password of the database can switch to normal and disable users, e.g. someone who keeps closing the system. (When there is only no administrator left who can sign in, the DbUpdater can [make one](../Infrastructure.Tools.DbUpdater/README.md#first-administrator), in every mode.) Leave out the first `UPDATE` when nobody has to be disabled, and the second one to only disable users. For SQL Server:

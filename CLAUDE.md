@@ -168,6 +168,8 @@ dotnet ef migrations add <Name> --no-build --context ApplicationDbContext --proj
 dotnet ef migrations has-pending-model-changes --no-build --context ApplicationDbContext --project ./src/Infrastructure.Data.Sqlite
 ```
 
+The previous version of the Api has to keep working with a migration: first only add, and remove in a later release (`migrations.md`). The DbUpdater only undoes migrations with the argument `--target-migration`, which deletes data and must never become a setting.
+
 Before migrations are in real use, `./tools/migrations-squash-all.ps1` deletes and recreates the `Initial` migration; existing local databases must then be deleted. See `migrations.md` for script/apply/revert commands.
 
 ## Adding a new entity

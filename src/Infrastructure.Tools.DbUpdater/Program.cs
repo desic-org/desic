@@ -16,8 +16,10 @@ const string logCategory = "Desic.Infrastructure.Tools.DbUpdater";
 
 // the exit code is only 0 when everything that was asked for is done
 IHost host;
+string? targetMigration;
 try
 {
+    targetMigration = CommandLineArguments.GetTargetMigration(args);
     host = CreateHost(args);
 }
 catch (Exception ex) // e.g. a missing setting; there is no host yet to log it
@@ -42,7 +44,7 @@ using (host)
     var stopping = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
     try
     {
-        await Update(host.Services, logger, stopping);
+        await Update(host.Services, targetMigration, logger, stopping);
         return 0;
     }
     catch (Exception ex) when (stopping.IsCancellationRequested) // not only OperationCanceledException, because SqlClient sometimes reports a cancelled command as a SqlException
@@ -52,7 +54,7 @@ using (host)
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "The database is not up to date, because of an error");
+        logger.LogError(ex, "Not everything was done, because of an error");
         return 1;
     }
 }
@@ -62,13 +64,7 @@ static IHost CreateHost(string[] args)
     // the settings files are next to the tool, and not in the current directory, which depends on how the tool is started
     var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
     var config = builder.Configuration;
-    config.AddCommandLine(args, new Dictionary<string, string>
-    {
-        { "-c", ConfigKeys.ConnectionStringMigrations },
-        { "-ci", ConfigKeys.ConnectionStringInitialization },
-        { "-p", ConfigKeys.DbProvider },
-        { "--provider", ConfigKeys.DbProvider },
-    });
+    config.AddArguments(args);
 
     builder.Services.AddDomain().AddInfrastructure();
     var dbProvider = config.GetValue<string>(ConfigKeys.DbProvider) ?? throw new InvalidOperationException("Database provider could not be determined");
@@ -86,7 +82,7 @@ static IHost CreateHost(string[] args)
     return builder.Build();
 }
 
-static async Task Update(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
+static async Task Update(IServiceProvider services, string? targetMigration, ILogger logger, CancellationToken cancellationToken)
 {
     logger.LogInformation("Version: {Version}", typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
@@ -94,11 +90,20 @@ static async Task Update(IServiceProvider services, ILogger logger, Cancellation
     var initialize = config.GetConnectionStringInitialization() != null;
     var migrate = config.MigrationsEnabled();
     var seed = config.SeedingEnabled();
-    logger.LogInformation("Initialize: {Initialize}, migrate: {Migrate}, seed: {Seed}", initialize, migrate, seed);
-    if (!initialize && !migrate && !seed) throw new InvalidOperationException("Nothing to do, because initializing, migrating and seeding are all turned off");
+    if (targetMigration == null)
+    {
+        logger.LogInformation("Initialize: {Initialize}, migrate: {Migrate}, seed: {Seed}", initialize, migrate, seed);
+        if (!initialize && !migrate && !seed) throw new InvalidOperationException("Nothing to do, because initializing, migrating and seeding are all turned off");
+    }
+    else
+    {
+        logger.LogInformation("Only go back to the migration: {TargetMigration}", targetMigration);
+    }
 
     await using var scope = services.CreateAsyncScope();
     var connection = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.GetDbConnection();
     logger.LogInformation("Server: {Server}, database: {Database}", connection.DataSource, connection.Database); // never the connection string, which can have a password
-    await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
+    var updater = scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>();
+    if (targetMigration == null) await updater.UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
+    else await updater.RevertAsync(targetMigration, cancellationToken);
 }

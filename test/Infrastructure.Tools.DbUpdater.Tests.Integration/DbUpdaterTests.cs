@@ -213,6 +213,89 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         await AssertMigratedAndSeeded(factory.CreateDbContext(["--connection", connectionStringApi]));
     }
 
+    [Theory]
+    [InlineData(DbProviders.Sqlite)]
+    [InlineData(DbProviders.SqlServer)]
+    public async Task Run_TargetMigration0_UndoesEverythingAndNextRunStartsAgain(string dbProvider)
+    {
+        // arrange
+        await using var database = await NewDatabase(dbProvider);
+        var first = await DbUpdaterProcess.Run(database.Args);
+        var context = database.NewContext();
+        var migrations = context.Database.GetMigrations().ToList();
+
+        // act
+        var nothing = await DbUpdaterProcess.Run([.. database.Args, "-t", migrations[^1]]);
+        var undone = await DbUpdaterProcess.Run([.. database.Args, "-t", "0"]);
+        var applied = await context.Database.GetAppliedMigrationsAsync(TestContext.Current.CancellationToken);
+        var notApplied = await DbUpdaterProcess.Run([.. database.Args, "--target-migration", migrations[^1]]);
+        var appliedAfterwards = await context.Database.GetAppliedMigrationsAsync(TestContext.Current.CancellationToken);
+        var last = await DbUpdaterProcess.Run(database.Args);
+
+        // assert
+        first.ExitCode.Should().Be(0, because: first.Output);
+        nothing.ExitCode.Should().Be(0, because: nothing.Output);
+        nothing.Output.Should().Contain("Nothing to undo").And.NotContain("Undoing");
+        undone.ExitCode.Should().Be(0, because: undone.Output);
+        undone.Output.Should().Contain("warn:").And.Contain($"Undoing these migrations, which deletes everything that was saved in their tables and columns: {string.Join(", ", migrations.AsEnumerable().Reverse())}");
+        undone.Output.Should().NotContain("The api has access").And.NotContain("Applying migration");
+        applied.Should().BeEmpty();
+        notApplied.ExitCode.Should().Be(1);
+        notApplied.Output.Should().Contain("Nothing was changed, because the database lacks these migrations").And.Contain(migrations[^1]);
+        appliedAfterwards.Should().BeEmpty();
+        last.ExitCode.Should().Be(0, because: last.Output);
+        await AssertMigratedAndSeeded(database.NewContextOfApi());
+    }
+
+    [Theory]
+    [InlineData(DbProviders.Sqlite)]
+    [InlineData(DbProviders.SqlServer)]
+    public async Task Run_WrongTargetMigration_FailsAndNextRunSucceeds(string dbProvider)
+    {
+        // arrange
+        const string newerMigration = "99990101000000_Newer";
+        await using var database = await NewDatabase(dbProvider);
+        var first = await DbUpdaterProcess.Run(database.Args);
+        var context = database.NewContext();
+
+        // act
+        var wrongName = await DbUpdaterProcess.Run([.. database.Args, "-t", "Typo"]);
+        var next = await DbUpdaterProcess.Run(database.Args);
+        await context.Database.ExecuteSqlAsync($"INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({newerMigration}, '99.0.0')", TestContext.Current.CancellationToken);
+        var newer = await DbUpdaterProcess.Run([.. database.Args, "-t", "0"]);
+
+        // assert
+        first.ExitCode.Should().Be(0, because: first.Output);
+        wrongName.ExitCode.Should().Be(1);
+        wrongName.Output.Should().Contain("Nothing was changed, because this version has no migration 'Typo'");
+        next.ExitCode.Should().Be(0, because: next.Output);
+        newer.ExitCode.Should().Be(1);
+        newer.Output.Should().Contain("Nothing was changed, because the database has migrations that this version doesn't have").And.Contain(newerMigration);
+        await AssertMigratedAndSeeded(context);
+    }
+
+    [Theory]
+    [InlineData(DbProviders.Sqlite)]
+    [InlineData(DbProviders.SqlServer)]
+    public async Task Run_TargetMigrationAsEnvironmentVariable_UndoesNothing(string dbProvider) // one that stays behind would undo the next migration
+    {
+        // arrange
+        await using var database = await NewDatabase(dbProvider);
+        var first = await DbUpdaterProcess.Run(database.Args);
+        var environment = new Dictionary<string, string> { ["target-migration"] = "0", ["DOTNET_target-migration"] = "0", ["TargetMigration"] = "0", ["t"] = "0" };
+
+        // act
+        var second = await DbUpdaterProcess.Run(environment, database.Args);
+
+        // assert
+        first.ExitCode.Should().Be(0, because: first.Output);
+        second.ExitCode.Should().Be(0, because: second.Output);
+        second.Output.Should().Contain("migrate: True").And.NotContain("Undoing");
+        var context = database.NewContext();
+        await AssertMigratedAndSeeded(context);
+        (await context.Processes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
+    }
+
     [Fact]
     public async Task Run_NothingEnabled_Fails()
     {
@@ -268,6 +351,11 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
     [InlineData("--connection has no password, and the setting Databases:Application:SqlServer:Migrations:Password is missing", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations")]
     [InlineData("different servers: two and one", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations;Password=password", "-ci", "Server=two;User ID=sa;Password=password")]
     [InlineData("different servers: two and one", "-p", "SqlServer", "--ConnectionStrings:SqlServer", "Server=one;Database=Desic;User ID=migrations;Password=password", "--ConnectionStrings:SqlServerInitialization", "Server=two;User ID=sa;Password=password")]
+    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-t")] // otherwise ignored, and then a normal run would start
+    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-t", "")]
+    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "--Target-Migration=")]
+    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-target-migration", "0")]
+    [InlineData("the database doesn't exist", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db", "-t", "0")]
     [InlineData("SystemStatus", "-p", "Sqlite", "-c", "Data Source=:memory:", "--SystemStatus:Mode", "Unknown")] // when the host starts
     [InlineData("unable to open database file", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db")] // while updating
     public async Task Run_Error_FailsAndLogsItOnce(string message, params string[] args)
@@ -279,6 +367,56 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         exitCode.Should().Be(1);
         output.Should().Contain(message);
         Regex.Count(output, "^(fail|crit): (Desic|Microsoft.Extensions.Hosting)", RegexOptions.Multiline).Should().Be(1, because: output);
+    }
+
+    private async Task<TestDatabase> NewDatabase(string dbProvider)
+    {
+        if (dbProvider == DbProviders.Sqlite)
+        {
+            var sqlite = new EmptyDatabaseSqlite();
+            await sqlite.InitializeAsync();
+            return new(sqlite, ["-p", dbProvider, "-c", sqlite.GetConnectionString()], sqlite.GetConnectionString(), sqlite.GetConnectionString());
+        }
+
+        const string password = "IntegrationTesting!1";
+        var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer, contained: true); // otherwise its users would belong to the server, which all tests share
+        await database.InitializeAsync();
+        string NewConnectionString(string userId) => new SqlConnectionStringBuilder(database.GetConnectionString()) { IntegratedSecurity = false, UserID = userId, Password = password }.ConnectionString;
+        string[] args = ["-p", dbProvider, "-ci", database.GetConnectionString(), "-c", NewConnectionString("migrations"), "--Databases:Application:SqlServer:Api:Password", password];
+        return new(database, args, NewConnectionString("migrations"), NewConnectionString("api"));
+    }
+
+    private sealed class TestDatabase(IDatabase database, string[] args, string connectionString, string connectionStringApi) : IAsyncDisposable
+    {
+        private readonly IDatabase _database = database;
+        private readonly string _connectionString = connectionString;
+        private readonly string _connectionStringApi = connectionStringApi;
+        private readonly List<IDisposable> _factories = []; // these also dispose their contexts
+
+        public string[] Args { get; } = args;
+
+        public ApplicationDbContext NewContext() => NewContext(_connectionString);
+        public ApplicationDbContext NewContextOfApi() => NewContext(_connectionStringApi);
+
+        public ValueTask DisposeAsync()
+        {
+            foreach (var factory in _factories) factory.Dispose();
+            return _database.DisposeAsync();
+        }
+
+        private ApplicationDbContext NewContext(string connectionString)
+        {
+            string[] contextArgs = ["--connection", connectionString];
+            if (_database is EmptyDatabaseSqlite)
+            {
+                var sqlite = new Data.Sqlite.ApplicationDbContextFactory();
+                _factories.Add(sqlite);
+                return sqlite.CreateDbContext(contextArgs);
+            }
+            var sqlServer = new Data.SqlServer.ApplicationDbContextFactory();
+            _factories.Add(sqlServer);
+            return sqlServer.CreateDbContext(contextArgs);
+        }
     }
 
     // after a run that seeded, and then removing the labels

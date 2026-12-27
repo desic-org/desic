@@ -102,6 +102,21 @@ Nothing is migrated or seeded when the database has a migration that this versio
 - **The database is newer:** it also has every migration that this version knows. The log has a warning, and the exit code is 0, so an older version of the application can still be deployed.
 - **The database is different:** it also lacks a migration that this version knows, e.g. a local database after the migration `Initial` was created again. This is an error. Delete the database if it is only a local one.
 
+### Going back to an earlier migration
+With `--target-migration` the tool only undoes every migration after the given one, for example because a release turned out to be wrong:
+
+```powershell
+dotnet Desic.Infrastructure.Tools.DbUpdater.dll --target-migration <name or id of a migration, or 0 to undo all of them>
+```
+
+**This deletes everything that was saved in the tables and columns of those migrations**, so make a backup first. The log has a warning with the migrations that it undoes. The steps for a release are in the [README of the Api](../Api/README.md#steps-for-undoing-a-release).
+
+- Use the version of the tool that added the migrations: an older one doesn't know how to undo them, and gives an error.
+- It never goes forward: a migration that the database doesn't have is an error.
+- It does nothing else: the database isn't initialized or seeded, and passwords stay as they are.
+- The next normal run of the same version applies the migrations again.
+- It has to be an argument. As a setting or environment variable it does nothing, because one that stays behind would undo the next migration at every deployment.
+
 ## Access
 After migrating, `migrations` gives `api` its permissions, through the role `rl_api`. They are in the code ([ApplicationDatabaseInitializer](../Infrastructure.Data.SqlServer/ApplicationDatabaseInitializer.cs)), so a new one reaches every database with the next run. To take one away, also add a `REVOKE` there.
 
@@ -150,6 +165,7 @@ Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more log
 | ------ | ----- | ----------- |
 | `--connection <CONNECTION>` | `-c` | Replaces `ConnectionStrings:Sqlite` or `ConnectionStrings:SqlServer`. The connection string of the administrator in the settings is then ignored, because it could be for another server. |
 | `--connection-init <CONNECTION>` | `-ci`  | Replaces `ConnectionStrings:SqlServerInitialization`. To sign in as the same user for everything, give the same connection string twice. |
+| `--target-migration <MIGRATION>` | `-t` | Only [goes back to an earlier migration](#going-back-to-an-earlier-migration), which deletes data. |
 | `--provider <PROVIDER>` | `-p` | The database provider to use. Currently only 2 values are supported `Sqlite` and `SqlServer`. If not set, the `DbProvider` configuration element will be used. |
 
 Any other setting can also be an argument, e.g. `--Databases:Application:Seeding:Enabled false`.
