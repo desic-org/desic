@@ -57,7 +57,7 @@ public sealed class DbContextRegistrationTests : IDisposable
     public void ApplicationDbContext_SqlServerWithoutPassword_Throws()
     {
         // arrange
-        using var scope = CreateScope(("DbProvider", "SqlServer"));
+        using var scope = CreateScope(("DbProvider", "SqlServer"), (PasswordKey, "")); // empty, because the environment can have one (the workflow sets it for all tests)
 
         // act
         var act = () => scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
