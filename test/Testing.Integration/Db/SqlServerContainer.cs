@@ -22,8 +22,7 @@ public sealed class SqlServerContainer(string image = Containers.DefaultImageSql
         Console.WriteLine($"Successfully started SqlServer container created from image: {_image}");
 
         // this is a master (sa) database connection
-        // the time limits are longer than the defaults (15 and 30 seconds), because restoring databases is slow when the tests run in several checkouts at the same time
-        _connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString()) { ConnectTimeout = 60, CommandTimeout = 180 }.ConnectionString;
+        _connectionString = SqlServerOperations.WithLongerTimeLimits(_container.GetConnectionString());
 
         using var connection = GetSqlServerConnection();
         await connection.OpenAsync();

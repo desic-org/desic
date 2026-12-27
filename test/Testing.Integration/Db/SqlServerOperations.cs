@@ -145,6 +145,9 @@ internal static class SqlServerOperations
         await command.ExecuteNonQueryAsync();
     }
 
+    // longer than the defaults (15 and 30 seconds), because creating and restoring databases is slow when the tests run in several checkouts at the same time
+    public static string WithLongerTimeLimits(string connectionString) => new SqlConnectionStringBuilder(connectionString) { ConnectTimeout = 60, CommandTimeout = 180 }.ConnectionString;
+
     private static string? DbValueToString(object? value)
     {
         if (value is null || value == DBNull.Value) return null;

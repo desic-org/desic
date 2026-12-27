@@ -21,7 +21,7 @@ public sealed class SqlServerBasedOnConfig : IAsyncDisposable
         if (!IsContainer)
         {
             Console.WriteLine($"Using database: {DbProvider.SqlServer} (local)");
-            return _options.ConnectionStrings?.SqlServer ?? throw new InvalidOperationException($"Connection string for local {DbProvider.SqlServer} could not be determined");
+            return SqlServerOperations.WithLongerTimeLimits(_options.ConnectionStrings?.SqlServer ?? throw new InvalidOperationException($"Connection string for local {DbProvider.SqlServer} could not be determined"));
         }
         var image = _options.DbProviders?.SqlServer?.ContainerImage ?? Containers.DefaultImageSqlServer;
         Console.WriteLine($"Using database: {DbProvider.SqlServer} (container) {image}");
