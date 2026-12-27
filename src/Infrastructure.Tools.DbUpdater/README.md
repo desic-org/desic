@@ -10,7 +10,7 @@ One run does these parts, in this order:
 | [Give the api access](#access) (only SQL Server) | after every time that it migrates |
 | [Seed](#seeding) | `Databases:Application:Seeding:Enabled` (`true` by default) |
 
-The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again.
+The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again. Only with Sqlite the next run can keep waiting, when the previous one was stopped while migrating: see [Migrating Never Ends](../../migrations.md#sqlite-migrating-never-ends).
 
 It works in every mode of the system, also while the system is read-only or down, since that is when it is usually needed. It never changes the mode.
 
@@ -29,7 +29,7 @@ For `Sqlite` there is only `ConnectionStrings:Sqlite`. For `SqlServer`:
 
 A connection string is used as it is. Only when it has a `User ID` and no password, the password of the setting for that user is added. So a password can be in either one, and a connection string that signs in in another way (e.g. `Integrated Security=true` or a managed identity) needs none.
 
-Pass passwords as environment variables, because others on the same computer can see the arguments of a process. No password is ever logged, not even after an error. For example in production:
+Pass passwords as environment variables, because others on the same computer can see the arguments of a process. No password of SQL Server is ever logged, not even after an error. For example in production:
 
 ```powershell
 docker run --rm `
@@ -120,7 +120,7 @@ dotnet Desic.Infrastructure.Tools.DbUpdater.dll --target-migration <name or id o
 ## Access
 After migrating, `migrations` gives `api` its permissions, through the role `rl_api`. They are in the code ([ApplicationDatabaseInitializer](../Infrastructure.Data.SqlServer/ApplicationDatabaseInitializer.cs)), so a new one reaches every database with the next run. To take one away, also add a `REVOKE` there.
 
-`api` only gets another password when it can't sign in with the one of the settings, because that also stops its open connections. At the end the tool checks that `api` can sign in, and otherwise fails. Without `Databases:Application:SqlServer:Api:Password` the user `api` has to exist, and the log has a warning that this wasn't checked.
+`api` only gets another password when it can't sign in with the one of the settings, because that also stops its open connections. At the end the tool checks that `api` can sign in, and otherwise fails. When someone gave `api` more rights than it needs, e.g. another role, it keeps them, and the log has a warning. Without `Databases:Application:SqlServer:Api:Password` the user `api` has to exist, and the log has a warning that this wasn't checked.
 
 ## Seeding
 This is the process of inserting/updating/deleting specific data in the database that likely needs to be present for the application to function correctly (or in some cases facilitate testing).
@@ -168,4 +168,4 @@ Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more log
 | `--target-migration <MIGRATION>` | `-t` | Only [goes back to an earlier migration](#going-back-to-an-earlier-migration), which deletes data. |
 | `--provider <PROVIDER>` | `-p` | The database provider to use. Currently only 2 values are supported `Sqlite` and `SqlServer`. If not set, the `DbProvider` configuration element will be used. |
 
-Any other setting can also be an argument, e.g. `--Databases:Application:Seeding:Enabled false`.
+Any other setting can also be an argument, e.g. `--Databases:Application:Seeding:Enabled false`. A name without a colon that isn't in this table is an error. A misspelled setting with a colon isn't noticed, so look at the first lines of the log: they say what the run does.

@@ -126,6 +126,32 @@ public class MigrationAndSeedingTests
         roles.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
     }
 
+    [Fact]
+    public async Task SeedAsync_NewerVersionMigratedWhileWaiting_FailsAndRemovesNothing() // the updater looks before it waits for another seeding
+    {
+        // arrange
+        const string newerMigration = "99990101000000_Newer";
+        var newerId = Guid.CreateVersion7();
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        var args = NewArgs(database);
+        await Update(args);
+        var context = factory.CreateDbContext(args);
+        await context.Database.ExecuteSqlAsync($"INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({newerMigration}, '99.0.0')", TestContext.Current.CancellationToken);
+        context.EntityTypes.Add(new EntityType { Id = newerId, Key = "zzzz", Name = "Newer" });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        using var host = ApplicationDbContextFactory.CreateHostBuilder([.. args, $"--{ApplicationDatabaseConfigKeys.SectionSeeding}:Method", "Full"]).Build();
+        await using var scope = host.Services.CreateAsyncScope();
+
+        // act
+        var act = () => scope.ServiceProvider.GetRequiredService<ApplicationDatabaseSeeder>().SeedAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{newerMigration}");
+        (await context.EntityTypes.AnyAsync(x => x.Id == newerId, TestContext.Current.CancellationToken)).Should().BeTrue();
+    }
+
     private static string[] NewArgs(IDatabase database) => ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
 
     // with services of its own each time, like a new run of the DbUpdater

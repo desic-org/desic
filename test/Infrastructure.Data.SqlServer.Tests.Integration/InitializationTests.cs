@@ -305,6 +305,41 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
     }
 
     [Fact]
+    public async Task UpdateAsync_LoginOfMigrationsOwnsDatabase_Succeeds() // e.g. when it created the database itself; it can't get a user then
+    {
+        // arrange
+        await using var database = await NewDatabase(contained: false);
+        await database.Update();
+        await database.AsAdministrator($"DROP USER {Quote(database.Migrations)}; ALTER AUTHORIZATION ON DATABASE::{Quote(database.Name)} TO {Quote(database.Migrations)};");
+        database.PasswordMigrations = "Other]'; password 3";
+
+        // act
+        await database.Update();
+
+        // assert
+        (await database.AsMigrations("SELECT USER_NAME()")).Should().Be("dbo");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateAsync_ApiHasMoreRights_KeepsThemWithWarning(bool contained)
+    {
+        // arrange
+        await using var database = await NewDatabase(contained);
+        var first = await database.Update();
+        await database.AsAdministrator($"ALTER ROLE [db_datareader] ADD MEMBER {Quote(database.Api)}; GRANT CREATE TABLE TO {Quote(database.Api)};");
+
+        // act
+        var second = await database.Update();
+
+        // assert
+        first.Should().NotContain("more rights");
+        second.Should().Contain("has more rights than it needs, and keeps them: db_datareader, CREATE TABLE");
+        (await database.AsApi("SELECT IS_ROLEMEMBER('db_datareader')")).Should().Be(1);
+    }
+
+    [Fact]
     public async Task UpdateAsync_DatabaseExistsButCannotBeOpened_FailsAndCreatesNothing()
     {
         // arrange
@@ -404,6 +439,7 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
                 "--Databases:Application:SqlServer:Api:Password", PasswordApi ?? string.Empty,
                 "--Databases:Application:SqlServer:Api:UserId", Api,
                 "--Databases:Application:SqlServer:Initialization:Contained", $"{_contained}",
+                "--Logging:LogLevel:Microsoft.EntityFrameworkCore", "Trace", // the settings file only has the warnings, and a password could also be in the rest
             ]);
             builder.Logging.ClearProviders().SetMinimumLevel(LogLevel.Trace).AddProvider(new LogProvider(log));
             builder.Services.AddSqlServerInfrastructure(builder.Configuration, ConnectionStringMigrations, administrator ? ConnectionStringAdministrator : null);
@@ -422,6 +458,7 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
             {
                 passwords.Should().AllSatisfy(x => string.Join('\n', log).Should().NotContain(x));
             }
+            if (migrate) log.Should().Contain(x => x.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal));
             return string.Join('\n', log.Where(x => x.StartsWith(typeof(ApplicationDatabaseInitializer).FullName!, StringComparison.Ordinal)));
         }
 

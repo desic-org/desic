@@ -63,6 +63,7 @@ internal static class DatabaseFacadeExtensions
     }
 
     // a transaction that only one seeding can have at a time, another one waits for it; an unknown provider is an error, since two at once could add everything twice
+    // a newer version can have updated the database while this one waited, and then seeding would remove what only that version knows
     internal static async Task<IDbContextTransaction> BeginSeedingTransactionAsync(this DatabaseFacade source, CancellationToken cancellationToken)
     {
         var lockSql = source.ProviderName switch
@@ -80,6 +81,8 @@ internal static class DatabaseFacadeExtensions
         try
         {
             if (lockSql != null) await source.ExecuteSqlRawAsync(lockSql, cancellationToken);
+            var unknown = (await source.GetAppliedMigrationsAsync(cancellationToken)).Except(source.GetMigrations(), StringComparer.OrdinalIgnoreCase).ToList();
+            if (unknown.Count > 0) throw new InvalidOperationException($"Seeding stopped, because another version updated the database at the same time. This version doesn't have these migrations: {string.Join(", ", unknown)}");
             return transaction;
         }
         catch

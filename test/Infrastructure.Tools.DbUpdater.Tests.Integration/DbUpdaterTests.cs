@@ -351,10 +351,13 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
     [InlineData("--connection has no password, and the setting Databases:Application:SqlServer:Migrations:Password is missing", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations")]
     [InlineData("different servers: two and one", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations;Password=password", "-ci", "Server=two;User ID=sa;Password=password")]
     [InlineData("different servers: two and one", "-p", "SqlServer", "--ConnectionStrings:SqlServer", "Server=one;Database=Desic;User ID=migrations;Password=password", "--ConnectionStrings:SqlServerInitialization", "Server=two;User ID=sa;Password=password")]
-    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-t")] // otherwise ignored, and then a normal run would start
+    [InlineData("Argument 5 has no value", "-p", "Sqlite", "-c", "Data Source=:memory:", "-t")] // this one and the next ones were ignored, and then a normal run would start
     [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-t", "")]
     [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "--Target-Migration=")]
-    [InlineData("--target-migration needs", "-p", "Sqlite", "-c", "Data Source=:memory:", "-target-migration", "0")]
+    [InlineData("Argument 5 is not known", "-p", "Sqlite", "-c", "Data Source=:memory:", "-target-migration", "0")]
+    [InlineData("Argument 5 is not known", "-p", "Sqlite", "-c", "Data Source=:memory:", "--target-migratoin", "0")]
+    [InlineData("Argument 5 is not known", "-p", "Sqlite", "-c", "Data Source=:memory:", "0")]
+    [InlineData("Argument 2 is not known", "--provider=Sqlite", "--target=0", "-c", "Data Source=:memory:")]
     [InlineData("the database doesn't exist", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db", "-t", "0")]
     [InlineData("SystemStatus", "-p", "Sqlite", "-c", "Data Source=:memory:", "--SystemStatus:Mode", "Unknown")] // when the host starts
     [InlineData("unable to open database file", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db")] // while updating
@@ -417,6 +420,17 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
             _factories.Add(sqlServer);
             return sqlServer.CreateDbContext(contextArgs);
         }
+    }
+
+    [Fact]
+    public async Task Run_PasswordWithoutQuotes_IsNotInError() // the part after a space is an argument of its own
+    {
+        // act
+        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "SqlServer", "--Databases:Application:SqlServer:Migrations:Password", "first", "--secret");
+
+        // assert
+        exitCode.Should().Be(1);
+        output.Should().Contain("Argument 5 is not known").And.NotContain("secret");
     }
 
     // after a run that seeded, and then removing the labels

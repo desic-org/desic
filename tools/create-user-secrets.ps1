@@ -12,7 +12,8 @@ foreach ($user in "Api", "Initialization", "Migrations") {
         "Kept: $key"
         continue
     }
-    dotnet user-secrets set $key (New-Guid).ToString() --project $project | Out-Null
+    # not as an argument, because others on the same computer can see those
+    @{ $key = (New-Guid).ToString() } | ConvertTo-Json | dotnet user-secrets set --project $project | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The user secret could not be stored: $key" }
     "Created: $key"
 }

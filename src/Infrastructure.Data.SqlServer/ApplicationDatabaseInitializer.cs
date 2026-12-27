@@ -15,6 +15,15 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
     private const int ErrorLoginFailed = 18456;
     private const string RoleApi = "rl_api";
 
+    // other roles of a user, and permissions of its own; with a collation, because in a contained database these two have different ones
+    private const string ExtraRightsSql = $"""
+        SELECT STRING_AGG(CONVERT(nvarchar(max), rights.name), ', ') FROM (
+            SELECT USER_NAME(role_principal_id) COLLATE DATABASE_DEFAULT AS name FROM sys.database_role_members WHERE member_principal_id = DATABASE_PRINCIPAL_ID(@value) AND role_principal_id <> DATABASE_PRINCIPAL_ID('{RoleApi}')
+            UNION ALL
+            SELECT permission_name COLLATE DATABASE_DEFAULT FROM sys.database_permissions WHERE grantee_principal_id = DATABASE_PRINCIPAL_ID(@value) AND permission_name <> 'CONNECT' AND state <> 'D'
+        ) AS rights
+        """;
+
     // what the api may do; new permissions reach every database with the next run, but one that is only removed here stays, so also add a REVOKE
     private static readonly (string Schema, string[] Permissions)[] _apiPermissions =
     [
@@ -85,6 +94,10 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
         {
             throw new InvalidOperationException($"The user '{_apiUserId}' of the api can't sign in with the password of {ConfigKeys.PasswordApi}.{(contained ? string.Empty : $" Only a run with {ConfigKeys.ConnectionStringInitialization} can change it, because the database isn't contained.")}");
         }
+        if (await ScalarAsync(connection, ExtraRightsSql, cancellationToken, _apiUserId) is string rights)
+        {
+            _logger.LogWarning("The user {UserName} of the api has more rights than it needs, and keeps them: {Rights}", _apiUserId, rights);
+        }
         _logger.LogInformation("The api has access to the database as: {UserName}", _apiUserId);
     }
 
@@ -102,11 +115,19 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
         if (SignsInWithPassword(_migrations) && !IsUserOf(administrator, name) && !await IsServerAdministratorAsync(connection, name, cancellationToken))
         {
             if (contained) await CreateOrChangeUserAsync(connection, name, _migrations.Password, cancellationToken);
-            else await CreateOrChangeLoginWithUserAsync(connection, name, _migrations.Password, defaultSchema: null, cancellationToken);
-            await ExecuteAsync(connection, GetMemberSql("db_owner", name), cancellationToken);
+            else await CreateOrChangeLoginAsync(connection, name, _migrations.Password, cancellationToken);
+
+            // the login that owns the database already has all rights there, as dbo, and can't get another user
+            var isOwner = !contained && await ScalarAsync(connection, "SELECT 1 FROM sys.database_principals WHERE name = 'dbo' AND sid = SUSER_SID(@value)", cancellationToken, name) != null;
+            if (!contained && !isOwner) await CreateOrConnectUserAsync(connection, name, defaultSchema: null, cancellationToken);
+            if (!isOwner) await ExecuteAsync(connection, GetMemberSql("db_owner", name), cancellationToken);
         }
 
-        if (!contained && _apiPassword != null) await CreateOrChangeLoginWithUserAsync(connection, _apiUserId, _apiPassword, defaultSchema: ApplicationDbContext.AppSchema, cancellationToken);
+        if (!contained && _apiPassword != null)
+        {
+            await CreateOrChangeLoginAsync(connection, _apiUserId, _apiPassword, cancellationToken);
+            await CreateOrConnectUserAsync(connection, _apiUserId, defaultSchema: ApplicationDbContext.AppSchema, cancellationToken);
+        }
     }
 
     #region Database
@@ -125,7 +146,8 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
         var connection = await OpenAsync(administrator, "master", cancellationToken);
         try
         {
-            if (await ScalarAsync(connection, "SELECT DB_ID(@value)", cancellationToken, name) != null) throw new InvalidOperationException($"The database '{name}' exists, but the administrator can't open it");
+            // not with DB_ID, because in Azure that only knows the current database
+            if (await ScalarAsync(connection, "SELECT database_id FROM sys.databases WHERE name = @value", cancellationToken, name) != null) throw new InvalidOperationException($"The database '{name}' exists, but the administrator can't open it");
             if (await IsAzureSqlDatabaseAsync(connection, cancellationToken)) throw new InvalidOperationException($"The database '{name}' doesn't exist. Create it in Azure first: this tool doesn't, because that costs money and needs choices");
             if (_containedWhenCreated) await EnableContainedUsersAsync(connection, cancellationToken);
             await ExecuteAsync(connection, $"CREATE DATABASE {Name(name)} CONTAINMENT = {(_containedWhenCreated ? "PARTIAL" : "NONE")};", cancellationToken);
@@ -171,7 +193,7 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
         }
     }
 
-    private async Task CreateOrChangeLoginWithUserAsync(SqlConnection connection, string name, string password, string? defaultSchema, CancellationToken cancellationToken)
+    private async Task CreateOrChangeLoginAsync(SqlConnection connection, string name, string password, CancellationToken cancellationToken)
     {
         if (await ScalarAsync(connection, "SELECT SUSER_ID(@value)", cancellationToken, name) == null)
         {
@@ -183,7 +205,10 @@ public sealed class ApplicationDatabaseInitializer(ILogger<ApplicationDatabaseIn
             await ExecuteAsync(connection, $"ALTER LOGIN {Name(name)} WITH PASSWORD = {Text(password)};", cancellationToken);
             _logger.LogWarning("Password changed of login: {UserName}. It belongs to the whole server, so every other database with this user needs the new password too", name);
         }
+    }
 
+    private async Task CreateOrConnectUserAsync(SqlConnection connection, string name, string? defaultSchema, CancellationToken cancellationToken)
+    {
         if (!await UserExistsAsync(connection, name, cancellationToken))
         {
             await ExecuteAsync(connection, $"CREATE USER {Name(name)} FOR LOGIN {Name(name)}{(defaultSchema == null ? string.Empty : $" WITH DEFAULT_SCHEMA = {Name(defaultSchema)}")};", cancellationToken);

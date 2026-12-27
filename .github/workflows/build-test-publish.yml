@@ -93,9 +93,11 @@ jobs:
       if: ${{ !inputs.skip_tests }}
       # the actual password values do not matter as long as they are strong enough to pass database validation checks, so using randomly generated uuids for simplicity
       run: |
-        echo "Databases__Application__SqlServer__Migrations__Password=$(uuidgen)" >> $GITHUB_ENV
-        echo "Databases__Application__SqlServer__Initialization__Password=$(uuidgen)" >> $GITHUB_ENV
-        echo "Databases__Application__SqlServer__Api__Password=$(uuidgen)" >> $GITHUB_ENV
+        for user in Api Initialization Migrations; do
+          password=$(uuidgen)
+          echo "::add-mask::$password" # otherwise the log of every later step shows it
+          echo "Databases__Application__SqlServer__${user}__Password=$password" >> $GITHUB_ENV
+        done
     - name: Test
       if: ${{ !inputs.skip_tests }}
       run: dotnet test --no-build --configuration Release --coverage --coverage-output-format cobertura --coverage-settings code-coverage.runsettings --report-xunit-trx --results-directory "TestResults"
