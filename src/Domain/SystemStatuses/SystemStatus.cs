@@ -8,7 +8,7 @@ namespace Desic.Domain.SystemStatuses;
 // can be saved in every mode, also while the system is down, otherwise nobody could switch back (see SystemModeInterceptor in Infrastructure)
 public class SystemStatus : ModifiableEntity, ISavedWhileReadOnly, IStaticEntityType
 {
-    public static readonly Guid SingleId = new("00000019-0000-0000-0000-000000000001"); // of the only record
+    public static readonly Guid SingleId = new("00000019-0000-8000-8000-000000000001"); // of the only record
 
     public static SystemEntityType ClassEntityType => SystemEntityTypes.SystemStatus;
     public override SystemEntityType SystemEntityType => ClassEntityType;

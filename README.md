@@ -59,8 +59,10 @@ This is a template for a new .net api following recommended/best practices. The 
   - see the [development guide](development.md) for more information
 - The [Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid) datatype is used for all entity identifiers with a sequential (i.e. embedded timestamp) generation method
   - For Sql Server the [generation method](src/Shared/Extensions/GuidExtensions.cs) is essentially the same as EF Core's [SequentialGuidValueGenerator](https://github.com/dotnet/dotnet/blob/main/src/efcore/src/EFCore/ValueGeneration/SequentialGuidValueGenerator.cs)
+    - Note: most of these ids don't have the [variant](https://www.rfc-editor.org/rfc/rfc9562#name-variant-field) of the RFC, the same as with EF Core, so a client that checks it refuses them
   - For all other databases [Guid.CreateVersion7](https://learn.microsoft.com/en-us/dotnet/api/system.guid.createversion7) is used which adheres with [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7)
     - Note: Sql Server does not currently support sorting UUIDv7 correctly
+  - The ids that are fixed in the code (e.g. [SystemEntityTypes](src/Domain/EntityTypes/SystemEntityTypes.cs)) and those of the test data are [UUIDv8](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-8)
 - Development environment [OpenAPI generation](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi) and Swagger UI included with various documented response types and component schemas
 - Extensive common infrastructure for promoting consistency and simplifying implementation ([DRY principle](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself))
   - [Domain.Common](src/Domain/Common)

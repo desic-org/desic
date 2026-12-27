@@ -132,6 +132,8 @@ Entities that can be edited implement `IVersioned` (currently `User`, `Role` and
 
 All entity IDs are `Guid`, generated sequentially. SQL Server uses a custom generator matching EF Core's `SequentialGuidValueGenerator`; other providers use `Guid.CreateVersion7()` (UUIDv7). Generate via `_dbContext.CreateSequentialGuid()` — do not call `Guid.NewGuid()` for entity IDs.
 
+The ids that are fixed in the code (e.g. `SystemEntityTypes`) and those of the test data are UUIDv8, which `SeededIdsTests` checks: their third and fourth group start with an 8 (`00000005-0000-8000-8000-000000000000`). Most ids that are generated for SQL Server don't have the variant of the RFC (9562), the same as with EF Core.
+
 ### Database users (SQL Server only)
 
 The template models three distinct DB principals with different privileges, with their passwords in `Databases:Application:SqlServer:{Api,Initialization,Migrations}:Password`:

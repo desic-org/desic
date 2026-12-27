@@ -34,10 +34,10 @@ namespace Desic.Api.Tests.Functional;
 
 public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper output) : TestWebAppDependencyTests(testDatabase, output, authenticated: false), IClassFixture<SeededAppDatabase>
 {
-    private const string AdministratorRoleUri = "/v1/roles/00000009-0000-0000-0000-000000000001";
+    private const string AdministratorRoleUri = "/v1/roles/00000009-0000-8000-8000-000000000001";
     private const string CountriesUri = "/v1/iso3166-countries";
-    private const string DeletedPersonUri = "/v1/people/00000013-000f-0000-0000-000000000003";
-    private const string DeletedUserUri = "/v1/users/00000005-000f-0000-0000-000000000003";
+    private const string DeletedPersonUri = "/v1/people/00000013-000f-8000-8000-000000000003";
+    private const string DeletedUserUri = "/v1/users/00000005-000f-8000-8000-000000000003";
     private const string UnknownUserUri = "/v1/users/a0000000-0000-0000-0000-000000000001";
     private const string UnknownPersonUri = "/v1/people/a0000000-0000-0000-0000-000000000002";
 
@@ -45,7 +45,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", CountriesUri, Permissions.Countries.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/entity-types", Permissions.EntityTypes.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/people", Permissions.People.Read, HttpStatusCode.OK)]
-    [InlineData("GET", "/v1/people/00000013-000f-0000-0000-000000000001", Permissions.People.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/people/00000013-000f-8000-8000-000000000001", Permissions.People.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/people", Permissions.People.Create, HttpStatusCode.Created)]
     [InlineData("PUT", UnknownPersonUri, Permissions.People.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such person
     [InlineData("PUT", $"{UnknownPersonUri}/contact-details", Permissions.People.Update, HttpStatusCode.NotFound)] // both permissions are needed
@@ -68,7 +68,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/users?RoleId=00000000-0000-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", $"{DeletedUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", $"{UnknownUserUri}?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.NotFound)]
-    [InlineData("GET", "/v1/users/00000005-000f-0000-0000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/users/00000005-000f-8000-8000-000000000001", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("POST", "/v1/users", Permissions.Users.Create, HttpStatusCode.Created)]
     [InlineData("PUT", UnknownUserUri, Permissions.Users.Update, HttpStatusCode.NotFound)] // not found: allowed, but there is no such user
     [InlineData("DELETE", UnknownUserUri, Permissions.Users.Delete, HttpStatusCode.NotFound)]
@@ -77,8 +77,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", $"{UnknownUserUri}/access", Permissions.Users.ReadAccess, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("DELETE", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
-    [InlineData("PUT", $"{UnknownUserUri}/roles/00000009-0000-0000-0000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
-    [InlineData("DELETE", $"{UnknownUserUri}/roles/00000009-0000-0000-0000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
+    [InlineData("PUT", $"{UnknownUserUri}/roles/00000009-0000-8000-8000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
+    [InlineData("DELETE", $"{UnknownUserUri}/roles/00000009-0000-8000-8000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("GET", "/v1/permissions", Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/roles", Permissions.Roles.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/roles?Deleted=include", Permissions.Roles.ReadDeleted, HttpStatusCode.OK)]
@@ -178,8 +178,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", $"{DeletedUserUri}/access")]
     [InlineData("PUT", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
     [InlineData("DELETE", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
-    [InlineData("PUT", $"{DeletedUserUri}/roles/00000009-0000-0000-0000-000000000001")]
-    [InlineData("DELETE", $"{DeletedUserUri}/roles/00000009-0000-0000-0000-000000000001")]
+    [InlineData("PUT", $"{DeletedUserUri}/roles/00000009-0000-8000-8000-000000000001")]
+    [InlineData("DELETE", $"{DeletedUserUri}/roles/00000009-0000-8000-8000-000000000001")]
     [InlineData("PUT", DeletedPersonUri)]
     [InlineData("PUT", $"{DeletedPersonUri}/contact-details")]
     [InlineData("DELETE", DeletedPersonUri)]
@@ -220,7 +220,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
             var update = new FluentHttpRequest(HttpMethod.Put, uri + query).SetJsonContent(new UpdateRole { Name = "changed-after-deletion" }).AddHeader(Headers.Keys.IfMatch, created.Message.Headers.ETag!.ToString());
             (await Send(update)).StatusCode.Should().Be(HttpStatusCode.NotFound, because: query);
         }
-        foreach (var (method, requestUri) in new[] { (HttpMethod.Delete, uri), (HttpMethod.Put, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Delete, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Put, uri.Replace("/v1/", "/v1/users/00000005-000f-0000-0000-000000000001/", StringComparison.Ordinal)) })
+        foreach (var (method, requestUri) in new[] { (HttpMethod.Delete, uri), (HttpMethod.Put, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Delete, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Put, uri.Replace("/v1/", "/v1/users/00000005-000f-8000-8000-000000000001/", StringComparison.Ordinal)) })
         {
             foreach (var query in new[] { "", "?Deleted=include" })
                 (await Send(new FluentHttpRequest(method, requestUri + query))).StatusCode.Should().Be(HttpStatusCode.NotFound, because: $"{method} {requestUri}{query}");

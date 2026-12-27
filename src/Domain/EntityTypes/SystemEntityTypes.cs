@@ -16,26 +16,27 @@ public static class SystemEntityTypes
     // see SystemEntityTypeValidator for validation rules
     // do not change any values for an existing item once it has been added to a non-development database
     // this list should be ordered by Id
+    // the third and the fourth group of an Id start with an 8, the version and the variant of UUIDv8 (RFC 9562): a new one needs both too, because strict clients refuse an id without them
 #pragma warning disable format
-    public static readonly SystemEntityType Unspecified                   = new(Id: new("00000001-0000-0000-0000-000000000000"), Key: "unsp", Name: nameof(Unspecified));
-    public static readonly SystemEntityType EntityType                    = new(Id: new("00000002-0000-0000-0000-000000000000"), Key: "enty", Name: nameof(EntityType));
-    public static readonly SystemEntityType Label                         = new(Id: new("00000003-0000-0000-0000-000000000000"), Key: "labl", Name: nameof(Label));
-    public static readonly SystemEntityType Tag                           = new(Id: new("00000004-0000-0000-0000-000000000000"), Key: "tags", Name: nameof(Tag));
-    public static readonly SystemEntityType User                          = new(Id: new("00000005-0000-0000-0000-000000000000"), Key: "user", Name: nameof(User));
-    public static readonly SystemEntityType Iso3166Country                = new(Id: new("00000006-0000-0000-0000-000000000000"), Key: "ctry", Name: nameof(Iso3166Country));
-    public static readonly SystemEntityType Process                       = new(Id: new("00000007-0000-0000-0000-000000000000"), Key: "proc", Name: nameof(Process));
-    public static readonly SystemEntityType UserIdentity                  = new(Id: new("00000008-0000-0000-0000-000000000000"), Key: "usid", Name: nameof(UserIdentity));
-    public static readonly SystemEntityType Role                          = new(Id: new("00000009-0000-0000-0000-000000000000"), Key: "role", Name: nameof(Role));
-    public static readonly SystemEntityType RolePermission                = new(Id: new("00000010-0000-0000-0000-000000000000"), Key: "rlpm", Name: nameof(RolePermission));
-    public static readonly SystemEntityType UserRole                      = new(Id: new("00000011-0000-0000-0000-000000000000"), Key: "usrl", Name: nameof(UserRole));
-    public static readonly SystemEntityType UserPermission                = new(Id: new("00000012-0000-0000-0000-000000000000"), Key: "uspm", Name: nameof(UserPermission));
-    public static readonly SystemEntityType Person                        = new(Id: new("00000013-0000-0000-0000-000000000000"), Key: "pers", Name: nameof(Person));
-    public static readonly SystemEntityType EmailAddress                  = new(Id: new("00000014-0000-0000-0000-000000000000"), Key: "emad", Name: nameof(EmailAddress));
-    public static readonly SystemEntityType PhoneNumber                   = new(Id: new("00000015-0000-0000-0000-000000000000"), Key: "phon", Name: nameof(PhoneNumber));
-    public static readonly SystemEntityType IanaTimeZone                  = new(Id: new("00000016-0000-0000-0000-000000000000"), Key: "tmzn", Name: nameof(IanaTimeZone));
-    public static readonly SystemEntityType UserAppearance                = new(Id: new("00000017-0000-0000-0000-000000000000"), Key: "usap", Name: nameof(UserAppearance));
-    public static readonly SystemEntityType UserListPreference            = new(Id: new("00000018-0000-0000-0000-000000000000"), Key: "uslp", Name: nameof(UserListPreference));
-    public static readonly SystemEntityType SystemStatus                  = new(Id: new("00000019-0000-0000-0000-000000000000"), Key: "syst", Name: nameof(SystemStatus));
+    public static readonly SystemEntityType Unspecified                   = new(Id: new("00000001-0000-8000-8000-000000000000"), Key: "unsp", Name: nameof(Unspecified));
+    public static readonly SystemEntityType EntityType                    = new(Id: new("00000002-0000-8000-8000-000000000000"), Key: "enty", Name: nameof(EntityType));
+    public static readonly SystemEntityType Label                         = new(Id: new("00000003-0000-8000-8000-000000000000"), Key: "labl", Name: nameof(Label));
+    public static readonly SystemEntityType Tag                           = new(Id: new("00000004-0000-8000-8000-000000000000"), Key: "tags", Name: nameof(Tag));
+    public static readonly SystemEntityType User                          = new(Id: new("00000005-0000-8000-8000-000000000000"), Key: "user", Name: nameof(User));
+    public static readonly SystemEntityType Iso3166Country                = new(Id: new("00000006-0000-8000-8000-000000000000"), Key: "ctry", Name: nameof(Iso3166Country));
+    public static readonly SystemEntityType Process                       = new(Id: new("00000007-0000-8000-8000-000000000000"), Key: "proc", Name: nameof(Process));
+    public static readonly SystemEntityType UserIdentity                  = new(Id: new("00000008-0000-8000-8000-000000000000"), Key: "usid", Name: nameof(UserIdentity));
+    public static readonly SystemEntityType Role                          = new(Id: new("00000009-0000-8000-8000-000000000000"), Key: "role", Name: nameof(Role));
+    public static readonly SystemEntityType RolePermission                = new(Id: new("00000010-0000-8000-8000-000000000000"), Key: "rlpm", Name: nameof(RolePermission));
+    public static readonly SystemEntityType UserRole                      = new(Id: new("00000011-0000-8000-8000-000000000000"), Key: "usrl", Name: nameof(UserRole));
+    public static readonly SystemEntityType UserPermission                = new(Id: new("00000012-0000-8000-8000-000000000000"), Key: "uspm", Name: nameof(UserPermission));
+    public static readonly SystemEntityType Person                        = new(Id: new("00000013-0000-8000-8000-000000000000"), Key: "pers", Name: nameof(Person));
+    public static readonly SystemEntityType EmailAddress                  = new(Id: new("00000014-0000-8000-8000-000000000000"), Key: "emad", Name: nameof(EmailAddress));
+    public static readonly SystemEntityType PhoneNumber                   = new(Id: new("00000015-0000-8000-8000-000000000000"), Key: "phon", Name: nameof(PhoneNumber));
+    public static readonly SystemEntityType IanaTimeZone                  = new(Id: new("00000016-0000-8000-8000-000000000000"), Key: "tmzn", Name: nameof(IanaTimeZone));
+    public static readonly SystemEntityType UserAppearance                = new(Id: new("00000017-0000-8000-8000-000000000000"), Key: "usap", Name: nameof(UserAppearance));
+    public static readonly SystemEntityType UserListPreference            = new(Id: new("00000018-0000-8000-8000-000000000000"), Key: "uslp", Name: nameof(UserListPreference));
+    public static readonly SystemEntityType SystemStatus                  = new(Id: new("00000019-0000-8000-8000-000000000000"), Key: "syst", Name: nameof(SystemStatus));
 #pragma warning restore format
 
     // this should be ordered by Id (i.e. same order as list above)

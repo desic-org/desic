@@ -10,7 +10,7 @@ In [SystemEntityTypes.cs](src/Domain/EntityTypes/SystemEntityTypes.cs) add a sys
 
 ```c#
     // append to the other existing system entity types (where XXX is the next sequential value)
-    public static readonly SystemEntityType Invoice                        = new(Id: new("00000XXX-0000-0000-0000-000000000000"), Key: "invc", Name: nameof(Invoice));
+    public static readonly SystemEntityType Invoice                        = new(Id: new("00000XXX-0000-8000-8000-000000000000"), Key: "invc", Name: nameof(Invoice));
 ```
 
 ```c#

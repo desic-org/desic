@@ -15,7 +15,7 @@ public static class SystemLabels
     // do not change any values for an existing record once it has been added to a non-development database
     // this list should be ordered by Id
     #pragma warning disable format
-    public static readonly SystemLabel System              = new(Id: new("00000003-0000-0000-0000-000000000001"), Name: nameof(System));
+    public static readonly SystemLabel System              = new(Id: new("00000003-0000-8000-8000-000000000001"), Name: nameof(System));
     #pragma warning restore format
 
     internal static IEnumerable<SystemLabel> All()

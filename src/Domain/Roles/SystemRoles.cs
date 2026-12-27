@@ -8,7 +8,7 @@ public static class SystemRoles
     // do not change any values for an existing record once it has been added to a non-development database
 
     // has every permission by definition, so it has no RolePermission records (which would need updating whenever a permission is added)
-    public static readonly SystemRole Administrator = new(Id: new("00000009-0000-0000-0000-000000000001"), Name: nameof(Administrator));
+    public static readonly SystemRole Administrator = new(Id: new("00000009-0000-8000-8000-000000000001"), Name: nameof(Administrator));
 
     public static IEnumerable<SystemRole> All()
     {
