@@ -19,4 +19,11 @@
     <ProjectReference Include="..\..\src\Infrastructure.Data.SqlServer\Infrastructure.Data.SqlServer.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- also copied to the output of the test projects that refer to this one -->
+    <None Update="appsettings.Test.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

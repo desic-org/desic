@@ -4,6 +4,8 @@ Most integration tests require a database provider. The provider is set using th
 - `Sqlite`
 - `SqlServer`
 
+The settings for all test projects are in [appsettings.Test.json](appsettings.Test.json). User secrets and environment variables replace them, e.g. `DbProvider=Sqlite` for one run.
+
 ## Required Tools
 
 [Docker Engine](https://docs.docker.com/engine/install/) or [Docker desktop](https://www.docker.com/products/docker-desktop/)
@@ -13,7 +15,7 @@ Most integration tests require a database provider. The provider is set using th
 Locally running SQL Server such as [LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb) or [SQL Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-downloads)
 - `DbProvider == SqlServer`
 - Used when `DbProviders:SqlServer:UseContainer == false`
-- `ConnectionStrings.SqlServer` must be set properly in `appsettings.Test.json` to connect to the local server's master database
+- `ConnectionStrings.SqlServer` must be set properly in [appsettings.Test.json](appsettings.Test.json) to connect to the local server's master database
 
 ## Seeded Test Databases
 At the very beginning of the test run a database "template" is created (using an [xunit assembly fixture](https://xunit.net/docs/shared-context#assembly-fixture)) which performs the following steps for the application database:
