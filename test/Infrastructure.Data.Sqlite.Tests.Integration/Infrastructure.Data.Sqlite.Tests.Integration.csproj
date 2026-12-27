@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>Desic.Infrastructure.Data.Sqlite.Tests.Integration</RootNamespace>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
-    <UserSecretsId>c121f405-33f5-48cb-b6f5-f4287fc75de8</UserSecretsId>
+    <UserSecretsId>$(SharedUserSecretsId)</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

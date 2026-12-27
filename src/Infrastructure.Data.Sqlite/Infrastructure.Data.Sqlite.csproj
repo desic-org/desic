@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>Desic.Infrastructure.Data.Sqlite</AssemblyName>
     <RootNamespace>Desic.Infrastructure.Data.Sqlite</RootNamespace>
-    <UserSecretsId>c121f405-33f5-48cb-b6f5-f4287fc75de8</UserSecretsId>
+    <UserSecretsId>$(SharedUserSecretsId)</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

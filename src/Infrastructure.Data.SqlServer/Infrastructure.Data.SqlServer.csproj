@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AssemblyName>Desic.Infrastructure.Data.SqlServer</AssemblyName>
     <RootNamespace>Desic.Infrastructure.Data.SqlServer</RootNamespace>
-    <UserSecretsId>c121f405-33f5-48cb-b6f5-f4287fc75de8</UserSecretsId>
+    <UserSecretsId>$(SharedUserSecretsId)</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

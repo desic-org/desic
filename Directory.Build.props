@@ -3,6 +3,8 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- the user secrets that the projects share, except the bff; when you start a solution of your own with this template, replace it with a new id, otherwise both use the same passwords -->
+    <SharedUserSecretsId>c121f405-33f5-48cb-b6f5-f4287fc75de8</SharedUserSecretsId>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 

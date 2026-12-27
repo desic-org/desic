@@ -27,6 +27,8 @@ No secrets are stored in the repository, not even for development.
 ./tools/create-user-secrets.ps1
 ```
 
+The id of these user secrets is `SharedUserSecretsId` in [Directory.Build.props](Directory.Build.props). Replace it with a new one (`New-Guid`) when you start a solution of your own with this template, otherwise both solutions share their secrets.
+
 Passwords that already exist are kept. Use `-Force` to replace them, and then delete the `Desic` database on your local sql server if there is one, since its users still have the previous passwords. Running the DbUpdater creates it again.
 
 ## Running The Application
