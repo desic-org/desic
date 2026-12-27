@@ -1,6 +1,7 @@
 # To Do List
 
 - [ ] Add some entity types requiring joins / navigation properties to determine if there are any significant gaps with the existing infrastructure
+  - [ ] Then also let the list of users be sorted by the name of their person
 - [ ] Verify and enhance openapi documentation
 - [ ] Decide whether the ids that are [generated](src/Shared/Extensions/GuidExtensions.cs) for SQL Server should conform to [UUIDv8](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-8) too, as the fixed ids already do. Strict clients refuse about 75% of them now
   - [ ] It can only change new ids: the ones that are stored by then stay as they are
@@ -31,3 +32,11 @@
   - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)
   - [ ] Decide whether the permissions of a role get the same
 - [ ] Add pages to the frontend for more entities, e.g. processes and labels, which also have no endpoints in the api yet
+- [ ] Upgrade to Aspire 17.0.3 when it is available, and then remove the pin of `YamlDotNet` in [Directory.Packages.props](Directory.Packages.props)
+- [ ] Give [StartupBackgroundService](src/Api/BackgroundServices/StartupBackgroundService.cs) its logger with the constructor, instead of creating a scope only for that
+- [ ] Let other systems call the api with a token of their own, without a user (service-to-service). They need permissions too, so this needs a design first
+- [ ] Erase the personal data of a deleted person for good, also `ProfileHash` of [UserIdentity](src/Domain/UserIdentities/UserIdentity.cs). Deleting only hides it now
+- [ ] Archive or remove old soft deleted records, for every entity type
+- [ ] Give clearer validation messages in the api: "is not in the correct format" doesn't say what is wrong. Only phone numbers have a clear one now
+- [ ] Consider a search for the whole site, in the bar at the top. The api can't search several entity types at once yet
+- [ ] Tell the user when something fails after they opened another page, e.g. "Reset all preferences" or "Delete person" ([useQuestion](src/web/src/shared/items/useQuestion.tsx)). Nothing is shown now
