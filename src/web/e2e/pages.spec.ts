@@ -4,7 +4,7 @@ import { administrator, register, signIn } from './keycloak.ts'
 import { createUser, expect, expectAccessible, test } from './test.ts'
 
 test('an administrator can open every page from the menu, a person and the profile', async ({ page }) => {
-  test.slow() // it checks every page, which takes about as long as a test may take otherwise
+  test.slow() // it checks every page, which takes much longer than the other tests
   await signIn(page, administrator)
   const menu = page.getByRole('navigation', { name: 'Main' })
   await expect(menu).toBeVisible()

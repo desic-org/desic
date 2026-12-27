@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import { processIdFile } from './process-id-file.ts'
+import { processIdFile } from './run.ts'
 
 // playwright ends all processes at once, so aspire couldn't remove its containers anymore; this only stops the AppHost, which makes aspire do that
 export default async function stopApp() {

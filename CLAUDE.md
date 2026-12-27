@@ -33,7 +33,7 @@ npm run build    # tsc -b && vite build
 npm run lint     # eslint (type-aware), and checks that src/api-types.ts and src/api-rules.ts are up to date
 npm run generate # src/api-types.ts and src/api-rules.ts from openapi.json, after changing the api
 npm test         # vitest, all tests once
-npm run test:e2e # playwright, starts the complete application (needs Docker, and the AppHost must not be running)
+npm run test:e2e # playwright, starts the complete application (needs Docker; one run at a time per checkout, and stop an AppHost of this checkout first if C# code changed)
 ```
 
 Running a single test: use `--filter` with the test runner, e.g.
@@ -148,7 +148,7 @@ Test projects follow `<Project>.Tests.{Unit|Integration|Functional}` naming, wit
 
 `Testing.Integration` builds a seeded database **template** once per test project (`SeededAppDatabaseTemplateBasedOnConfig`; initialize → migrate → seed), then derives each test's isolated database from it: Sqlite copies the file; SQL Server restores a backup, on the one server that all tests of a project share (`SqlServerBasedOnConfig`: a container per test project if `UseContainer == true`, otherwise a local server). So a test must not change settings of the server, and a login it creates needs a unique name. Provider is selected by the `DbProvider` config value; Docker is required unless using Sqlite or local SQL Server.
 
-The **frontend** tests (`src/web`, Vitest + Testing Library + MSW in jsdom) are next to the code and not part of `dotnet test`. Find elements by role or label, and state api responses with `server.use` instead of mocking `api.ts` or `useApi.ts` (`src/web/README.md`). The **end-to-end** tests (`src/web/e2e`, Playwright) run against the AppHost with the built frontend (`Frontend:UseBuiltFiles`), real Keycloak and a new Sqlite database; only use them for what the other tests can't verify.
+The **frontend** tests (`src/web`, Vitest + Testing Library + MSW in jsdom) are next to the code and not part of `dotnet test`. Find elements by role or label, and state api responses with `server.use` instead of mocking `api.ts` or `useApi.ts` (`src/web/README.md`). The **end-to-end** tests (`src/web/e2e`, Playwright) run against the AppHost with the built frontend (`Frontend:UseBuiltFiles`), real Keycloak and a new Sqlite database, on free ports, so several checkouts can run them at the same time; only use them for what the other tests can't verify.
 
 ## Working with migrations
 

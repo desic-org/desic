@@ -12,10 +12,10 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
-      "redirectUris": [ "https://localhost:7077/signin-oidc" ],
+      "redirectUris": [ "${DESIC_BFF_ADDRESS}/signin-oidc" ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://localhost:7077/signout-callback-oidc"
+        "post.logout.redirect.uris": "${DESIC_BFF_ADDRESS}/signout-callback-oidc"
       },
       "protocolMappers": [
         {

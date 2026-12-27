@@ -35,7 +35,7 @@ async function giveAccess(page: Page, id: string, roleName: string) {
 }
 
 test('no page is wider than a phone, also with long names, and the lists and contact details show cards', async ({ page }) => {
-  test.slow() // it checks every page, which takes about as long as a test may take otherwise
+  test.slow() // it checks every page, which takes much longer than the other tests
   await page.setViewportSize({ width: 360, height: 720 })
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
@@ -271,7 +271,7 @@ test('no page about roles is wider than a phone, also with a long name', async (
 })
 
 test('no list is wider than a phone with every column, and in a narrow window only the list scrolls', async ({ page }) => {
-  test.slow() // it checks four lists in two widths, which takes about as long as a test may take otherwise
+  test.slow() // it checks four lists in two widths, which takes much longer than the other tests
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   // as if the user chose them; nothing is saved, because the tests share the administrator

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { keycloakPort } from './run.ts'
 
-const address = 'https://localhost:8443'
+const address = `https://localhost:${keycloakPort}`
 const password = process.env.E2E_PASSWORD!
 
 export const administrator = 'developer' // from desic-realm.json, has every permission

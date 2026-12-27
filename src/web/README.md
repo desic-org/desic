@@ -229,7 +229,9 @@ Download the browser once, and again after updating Playwright:
 npx playwright install chromium
 ```
 
-- Stop the AppHost first if it's running, since the tests need the same ports.
+- The tests choose free ports and use their own database (see [run.ts](e2e/run.ts)), so they can run while an AppHost is running, and in several checkouts at the same time. Each run needs about 3.5 GB of memory. Start only one run at a time in the same checkout, since the built frontend and the report have a fixed folder.
+- Stop an AppHost of the same checkout first if you changed C# code after it started. Windows doesn't let the build replace files that are in use, so the application doesn't start, and the tests fail, sometimes only after 5 minutes.
+- Two tests run at the same time (`workers` in [playwright.config.ts](playwright.config.ts)), so that simultaneous runs stay within the time limits.
 - `npm run test:e2e -- --ui` shows each step of the tests, and can run them again without restarting the application.
 - After a failure, `npx playwright show-report` shows what happened, including a trace of every step. The workflow also runs these tests; download its `e2e-report` artifact, extract it and use `npx playwright show-report <folder>`.
 - Import `test` from [test.ts](e2e/test.ts). It also fails a test when the Content-Security-Policy blocks something or the frontend has an unhandled error. Use `expectAccessible` for each new page, and `expectFits` in [narrow.spec.ts](e2e/narrow.spec.ts), which checks that it isn't wider than a phone (with the longest possible values). A list is checked itself too, because it can scroll inside the page.

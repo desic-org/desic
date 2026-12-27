@@ -97,6 +97,13 @@ else
         .WaitFor(webResource);
 }
 
+// the end-to-end tests choose free ports, so that they can run next to another AppHost
+if (builder.Configuration.GetValue<int?>("Bff:Port") is int bffPort)
+{
+    projectResourceApi.WithEndpoint("https", x => x.Port = null).WithEndpoint("http", x => x.Port = null);
+    projectResourceBff.WithEndpoint("https", x => x.Port = bffPort);
+}
+
 builder.AddDevelopmentKeycloak(api: projectResourceApi, bff: projectResourceBff, dbUpdater: projectResourceDbUpdater);
 
 await builder.Build().RunAsync();

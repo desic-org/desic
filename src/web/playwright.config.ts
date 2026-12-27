@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { defineConfig, devices } from '@playwright/test'
+import { bffPort } from './e2e/run.ts'
 
 // for the users and the administrator of keycloak, only used for this run; the processes that run the tests get the same value
 process.env.E2E_PASSWORD ??= randomUUID()
 
-const address = 'https://localhost:7077' // the bff
+const address = `https://localhost:${bffPort}` // the bff
 
 export default defineConfig({
   testDir: './e2e',
   globalTeardown: './e2e/stop-app.ts',
   fullyParallel: true,
+  // so that runs of several checkouts at the same time stay within the limits; more workers hardly make a single run faster
+  workers: 2,
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
