@@ -2,6 +2,7 @@ using Desic.AppHost;
 using Desic.Infrastructure.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using ApplicationDatabaseConfigKeys = Desic.Infrastructure.Data.Providers.ApplicationDatabaseConfigKeys;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -20,21 +21,28 @@ if (dbProvider == DbProviders.SqlServer)
     var passwordInitialization = builder.AddGeneratedSecret("sqlserver-password-sa");
     var passwordMigrations = builder.AddGeneratedSecret("sqlserver-password-migrations");
     database = builder.AddSqlServer("sqlserver-resource", password: passwordInitialization);
+    const string databaseName = "Desic";
 
     callbackArgsDbUpdater = async (c) =>
     {
-        var connectionString = await database.Resource.GetConnectionStringAsync().ConfigureAwait(false) ?? throw new InvalidOperationException("Could not resolve database connection string");
-        var connectionStringDatabase = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "Desic", UserID = string.Empty, Password = string.Empty }.ConnectionString;
-        c.Args.Add($"--ConnectionStrings:SqlServer={connectionStringDatabase}");
+        c.Args.Add($"--{ApplicationDatabaseConfigKeys.SqlServer.ConnectionString}={await GetConnectionString(userId: "migrations", databaseName: databaseName)}");
+        c.Args.Add($"--{ApplicationDatabaseConfigKeys.SqlServer.ConnectionStringInitialization}={await GetConnectionString(userId: "sa")}");
     };
 
     callbackEnvironmentApi = async (c) =>
     {
-        var connectionString = await database.Resource.GetConnectionStringAsync().ConfigureAwait(false) ?? throw new InvalidOperationException("Could not resolve database connection string");
-        var connectionStringDatabase = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "Desic", UserID = string.Empty, Password = string.Empty }.ConnectionString;
-        c.EnvironmentVariables.Add("ConnectionStrings__SqlServer", connectionStringDatabase);
+        c.EnvironmentVariables.Add("ConnectionStrings__SqlServer", await GetConnectionString(userId: "api", databaseName: databaseName));
         c.EnvironmentVariables.Add(ConfigKeys.PasswordApi, passwordApi.Resource);
     };
+
+    // without the password, which is passed as an environment variable of its own
+    async Task<string> GetConnectionString(string userId, string databaseName = "")
+    {
+        var connectionString = await database.Resource.GetConnectionStringAsync().ConfigureAwait(false) ?? throw new InvalidOperationException("Could not resolve database connection string");
+        var connectionStringBuilder = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = databaseName, UserID = userId };
+        connectionStringBuilder.Remove("Password");
+        return connectionStringBuilder.ConnectionString;
+    }
 
     projectResourceDbUpdater
         .WithEnvironment(ConfigKeys.PasswordApi, passwordApi)

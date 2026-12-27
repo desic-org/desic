@@ -134,10 +134,12 @@ All entity IDs are `Guid`, generated sequentially. SQL Server uses a custom gene
 
 ### Database users (SQL Server only)
 
-The template models three distinct DB principals with different privileges, configured under `Databases:Application:SqlServer:{Api,Initialization,Migrations}:ConnectionBehavior:Password`:
+The template models three distinct DB principals with different privileges, with their passwords in `Databases:Application:SqlServer:{Api,Initialization,Migrations}:Password`:
 - **Api** — write only to the app schema, read elsewhere, no DDL.
 - **Migrations** — DDL + DML on the application database.
 - **Initialization** — server-level setup.
+
+The Api and the DbUpdater each have their own `ConnectionStrings:SqlServer`, and only the DbUpdater has `ConnectionStrings:SqlServerInitialization`. A connection string is used as it is; only when it has a user and no password, `GetSqlServerConnectionString` adds the password setting of that user. No error or log may contain a value of a connection string or password, only the name of the setting.
 
 Functional tests authenticate as these restricted users, so privilege regressions surface quickly. Sqlite does not support users/schemas, so this does not apply there.
 

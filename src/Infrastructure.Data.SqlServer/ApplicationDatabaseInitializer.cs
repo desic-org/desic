@@ -18,16 +18,9 @@ public sealed class ApplicationDatabaseInitializer(IConfiguration config, IOptio
     private readonly ILogger<ApplicationDatabaseInitializer> _logger = logger ?? NullLogger<ApplicationDatabaseInitializer>.Instance;
     private readonly InitializeApplicationDatabaseOptions _options = options.Value;
 
-    // databaseName overrides the configured name (InitializeApplicationDatabaseOptions.Name)
-    public async Task InitializeAsync(string connectionString, string? databaseName = null, CancellationToken cancellationToken = default)
+    public async Task InitializeAsync(string connectionString, string databaseName, CancellationToken cancellationToken = default)
     {
-        if (!_options.Enabled ?? false)
-        {
-            _logger.LogInformation("Stopping as database initialization is not enabled");
-            return;
-        }
-
-        _databaseName = databaseName ?? _options.Name ?? throw new InvalidOperationException("Database name is not specified in options or method parameters");
+        _databaseName = databaseName;
 
         using var connection = await GetConnection(connectionString, cancellationToken);
         var serverConnection = new ServerConnection(connection);

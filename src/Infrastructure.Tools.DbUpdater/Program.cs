@@ -4,6 +4,7 @@ using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.Sqlite;
 using Desic.Infrastructure.Data.SqlServer;
 using Desic.Infrastructure.Tools.DbUpdater;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,6 @@ using System.Reflection;
 using ConfigKeys = Desic.Infrastructure.Tools.DbUpdater.ConfigKeys;
 
 const string logCategory = "Desic.Infrastructure.Tools.DbUpdater";
-const string migrationsConnectionStringSentinel = "migrations";
 
 // the exit code is only 0 when everything that was asked for is done
 IHost host;
@@ -86,6 +86,7 @@ static IHost CreateHost(string[] args)
         default:
             throw new NotSupportedException($"Unsupported database provider: {dbProvider}");
     }
+    _ = config.GetConnectionStringInitialization(); // so that a wrong one is an error before anything is changed
     return builder.Build();
 }
 
@@ -94,18 +95,19 @@ static async Task Update(IServiceProvider services, ILogger logger, Cancellation
     logger.LogInformation("Version: {Version}", typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
     var config = services.GetRequiredService<IConfiguration>();
-    var initialize = config.GetValue<string>(ConfigKeys.DbProvider) == DbProviders.SqlServer && config.InitializationEnabled(); // Sqlite has nothing to initialize
+    var connectionStringInitialization = config.GetConnectionStringInitialization();
+    var initialize = connectionStringInitialization != null;
     var migrate = config.MigrationsEnabled();
     var seed = config.SeedingEnabled();
     logger.LogInformation("Initialize: {Initialize}, migrate: {Migrate}, seed: {Seed}", initialize, migrate, seed);
     if (!initialize && !migrate && !seed) throw new InvalidOperationException("Nothing to do, because initializing, migrating and seeding are all turned off");
 
     await using var scope = services.CreateAsyncScope();
-    if (initialize)
+    var connection = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.GetDbConnection();
+    logger.LogInformation("Server: {Server}, database: {Database}", connection.DataSource, connection.Database); // never the connection string, which can have a password
+    if (connectionStringInitialization != null)
     {
-        var connectionString = config.GetConnectionStringInitialization();
-        if (connectionString == migrationsConnectionStringSentinel) connectionString = config.GetConnectionStringMigrations();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>().InitializeAsync(connectionString: connectionString, cancellationToken: cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>().InitializeAsync(connectionString: connectionStringInitialization, databaseName: connection.Database, cancellationToken: cancellationToken);
     }
     if (migrate || seed) await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
 }

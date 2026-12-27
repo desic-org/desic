@@ -6,11 +6,6 @@ namespace Desic.Infrastructure.Data.SqlServer;
 public sealed class InitializeApplicationDatabaseOptions
 {
     public bool? Contained { get; set; }
-    public bool? Enabled { get; set; }
-    [Required]
-    [StringLength(123, MinimumLength = 1)]
-    [RegularExpression("^[a-zA-Z_]{1}[a-zA-Z0-9_\\@\\#\\$]*$")] // start with alphabetic character or '_'; remaining characters can be alphanumeric characters or: '_', '@', '#', '$'
-    public string? Name { get; set; }
     [ValidateEnumeratedItems]
     public List<InitializeApplicationDatabaseRoleOptions>? Roles { get; set; }
     [ValidateEnumeratedItems]

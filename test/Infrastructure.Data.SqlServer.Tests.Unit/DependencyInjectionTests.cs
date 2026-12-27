@@ -11,7 +11,6 @@ namespace Desic.Infrastructure.Data.SqlServer.Tests.Unit;
 
 public class DependencyInjectionTests
 {
-    public const string ConfigKeyInitializationSection = $"{ApplicationDatabaseConfigKeys.Section}:SqlServer:Initialization";
     public const string ConnectionString = "Data Source=none;Integrated Security=True;";
 
     [Theory]
@@ -51,10 +50,7 @@ public class DependencyInjectionTests
 
     private static IConfigurationRoot NewConfiguration(string? connection = null, string? connectionStringsSqlite = null)
     {
-        var dictionary = new Dictionary<string, string?>
-        {
-            { $"{ConfigKeyInitializationSection}:Name", "Desic" } // required for options validation
-        };
+        var dictionary = new Dictionary<string, string?>();
         if (connection != null) dictionary.Add("connection", connection);
         if (connectionStringsSqlite != null) dictionary.Add("ConnectionStrings:SqlServer", connectionStringsSqlite);
         return new ConfigurationBuilder().AddInMemoryCollection(dictionary).Build();

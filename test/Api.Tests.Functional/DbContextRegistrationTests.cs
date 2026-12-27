@@ -14,7 +14,9 @@ namespace Desic.Api.Tests.Functional;
 public sealed class DbContextRegistrationTests : IDisposable
 {
     private const string ConnectionStringSqlite = "Data Source=registration-test.db";
-    private const string ConnectionStringSqlServer = "Server=registration-test;Database=Desic;User ID=replaced;Password=replaced";
+    private const string ConnectionStringSqlServer = "Server=registration-test;Database=Desic;User ID=api";
+
+    private const string PasswordKey = "Databases:Application:SqlServer:Api:Password";
 
     private readonly WebApplicationFactory<Program> _factory = new();
 
@@ -33,11 +35,11 @@ public sealed class DbContextRegistrationTests : IDisposable
     }
 
     [Fact]
-    public void ApplicationDbContext_SqlServer_ConnectsAsApiUser()
+    public void ApplicationDbContext_SqlServer_PasswordOfApiUserAdded()
     {
         // arrange
         const string password = "api-password";
-        using var scope = CreateScope(("DbProvider", "SqlServer"), ("Databases:Application:SqlServer:Api:ConnectionBehavior:Password", password));
+        using var scope = CreateScope(("DbProvider", "SqlServer"), (PasswordKey, password), ("Databases:Application:SqlServer:Migrations:Password", "other"));
 
         // act
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -47,8 +49,21 @@ public sealed class DbContextRegistrationTests : IDisposable
         var connection = new SqlConnectionStringBuilder(context.Database.GetConnectionString());
         connection.DataSource.Should().Be("registration-test");
         connection.InitialCatalog.Should().Be("Desic");
-        connection.UserID.Should().Be("api"); // the restricted database user (appsettings.json)
+        connection.UserID.Should().Be("api");
         connection.Password.Should().Be(password);
+    }
+
+    [Fact]
+    public void ApplicationDbContext_SqlServerWithoutPassword_Throws()
+    {
+        // arrange
+        using var scope = CreateScope(("DbProvider", "SqlServer"));
+
+        // act
+        var act = () => scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        // assert
+        act.Should().Throw<InvalidOperationException>().WithMessage($"*{PasswordKey}*");
     }
 
     [Fact]
@@ -87,7 +102,7 @@ public sealed class DbContextRegistrationTests : IDisposable
     public void ApplicationDbContext_AnyProvider_ModeOfTheSystemCheckedWhenSaving(string dbProvider) // the DbUpdater doesn't, see the DependencyInjectionTests of both providers
     {
         // arrange
-        using var scope = CreateScope(("DbProvider", dbProvider), ("Databases:Application:SqlServer:Api:ConnectionBehavior:Password", "api-password"));
+        using var scope = CreateScope(("DbProvider", dbProvider), (PasswordKey, "api-password"));
 
         // act
         var options = scope.ServiceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>();

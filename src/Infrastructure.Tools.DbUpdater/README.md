@@ -1,17 +1,46 @@
 # Database Updater
 This application can be used to initialize a database and/or apply migrations/seed data to it. It is designed to be run from the command line and can be used in conjunction with a CI/CD pipeline to automate database updates.
 
-One run does these parts, in this order. Each of them can be turned off with a setting:
+One run does these parts, in this order:
 
-| Part | Setting |
-| ---- | ------- |
-| [Initialize](#database-initialization) (only SQL Server) | `Databases:Application:SqlServer:Initialization:Enabled` |
-| [Migrate](#migrations) | `Databases:Application:Migrations:Enabled` |
-| [Seed](#seeding) | `Databases:Application:Seeding:Enabled` |
+| Part | When |
+| ---- | ---- |
+| [Initialize](#database-initialization) (only SQL Server) | the connection string of the administrator is given |
+| [Migrate](#migrations) | `Databases:Application:Migrations:Enabled` (`true` by default) |
+| [Seed](#seeding) | `Databases:Application:Seeding:Enabled` (`true` by default) |
 
 The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again.
 
 It works in every mode of the system, also while the system is read-only or down, since that is when it is usually needed. It never changes the mode.
+
+## Connections
+For `Sqlite` there is only `ConnectionStrings:Sqlite`. For `SqlServer`:
+
+| Setting | For |
+| ------- | --- |
+| `ConnectionStrings:SqlServer` | migrating and seeding, as the user `migrations`. It also has the name of the database (`Database`). |
+| `ConnectionStrings:SqlServerInitialization` | initializing, as an administrator of the server. Optional: without it the database and its users must already exist. It must have the same server, and needs no database. |
+| `Databases:Application:SqlServer:Api:Password` | the password that the user `api` gets, which the [Api](../Api/README.md) signs in with |
+| `Databases:Application:SqlServer:Migrations:Password` | the password of the user `migrations` |
+| `Databases:Application:SqlServer:Initialization:Password` | the password of the administrator |
+
+A connection string is used as it is. Only when it has a `User ID` and no password, the password of the setting for that user is added. So a password can be in either one, and a connection string that signs in in another way (e.g. `Integrated Security=true` or a managed identity) needs none.
+
+Pass passwords as environment variables, because others on the same computer can see the arguments of a process. No password is ever logged, not even after an error. For example in production:
+
+```powershell
+docker run --rm `
+  -e ConnectionStrings__SqlServer="Server=db.example.com;Database=Desic;User ID=migrations" `
+  -e ConnectionStrings__SqlServerInitialization="Server=db.example.com;User ID=sa" `
+  -e Databases__Application__SqlServer__Api__Password `
+  -e Databases__Application__SqlServer__Migrations__Password `
+  -e Databases__Application__SqlServer__Initialization__Password `
+  <image>
+```
+
+An environment variable without a value here is copied from the one with the same name. Once the database exists, leave out the two of the administrator.
+
+In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../development.md#secrets).
 
 ## Database Initialization
 This is the process of creating a new database and/or performing any initial configuration to it such as creating schemas, roles, and users (see [sqlserver.appsettings.json](../Infrastructure.Data.SqlServer/sqlserver.appsettings.json)). This is typically done when setting up a new environment for the first time. Note that this may (and currently does) include creating a migrations database user specifically for applying migrations to it. So this step, if performed, occurs before applying any migrations.
@@ -36,10 +65,10 @@ When an entity type is removed from the code while records still refer to it, se
 
 When seeding fails, everything that it changed is undone, except the entity types and labels. The table `Processes` then has a record with the date and the error (`FailedOn` and `Message`). Only one run can seed a database at a time, and another one waits for it.
 
-To only seed, turn off the other parts. The database must already have all migrations of this version, otherwise it is an error:
+To only seed, turn off migrating, and don't give the connection string of the administrator. The database must already have all migrations of this version, otherwise it is an error:
 
 ```powershell
-dotnet Desic.Infrastructure.Tools.DbUpdater.dll --Databases:Application:SqlServer:Initialization:Enabled false --Databases:Application:Migrations:Enabled false
+dotnet Desic.Infrastructure.Tools.DbUpdater.dll --Databases:Application:Migrations:Enabled false
 ```
 
 ### First administrator
@@ -66,6 +95,8 @@ Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more log
 ## Command line arguments
 | Option | Short | Description |
 | ------ | ----- | ----------- |
-| `--connection-init <CONNECTION>` | `-ci`  | The **exact** connection string for database initialization. The word `migrations` (case-sensitive) can be used for `<CONNECTION>` to use the same connection string as migrations (i.e. `-c`). No alterations to this connection string will be performed. If initialization is enabled and this is not provided, the connection string will be created from configuration with potential alterations such as substituting a userid or password. |
-| `--connection <CONNECTION>` | `-c` | The **exact** connection string for applying migrations. No alterations to this connection string will be performed. If migrations are enabled and this is not provided, the connection string will be read from configuration for the selected provider: `ConnectionStrings:Sqlite` as is for `Sqlite`, or created from configuration with potential alterations such as substituting a userid or password for `SqlServer`. |
+| `--connection <CONNECTION>` | `-c` | Replaces `ConnectionStrings:Sqlite` or `ConnectionStrings:SqlServer`. The connection string of the administrator in the settings is then ignored, because it could be for another server. |
+| `--connection-init <CONNECTION>` | `-ci`  | Replaces `ConnectionStrings:SqlServerInitialization`. To sign in as the same user for everything, give the same connection string twice. |
 | `--provider <PROVIDER>` | `-p` | The database provider to use. Currently only 2 values are supported `Sqlite` and `SqlServer`. If not set, the `DbProvider` configuration element will be used. |
+
+Any other setting can also be an argument, e.g. `--Databases:Application:Seeding:Enabled false`.

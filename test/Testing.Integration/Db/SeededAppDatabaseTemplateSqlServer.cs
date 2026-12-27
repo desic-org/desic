@@ -41,11 +41,8 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
 
     public async ValueTask InitializeAsync()
     {
-        // without the user and password for the initialization, otherwise a wrong setting could make the tests use a user with permission for everything
-        var connectionStringDatabase = new SqlConnectionStringBuilder(_connectionStringInitialization) { InitialCatalog = _databaseName, IntegratedSecurity = false, UserID = string.Empty, Password = string.Empty }.ConnectionString;
-
-        var hostBuilder = ApplicationDbContextFactory.CreateHostBuilder(["--ConnectionStrings:SqlServer", connectionStringDatabase, "--environment", Constants.TestEnvironmentName]);
-        _connectionStringMigrations = hostBuilder.Configuration.GetSqlServerConnectionString(ConnectionStringType.Migrations);
+        var hostBuilder = ApplicationDbContextFactory.CreateHostBuilder(["--environment", Constants.TestEnvironmentName]);
+        _connectionStringMigrations = GetConnectionString(hostBuilder.Configuration, userId: "migrations", ConnectionStringType.Migrations);
         hostBuilder.Services.AddSqlServerInfrastructure(hostBuilder.Configuration, _connectionStringMigrations); // re-add with migrations connection string
         using var host = hostBuilder.Build();
         using var scope = host.Services.CreateScope();
@@ -61,8 +58,7 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
         Console.WriteLine($"Successfully migrated and seeded database: {_databaseName}");
 
         // ensure can connect to the database as the api user
-        var hostConfiguration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-        _connectionStringApi = hostConfiguration.GetSqlServerConnectionString(ConnectionStringType.Api);
+        _connectionStringApi = GetConnectionString(hostBuilder.Configuration, userId: "api", ConnectionStringType.Api);
         using var connection = new SqlConnection(_connectionStringApi);
         await connection.OpenAsync();
         await connection.CloseAsync();
@@ -73,6 +69,10 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
         _databaseBackupFilePath = databaseBackupFilePath;
         Console.WriteLine($"Successfully backed up database: {_databaseBackupFilePath}");
     }
+
+    // never with the password of the initialization, otherwise the tests could use a user with permission for everything
+    private string GetConnectionString(IConfiguration config, string userId, ConnectionStringType type)
+        => config.AddSqlServerPassword(new SqlConnectionStringBuilder(_connectionStringInitialization) { InitialCatalog = _databaseName, IntegratedSecurity = false, UserID = userId, Password = string.Empty }.ConnectionString, type, name: $"for the user {userId}");
 
     public async ValueTask DisposeAsync()
     {

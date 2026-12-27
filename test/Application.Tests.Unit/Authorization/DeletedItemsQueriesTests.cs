@@ -74,6 +74,7 @@ public class DeletedItemsQueriesTests
             ["Application/Users/List/ListUsersRequestHandler.cs"] = 2, // the user and their person
             ["Application/Users/Register/RegisterUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Update/UpdateUserRequestHandler.cs"] = 1, // only whether a username exists
+            ["Infrastructure.Tools.DbUpdater/Program.cs"] = 1, // no query, only the names of the server and the database
             ["Infrastructure/Data/UserRoles/AdministratorSeeder.cs"] = 2, // a login of a deleted user is refused, and whether a username exists
             // other seeding, which has to know every record that exists
             ["Infrastructure.Data.TestData/Users/TestUsersSeeder.cs"] = 2,

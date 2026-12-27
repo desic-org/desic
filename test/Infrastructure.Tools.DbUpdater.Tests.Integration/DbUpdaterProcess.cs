@@ -18,6 +18,10 @@ internal static class DbUpdaterProcess
             WorkingDirectory = Path.GetTempPath(), // not the folder of the tool, which has to find its settings files itself
         };
         startInfo.Environment["DOTNET_ENVIRONMENT"] = "Production"; // no development settings or user secrets
+        foreach (var name in startInfo.Environment.Keys.Where(x => x.StartsWith("ConnectionStrings__", StringComparison.OrdinalIgnoreCase) || x.EndsWith("__Password", StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            startInfo.Environment.Remove(name); // the workflow sets the passwords for the other tests
+        }
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(_timeout);

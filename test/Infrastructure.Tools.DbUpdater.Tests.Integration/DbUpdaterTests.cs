@@ -191,15 +191,14 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         var connectionStringMaster = new SqlConnectionStringBuilder(database.GetConnectionString()) { InitialCatalog = "master" }.ConnectionString;
         await DropDatabase(connectionStringMaster, database.DatabaseName); // the tool should create it
         // the migrations and api users are created by the tool and then used to connect
-        var connectionString = new SqlConnectionStringBuilder(database.GetConnectionString()) { IntegratedSecurity = false, UserID = string.Empty, Password = string.Empty }.ConnectionString;
+        var connectionString = new SqlConnectionStringBuilder(database.GetConnectionString()) { IntegratedSecurity = false, UserID = "migrations", Password = string.Empty }.ConnectionString;
         string[] args =
         [
             "-p", "SqlServer",
             "-ci", connectionStringMaster,
             "--ConnectionStrings:SqlServer", connectionString,
-            "--Databases:Application:SqlServer:Initialization:Name", database.DatabaseName,
-            "--Databases:Application:SqlServer:Api:ConnectionBehavior:Password", apiPassword,
-            "--Databases:Application:SqlServer:Migrations:ConnectionBehavior:Password", "IntegrationTesting!2",
+            "--Databases:Application:SqlServer:Api:Password", apiPassword,
+            "--Databases:Application:SqlServer:Migrations:Password", "IntegrationTesting!2",
         ];
 
         // act
@@ -223,6 +222,17 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         // assert
         exitCode.Should().Be(1);
         output.Should().Contain("Nothing to do");
+    }
+
+    [Fact]
+    public async Task Run_OnlyConnectionOfMigrationsAsArgument_AdministratorOfSettingsIgnored() // it can be the one of another server
+    {
+        // act
+        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations;Password=password", "--ConnectionStrings:SqlServerInitialization", "Server=two;User ID=sa;Password=password", MigrationsEnabledKey, "false", SeedingEnabledKey, "false");
+
+        // assert
+        exitCode.Should().Be(1);
+        output.Should().Contain("Initialize: False").And.Contain("Nothing to do");
     }
 
     [Fact]
@@ -252,6 +262,12 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
 
     [Theory]
     [InlineData("Unsupported database provider: Unsupported", "-p", "Unsupported", "-c", "unused")] // before there is a host
+    [InlineData("The connection string ConnectionStrings:SqlServer is missing", "-p", "SqlServer")]
+    [InlineData("--connection-init is only for SqlServer", "-p", "Sqlite", "-c", "Data Source=:memory:", "-ci", "Server=one")]
+    [InlineData("has no Database", "-p", "SqlServer", "-c", "Server=one;User ID=migrations;Password=password")]
+    [InlineData("--connection has no password, and the setting Databases:Application:SqlServer:Migrations:Password is missing", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations")]
+    [InlineData("different servers: two and one", "-p", "SqlServer", "-c", "Server=one;Database=Desic;User ID=migrations;Password=password", "-ci", "Server=two;User ID=sa;Password=password")]
+    [InlineData("different servers: two and one", "-p", "SqlServer", "--ConnectionStrings:SqlServer", "Server=one;Database=Desic;User ID=migrations;Password=password", "--ConnectionStrings:SqlServerInitialization", "Server=two;User ID=sa;Password=password")]
     [InlineData("SystemStatus", "-p", "Sqlite", "-c", "Data Source=:memory:", "--SystemStatus:Mode", "Unknown")] // when the host starts
     [InlineData("unable to open database file", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db")] // while updating
     public async Task Run_Error_FailsAndLogsItOnce(string message, params string[] args)

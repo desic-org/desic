@@ -23,7 +23,7 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         void registerServices(IServiceCollection services, IConfiguration config)
         {
             services.AddSqlServerInfrastructure(config: config, connectionString: database.GetConnectionString());
-            services.Configure<InitializeApplicationDatabaseOptions>(options => ConfigureOptions(options, databaseName: database.DatabaseName));
+            services.Configure<InitializeApplicationDatabaseOptions>(ConfigureOptions);
         }
         await host.InitializeAsync(new TestHostInitializationSettings { RegisterServices = registerServices });
         var initializer = host.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>();
@@ -85,11 +85,11 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         var options = new InitializeApplicationDatabaseOptions();
-        ConfigureOptions(options, databaseName: database.DatabaseName);
+        ConfigureOptions(options);
         options.SkipIfDbExists = true;
 
         // act
-        await NewInitializer(options).InitializeAsync(connectionString: database.GetConnectionString(), cancellationToken: TestContext.Current.CancellationToken);
+        await NewInitializer(options).InitializeAsync(connectionString: database.GetConnectionString(), databaseName: database.DatabaseName, cancellationToken: TestContext.Current.CancellationToken);
 
         // assert
         (await ExecuteScalar(database.GetConnectionString(), $"SELECT COUNT(*) FROM sys.schemas WHERE [name] = '{Schema}'")).Should().Be(0);
@@ -103,10 +103,10 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         await using var database = new EmptyDatabaseSqlServerBasedOnConfig(_sqlServer);
         await database.InitializeAsync();
         var connectionString = new SqlConnectionStringBuilder(database.GetConnectionString()) { UserID = "does_not_exist", Password = UserAllDmlPassword, IntegratedSecurity = false }.ConnectionString;
-        var initializer = NewInitializer(new InitializeApplicationDatabaseOptions { Name = database.DatabaseName });
+        var initializer = NewInitializer(new InitializeApplicationDatabaseOptions());
 
         // act
-        var act = () => initializer.InitializeAsync(connectionString: connectionString, cancellationToken: TestContext.Current.CancellationToken);
+        var act = () => initializer.InitializeAsync(connectionString: connectionString, databaseName: database.DatabaseName, cancellationToken: TestContext.Current.CancellationToken);
 
         // assert
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Cannot connect to the database server*");
@@ -123,7 +123,6 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         var options = new InitializeApplicationDatabaseOptions
         {
             Contained = false,
-            Name = database.DatabaseName,
             Roles = [new InitializeApplicationDatabaseRoleOptions { Name = "rl_select", Grants = [new InitializeApplicationDatabaseRoleGrantOptions { Schema = Schema, Permissions = ["SELECT"] }] }],
             Schemas = [new InitializeApplicationDatabaseSchemaOptions { Name = Schema }],
             Users = new InitializeApplicationDatabaseUsersOptions
@@ -136,8 +135,8 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         try
         {
             // act
-            await initializer.InitializeAsync(connectionString: database.GetConnectionString(), cancellationToken: TestContext.Current.CancellationToken);
-            await initializer.InitializeAsync(connectionString: database.GetConnectionString(), cancellationToken: TestContext.Current.CancellationToken); // everything already exists
+            await initializer.InitializeAsync(connectionString: database.GetConnectionString(), databaseName: database.DatabaseName, cancellationToken: TestContext.Current.CancellationToken);
+            await initializer.InitializeAsync(connectionString: database.GetConnectionString(), databaseName: database.DatabaseName, cancellationToken: TestContext.Current.CancellationToken); // everything already exists
 
             // assert
             // no initial catalog: only a server login can connect this way (a contained database user can't) and it ends up in its default database
@@ -235,11 +234,9 @@ public class InitializationTests(SqlServerBasedOnConfig sqlServer)
         await command.ExecuteNonQueryAsync();
     }
 
-    private static void ConfigureOptions(InitializeApplicationDatabaseOptions options, string databaseName)
+    private static void ConfigureOptions(InitializeApplicationDatabaseOptions options)
     {
         options.Contained = true;
-        options.Enabled = true;
-        options.Name = databaseName;
         options.Roles =
         [
             new InitializeApplicationDatabaseRoleOptions
