@@ -15,7 +15,7 @@ internal static class DbUpdaterProcess
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
-            WorkingDirectory = Path.GetDirectoryName(_path), // appsettings.json is read from the current directory
+            WorkingDirectory = Path.GetTempPath(), // not the folder of the tool, which has to find its settings files itself
         };
         startInfo.Environment["DOTNET_ENVIRONMENT"] = "Production"; // no development settings or user secrets
 

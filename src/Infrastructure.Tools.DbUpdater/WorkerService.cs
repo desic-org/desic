@@ -50,6 +50,13 @@ public class WorkerService(IConfiguration config, IHostApplicationLifetime hostA
         {
             using var scope = _serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var exitCode = await CheckUnknownMigrations(context, stoppingToken);
+            if (exitCode.HasValue)
+            {
+                StopApplication(exitCode: exitCode);
+                return;
+            }
+
             try
             {
                 await context.Database.MigrateAsync(stoppingToken);
@@ -80,6 +87,24 @@ public class WorkerService(IConfiguration config, IHostApplicationLifetime hostA
     {
         Environment.ExitCode = _exitCode.GetValueOrDefault(-1);
         return base.StopAsync(cancellationToken);
+    }
+
+    // the exit code when the database belongs to another version of this tool, which then must not change anything: seeding would remove what it doesn't know
+    private async Task<int?> CheckUnknownMigrations(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        var known = context.Database.GetMigrations().ToList();
+        var applied = (await context.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
+        var unknown = applied.Except(known, StringComparer.OrdinalIgnoreCase).ToList();
+        if (unknown.Count == 0) return null;
+
+        var missing = known.Except(applied, StringComparer.OrdinalIgnoreCase).ToList();
+        if (missing.Count == 0)
+        {
+            _logger.LogWarning("Nothing was changed, because the database is newer than this version, which doesn't have these migrations: {UnknownMigrations}", string.Join(", ", unknown));
+            return 0;
+        }
+        _logger.LogError("Nothing was changed, because the database belongs to a different version: it has migrations that this version doesn't have ({UnknownMigrations}), and lacks others that this version does have ({MissingMigrations})", string.Join(", ", unknown), string.Join(", ", missing));
+        return 1;
     }
 
     private void StopApplication(int? exitCode = null)

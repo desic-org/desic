@@ -30,7 +30,84 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         first.ExitCode.Should().Be(0, because: first.Output);
         second.ExitCode.Should().Be(0, because: second.Output);
         using var factory = new Data.Sqlite.ApplicationDbContextFactory();
-        await AssertMigratedAndSeeded(factory.CreateDbContext(["--connection", database.GetConnectionString()]));
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
+        await AssertMigratedAndSeeded(context);
+        first.Output.Should().Contain($"Applying migration '{context.Database.GetMigrations().First()}'");
+    }
+
+    [Fact]
+    public async Task Run_ReferenceDataMissing_IsAddedToExistingDatabase()
+    {
+        // arrange
+        const string alpha2 = "nl";
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString()];
+        var first = await DbUpdaterProcess.Run(args);
+        first.ExitCode.Should().Be(0, because: first.Output);
+        using var factory = new Data.Sqlite.ApplicationDbContextFactory();
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
+        await context.Labels.Where(x => x.Id == SystemLabels.System.Id).ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await context.IanaTimeZones.Where(x => x.Name == "Europe/Amsterdam").ExecuteDeleteAsync(TestContext.Current.CancellationToken); // refers to the country
+        (await context.Iso3166Countries.Where(x => x.Alpha2 == alpha2).ExecuteDeleteAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+
+        // act
+        var second = await DbUpdaterProcess.Run(args);
+
+        // assert
+        second.ExitCode.Should().Be(0, because: second.Output);
+        (await context.Labels.AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        var country = await context.Iso3166Countries.SingleAsync(x => x.Alpha2 == alpha2, TestContext.Current.CancellationToken);
+        (await context.IanaTimeZones.AnyAsync(x => x.CountryId == country.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Run_DatabaseIsNewer_SucceedsWithWarningAndChangesNothing()
+    {
+        // arrange
+        const string newerMigration = "99990101000000_Newer";
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString()];
+        var first = await DbUpdaterProcess.Run(args);
+        first.ExitCode.Should().Be(0, because: first.Output);
+        using var factory = new Data.Sqlite.ApplicationDbContextFactory();
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
+        await context.Database.ExecuteSqlAsync($"INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({newerMigration}, '99.0.0')", TestContext.Current.CancellationToken);
+        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var (exitCode, output) = await DbUpdaterProcess.Run(args);
+
+        // assert
+        exitCode.Should().Be(0, because: output);
+        output.Should().Contain("warn:").And.Contain($"newer than this version, which doesn't have these migrations: {newerMigration}");
+        await AssertNotSeededAgain(context);
+    }
+
+    [Fact]
+    public async Task Run_DatabaseHasOtherMigrations_FailsAndChangesNothing() // e.g. a local database after the first migration was created again
+    {
+        // arrange
+        const string otherMigration = "20200101000000_Initial";
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString()];
+        var first = await DbUpdaterProcess.Run(args);
+        first.ExitCode.Should().Be(0, because: first.Output);
+        using var factory = new Data.Sqlite.ApplicationDbContextFactory();
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
+        var migration = context.Database.GetMigrations().First();
+        await context.Database.ExecuteSqlAsync($"UPDATE __EFMigrationsHistory SET MigrationId = {otherMigration} WHERE MigrationId = {migration}", TestContext.Current.CancellationToken);
+        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var (exitCode, output) = await DbUpdaterProcess.Run(args);
+
+        // assert
+        exitCode.Should().Be(1);
+        output.Should().Contain("fail:").And.Contain($"({otherMigration})").And.Contain($"({migration})");
+        await AssertNotSeededAgain(context);
     }
 
     [Fact]
@@ -169,6 +246,13 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         // assert
         exitCode.Should().NotBe(0);
         output.Should().Contain("unable to open database file");
+    }
+
+    // after a run that seeded, and then removing the labels
+    private static async Task AssertNotSeededAgain(ApplicationDbContext context)
+    {
+        (await context.Labels.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Processes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     private static async Task AssertMigratedAndSeeded(ApplicationDbContext context)

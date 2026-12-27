@@ -15,7 +15,8 @@ About once a year a name is added or changed.
 1. Replace `zone.tab` with the latest one, without changing it.
 2. Update the version above. It is in <https://data.iana.org/time-zones/tzdb/version>.
 3. Run the tests and change the expected count. They also check that every country code is a seeded country.
-4. Seed existing databases with the method `Full` (`Databases:Application:Seeding:IanaTimeZones:Method`). The default, `Fast`, skips a table that already has records.
+
+Existing databases get the new list with the next run of the [DbUpdater](../../../Infrastructure.Tools.DbUpdater/README.md#seeding).
 
 A time zone that is no longer in the file is soft deleted: nobody can choose it anymore, but people who have it keep it.
 

@@ -7,10 +7,22 @@ It works in every mode of the system, also while the system is read-only or down
 This is the process of creating a new database and/or performing any initial configuration to it such as creating schemas, roles, and users (see [sqlserver.appsettings.json](../Infrastructure.Data.SqlServer/sqlserver.appsettings.json)). This is typically done when setting up a new environment for the first time. Note that this may (and currently does) include creating a migrations database user specifically for applying migrations to it. So this step, if performed, occurs before applying any migrations.
 
 ## Migrations
-This is the process of applying changes to an existing database. Migrations are typically used to evolve the database over time as the application requirements change. This can include things such as adding/modifying/removing tables, columns, indexes, and constraints.
+This is the process of applying changes to an existing database. Migrations are typically used to evolve the database over time as the application requirements change. This can include things such as adding/modifying/removing tables, columns, indexes, and constraints. The log has the name of each migration that was applied.
+
+### Database of another version
+Nothing is migrated or seeded when the database has a migration that this version doesn't know, because it would remove reference data that only the other version knows:
+
+- **The database is newer:** it also has every migration that this version knows. The log has a warning, and the exit code is 0, so an older version of the application can still be deployed.
+- **The database is different:** it also lacks a migration that this version knows, e.g. a local database after the migration `Initial` was created again. This is an error. Delete the database if it is only a local one.
 
 ## Seeding
 This is the process of inserting/updating/deleting specific data in the database that likely needs to be present for the application to function correctly (or in some cases facilitate testing).
+
+Every run compares the reference data to the one of this version: it adds what is missing, corrects what is different, and removes what no longer exists. `Databases:Application:Seeding:Method` decides this, and is `Full` in [appsettings.json](appsettings.json). With `Fast` a table that already has records is skipped.
+
+An older version with the same migrations therefore puts back its own reference data, e.g. an older list of time zones. The next run of the newer version corrects that.
+
+When an entity type is removed from the code while records still refer to it, seeding fails with an error of the database. A migration has to remove or change those records first.
 
 ### First administrator
 Permissions are given by administrators, so the first one has to come from configuration: the issuer and subject of their login (as in its access token), and a username.
