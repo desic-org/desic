@@ -20,6 +20,8 @@ The frontend stores nothing in the browser itself, except the names of the theme
 
 Browsers don't store responses of `/api/...` (`Cache-Control: no-store`), since they can contain personal data. An endpoint of the api can allow it by sending its own `Cache-Control` header, e.g. `private, max-age=3600` for data that rarely changes.
 
+The scripts and styles of the built frontend (`/assets`) are compressed with gzip, which makes them less than a third of the size. Responses of `/api/...` are never compressed, because the size of a compressed response can reveal secrets in it (see [BREACH](https://breachattack.com)). The BFF also removes `Accept-Encoding` from the requests it forwards to the api, so that the api doesn't compress them either.
+
 ## Configuration
 
 | Setting                                              | Value                                                                                                   |
@@ -43,6 +45,7 @@ In development the AppHost sets these, using [Keycloak](../../development.md#key
 - The [Dockerfile](Dockerfile) creates an image with the same content. Build it from the top-level solution directory with `docker build -f src/Bff/Dockerfile -t desic-bff .`. It listens on http port 8080 and has to run behind a reverse proxy that handles https.
 - The cookie is encrypted with [Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview) keys. Store them encrypted and shared between all instances, otherwise users are signed out by a restart or when another instance handles their request. In the container they are in `/home/app/.aspnet/DataProtection-Keys`: mount a volume there, shared by all instances and writable for the `app` user (id 1654). The files are not encrypted, and anyone who can read them can decrypt and forge the cookies, so restrict access to the volume.
 - Behind a reverse proxy that handles https, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` and `HttpsRedirection:Enabled` to `false`, so the redirect URLs are correct (the container already does). The proxy has to send `X-Forwarded-Proto` and keep the original `Host` header.
+- Anything that compresses responses in front of the BFF, or between the BFF and the api (e.g. a reverse proxy, IIS or Azure App Service), has to leave out the responses of the api. They must never be compressed, see above.
 - Requests are not rate limited. The gateway or reverse proxy in front has to do that, see [rate limiting](../Api/README.md#rate-limiting).
 - Outside of development, browsers are told to only use https for this host for the next 30 days (HSTS). This can be changed with `AddHsts`.
 - Instances don't know about each other's token renewals. If the identity provider only accepts each refresh token once, send a user's requests to the same instance (sticky sessions).

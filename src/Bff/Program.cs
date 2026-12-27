@@ -9,6 +9,7 @@ builder.AddServiceDefaults();
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpForwarder();
 builder.Services.AddBffAuthentication();
+builder.Services.AddFrontendCompression();
 
 var app = builder.Build();
 

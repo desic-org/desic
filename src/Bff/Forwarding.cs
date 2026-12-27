@@ -19,6 +19,7 @@ internal static class Forwarding
         {
             context.AddPathRemovePrefix(Paths.Api);
             context.AddRequestHeaderRemove(HeaderNames.Cookie);
+            context.AddRequestHeaderRemove(HeaderNames.AcceptEncoding); // so that the api doesn't compress its answers either, see Frontend
             context.AddRequestTransform(async transform =>
             {
                 var accessToken = await transform.HttpContext.GetTokenAsync(AccessTokenRenewal.AccessTokenName);

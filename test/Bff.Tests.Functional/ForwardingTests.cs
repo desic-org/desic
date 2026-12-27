@@ -26,6 +26,7 @@ public class ForwardingTests : BffTests
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/1?x=1");
         request.Headers.Add("Authorization", "Bearer from-the-browser");
         request.Headers.Add("If-Match", "\"version\"");
+        request.Headers.Add("Accept-Encoding", "br");
 
         // act
         var response = await Client.SendAsync(request, CancellationToken);
@@ -37,6 +38,7 @@ public class ForwardingTests : BffTests
         forwarded.Headers.GetValues("Authorization").Should().Equal("Bearer access-1");
         forwarded.Headers.GetValues("If-Match").Should().Equal("\"version\"");
         forwarded.Headers.Contains("Cookie").Should().BeFalse();
+        forwarded.Headers.Contains("Accept-Encoding").Should().BeFalse(); // the api must not compress its answers
     }
 
     [Theory]

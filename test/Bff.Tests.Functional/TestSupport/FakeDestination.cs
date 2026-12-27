@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Json;
 using Yarp.ReverseProxy.Forwarder;
 
 namespace Desic.Bff.Tests.Functional.TestSupport;
@@ -15,7 +16,7 @@ public sealed class FakeDestination : HttpMessageHandler, IForwarderHttpClientFa
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Enqueue(request);
-        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("forwarded") };
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create("forwarded") };
         foreach (var (name, value) in ResponseHeaders) response.Headers.TryAddWithoutValidation(name, value);
         return Task.FromResult(response);
     }
