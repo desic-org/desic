@@ -35,10 +35,10 @@ public sealed class SeededAppDatabaseSqlServer(SeededAppDatabaseTemplateSqlServe
         var connectionsString = new SqlConnectionStringBuilder(_databaseTemplate.ConnectionStringInitialization) { InitialCatalog = _database.DatabaseName }.ConnectionString;
         using var connection = new SqlConnection(connectionsString);
         await connection.OpenAsync();
-        foreach (var user in _databaseTemplate.UsersOptions.Values)
+        foreach (var userId in new[] { SeededAppDatabaseTemplateSqlServer.UserIdApi, SeededAppDatabaseTemplateSqlServer.UserIdMigrations })
         {
             using var command = connection.CreateCommand();
-            command.CommandText = $"ALTER USER [{user.Name}] WITH LOGIN = [{user.LoginName}];";
+            command.CommandText = $"ALTER USER [{userId}] WITH LOGIN = [{userId}];";
             await command.ExecuteNonQueryAsync();
         }
         Console.WriteLine($"Successfully set logins for database users");

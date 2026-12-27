@@ -3,16 +3,20 @@ using Microsoft.Extensions.Logging;
 
 namespace Desic.Infrastructure.Data;
 
-// brings the application database up to date: applies the migrations of this version, and then seeds
+// brings the application database up to date: creates it with its users (only SQL Server), applies the migrations of this version, gives the api access, and seeds
 // the DbUpdater and the databases of the tests both use it, so that they do the same in the same order
-public sealed class ApplicationDatabaseUpdater(ApplicationDbContext context, ILogger<ApplicationDatabaseUpdater> logger, ApplicationDatabaseSeeder seeder)
+public sealed class ApplicationDatabaseUpdater(ApplicationDbContext context, ILogger<ApplicationDatabaseUpdater> logger, ApplicationDatabaseSeeder seeder, IApplicationDatabaseInitializer? initializer = null)
 {
     private readonly ApplicationDbContext _context = context;
+    private readonly IApplicationDatabaseInitializer? _initializer = initializer;
     private readonly ILogger<ApplicationDatabaseUpdater> _logger = logger;
     private readonly ApplicationDatabaseSeeder _seeder = seeder;
 
     public async Task UpdateAsync(bool migrate, bool seed, CancellationToken cancellationToken = default)
     {
+        if (_initializer != null) await _initializer.InitializeAsync(cancellationToken); // first, because the user that looks at the migrations can need a new password
+        if (!migrate && !seed) return;
+
         var known = _context.Database.GetMigrations().ToList();
         var applied = (await _context.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
         var unknown = applied.Except(known, StringComparer.OrdinalIgnoreCase).ToList();
@@ -32,6 +36,7 @@ public sealed class ApplicationDatabaseUpdater(ApplicationDbContext context, ILo
         if (migrate)
         {
             await _context.Database.MigrateAsync(cancellationToken);
+            if (_initializer != null) await _initializer.GrantAccessAsync(cancellationToken);
         }
         else if (seed && missing.Count > 0)
         {

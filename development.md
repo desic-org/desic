@@ -31,7 +31,7 @@ The id of these user secrets is `SharedUserSecretsId` in [Directory.Build.props]
 
 Never put a complete `ConnectionStrings:SqlServer` in the user secrets. Each project has its own connection string with that name, and this one would replace all of them. The tests would even use it as the address of the server where they create their databases.
 
-Passwords that already exist are kept. Use `-Force` to replace them, and then delete the `Desic` database on your local sql server if there is one, since its users still have the previous passwords. Running the DbUpdater creates it again.
+Passwords that already exist are kept. Use `-Force` to replace them, and then run the DbUpdater if you have a `Desic` database on LocalDB: it gives the users their new passwords.
 
 ## Running The Application
 

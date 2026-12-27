@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Desic.Infrastructure.Data.SqlServer.Tests.Unit;
 
@@ -29,10 +28,9 @@ public class DependencyInjectionTests
         // assert
         // service provider items
         var serviceProvider = serviceCollection.BuildServiceProvider();
-        serviceProvider.GetService<IOptions<InitializeApplicationDatabaseOptions>>().Should().NotBeNull();
         // assert ApplicationDbContext is registered correctly
         using var scope = serviceProvider.CreateScope();
-        scope.ServiceProvider.GetService<ApplicationDatabaseInitializer>().Should().NotBeNull();
+        scope.ServiceProvider.GetService<IApplicationDatabaseInitializer>().Should().BeOfType<ApplicationDatabaseInitializer>();
         using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.Database.GetConnectionString().Should().StartWith(ConnectionString); // ef core adds some things to the connection string
         context.GetService<IMigrationsAssembly>().Assembly.Should().BeSameAs(typeof(IAssemblyReference).Assembly);

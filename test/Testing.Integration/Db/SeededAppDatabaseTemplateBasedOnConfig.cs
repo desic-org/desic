@@ -22,9 +22,8 @@ public sealed class SeededAppDatabaseTemplateBasedOnConfig : IDatabaseTemplate
         }
         else // sql server
         {
-            var databaseInitializerOptions = _options?.Databases?.Application?.SqlServer?.Initialization ?? throw new InvalidOperationException($"Database initializer options for {DbProvider} is not configured");
             _database = new SeededAppDatabaseTemplateSqlServer(connectionStringInitialization: await _sqlServer.GetConnectionString(), backupDirectoryPath: _sqlServer.IsContainer ? SqlServerContainer.BackupDirectoryPath : tempDirectoryPath,
-                backupIsLocal: !_sqlServer.IsContainer, options: databaseInitializerOptions);
+                backupIsLocal: !_sqlServer.IsContainer);
         }
         await _database.InitializeAsync();
     }

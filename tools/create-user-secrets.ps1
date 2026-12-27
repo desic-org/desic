@@ -1,5 +1,5 @@
 # creates the database passwords in the user secrets shared by all projects, which are used by the tests and by projects started without the AppHost
-# existing ones are kept unless -Force is used; a local sql server database made with the previous passwords must then be deleted
+# existing ones are kept unless -Force is used; then run the DbUpdater, which gives the users of a local sql server database their new passwords
 # the ones with the previous names (...:ConnectionBehavior:Password) also stay, because older versions still use them
 param([switch]$Force)
 

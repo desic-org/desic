@@ -1,7 +1,6 @@
 ﻿using Desic.Domain;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -25,7 +24,6 @@ public sealed class ApplicationDbContextFactory : IDisposable, IDesignTimeDbCont
     public static HostApplicationBuilder CreateHostBuilder(string[] args)
     {
         var result = Host.CreateApplicationBuilder(args);
-        result.Configuration.Sources.Insert(0, new JsonConfigurationSource() { Path = JsonConfigurationSources.AppSettingsFileNameSqlServer, Optional = true });
         if ((new string[] { "Test", "Local" }).Contains(result.Environment.EnvironmentName)) // Development already covered by Host.CreateDefaultBuilder above
         {
             result.Configuration.AddUserSecrets<IAssemblyReference>();

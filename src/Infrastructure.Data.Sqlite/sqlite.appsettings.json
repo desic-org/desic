@@ -1,7 +1,0 @@
-{
-  "Databases": {
-    "Application": {
-      "Sqlite": {}
-    }
-  }
-}

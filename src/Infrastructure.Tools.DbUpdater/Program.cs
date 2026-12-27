@@ -6,7 +6,6 @@ using Desic.Infrastructure.Data.SqlServer;
 using Desic.Infrastructure.Tools.DbUpdater;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -63,8 +62,6 @@ static IHost CreateHost(string[] args)
     // the settings files are next to the tool, and not in the current directory, which depends on how the tool is started
     var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
     var config = builder.Configuration;
-    config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlserver.appsettings.json", Optional = true });
-    config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlite.appsettings.json", Optional = true });
     config.AddCommandLine(args, new Dictionary<string, string>
     {
         { "-c", ConfigKeys.ConnectionStringMigrations },
@@ -81,12 +78,11 @@ static IHost CreateHost(string[] args)
             builder.Services.AddSqliteInfrastructure(config: config, connectionString: config.GetConnectionStringMigrations());
             break;
         case DbProviders.SqlServer:
-            builder.Services.AddSqlServerInfrastructure(config: config, connectionString: config.GetConnectionStringMigrations());
+            builder.Services.AddSqlServerInfrastructure(config: config, connectionString: config.GetConnectionStringMigrations(), connectionStringInitialization: config.GetConnectionStringInitialization());
             break;
         default:
             throw new NotSupportedException($"Unsupported database provider: {dbProvider}");
     }
-    _ = config.GetConnectionStringInitialization(); // so that a wrong one is an error before anything is changed
     return builder.Build();
 }
 
@@ -95,8 +91,7 @@ static async Task Update(IServiceProvider services, ILogger logger, Cancellation
     logger.LogInformation("Version: {Version}", typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
     var config = services.GetRequiredService<IConfiguration>();
-    var connectionStringInitialization = config.GetConnectionStringInitialization();
-    var initialize = connectionStringInitialization != null;
+    var initialize = config.GetConnectionStringInitialization() != null;
     var migrate = config.MigrationsEnabled();
     var seed = config.SeedingEnabled();
     logger.LogInformation("Initialize: {Initialize}, migrate: {Migrate}, seed: {Seed}", initialize, migrate, seed);
@@ -105,9 +100,5 @@ static async Task Update(IServiceProvider services, ILogger logger, Cancellation
     await using var scope = services.CreateAsyncScope();
     var connection = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.GetDbConnection();
     logger.LogInformation("Server: {Server}, database: {Database}", connection.DataSource, connection.Database); // never the connection string, which can have a password
-    if (connectionStringInitialization != null)
-    {
-        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>().InitializeAsync(connectionString: connectionStringInitialization, databaseName: connection.Database, cancellationToken: cancellationToken);
-    }
-    if (migrate || seed) await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
+    await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
 }

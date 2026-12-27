@@ -7,6 +7,7 @@ One run does these parts, in this order:
 | ---- | ---- |
 | [Initialize](#database-initialization) (only SQL Server) | the connection string of the administrator is given |
 | [Migrate](#migrations) | `Databases:Application:Migrations:Enabled` (`true` by default) |
+| [Give the api access](#access) (only SQL Server) | after every time that it migrates |
 | [Seed](#seeding) | `Databases:Application:Seeding:Enabled` (`true` by default) |
 
 The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again.
@@ -19,10 +20,12 @@ For `Sqlite` there is only `ConnectionStrings:Sqlite`. For `SqlServer`:
 | Setting | For |
 | ------- | --- |
 | `ConnectionStrings:SqlServer` | migrating and seeding, as the user `migrations`. It also has the name of the database (`Database`). |
-| `ConnectionStrings:SqlServerInitialization` | initializing, as an administrator of the server. Optional: without it the database and its users must already exist. It must have the same server, and needs no database. |
+| `ConnectionStrings:SqlServerInitialization` | initializing, as an administrator of the server. Optional: without it the database and the user `migrations` must already exist. It must have the same server, and needs no database. |
 | `Databases:Application:SqlServer:Api:Password` | the password that the user `api` gets, which the [Api](../Api/README.md) signs in with |
 | `Databases:Application:SqlServer:Migrations:Password` | the password of the user `migrations` |
 | `Databases:Application:SqlServer:Initialization:Password` | the password of the administrator |
+| `Databases:Application:SqlServer:Initialization:Contained` | whether a new database is [contained](#users) (`true` by default) |
+| `Databases:Application:SqlServer:Api:UserId` | the name of the user `api`, when it needs another one |
 
 A connection string is used as it is. Only when it has a `User ID` and no password, the password of the setting for that user is added. So a password can be in either one, and a connection string that signs in in another way (e.g. `Integrated Security=true` or a managed identity) needs none.
 
@@ -38,12 +41,57 @@ docker run --rm `
   <image>
 ```
 
-An environment variable without a value here is copied from the one with the same name. Once the database exists, leave out the two of the administrator.
+An environment variable without a value here is copied from the one with the same name. Once the database exists, leave out the two of the administrator: they are only needed again to repair the user `migrations`, or for new passwords when the database isn't [contained](#users).
 
 In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../development.md#secrets).
 
 ## Database Initialization
-This is the process of creating a new database and/or performing any initial configuration to it such as creating schemas, roles, and users (see [sqlserver.appsettings.json](../Infrastructure.Data.SqlServer/sqlserver.appsettings.json)). This is typically done when setting up a new environment for the first time. Note that this may (and currently does) include creating a migrations database user specifically for applying migrations to it. So this step, if performed, occurs before applying any migrations.
+As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings. Nothing else in an existing database changes, so this can run every time.
+
+When `migrations` signs in in another way than with a password, or is an administrator of the server, it is never created or changed.
+
+### Users
+| User | Can |
+| ---- | --- |
+| `api` | read and change everything in the schema `app`, and only read the schema `ref` |
+| `migrations` | everything in the database (`db_owner`), and nothing else on the server |
+| the administrator | everything on the server |
+
+There are two kinds of databases. `Databases:Application:SqlServer:Initialization:Contained` chooses the one of a new database. An existing one stays what it is.
+
+- **Contained** (`true`, the default): the users and their passwords are in the database itself, so `migrations` can also create `api` and change its password. The server has to allow this (`contained database authentication`), so the administrator turns that on.
+- **Not contained** (`false`): each user belongs to a login of the server with the same name. Only the administrator can create these and change their passwords. A login belongs to the whole server: when several databases on it use this tool, give their users other names, otherwise they share their passwords. After restoring a backup on another server, a run with the administrator connects the users to their logins again.
+
+### Azure SQL Database
+> This wasn't tried on a real Azure SQL Database yet, only with an administrator who has no rights outside of the database.
+
+The tool never creates a database in Azure, because that costs money and needs choices. Create it first, then run the tool with the administrator of the server:
+
+```
+ConnectionStrings__SqlServer=Server=tcp:<server>.database.windows.net,1433;Database=Desic;User ID=migrations;Encrypt=True
+ConnectionStrings__SqlServerInitialization=Server=tcp:<server>.database.windows.net,1433;User ID=<administrator>;Encrypt=True
+```
+
+The passwords are the same settings as above. A database that is paused gets the time to start.
+
+### When the tool may not use an administrator
+Someone else then has to create the database and `migrations` once. In a contained database, or in Azure:
+
+```sql
+CREATE USER [migrations] WITH PASSWORD = '...';
+ALTER ROLE [db_owner] ADD MEMBER [migrations];
+```
+
+Otherwise, with the logins in `master` and the users in the database:
+
+```sql
+CREATE LOGIN [migrations] WITH PASSWORD = '...';
+CREATE LOGIN [api] WITH PASSWORD = '...';
+USE [Desic];
+CREATE USER [migrations] FOR LOGIN [migrations];
+CREATE USER [api] FOR LOGIN [api];
+ALTER ROLE [db_owner] ADD MEMBER [migrations];
+```
 
 ## Migrations
 This is the process of applying changes to an existing database. Migrations are typically used to evolve the database over time as the application requirements change. This can include things such as adding/modifying/removing tables, columns, indexes, and constraints. The log has the name of each migration that was applied.
@@ -53,6 +101,11 @@ Nothing is migrated or seeded when the database has a migration that this versio
 
 - **The database is newer:** it also has every migration that this version knows. The log has a warning, and the exit code is 0, so an older version of the application can still be deployed.
 - **The database is different:** it also lacks a migration that this version knows, e.g. a local database after the migration `Initial` was created again. This is an error. Delete the database if it is only a local one.
+
+## Access
+After migrating, `migrations` gives `api` its permissions, through the role `rl_api`. They are in the code ([ApplicationDatabaseInitializer](../Infrastructure.Data.SqlServer/ApplicationDatabaseInitializer.cs)), so a new one reaches every database with the next run. To take one away, also add a `REVOKE` there.
+
+`api` only gets another password when it can't sign in with the one of the settings, because that also stops its open connections. At the end the tool checks that `api` can sign in, and otherwise fails. Without `Databases:Application:SqlServer:Api:Password` the user `api` has to exist, and the log has a warning that this wasn't checked.
 
 ## Seeding
 This is the process of inserting/updating/deleting specific data in the database that likely needs to be present for the application to function correctly (or in some cases facilitate testing).

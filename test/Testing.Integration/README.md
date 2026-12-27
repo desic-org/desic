@@ -19,8 +19,8 @@ Locally running SQL Server such as [LocalDB](https://learn.microsoft.com/en-us/s
 
 ## Seeded Test Databases
 At the very beginning of the test run a database "template" is created (using an [xunit assembly fixture](https://xunit.net/docs/shared-context#assembly-fixture)) which performs the following steps for the application database:
-1. initialization (if applicable)
-2. migrations
+1. create the database with its users (only SQL Server)
+2. migrations, and access for the api
 3. seeding
 
 Then this template is used to create any seeded databases used by tests. Using this flow the steps above are performed only once per test run which should help performance-wise when the number of tests grow. Also this mimics production behavior, including certain tests authenticating to the database as users with restricted access, which should help identify any potential issues. The exact method for creating the test database from the template depends on the configuration.

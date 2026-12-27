@@ -9,8 +9,11 @@ namespace Desic.Testing.Integration.Db;
 
 // class is sealed for simper IAsyncLifetime implementation
 // see https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-disposeasync#sealed-alternative-async-dispose-pattern
-public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringInitialization, string backupDirectoryPath, bool backupIsLocal, InitializeApplicationDatabaseOptions options) : IDatabaseTemplate, IDatabaseSqlServer
+public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringInitialization, string backupDirectoryPath, bool backupIsLocal) : IDatabaseTemplate, IDatabaseSqlServer
 {
+    internal const string UserIdApi = "api";
+    internal const string UserIdMigrations = "migrations";
+
     private List<SqlServerDatabaseFile>? _backupFileList;
     private string? _connectionStringApi;
     private readonly string _connectionStringInitialization = connectionStringInitialization;
@@ -19,7 +22,6 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
     private readonly string _backupDirectoryPath = backupDirectoryPath;
     private readonly bool _backupIsLocal = backupIsLocal; // otherwise it is in a container, with a linux path
     private string? _databaseBackupFilePath;
-    private readonly InitializeApplicationDatabaseOptions _options = options;
     private readonly string _databaseName = $"{Constants.DatabaseName.ToLowerInvariant()}_template_{Guid.CreateVersion7():N}";
 
     public IReadOnlyList<SqlServerDatabaseFile> GetBackupFileList() => _backupFileList?.AsReadOnly() ?? throw Exceptions.DatabaseNotInitialized();
@@ -31,7 +33,6 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
     public SqlConnection GetSqlServerConnection() => new(_connectionStringInitialization ?? throw Exceptions.DatabaseNotInitialized());
     public string GetConnectionString() => _connectionStringInitialization ?? throw Exceptions.DatabaseNotInitialized();
     public bool IsContained => _contained ?? throw Exceptions.DatabaseNotInitialized();
-    public InitializeApplicationDatabaseUsersOptions UsersOptions => _options.Users ?? throw Exceptions.DatabaseNotInitialized();
 
     public IDatabase NewDatabase()
     {
@@ -42,23 +43,18 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
     public async ValueTask InitializeAsync()
     {
         var hostBuilder = ApplicationDbContextFactory.CreateHostBuilder(["--environment", Constants.TestEnvironmentName]);
-        _connectionStringMigrations = GetConnectionString(hostBuilder.Configuration, userId: "migrations", ConnectionStringType.Migrations);
-        hostBuilder.Services.AddSqlServerInfrastructure(hostBuilder.Configuration, _connectionStringMigrations); // re-add with migrations connection string
+        _connectionStringMigrations = GetConnectionString(hostBuilder.Configuration, userId: UserIdMigrations, ConnectionStringType.Migrations);
+        hostBuilder.Services.AddSqlServerInfrastructure(hostBuilder.Configuration, _connectionStringMigrations, _connectionStringInitialization); // re-add with these connection strings
         using var host = hostBuilder.Build();
         using var scope = host.Services.CreateScope();
 
-        // create/initialize the database
-        var initializer = scope.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>();
-        await initializer.InitializeAsync(connectionString: _connectionStringInitialization, databaseName: _databaseName);
-        Console.WriteLine($"Successfully initialized database: {_databaseName}");
-
-        _contained = await SqlServerOperations.IsContained(_connectionStringInitialization, _databaseName);
-
+        // create the database with its users, migrate and seed
         await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: true, seed: true);
-        Console.WriteLine($"Successfully migrated and seeded database: {_databaseName}");
+        _contained = await SqlServerOperations.IsContained(_connectionStringInitialization, _databaseName);
+        Console.WriteLine($"Successfully created, migrated and seeded database: {_databaseName}");
 
         // ensure can connect to the database as the api user
-        _connectionStringApi = GetConnectionString(hostBuilder.Configuration, userId: "api", ConnectionStringType.Api);
+        _connectionStringApi = GetConnectionString(hostBuilder.Configuration, userId: UserIdApi, ConnectionStringType.Api);
         using var connection = new SqlConnection(_connectionStringApi);
         await connection.OpenAsync();
         await connection.CloseAsync();
