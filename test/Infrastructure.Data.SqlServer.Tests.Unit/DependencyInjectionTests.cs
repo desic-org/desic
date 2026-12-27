@@ -36,31 +36,9 @@ public class DependencyInjectionTests
         scope.ServiceProvider.GetService<ApplicationDatabaseInitializer>().Should().NotBeNull();
         using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         context.Database.GetConnectionString().Should().StartWith(ConnectionString); // ef core adds some things to the connection string
+        context.GetService<IMigrationsAssembly>().Assembly.Should().BeSameAs(typeof(IAssemblyReference).Assembly);
         // only the auditing interceptor is attached: migrating and seeding work in every mode of the system
         context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()!.Interceptors.Should().ContainSingle(x => x is SaveChangesInterceptor);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    [InlineData(null)]
-    public void AddSqlServerInfrastructure_SpecifiedMigrationsEnabled_RegistersExpectedMigrationsAssembly(bool? migrationsEnabled)
-    {
-        // arrange
-        var expectedMigrationsEnabled = migrationsEnabled ?? true;
-        // if migrations assembly isn't explicitly set, ef core assumes it is the same assembly as the target DbContext
-        var expectedMigrationsAssembly = expectedMigrationsEnabled ? typeof(IAssemblyReference).Assembly : typeof(ApplicationDbContext).Assembly;
-        var configuration = NewConfiguration(migrationsEnabled: migrationsEnabled);
-        var serviceCollection = NewServiceCollection(configuration: configuration);
-
-        // act
-        serviceCollection.AddSqlServerInfrastructure(config: configuration, connectionString: ConnectionString);
-
-        // assert
-        var serviceProvider = serviceCollection.BuildServiceProvider();
-        using var scope = serviceProvider.CreateScope();
-        using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        context.GetService<IMigrationsAssembly>()?.Assembly?.FullName.Should().Be(expectedMigrationsAssembly?.FullName);
     }
 
     private static IServiceCollection NewServiceCollection(IConfiguration? configuration = null)
@@ -71,7 +49,7 @@ public class DependencyInjectionTests
         return result;
     }
 
-    private static IConfigurationRoot NewConfiguration(string? connection = null, string? connectionStringsSqlite = null, bool? migrationsEnabled = null, bool? seedingEnabled = null)
+    private static IConfigurationRoot NewConfiguration(string? connection = null, string? connectionStringsSqlite = null)
     {
         var dictionary = new Dictionary<string, string?>
         {
@@ -79,8 +57,6 @@ public class DependencyInjectionTests
         };
         if (connection != null) dictionary.Add("connection", connection);
         if (connectionStringsSqlite != null) dictionary.Add("ConnectionStrings:SqlServer", connectionStringsSqlite);
-        if (migrationsEnabled.HasValue) dictionary.Add(ApplicationDatabaseConfigKeys.MigrationsEnabled, $"{migrationsEnabled}");
-        if (seedingEnabled.HasValue) dictionary.Add(ApplicationDatabaseConfigKeys.SeedingEnabled, $"{seedingEnabled}");
         return new ConfigurationBuilder().AddInMemoryCollection(dictionary).Build();
     }
 }

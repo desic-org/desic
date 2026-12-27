@@ -21,21 +21,14 @@ public sealed class ApplicationDbContextFactory : IDisposable, IDesignTimeDbCont
         return result;
     }
 
-    private static IHostBuilder CreateHostBuilder(string[] args)
+    public static HostApplicationBuilder CreateHostBuilder(string[] args)
     {
-        var result = Host.CreateDefaultBuilder(args);
-        result.ConfigureAppConfiguration(config =>
-        {
-            var initialConfig = new JsonConfigurationSource() { Path = JsonConfigurationSources.AppSettingsFileNameSqlite, Optional = true };
-            config.Sources.Insert(0, initialConfig);
-        });
-        result.ConfigureServices((hostContext, services) =>
-        {
-            services
-                .AddDomain()
-                .AddInfrastructure()
-                .AddSqliteInfrastructure(hostContext.Configuration);
-        });
+        var result = Host.CreateApplicationBuilder(args);
+        result.Configuration.Sources.Insert(0, new JsonConfigurationSource() { Path = JsonConfigurationSources.AppSettingsFileNameSqlite, Optional = true });
+        result.Services
+            .AddDomain()
+            .AddInfrastructure()
+            .AddSqliteInfrastructure(result.Configuration);
         return result;
     }
 

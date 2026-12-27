@@ -1,6 +1,16 @@
 # Database Updater
 This application can be used to initialize a database and/or apply migrations/seed data to it. It is designed to be run from the command line and can be used in conjunction with a CI/CD pipeline to automate database updates.
 
+One run does these parts, in this order. Each of them can be turned off with a setting:
+
+| Part | Setting |
+| ---- | ------- |
+| [Initialize](#database-initialization) (only SQL Server) | `Databases:Application:SqlServer:Initialization:Enabled` |
+| [Migrate](#migrations) | `Databases:Application:Migrations:Enabled` |
+| [Seed](#seeding) | `Databases:Application:Seeding:Enabled` |
+
+The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again.
+
 It works in every mode of the system, also while the system is read-only or down, since that is when it is usually needed. It never changes the mode.
 
 ## Database Initialization
@@ -23,6 +33,14 @@ Every run compares the reference data to the one of this version: it adds what i
 An older version with the same migrations therefore puts back its own reference data, e.g. an older list of time zones. The next run of the newer version corrects that.
 
 When an entity type is removed from the code while records still refer to it, seeding fails with an error of the database. A migration has to remove or change those records first.
+
+When seeding fails, everything that it changed is undone, except the entity types and labels. The table `Processes` then has a record with the date and the error (`FailedOn` and `Message`). Only one run can seed a database at a time, and another one waits for it.
+
+To only seed, turn off the other parts. The database must already have all migrations of this version, otherwise it is an error:
+
+```powershell
+dotnet Desic.Infrastructure.Tools.DbUpdater.dll --Databases:Application:SqlServer:Initialization:Enabled false --Databases:Application:Migrations:Enabled false
+```
 
 ### First administrator
 Permissions are given by administrators, so the first one has to come from configuration: the issuer and subject of their login (as in its access token), and a username.

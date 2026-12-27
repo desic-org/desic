@@ -33,4 +33,9 @@ public static class ConfigurationExtensions
     {
         return config.GetValue(Data.ApplicationDatabaseConfigKeys.MigrationsEnabled, false);
     }
+
+    public static bool SeedingEnabled(this IConfiguration config)
+    {
+        return config.GetValue(Data.ApplicationDatabaseConfigKeys.SeedingEnabled, false);
+    }
 }

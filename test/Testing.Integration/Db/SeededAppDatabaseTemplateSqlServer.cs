@@ -2,7 +2,6 @@
 using Desic.Infrastructure.Data.Providers;
 using Desic.Infrastructure.Data.SqlServer;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,10 +57,8 @@ public sealed class SeededAppDatabaseTemplateSqlServer(string connectionStringIn
 
         _contained = await SqlServerOperations.IsContained(_connectionStringInitialization, _databaseName);
 
-        // apply migrations
-        using var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await context.Database.MigrateAsync();
-        Console.WriteLine($"Successfully migrated database: {_databaseName}");
+        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: true, seed: true);
+        Console.WriteLine($"Successfully migrated and seeded database: {_databaseName}");
 
         // ensure can connect to the database as the api user
         var hostConfiguration = scope.ServiceProvider.GetRequiredService<IConfiguration>();

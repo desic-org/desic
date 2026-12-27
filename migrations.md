@@ -31,7 +31,7 @@ dotnet ef migrations script --no-build --context ApplicationDbContext --project 
 ```
 
 ## Applying Migrations To A Database
-This would most likely not be done using the cli ef tools and rather the `DbUpdater` application or a migrations script. However ef tools commands below for reference.
+This would most likely not be done using the cli ef tools and rather the `DbUpdater` application or a migrations script. However ef tools commands below for reference. They only migrate and never seed, so run the `DbUpdater` afterward.
 
 ```powershell
 dotnet ef database update --no-build --context ApplicationDbContext --connection "Data Source=./desic.db;" --project ./src/Infrastructure.Data.Sqlite
@@ -39,7 +39,7 @@ dotnet ef database update --no-build --context ApplicationDbContext --connection
 ```
 
 ## Sqlite: Migrating Never Ends
-A row in the table `__EFMigrationsLock` stayed behind, e.g. because the process was stopped while it was migrating, or because of a bug in EF Core (see [Migrations lock](src/Infrastructure.Data.Sqlite/README.md#migrations-lock)). Check that nothing else is migrating the database, and then delete the row with any Sqlite tool:
+A row in the table `__EFMigrationsLock` stayed behind, because the process was stopped while it was migrating (see [Migrations lock](src/Infrastructure.Data.Sqlite/README.md#migrations-lock)). Check that nothing else is migrating the database, and then delete the row with any Sqlite tool:
 
 ```sql
 DELETE FROM "__EFMigrationsLock";

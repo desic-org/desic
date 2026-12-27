@@ -19,8 +19,9 @@ public sealed class DateComparisonTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await _database.InitializeAsync();
-        _context = _factory.CreateDbContext(["--connection", _database.GetConnectionString(), "--environment", Constants.TestEnvironmentName]);
-        await _context.Database.MigrateAsync(TestContext.Current.CancellationToken);
+        string[] args = ["--connection", _database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
+        await MigrationAndSeedingTests.Update(args);
+        _context = _factory.CreateDbContext(args);
     }
 
     public async ValueTask DisposeAsync()

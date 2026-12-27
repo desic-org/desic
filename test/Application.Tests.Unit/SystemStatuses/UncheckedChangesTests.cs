@@ -17,11 +17,10 @@ public class UncheckedChangesTests
         {
             ["Infrastructure/Data/Interceptors/SystemModeInterceptor.cs"] = 1, // the check itself, which only reads
             // seeding
+            ["Infrastructure/Data/DatabaseFacadeExtensions.cs"] = 1, // only a lock
             ["Infrastructure/Data/EntityTypes/EntityTypesSeeder.cs"] = 1,
             ["Infrastructure/Data/IanaTimeZones/IanaTimeZonesSeeder.cs"] = 3,
             ["Infrastructure/Data/Iso3166Countries/Iso3166CountriesSeeder.cs"] = 3,
-            // migrating
-            ["Infrastructure.Data.Sqlite/DatabaseFacadeExtensions.cs"] = 1,
         });
     }
 }

@@ -40,6 +40,16 @@ public class DatabaseFacadeExtensionsTests
         act.Should().Throw<NotSupportedException>();
     }
 
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore.InMemory")]
+    [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL")]
+    [InlineData(null)]
+    public async Task BeginSeedingTransactionAsync_UnknownProvider_Throws(string? providerName) // without a lock two seedings at once could add everything twice
+    {
+        var act = () => Database(providerName).BeginSeedingTransactionAsync(TestContext.Current.CancellationToken);
+        await act.Should().ThrowAsync<NotSupportedException>();
+    }
+
     private static DatabaseFacade Database(string? providerName)
     {
         var mock = new Mock<DatabaseFacade>(new DbContext(new DbContextOptions<DbContext>()));

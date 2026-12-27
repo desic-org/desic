@@ -8,40 +8,104 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System.Reflection;
+using ConfigKeys = Desic.Infrastructure.Tools.DbUpdater.ConfigKeys;
 
-// the settings files are next to the tool, and not in the current directory, which depends on how the tool is started
-var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
-var config = builder.Configuration;
-config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlserver.appsettings.json", Optional = true });
-config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlite.appsettings.json", Optional = true });
-var mappings = new Dictionary<string, string>
+const string logCategory = "Desic.Infrastructure.Tools.DbUpdater";
+const string migrationsConnectionStringSentinel = "migrations";
+
+// the exit code is only 0 when everything that was asked for is done
+IHost host;
+try
 {
-    { "-c", Desic.Infrastructure.Tools.DbUpdater.ConfigKeys.ConnectionStringMigrations },
-    { "-ci", Desic.Infrastructure.Tools.DbUpdater.ConfigKeys.ConnectionStringInitialization },
-    { "-p", Desic.Infrastructure.Tools.DbUpdater.ConfigKeys.DbProvider },
-    { "--provider", Desic.Infrastructure.Tools.DbUpdater.ConfigKeys.DbProvider },
-};
-config.AddCommandLine(args, mappings);
-
-var dbProvider = config.GetValue<string>(Desic.Infrastructure.Tools.DbUpdater.ConfigKeys.DbProvider) ?? throw new InvalidOperationException("Database provider could not be determined");
-
-builder.Services.AddDomain().AddInfrastructure();
-builder.Services.AddHostedService<WorkerService>();
-
-var connectionStringMigrations = config.GetConnectionStringMigrations();
-
-switch (dbProvider)
+    host = CreateHost(args);
+}
+catch (Exception ex) // e.g. a missing setting; there is no host yet to log it
 {
-    case DbProviders.Sqlite:
-        builder.Services.AddSqliteInfrastructure(config: config, connectionString: connectionStringMigrations);
-        break;
-    case DbProviders.SqlServer:
-        builder.Services.AddSqlServerInfrastructure(config: config, connectionString: connectionStringMigrations);
-        break;
-    default:
-        throw new NotSupportedException($"Unsupported database provider: {dbProvider}");
+    using var loggerFactory = LoggerFactory.Create(x => x.AddConsole());
+    loggerFactory.CreateLogger(logCategory).LogError(ex, "Nothing was changed, because the settings are not valid");
+    return 1;
 }
 
-using IHost host = builder.Build();
+using (host)
+{
+    try
+    {
+        await host.StartAsync(); // checks the options, and from now on a signal to stop cancels ApplicationStopping
+    }
+    catch // already logged by the host
+    {
+        return 1;
+    }
 
-await host.RunAsync();
+    var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(logCategory);
+    var stopping = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+    try
+    {
+        await Update(host.Services, logger, stopping);
+        return 0;
+    }
+    catch (Exception ex) when (stopping.IsCancellationRequested) // not only OperationCanceledException, because SqlClient sometimes reports a cancelled command as a SqlException
+    {
+        logger.LogWarning(ex, "Stopped before everything was done, run it again to finish");
+        return 1;
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "The database is not up to date, because of an error");
+        return 1;
+    }
+}
+
+static IHost CreateHost(string[] args)
+{
+    // the settings files are next to the tool, and not in the current directory, which depends on how the tool is started
+    var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
+    var config = builder.Configuration;
+    config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlserver.appsettings.json", Optional = true });
+    config.Sources.Insert(0, new JsonConfigurationSource() { Path = "sqlite.appsettings.json", Optional = true });
+    config.AddCommandLine(args, new Dictionary<string, string>
+    {
+        { "-c", ConfigKeys.ConnectionStringMigrations },
+        { "-ci", ConfigKeys.ConnectionStringInitialization },
+        { "-p", ConfigKeys.DbProvider },
+        { "--provider", ConfigKeys.DbProvider },
+    });
+
+    builder.Services.AddDomain().AddInfrastructure();
+    var dbProvider = config.GetValue<string>(ConfigKeys.DbProvider) ?? throw new InvalidOperationException("Database provider could not be determined");
+    switch (dbProvider)
+    {
+        case DbProviders.Sqlite:
+            builder.Services.AddSqliteInfrastructure(config: config, connectionString: config.GetConnectionStringMigrations());
+            break;
+        case DbProviders.SqlServer:
+            builder.Services.AddSqlServerInfrastructure(config: config, connectionString: config.GetConnectionStringMigrations());
+            break;
+        default:
+            throw new NotSupportedException($"Unsupported database provider: {dbProvider}");
+    }
+    return builder.Build();
+}
+
+static async Task Update(IServiceProvider services, ILogger logger, CancellationToken cancellationToken)
+{
+    logger.LogInformation("Version: {Version}", typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+
+    var config = services.GetRequiredService<IConfiguration>();
+    var initialize = config.GetValue<string>(ConfigKeys.DbProvider) == DbProviders.SqlServer && config.InitializationEnabled(); // Sqlite has nothing to initialize
+    var migrate = config.MigrationsEnabled();
+    var seed = config.SeedingEnabled();
+    logger.LogInformation("Initialize: {Initialize}, migrate: {Migrate}, seed: {Seed}", initialize, migrate, seed);
+    if (!initialize && !migrate && !seed) throw new InvalidOperationException("Nothing to do, because initializing, migrating and seeding are all turned off");
+
+    await using var scope = services.CreateAsyncScope();
+    if (initialize)
+    {
+        var connectionString = config.GetConnectionStringInitialization();
+        if (connectionString == migrationsConnectionStringSentinel) connectionString = config.GetConnectionStringMigrations();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseInitializer>().InitializeAsync(connectionString: connectionString, cancellationToken: cancellationToken);
+    }
+    if (migrate || seed) await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: cancellationToken);
+}

@@ -1,6 +1,7 @@
-﻿using Desic.Infrastructure.Data.Sqlite;
+﻿using Desic.Infrastructure.Data;
+using Desic.Infrastructure.Data.Sqlite;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Desic.Testing.Integration.Db;
 
@@ -24,11 +25,9 @@ public sealed class SeededAppDatabaseTemplateSqlite(string? databaseDirectoryPat
 
         var connectionString = _database.GetConnectionString();
 
-        // apply migrations and seed database
-        using var factory = new ApplicationDbContextFactory();
-        using var context = factory.CreateDbContext(["--connection", connectionString, "--environment", Constants.TestEnvironmentName]);
-
-        await context.Database.MigrateAsync();
+        using var host = ApplicationDbContextFactory.CreateHostBuilder(["--connection", connectionString, "--environment", Constants.TestEnvironmentName]).Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: true, seed: true);
     }
 
     public async ValueTask DisposeAsync()

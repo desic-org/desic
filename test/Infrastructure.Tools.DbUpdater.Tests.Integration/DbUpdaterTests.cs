@@ -6,12 +6,14 @@ using Desic.Infrastructure.Data;
 using Desic.Testing.Integration.Db;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Desic.Infrastructure.Tools.DbUpdater.Tests.Integration;
 
 public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
 {
     private const string MigrationsEnabledKey = "--Databases:Application:Migrations:Enabled";
+    private const string SeedingEnabledKey = "--Databases:Application:Seeding:Enabled";
     private readonly SqlServerBasedOnConfig _sqlServer = sqlServer;
 
     [Fact]
@@ -159,7 +161,7 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
     }
 
     [Fact]
-    public async Task Run_SqliteAfterSeedingFailed_Succeeds() // also shows whether EF Core still needs ReleaseMigrationsLockAsync, see the README of Infrastructure.Data.Sqlite
+    public async Task Run_SqliteAfterSeedingFailed_Succeeds()
     {
         // arrange
         await using var database = new EmptyDatabaseSqlite();
@@ -168,13 +170,13 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         string[] argsIncompleteAdministrator = [.. args, "--Databases:Application:Seeding:Administrator:Username", "first-admin"];
 
         // act
-        var first = await DbUpdaterProcess.Run(args); // the lock only remained in a database without pending migrations
+        var first = await DbUpdaterProcess.Run(args);
         var failed = await DbUpdaterProcess.Run(argsIncompleteAdministrator);
         var last = await DbUpdaterProcess.Run(args);
 
         // assert
         first.ExitCode.Should().Be(0, because: first.Output);
-        failed.ExitCode.Should().NotBe(0);
+        failed.ExitCode.Should().Be(1);
         failed.Output.Should().Contain("Administrator", because: "the original error is reported");
         last.ExitCode.Should().Be(0, because: last.Output);
     }
@@ -213,39 +215,54 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
     }
 
     [Fact]
-    public async Task Run_UnsupportedProvider_Fails()
-    {
-        // act
-        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "Unsupported", "-c", "unused");
-
-        // assert
-        exitCode.Should().NotBe(0);
-        output.Should().Contain("Unsupported database provider: Unsupported");
-    }
-
-    [Fact]
     public async Task Run_NothingEnabled_Fails()
     {
         // act
-        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "Sqlite", "-c", "Data Source=:memory:", MigrationsEnabledKey, "false");
+        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "Sqlite", "-c", "Data Source=:memory:", MigrationsEnabledKey, "false", SeedingEnabledKey, "false");
 
         // assert
         exitCode.Should().Be(1);
-        output.Should().Contain("No initialization or migrations occurred because they are not enabled");
+        output.Should().Contain("Nothing to do");
     }
 
     [Fact]
-    public async Task Run_MigrationFails_Fails()
+    public async Task Run_MigratingAndSeedingSeparately_EachDoesOnlyItsPart()
     {
         // arrange
-        var databaseFilePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}", "desic.db"); // the directory does not exist
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        string[] args = ["-p", "Sqlite", "-c", database.GetConnectionString()];
+        using var factory = new Data.Sqlite.ApplicationDbContextFactory();
+        var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
 
         // act
-        var (exitCode, output) = await DbUpdaterProcess.Run("-p", "Sqlite", "-c", $"Data Source={databaseFilePath}");
+        var seededTooEarly = await DbUpdaterProcess.Run([.. args, MigrationsEnabledKey, "false"]);
+        var migrated = await DbUpdaterProcess.Run([.. args, SeedingEnabledKey, "false"]);
+        var seededByMigrating = await context.Labels.AnyAsync(TestContext.Current.CancellationToken);
+        var seeded = await DbUpdaterProcess.Run([.. args, MigrationsEnabledKey, "false"]);
 
         // assert
-        exitCode.Should().NotBe(0);
-        output.Should().Contain("unable to open database file");
+        seededTooEarly.ExitCode.Should().Be(1);
+        seededTooEarly.Output.Should().Contain($"lacks these migrations: {context.Database.GetMigrations().First()}");
+        migrated.ExitCode.Should().Be(0, because: migrated.Output);
+        seededByMigrating.Should().BeFalse();
+        seeded.ExitCode.Should().Be(0, because: seeded.Output);
+        await AssertMigratedAndSeeded(context);
+    }
+
+    [Theory]
+    [InlineData("Unsupported database provider: Unsupported", "-p", "Unsupported", "-c", "unused")] // before there is a host
+    [InlineData("SystemStatus", "-p", "Sqlite", "-c", "Data Source=:memory:", "--SystemStatus:Mode", "Unknown")] // when the host starts
+    [InlineData("unable to open database file", "-p", "Sqlite", "-c", "Data Source=/does/not/exist/desic.db")] // while updating
+    public async Task Run_Error_FailsAndLogsItOnce(string message, params string[] args)
+    {
+        // act
+        var (exitCode, output) = await DbUpdaterProcess.Run(args);
+
+        // assert
+        exitCode.Should().Be(1);
+        output.Should().Contain(message);
+        Regex.Count(output, "^(fail|crit): (Desic|Microsoft.Extensions.Hosting)", RegexOptions.Multiline).Should().Be(1, because: output);
     }
 
     // after a run that seeded, and then removing the labels

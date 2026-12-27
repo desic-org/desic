@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Infrastructure;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Desic.Infrastructure.Data;
 
@@ -58,6 +60,33 @@ internal static class DatabaseFacadeExtensions
             ProviderNames.SqlServer => " WITH (HOLDLOCK)",
             _ => throw new NotSupportedException($"No lock until the end of a transaction is known for {source.ProviderName}"),
         };
+    }
+
+    // a transaction that only one seeding can have at a time, another one waits for it; an unknown provider is an error, since two at once could add everything twice
+    internal static async Task<IDbContextTransaction> BeginSeedingTransactionAsync(this DatabaseFacade source, CancellationToken cancellationToken)
+    {
+        var lockSql = source.ProviderName switch
+        {
+            ProviderNames.Sqlite => null, // only one transaction at a time can write, and this one can from its start
+            // sp_getapplock returns a negative number instead of giving an error, and its time limit has to be below the one of a command (30 seconds), otherwise the message never shows
+            ProviderNames.SqlServer => """
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = 'Seeding', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 25000;
+                IF @result < 0 THROW 50000, 'Another seeding of this database is still running', 1;
+                """,
+            _ => throw new NotSupportedException($"No lock for seeding is known for {source.ProviderName}"),
+        };
+        var transaction = await source.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            if (lockSql != null) await source.ExecuteSqlRawAsync(lockSql, cancellationToken);
+            return transaction;
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
     }
 
     private static bool IsSqlite(this DatabaseFacade source) => source.ProviderName == ProviderNames.Sqlite;

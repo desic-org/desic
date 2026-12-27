@@ -29,16 +29,17 @@ public static class DependencyInjection
             .AddApplicationDbContextInterceptors()
             .AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>())
             .AddSingleton<ICldrLocales, CldrLocalesReader>()
-            .AddApplicationDatabaseSeeding();
+            .AddApplicationDatabaseUpdater();
         return services;
     }
 
-    // run by EF Core seeding (see DbContextOptionsBuilderExtensions.UseApplicationDbContextSeeding); scoped like the ApplicationDbContext they use
-    private static IServiceCollection AddApplicationDatabaseSeeding(this IServiceCollection services)
+    // only used by the DbUpdater and the databases of the tests; scoped like the ApplicationDbContext they use
+    private static IServiceCollection AddApplicationDatabaseUpdater(this IServiceCollection services)
         => services
             .AddSingleton<CsvResourceReader>()
             .AddScoped<AdministratorSeeder>()
             .AddScoped<ApplicationDatabaseSeeder>()
+            .AddScoped<ApplicationDatabaseUpdater>()
             .AddScoped<EntityTypesSeeder>()
             .AddScoped<IanaTimeZonesSeeder>()
             .AddScoped<Iso3166CountriesSeeder>()

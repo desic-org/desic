@@ -1,5 +1,6 @@
 ﻿using AwesomeAssertions;
 using Desic.Application.Common.Infrastructure;
+using Desic.Domain.Common.Interfaces;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Labels;
 using Desic.Domain.Roles;
@@ -27,25 +28,6 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
     private const int IanaTimeZonesCount = 419;
     private const int Iso3166CountriesCsvRecordCount = 249;
     private const int TestUsersCount = 7;
-
-    [Fact]
-    public async Task SeedAsync_SeedingNotEnabled_NothingSeeded()
-    {
-        // arrange
-        var seeder = NewSeeder(NewOptions(enabled: false));
-
-        // act
-        await seeder.SeedAsync(TestContext.Current.CancellationToken);
-
-        // assert
-        (await DbContext.Processes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.Labels.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.Iso3166Countries.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.IanaTimeZones.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-    }
 
     [Theory]
     [InlineData(SeedApplicationDatabaseMethod.Fast)]
@@ -123,7 +105,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         // arrange
         const string changedName = "Changed";
         await SeedProcessDependencies(entityTypeNameChange: changedName); // existing data
-        var options = NewOptions(enabled: true, tablesEnabled: false);
+        var options = NewOptions(tablesEnabled: false);
         options.Value.EntityTypes!.Enabled = true;
         options.Value.EntityTypes.Method = method;
         var seeder = NewSeeder(options);
@@ -229,6 +211,25 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         process.CompletedOn.Should().BeNull();
         process.FailedOn.Should().NotBeNull();
         process.Message.Should().Be(exception.Message);
+        (await DbContext.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue(because: "the process refers to them");
+        (await DbContext.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse(because: "they were seeded before the error, and nothing of a failed seeding remains");
+    }
+
+    [Fact]
+    public async Task SeedAsync_Stopped_ProcessFailedAndRestRolledBack()
+    {
+        // arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var seeder = NewSeeder(NewOptions(), testDataSeeder: new StoppingTestDataSeeder(stopping));
+        var act = async () => await seeder.SeedAsync(stopping.Token);
+
+        // act & assert
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        DbContext.ChangeTracker.Clear();
+        var process = await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken);
+        process.CompletedOn.Should().BeNull();
+        process.FailedOn.Should().NotBeNull();
+        (await DbContext.Iso3166Countries.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -262,7 +263,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
 
-    private ApplicationDatabaseSeeder NewSeeder(IOptions<SeedApplicationDatabaseOptions> options, bool registerTestDataSeeder = true)
+    private ApplicationDatabaseSeeder NewSeeder(IOptions<SeedApplicationDatabaseOptions> options, bool registerTestDataSeeder = true, IApplicationDatabaseTestDataSeeder? testDataSeeder = null)
     {
         var timeProvider = TimeProvider.System;
         return new ApplicationDatabaseSeeder(
@@ -276,14 +277,13 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
             rolesSeeder: new RolesSeeder(DbContext, NullLogger<RolesSeeder>.Instance, timeProvider),
             seedingOptions: options,
             timeProvider: timeProvider,
-            testDataSeeder: registerTestDataSeeder ? new ApplicationDatabaseTestDataSeeder(NullLogger<ApplicationDatabaseTestDataSeeder>.Instance, new TestUsersSeeder(DbContext, NullLogger<TestUsersSeeder>.Instance)) : null);
+            testDataSeeder: registerTestDataSeeder ? testDataSeeder ?? new ApplicationDatabaseTestDataSeeder(NullLogger<ApplicationDatabaseTestDataSeeder>.Instance, new TestUsersSeeder(DbContext, NullLogger<TestUsersSeeder>.Instance)) : null);
     }
 
-    private static IOptions<SeedApplicationDatabaseOptions> NewOptions(bool enabled = true, bool testEnabled = true, bool tablesEnabled = true, SeedApplicationDatabaseMethod method = SeedApplicationDatabaseMethod.Fast)
+    private static IOptions<SeedApplicationDatabaseOptions> NewOptions(bool testEnabled = true, bool tablesEnabled = true, SeedApplicationDatabaseMethod method = SeedApplicationDatabaseMethod.Fast)
     {
         var options = new SeedApplicationDatabaseOptions
         {
-            Enabled = enabled,
             EntityTypes = new SeedApplicationDatabaseEntityTypesOptions { Enabled = tablesEnabled, Method = method },
             IanaTimeZones = new SeedApplicationDatabaseIanaTimeZonesOptions { Enabled = tablesEnabled, Method = method },
             Iso3166Countries = new SeedApplicationDatabaseIso3166CountriesOptions { Enabled = tablesEnabled, Method = method },
@@ -313,5 +313,15 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
     {
         var sql = $"CREATE TRIGGER FailInserts{tableName} BEFORE INSERT ON {tableName} BEGIN SELECT RAISE(ABORT, 'inserts into {tableName} fail'); END;";
         await DbContext.Database.ExecuteSqlRawAsync(sql, TestContext.Current.CancellationToken);
+    }
+
+    // the signal to stop arrives while seeding
+    private sealed class StoppingTestDataSeeder(CancellationTokenSource stopping) : IApplicationDatabaseTestDataSeeder
+    {
+        public async Task SeedAsync(SeedApplicationDatabaseTestOptions options, SeedApplicationDatabaseMethod defaultMethod, IReadOnlyMinimalEntity by, CancellationToken cancellationToken)
+        {
+            await stopping.CancelAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
     }
 }

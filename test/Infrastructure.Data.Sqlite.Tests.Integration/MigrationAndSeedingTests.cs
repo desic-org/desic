@@ -1,26 +1,29 @@
 ﻿using AwesomeAssertions;
+using Desic.Domain.EntityTypes;
+using Desic.Domain.Labels;
 using Desic.Testing.Integration;
 using Desic.Testing.Integration.Db;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Desic.Infrastructure.Data.Sqlite.Tests.Integration;
 
 public class MigrationAndSeedingTests
 {
     [Fact]
-    public async Task MigrateAsync_FromApplicationDbContextFactory_MigratesAndSeedsDatabase()
+    public async Task UpdateAsync_EmptyDatabase_MigratesAndSeeds()
     {
         // arrange
         using var factory = new ApplicationDbContextFactory();
         await using var database = new EmptyDatabaseSqlite();
         await database.InitializeAsync();
-        var context = factory.CreateDbContext(["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName]);
+        var args = NewArgs(database);
 
         // act
-        await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await Update(args);
 
         // assert
+        var context = factory.CreateDbContext(args);
         (await context.EntityTypes.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.IanaTimeZones.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.Iso3166Countries.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
@@ -29,39 +32,107 @@ public class MigrationAndSeedingTests
     }
 
     [Fact]
-    public async Task ReleaseMigrationsLockAsync_DatabaseDoesNotExist_NotCreated() // an empty one would be migrated without the settings that EF Core gives a new database
+    public async Task UpdateAsync_OnlySeedingInMigratedDatabase_Seeds()
     {
         // arrange
         using var factory = new ApplicationDbContextFactory();
         await using var database = new EmptyDatabaseSqlite();
         await database.InitializeAsync();
-        File.Delete(database.DatabaseFilePath);
-        var context = factory.CreateDbContext(["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName]);
+        var args = NewArgs(database);
+        var context = factory.CreateDbContext(args);
+        await context.Database.MigrateAsync(TestContext.Current.CancellationToken); // what dotnet ef database update does, so that never seeds
+        (await context.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
 
         // act
-        await context.Database.ReleaseMigrationsLockAsync(NullLogger.Instance);
+        await Update(args, migrate: false);
 
         // assert
-        File.Exists(database.DatabaseFilePath).Should().BeFalse();
+        (await context.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Users.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Fact]
-    public async Task MigrateAsync_FromApplicationDbContextFactoryWithSeedingDisabled_MigratesAndDoesNotSeedDatabase()
+    public async Task UpdateAsync_OnlySeedingInEmptyDatabase_ExceptionNamesMissingMigrations()
     {
         // arrange
         using var factory = new ApplicationDbContextFactory();
         await using var database = new EmptyDatabaseSqlite();
         await database.InitializeAsync();
-        var context = factory.CreateDbContext(["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName, $"--{ApplicationDatabaseConfigKeys.SeedingEnabled}", $"{false}"]);
+        var args = NewArgs(database);
+        var context = factory.CreateDbContext(args);
 
         // act
-        await context.Database.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var act = () => Update(args, migrate: false);
 
         // assert
-        (await context.EntityTypes.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.IanaTimeZones.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Iso3166Countries.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Labels.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Users.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeFalse();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*lacks these migrations: {string.Join(", ", context.Database.GetMigrations())}");
+        (await context.Database.GetAppliedMigrationsAsync(TestContext.Current.CancellationToken)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SeedingFailsAfterMigrating_OnlyFailedProcessRemainsAndNextRunSucceeds()
+    {
+        // arrange
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        var args = NewArgs(database);
+        var context = factory.CreateDbContext(args);
+        var update = () => Update([.. args, $"--{ApplicationDatabaseConfigKeys.SectionSeeding}:Administrator:Username", "incomplete"]); // the administrator is seeded last
+
+        // act
+        await update.Should().ThrowAsync<InvalidOperationException>();
+
+        // assert
+        (await context.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
+        (await context.Labels.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
+        var process = await context.Processes.SingleAsync(TestContext.Current.CancellationToken);
+        process.FailedOn.Should().NotBeNull();
+        process.CompletedOn.Should().BeNull();
+        process.Message.Should().Contain("administrator is invalid");
+        (await context.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Iso3166Countries.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Users.IgnoreQueryFilters().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+
+        // act
+        await Update(args);
+
+        // assert
+        (await context.Processes.CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(1);
+        (await context.Users.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SeveralSeedingsAtOnce_AllSucceedAndNothingIsAddedTwice()
+    {
+        // arrange
+        const int count = 4;
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        var args = NewArgs(database);
+        await Update(args, seed: false);
+
+        // act
+        await Task.WhenAll(Enumerable.Range(0, count).Select(_ => Task.Run(() => Update(args, migrate: false))));
+
+        // assert
+        var context = factory.CreateDbContext(args);
+        (await context.Processes.CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(count);
+        (await context.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
+        var countries = await context.Iso3166Countries.Select(x => x.Alpha2).ToListAsync(TestContext.Current.CancellationToken);
+        countries.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
+        var roles = await context.Roles.Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
+        roles.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
+    }
+
+    private static string[] NewArgs(IDatabase database) => ["--connection", database.GetConnectionString(), "--environment", Constants.TestEnvironmentName];
+
+    // with services of its own each time, like a new run of the DbUpdater
+    internal static async Task Update(string[] args, bool migrate = true, bool seed = true)
+    {
+        using var host = ApplicationDbContextFactory.CreateHostBuilder(args).Build();
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDatabaseUpdater>().UpdateAsync(migrate: migrate, seed: seed, cancellationToken: TestContext.Current.CancellationToken);
     }
 }
