@@ -451,7 +451,7 @@ export interface paths {
          * Get a role
          * @description The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
          *
-         *     To rename the role, you need the `ETag` of this answer. It doesn't change when a permission is added or removed.
+         *     To rename the role, you need the `ETag` of this answer. The `ETag` and `modified` don't change when a permission is added or removed.
          *
          *     `Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.
          *
@@ -1121,7 +1121,7 @@ export interface components {
             id: string;
         };
         /**
-         * @description `Name` is the default. `NameMatch` puts the best matches for `NameContains` first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others. Add `Name` as the next value to order the names within these groups. Without `NameContains`, `NameMatch` is the same as `Name`.
+         * @description `Name` is the default. `NameMatch` puts the best matches for `NameContains` first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others. Add `Name` as the next value to order the names within these groups. Without `NameContains`, `NameMatch` is the same as `Name`. `DeletedOn` puts roles that aren't deleted first. With `Asc=false` it is the other way around.
          * @enum {unknown}
          */
         RolesOrderingProperty: "Name" | "CreatedOn" | "DeletedOn" | "Id" | "ModifiedOn" | "NameMatch";

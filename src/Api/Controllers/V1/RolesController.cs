@@ -63,7 +63,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// <remarks>
     /// The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
     ///
-    /// To rename the role, you need the <c>ETag</c> of this answer. It doesn't change when a permission is added or removed.
+    /// To rename the role, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> don't change when a permission is added or removed.
     ///
     /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>roles.read-deleted</c>.
     /// </remarks>

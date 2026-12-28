@@ -16,7 +16,7 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 
         Send an access token of the identity provider with every request: `Authorization: Bearer <token>`.
 
-        A new user first registers with `POST /v1/me`. Until then, every other operation answers with a 403. A new user has no permissions. Someone who is allowed to manage access can give them. `GET /v1/me/access` shows your own roles and permissions.
+        A new user first registers with `POST /v1/me`. Until then, you can't use any other operation: the answer is a 403, or a 503 while the system is down. A new user has no permissions. Someone who is allowed to manage access can give them. `GET /v1/me/access` shows your own roles and permissions.
 
         ## Errors
 
@@ -40,11 +40,13 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 
         ## Lists
 
-        Most lists return at most 50 items, unless you ask for another number with `Count`. For the next page, increase `StartIndex` by the number of items that you got, until a page is empty. A list has its own order if you don't choose one with `OrderBy`.
+        Most lists return at most 50 items, unless you ask for another number with `Count`. For the next page, increase `StartIndex` by the number of items that you got, until a page is empty. If the list changes while you get the pages, you can miss an item or get one twice. A list has its own order if you don't choose one with `OrderBy`.
 
         ## Changing an item
 
         The answer with an item that can be changed often has a header `ETag`, which is the version of the item. Some operations need it: send the value back in the header `If-Match`, including the quotes. If the item was changed in the meantime, the answer is a 412 and nothing is saved. This way you can't undo the change of someone else by accident.
+
+        An answer leaves out a property that has no value.
 
         A `PUT` with a body replaces all values that the body can have. A value that you leave out is cleared, or is an error if it is required. So also send the ones that stay the same.
 
@@ -58,8 +60,10 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 
         1. Use `OrderBy=ModifiedOn&Asc=false`, and `ModifiedOnMin` with the moment from which you want the changes. Get all pages, and keep `ModifiedOnMin` the same for all of them.
         2. For the next time, take the newest `modified.on` that you got, and subtract a few minutes. You then get some items twice. If you didn't get all pages, or nothing at all, use the same `ModifiedOnMin` again.
-        3. Use `Deleted=Include` to also get deleted items. This needs a permission, and countries don't have it. Without it you don't see that an item was deleted, and you can miss a change of another item. So get the complete list now and then.
+        3. Use `Deleted=Include` to also get deleted items. You need an extra permission for this, and the list of countries doesn't have it. Without deleted items, an item that is deleted while you get the pages moves the others, so you can miss one. So get the complete list now and then.
         4. Don't use other filters whose outcome can change, such as a name. Check these values in the answer instead.
+
+        You don't see it when a role gets or loses a permission, when a user gets or loses a role or permission, or when the name of a user's person changes (the list of people does show that one).
         """;
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
