@@ -21,7 +21,7 @@ No secrets are stored in the repository, not even for development.
 
 **Aspire:** nothing to set up. The [AppHost](src/AppHost) generates the passwords it needs the first time it starts and passes them to the other projects. They are shown as parameters in the Aspire dashboard and stored in `.aspire/secrets` in your user folder.
 
-**Tests, and projects started without Aspire:** these read the `SqlServer` database passwords from the [User Secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets) that all projects share. Create them once:
+**Tests, and projects started without Aspire:** these read the `SqlServer` database passwords from the [User Secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets) that all projects except the BFF share. Create them once:
 
 ```powershell
 ./tools/create-user-secrets.ps1

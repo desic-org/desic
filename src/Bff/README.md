@@ -14,7 +14,7 @@ Login and logout continue at the identity provider, so the browser has to naviga
 
 Requests that can change something are only accepted from the frontend itself (see [CrossSiteRequestProtection.cs](CrossSiteRequestProtection.cs)). Browsers state this on their own, other clients should use the api directly.
 
-Every response has security headers (see [SecurityHeaders.cs](SecurityHeaders.cs)). Their Content-Security-Policy only allows scripts, styles, fonts, requests, etc. from the BFF's own address, and no inline scripts. If the frontend needs something from another address (e.g. a font or a map), add that address there. The small script that sets the theme before the page is visible is a file of its own for the same reason ([theme.js](../web/public/theme.js)).
+Every response has security headers (see [SecurityHeaders.cs](SecurityHeaders.cs)). Their Content-Security-Policy only allows scripts, styles, fonts, requests, etc. from the BFF's own address, and no inline scripts. With the Vite dev server it does allow inline scripts and styles, because that adds some itself, so also try a new script with the built frontend. If the frontend needs something from another address (e.g. a font or a map), add that address there. The small script that sets the theme before the page is visible is a file of its own for the same reason ([theme.js](../web/public/theme.js)).
 
 The frontend stores nothing in the browser itself, except the names of the theme and the main color that the user chose (`localStorage`), and nothing for the defaults. So a script that gets into the page anyway finds no tokens or personal data there.
 

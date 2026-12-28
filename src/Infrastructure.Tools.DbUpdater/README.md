@@ -46,7 +46,7 @@ An environment variable without a value here is copied from the one with the sam
 In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../development.md#secrets).
 
 ## Database Initialization
-As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings. Nothing else in an existing database changes, so this can run every time.
+As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings, and it is made the owner (`db_owner`) again when it no longer is. In a database that isn't [contained](#users) the administrator also creates `api` or changes its password. Nothing else in an existing database changes, so this can run every time.
 
 When `migrations` signs in in another way than with a password, or is an administrator of the server, it is never created or changed.
 
@@ -125,13 +125,13 @@ After migrating, `migrations` gives `api` its permissions, through the role `rl_
 ## Seeding
 This is the process of inserting/updating/deleting specific data in the database that likely needs to be present for the application to function correctly (or in some cases facilitate testing).
 
-Every run compares the reference data to the one of this version: it adds what is missing, corrects what is different, and removes what no longer exists. `Databases:Application:Seeding:Method` decides this, and is `Full` in [appsettings.json](appsettings.json). With `Fast` a table that already has records is skipped.
+Every run compares the reference data to the one of this version: it adds what is missing, corrects what is different, and removes what no longer exists (countries and time zones are soft deleted, and labels are never removed). `Databases:Application:Seeding:Method` decides this, and is `Full` in [appsettings.json](appsettings.json). With `Fast` a table that already has records is skipped. The system roles don't depend on it: every run adds missing ones and restores deleted ones.
 
 An older version with the same migrations therefore puts back its own reference data, e.g. an older list of time zones. The next run of the newer version corrects that.
 
 When an entity type is removed from the code while records still refer to it, seeding fails with an error of the database. A migration has to remove or change those records first.
 
-When seeding fails, everything that it changed is undone, except the entity types and labels. The table `Processes` then has a record with the date and the error (`FailedOn` and `Message`). Only one run can seed a database at a time, and another one waits for it.
+When seeding fails, everything that it changed is undone, except the entity types and labels. The table `Processes` then has a record with the date and the error (`FailedOn` and `Message`). Only when the entity types or labels of a new database can't be added there is no such record, so look at the log. Only one run can seed a database at a time, and another one waits for it.
 
 To only seed, turn off migrating, and don't give the connection string of the administrator. The database must already have all migrations of this version, otherwise it is an error:
 
@@ -166,6 +166,6 @@ Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more log
 | `--connection <CONNECTION>` | `-c` | Replaces `ConnectionStrings:Sqlite` or `ConnectionStrings:SqlServer`. The connection string of the administrator in the settings is then ignored, because it could be for another server. |
 | `--connection-init <CONNECTION>` | `-ci`  | Replaces `ConnectionStrings:SqlServerInitialization`. To sign in as the same user for everything, give the same connection string twice. |
 | `--target-migration <MIGRATION>` | `-t` | Only [goes back to an earlier migration](#going-back-to-an-earlier-migration), which deletes data. |
-| `--provider <PROVIDER>` | `-p` | The database provider to use. Currently only 2 values are supported `Sqlite` and `SqlServer`. If not set, the `DbProvider` configuration element will be used. |
+| `--provider <PROVIDER>` | `-p` | The database provider to use (`--DbProvider` is the same). Currently only 2 values are supported `Sqlite` and `SqlServer`. If not set, the `DbProvider` configuration element will be used. |
 
 Any other setting can also be an argument, e.g. `--Databases:Application:Seeding:Enabled false`. A name without a colon that isn't in this table is an error. A misspelled setting with a colon isn't noticed, so look at the first lines of the log: they say what the run does.

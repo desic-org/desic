@@ -4,26 +4,26 @@ Most integration tests require a database provider. The provider is set using th
 - `Sqlite`
 - `SqlServer`
 
+The tests of `Infrastructure.Data.SqlServer` and some of the DbUpdater always use SQL Server, whatever `DbProvider` is.
+
 The settings for all test projects are in [appsettings.Test.json](appsettings.Test.json). User secrets and environment variables replace them, e.g. `DbProvider=Sqlite` for one run.
 
 ## Required Tools
 
 [Docker Engine](https://docs.docker.com/engine/install/) or [Docker desktop](https://www.docker.com/products/docker-desktop/)
-- `DbProvider != Sqlite`
-- Used when `DbProviders:<ActiveDbProvider>:UseContainer == true`
+- Used when `DbProviders:SqlServer:UseContainer == true` (the default), by every test that uses SQL Server
 
 Locally running SQL Server such as [LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb) or [SQL Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-downloads)
-- `DbProvider == SqlServer`
-- Used when `DbProviders:SqlServer:UseContainer == false`
+- Used instead when `DbProviders:SqlServer:UseContainer == false`
 - `ConnectionStrings.SqlServer` must be set properly in [appsettings.Test.json](appsettings.Test.json) to connect to the local server's master database
 
 ## Seeded Test Databases
-At the very beginning of the test run a database "template" is created (using an [xunit assembly fixture](https://xunit.net/docs/shared-context#assembly-fixture)) which performs the following steps for the application database:
+At the very beginning of the test run of a project with seeded databases a database "template" is created (using an [xunit assembly fixture](https://xunit.net/docs/shared-context#assembly-fixture)) which performs the following steps for the application database:
 1. create the database with its users (only SQL Server)
 2. migrations, and access for the api
 3. seeding
 
-Then this template is used to create any seeded databases used by tests. Using this flow the steps above are performed only once per test run which should help performance-wise when the number of tests grow. Also this mimics production behavior, including certain tests authenticating to the database as users with restricted access, which should help identify any potential issues. The exact method for creating the test database from the template depends on the configuration.
+Then this template is used to create any seeded databases used by tests. Using this flow the steps above are performed only once per test project which should help performance-wise when the number of tests grow. Also this mimics production behavior, including certain tests authenticating to the database as users with restricted access, which should help identify any potential issues. The exact method for creating the test database from the template depends on the configuration.
 
 ### Sqlite
 - `DbProvider == Sqlite`
