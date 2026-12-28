@@ -111,7 +111,7 @@ group('filters', () => {
     // @ts-expect-error not a list
     const notAList: ListPath = '/v1/me'
     // @ts-expect-error its items have no id
-    const withoutId: ListPath = '/v1/entity-types'
+    const withoutId: ListPath = '/v1/iana-time-zones'
 
     expect([countries, people, unknown, otherCase, otherList, notAText, notANumber, notYesNo, shared, notADate, noDate, choice, notAChoice, unknownChoice, noChoice, noDeleted, item, notAnItem, noItem, ownId, severalKeys, startIndex, notAList, withoutId]).toHaveLength(24)
   })

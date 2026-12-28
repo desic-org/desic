@@ -57,7 +57,7 @@ public static class Permissions
     public static readonly FrozenDictionary<string, string> Descriptions = new Dictionary<string, string>
     {
         [Countries.Read] = "See the list of countries",
-        [EntityTypes.Read] = "See the list of entity types",
+        [EntityTypes.Read] = "See entity types",
         [People.Create] = "Add people",
         [People.Delete] = "Delete people who have no user",
         [People.Read] = "See people: their names, locale and time zone",

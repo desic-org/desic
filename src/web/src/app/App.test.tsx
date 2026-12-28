@@ -149,11 +149,12 @@ describe('App', () => {
     [[], []],
     [['people.create'], []], // creating alone shows nothing
     [['countries.read'], ['Countries']],
+    [['entity-types.read'], ['Entity types']],
     [['people.read'], ['People']],
     [['users.read'], ['Users']],
     [['roles.read'], ['Roles']],
     [['system.manage-mode'], ['System']],
-    [[...all, 'system.manage-mode'], ['Countries', 'People', 'Roles', 'System', 'Users']],
+    [[...all, 'entity-types.read', 'system.manage-mode'], ['Countries', 'Entity types', 'People', 'Roles', 'System', 'Users']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -195,6 +196,8 @@ describe('App', () => {
 
   it.each([
     ['/countries', [], 'permission countries.read'],
+    ['/entity-types', [], 'permission entity-types.read'],
+    ['/entity-types/e1', [], 'permission entity-types.read'],
     ['/people', [], 'permission people.read'],
     ['/people/2', [], 'permission people.read'],
     ['/people/new', [], 'permissions people.read and people.create'],

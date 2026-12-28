@@ -17,6 +17,7 @@ public static class LogEvents
 
     #region EntityTypes
     internal const int StartEntityTypes                    = StartEntities + OffsetEntity;
+    public const int GetEntityType                         = StartEntityTypes + OffsetGet;
     public const int ListEntityTypes                       = StartEntityTypes + OffsetList;
     public const int SeedEntityTypes                       = StartEntityTypes + OffsetSeed;
     #endregion

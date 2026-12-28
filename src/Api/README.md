@@ -53,7 +53,7 @@ Requests with a valid token but without access get a 403 response with one of th
 | `urn:problem-type:user-not-active`     | the linked user is disabled or deleted                          |
 | `urn:problem-type:permission-required` | the user does not have the permission described in `detail`      |
 
-The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both. A 404 of a user, person, role or permission and every 409 also have their own type for each reason, which are only listed there and in [ProblemTypes](Common/ProblemTypes.cs).
+The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both. A 404 of an entity type, user, person, role or permission and every 409 also have their own type for each reason, which are only listed there and in [ProblemTypes](Common/ProblemTypes.cs).
 
 #### Changing Users
 
@@ -206,7 +206,7 @@ The list of users can also be filtered by a role that they have: by its id (`Rol
 
 The filters that search in a text (`NameContains`, and `UsernameContains` for users) ignore capitals. A text that is longer than any name is a 400.
 
-The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
+The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The list of entity types only has the filter by id, because nothing records when and by whom one was created or modified. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
 
 ## Dates
 

@@ -1,7 +1,9 @@
 ﻿using AwesomeAssertions;
 using Desic.Application.Common.Models;
 using Desic.Application.EntityTypes;
+using Desic.Domain.Common.Interfaces;
 using Desic.Domain.EntityTypes;
+using Desic.Shared.Extensions;
 
 namespace Desic.Application.Tests.Unit.EntityTypes;
 
@@ -115,8 +117,29 @@ public class QueryableExtensionsTests
         result.Should().BeEquivalentTo(expected);
     }
 
+    [Fact]
+    public void ApplyFilter_FilterByIds_MatchingItemsReturned()
+    {
+        var filter = new EntityTypesFilter { Id = [ItemKey2NameB.Id, ItemKey4NameA.Id, 99.ToGuid()] };
+        QueryableExtensions.ApplyFilter(source: GetItems().AsQueryable(), filter: filter).Select(x => x.Key).Should().BeEquivalentTo("key2", "key4");
+    }
+
+    [Theory]
+    [InlineData("rol", "Role", "RolePermission", "UserRole")]
+    [InlineData("PERMISSION", "RolePermission")]
+    [InlineData("nothing")]
+    public void ApplyFilter_FilterByPartOfName_MatchingItemsReturnedIgnoringCapitals(string text, params string[] expected)
+    {
+        TestItem[] items = [NewItem(1, "Role"), NewItem(2, "RolePermission"), NewItem(3, "User"), NewItem(4, "UserRole")];
+        QueryableExtensions.ApplyFilter(source: items.AsQueryable(), filter: new EntityTypesFilter { NameContains = text }).Select(x => x.Name).Should().Equal(expected);
+
+        static TestItem NewItem(int id, string name) => new() { Id = id.ToGuid(), Key = $"key{id}", Name = name };
+    }
+
     [Theory]
     [InlineData(null, null)]
+    [InlineData(EntityTypesOrderingProperty.Id, true)]
+    [InlineData(EntityTypesOrderingProperty.Id, false)]
     [InlineData(EntityTypesOrderingProperty.Key, true)]
     [InlineData(EntityTypesOrderingProperty.Key, false)]
     [InlineData(EntityTypesOrderingProperty.Name, true)]
@@ -151,7 +174,7 @@ public class QueryableExtensionsTests
     {
         // arrange
         var expectedItem = ItemKey3NameC;
-        var expected = new List<EntityTypeModel> { new() { Key = expectedItem.Key, Name = expectedItem.Name } };
+        var expected = new List<EntityTypeModel> { new() { Id = expectedItem.Id, Key = expectedItem.Key, Name = expectedItem.Name } };
         var source = GetItems().AsQueryable().Where(x => x.Key == expectedItem.Key);
 
         // act
@@ -162,11 +185,11 @@ public class QueryableExtensionsTests
     }
 
     // purposely constructed so that ordering by each property is different
-    private static TestItem ItemKey1NameE => new() { Key = "key1", Name = "E" };
-    private static TestItem ItemKey2NameB => new() { Key = "key2", Name = "B" };
-    private static TestItem ItemKey3NameC => new() { Key = "key3", Name = "C" };
-    private static TestItem ItemKey4NameA => new() { Key = "key4", Name = "A" };
-    private static TestItem ItemKey5NameD => new() { Key = "key5", Name = "D" };
+    private static TestItem ItemKey1NameE => new() { Id = 4.ToGuid(), Key = "key1", Name = "E" };
+    private static TestItem ItemKey2NameB => new() { Id = 1.ToGuid(), Key = "key2", Name = "B" };
+    private static TestItem ItemKey3NameC => new() { Id = 5.ToGuid(), Key = "key3", Name = "C" };
+    private static TestItem ItemKey4NameA => new() { Id = 2.ToGuid(), Key = "key4", Name = "A" };
+    private static TestItem ItemKey5NameD => new() { Id = 3.ToGuid(), Key = "key5", Name = "D" };
 
     private static IEnumerable<TestItem> GetItems()
     {
@@ -182,6 +205,20 @@ public class QueryableExtensionsTests
     {
         switch ((property, ascending))
         {
+            case (EntityTypesOrderingProperty.Id, false):
+                yield return ItemKey3NameC;
+                yield return ItemKey1NameE;
+                yield return ItemKey5NameD;
+                yield return ItemKey4NameA;
+                yield return ItemKey2NameB;
+                break;
+            case (EntityTypesOrderingProperty.Id, _):
+                yield return ItemKey2NameB;
+                yield return ItemKey4NameA;
+                yield return ItemKey5NameD;
+                yield return ItemKey1NameE;
+                yield return ItemKey3NameC;
+                break;
             case (EntityTypesOrderingProperty.Name, false):
                 yield return ItemKey1NameE;
                 yield return ItemKey5NameD;
@@ -220,8 +257,9 @@ public class QueryableExtensionsTests
         }
     }
 
-    private class TestItem : Domain.EntityTypes.IReadOnlyEntityType
+    private class TestItem : IReadOnlyEntityType, IReadOnlyGuidId
     {
+        public Guid Id { get; init; }
         public required string Key { get; init; }
         public required string Name { get; init; }
     }

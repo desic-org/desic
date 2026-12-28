@@ -48,6 +48,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entity-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an entity type
+         * @description The answer has the same values as the list. To find an entity type by its key, use the list with `Key`.
+         *
+         *     **Permission:** `entity-types.read`.
+         */
+        get: operations["EntityTypes_Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/iana-time-zones": {
         parameters: {
             query?: never;
@@ -831,12 +853,14 @@ export interface components {
             id: string;
         };
         EntityType: {
-            /** @description Identifies the entity type, e.g. `user`. Use this value in filters. */
+            /** @description A short name for the entity type that never changes, e.g. `user`. Filters such as `CreatedByTypeKey` use this value, and not the `id`. */
             key: string;
             name: string;
+            /** Format: uuid */
+            id: string;
         };
         /** @enum {unknown} */
-        EntityTypesOrderingProperty: "Name" | "Key";
+        EntityTypesOrderingProperty: "Name" | "Id" | "Key";
         IanaTimeZoneView: {
             /** @description Identifies the time zone, e.g. `Europe/Amsterdam`. Use exactly this value for the `timeZone` of a person. */
             name: string;
@@ -1442,6 +1466,10 @@ export interface operations {
                 Key?: string;
                 /** @description Only the entity type with exactly this name, e.g. `User`. Capitals make a difference. */
                 Name?: string;
+                /** @description Only entity types with this text in their name, at most 50 characters. Capitals don't make a difference. */
+                NameContains?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
+                Id?: string[];
                 /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["EntityTypesOrderingProperty"][];
                 /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
@@ -1486,6 +1514,81 @@ export interface operations {
             };
             /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EntityTypes_Get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the entity type, which is not its key. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityType"];
+                };
+            };
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no entity type with this id. */
+            404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;

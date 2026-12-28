@@ -3,6 +3,7 @@ using Desic.Api.Dtos;
 using Desic.Application.Common;
 using Desic.Application.Common.Models;
 using Desic.Application.EntityTypes;
+using Desic.Application.EntityTypes.Get;
 using Desic.Application.EntityTypes.List;
 using Desic.Domain.Authorization;
 using DispatchR;
@@ -41,4 +42,17 @@ public class EntityTypesController(ILogger<EntityTypesController> logger, IMedia
 
         return ToActionResult(result);
     }
+
+    /// <summary>Get an entity type</summary>
+    /// <remarks>
+    /// The answer has the same values as the list. To find an entity type by its key, use the list with <c>Key</c>.
+    /// </remarks>
+    /// <param name="id">The id of the entity type, which is not its key.</param>
+    /// <response code="404">There is no entity type with this id.</response>
+    [HttpGet("{id}")]
+    [RequirePermission(Permissions.EntityTypes.Read)]
+    [ProducesResponseType(typeof(EntityTypeModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EntityTypeModel>> Get([FromRoute] Guid id, CancellationToken cancellationToken)
+        => ToActionResult(await _mediator.Send(new GetEntityTypeByIdRequest { Id = id }, cancellationToken));
 }

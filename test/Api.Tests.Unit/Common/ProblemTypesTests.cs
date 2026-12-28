@@ -25,6 +25,7 @@ public class ProblemTypesTests
     public void Get_NotFoundError_TypeOfItem()
         => Enum.GetValues<NotFoundItem>().ToDictionary(x => x, x => ProblemTypes.Get(new NotFoundError(x, "message"))).Should().Equal(new Dictionary<NotFoundItem, string?>
         {
+            [NotFoundItem.EntityType] = "urn:problem-type:entity-type-not-found",
             [NotFoundItem.Permission] = "urn:problem-type:permission-not-found",
             [NotFoundItem.Person] = "urn:problem-type:person-not-found",
             [NotFoundItem.Role] = "urn:problem-type:role-not-found",

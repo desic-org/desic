@@ -19,6 +19,7 @@ public class EntityTypeModelTests
         };
         var expected = new EntityTypeModel
         {
+            Id = source.Id,
             Key = source.Key,
             Name = source.Name,
         };

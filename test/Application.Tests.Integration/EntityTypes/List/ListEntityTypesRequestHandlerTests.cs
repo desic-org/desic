@@ -107,6 +107,16 @@ public class ListEntityTypesRequestHandlerTests(SeededAppDatabase testDatabase) 
     }
 
     [Fact]
+    public async Task ListEntityTypesRequestSend_IdOrPartOfName_ExpectedResult()
+    {
+        (await GetKeys(new EntityTypesFilter { Id = [SystemEntityTypes.Label.Id] })).Should().Equal(SystemEntityTypes.Label.Key);
+        (await GetKeys(new EntityTypesFilter { NameContains = "PERMISSION" })).Should().Equal(SystemEntityTypes.RolePermission.Key, SystemEntityTypes.UserPermission.Key);
+
+        async Task<IEnumerable<string>> GetKeys(EntityTypesFilter filter)
+            => (await ServiceProvider.GetRequiredService<IMediator>().Send(new ListEntityTypesRequest { Filter = filter }, TestContext.Current.CancellationToken)).Value.Items.Select(x => x.Key);
+    }
+
+    [Fact]
     public async Task ListEntityTypesRequestSend_KeyOrName_OnlyFoundWithTheSameCapitals()
     {
         var (key, name) = (SystemEntityTypes.Label.Key, SystemEntityTypes.Label.Name);

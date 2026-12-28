@@ -1,13 +1,12 @@
 ﻿using Desic.Application.Common.Infrastructure;
-using Desic.Application.Common.Interfaces;
+using Desic.Domain.Common.Interfaces;
+using Desic.Domain.EntityTypes;
 
 namespace Desic.Application.EntityTypes;
 
-internal sealed class EntityTypesOrderer<T> : EnumQueryableOrderer<EntityTypesOrderingProperty, T> where T : Domain.EntityTypes.IReadOnlyEntityType
+internal sealed class EntityTypesOrderer<T> : BaseOrderer<EntityTypesOrderingProperty, T> where T : IReadOnlyEntityType, IReadOnlyGuidId
 {
-    protected override IQueryableOrderer<T> Unique => By(x => x.Key); // the items don't have an id
-
-    public EntityTypesOrderer()
+    public EntityTypesOrderer() : base(id: EntityTypesOrderingProperty.Id)
     {
         Map(EntityTypesOrderingProperty.Key, x => x.Key);
         Map(EntityTypesOrderingProperty.Name, x => x.Name);

@@ -137,6 +137,19 @@ GET {{HostAddressApi}}/v1/entity-types?name=Label
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
+###
+
+GET {{HostAddressApi}}/v1/entity-types?nameContains=user&orderBy=Id
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+// the entity type User; the ids are fixed (SystemEntityTypes.cs)
+GET {{HostAddressApi}}/v1/entity-types/00000005-0000-8000-8000-000000000000
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
 ### Iso 3166 Countries
 
 GET {{HostAddressApi}}/v1/iso3166-countries

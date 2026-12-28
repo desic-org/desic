@@ -10,6 +10,7 @@ import { answer, askApi, noContent, startSystem, status } from '../test/systemMo
 import App from './App'
 import { pages } from './pages'
 
+const entityType = { id: 'e1', key: 'user', name: 'User' }
 const role = { ...createdAndModified('2026-01-01T10:00:00Z'), id: 'r1', isSystem: false, name: 'Support', permissions: ['people.read'] }
 const access = { directPermissions: ['countries.read'], permissions: ['countries.read', 'people.read'], roles: [role], username: 'ada.lovelace' }
 const withETag = { headers: { ETag: '"1"' } }
@@ -36,6 +37,8 @@ beforeEach(async () => {
     http.get('/api/v1/me/access', () => answer(access)),
     http.get('/api/v1/me/person', () => answer(personWithContactDetails, withETag)),
     http.get('/api/v1/iso3166-countries', ({ request }) => answer(getCountries(request, 30))),
+    http.get('/api/v1/entity-types', () => answer({ items: [entityType], startIndex: 0, totalCount: 1 })),
+    http.get('/api/v1/entity-types/e1', () => answer(entityType)),
     http.get('/api/v1/people', ({ request }) => answer(getPeople(request, 1))),
     http.get('/api/v1/people/2', () => answer(personWithContactDetails, withETag)),
     http.get('/api/v1/users', () => answer({ items: [userItem], startIndex: 0, totalCount: 1 })),
@@ -73,6 +76,8 @@ describe('while the system is read-only', () => {
   const hidden: Record<string, string[]> = {
     '/': [],
     '/countries': [],
+    '/entity-types': [],
+    '/entity-types/e1': [],
     '/people': ['Add'],
     '/people/2': ['Edit', 'Edit contact details', 'Delete person'],
     '/profile': ['Edit', 'Edit contact details'],

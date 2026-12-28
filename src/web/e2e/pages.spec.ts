@@ -10,13 +10,19 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(menu).toBeVisible()
   await expectAccessible(page)
 
-  for (const name of ['Countries', 'People', 'Users']) {
+  for (const name of ['Countries', 'Entity types', 'People', 'Users']) {
     await menu.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
     await expect(menu.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('table')).toBeVisible()
     await expectAccessible(page)
   }
+
+  await menu.getByRole('link', { name: 'Entity types' }).click()
+  await page.getByRole('link', { name: 'Role', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Role', level: 1 })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
+  await expectAccessible(page)
 
   await menu.getByRole('link', { name: 'System' }).click()
   await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeFocused()

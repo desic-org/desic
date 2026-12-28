@@ -19,7 +19,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     private static readonly string[] _deletedFilters = ["Deleted", "DeletedById", "DeletedByTypeKey", "DeletedOnMax", "DeletedOnMin"];
     private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithDeleted = ["/v1/people", "/v1/roles", "/v1/users"];
-    private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/entity-types", "/v1/iana-time-zones"]; // their items don't have an id
+    private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/iana-time-zones"]; // their items don't have an id
 
     // every list in the OpenAPI document has common filters, unless its items don't have an id, and each of them is really applied and validated, so a new list is checked without changing this test (it needs at least one item in the seeded data, and all of them created and modified by a label, process or user; one with deleted items also needs one of those, which this test can add itself)
     [Fact]
@@ -36,6 +36,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
         var lists = allLists.Where(x => Has(x.Value, "Id")).ToDictionary();
         foreach (var uri in _uris) // so that a filter that disappears is noticed
             lists.Should().ContainKey(uri).WhoseValue.Parameters!.Select(x => x.Name).Should().Contain(_filters, because: uri);
+        lists.Should().ContainKey("/v1/entity-types").WhoseValue.Parameters!.Select(x => x.Name).Should().Contain("Id").And.NotContain(_filters.Except(["Id"]), because: "nothing records when and by whom an entity type was created or modified");
         foreach (var uri in _urisWithDeleted)
             lists[uri].Parameters!.Select(x => x.Name).Should().Contain(_deletedFilters, because: uri);
         await AddItems();
@@ -120,6 +121,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
 
     // longer than any name; without a limit, SQL Server gives an error for a text of more than about 4,000 characters
     [Theory]
+    [InlineData("/v1/entity-types", "NameContains", 50)]
     [InlineData("/v1/iso3166-countries", "NameContains", 100)]
     [InlineData("/v1/people", "NameContains", 200)]
     [InlineData("/v1/roles", "NameContains", 100)]

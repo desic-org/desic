@@ -5,8 +5,10 @@ using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Common.Models;
 using Desic.Application.EntityTypes;
+using Desic.Application.EntityTypes.Get;
 using Desic.Application.EntityTypes.List;
 using Desic.Domain.EntityTypes;
+using Desic.Shared.Extensions;
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -107,6 +109,36 @@ public class EntityTypesControllerTests
         var objectResult = result.Value as ProblemDetails;
         objectResult.Should().NotBeNull();
         objectResult.Status.Should().Be((int)HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Get_ExistingEntityType_200OkWithModelOfRequestedId()
+    {
+        // arrange
+        var model = GetItems(count: 1).Single();
+        _mediator.Setup(x => x.Send(It.Is<GetEntityTypeByIdRequest>(x => x.Id == 7.ToGuid()), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<EntityTypeModel>(model));
+
+        // act
+        var result = (await NewController().Get(7.ToGuid(), TestContext.Current.CancellationToken)).Result as OkObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.Value.Should().BeSameAs(model);
+    }
+
+    [Fact]
+    public async Task Get_EntityTypeDoesNotExist_404NotFound()
+    {
+        // arrange
+        _mediator.Setup(x => x.Send(It.IsAny<GetEntityTypeByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<EntityTypeModel>(new NotFoundError(NotFoundItem.EntityType, "not found")));
+
+        // act
+        var result = (await NewController().Get(7.ToGuid(), TestContext.Current.CancellationToken)).Result as ObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.StatusCode.Should().Be((int)HttpStatusCode.NotFound);
+        result.Value.Should().BeOfType<ProblemDetails>();
     }
 
     private void Setup(Result<ListEntityTypesResult>? result = null)

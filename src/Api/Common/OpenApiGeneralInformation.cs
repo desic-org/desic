@@ -28,6 +28,7 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
         | 403 | `{{ProblemTypes.UserNotActive}}` | Your user is disabled or deleted. |
         | 403 | `{{ProblemTypes.PermissionRequired}}` | You don't have a permission that is needed, or only an administrator can do this. `detail` says more. |
         | 403 | `{{ProblemTypes.ReadOnly}}` | The system is read-only. Reading still works, but almost nothing can be changed. |
+        | 404 | `{{ProblemTypes.EntityTypeNotFound}}` | There is no entity type with this id. |
         | 404 | `{{ProblemTypes.PermissionNotFound}}` | There is no permission with this key. |
         | 404 | `{{ProblemTypes.PersonNotFound}}` | The person wasn't found, e.g. because it is deleted. |
         | 404 | `{{ProblemTypes.RoleNotFound}}` | The role wasn't found, e.g. because it is deleted. |

@@ -10,6 +10,7 @@ internal static class ProblemTypes
     internal const string AlreadyRegistered = "urn:problem-type:already-registered";
     internal const string ChangedConcurrently = "urn:problem-type:changed-concurrently"; // the client can send the same request again
     internal const string Down = "urn:problem-type:down"; // 503
+    internal const string EntityTypeNotFound = "urn:problem-type:entity-type-not-found";
     internal const string LastAdministrator = "urn:problem-type:last-administrator";
     internal const string PermissionNotFound = "urn:problem-type:permission-not-found";
     internal const string PermissionRequired = "urn:problem-type:permission-required";
@@ -49,6 +50,7 @@ internal static class ProblemTypes
 
     private static string Get(NotFoundItem item) => item switch
     {
+        NotFoundItem.EntityType => EntityTypeNotFound,
         NotFoundItem.Permission => PermissionNotFound,
         NotFoundItem.Person => PersonNotFound,
         NotFoundItem.Role => RoleNotFound,

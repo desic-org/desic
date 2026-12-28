@@ -25,6 +25,7 @@ public class ProblemTypesTests(SeededAppDatabase testDatabase, ITestOutputHelper
         { "PUT", $"/v1/users/{TestUsers.User04Active.Id}/permissions/unknown", null, HttpStatusCode.NotFound, ProblemTypes.PermissionNotFound },
         { "PUT", $"/v1/roles/{_unknownId}/permissions/{Permissions.Users.Read}", null, HttpStatusCode.NotFound, ProblemTypes.RoleNotFound },
         { "PUT", $"/v1/roles/{_unknownId}/permissions/unknown", null, HttpStatusCode.NotFound, ProblemTypes.PermissionNotFound },
+        { "GET", $"/v1/entity-types/{_unknownId}", null, HttpStatusCode.NotFound, ProblemTypes.EntityTypeNotFound },
         { "DELETE", $"/v1/people/{_unknownId}", null, HttpStatusCode.NotFound, ProblemTypes.PersonNotFound },
         { "DELETE", $"/v1/people/{TestUsers.User04Active.PersonId}", null, HttpStatusCode.Conflict, ProblemTypes.PersonHasUser },
         { "DELETE", $"/v1/roles/{SystemRoles.Administrator.Id}", null, HttpStatusCode.Conflict, ProblemTypes.SystemRole },

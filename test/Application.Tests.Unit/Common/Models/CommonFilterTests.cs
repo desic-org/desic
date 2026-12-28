@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Desic.Application.Common.Models;
-using Desic.Application.EntityTypes;
 using Desic.Application.Users;
 using Desic.Domain.Common.Entities;
 using Desic.Domain.Iso3166Countries;
@@ -15,7 +14,7 @@ public class CommonFilterTests
     public void Filters_OfAllLists_DeriveFromTheFilterThatFitsTheEntity()
     {
         var entities = typeof(BaseEntity).Assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(BaseEntity)) && !x.IsAbstract).ToList();
-        var filters = typeof(Filter).Assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(Filter)) && !x.IsAbstract).Except([typeof(EntityTypesFilter)]).ToList(); // the api doesn't return the id of an entity type
+        var filters = typeof(Filter).Assembly.GetTypes().Where(x => x.IsSubclassOf(typeof(Filter)) && !x.IsAbstract).ToList();
 
         filters.Should().NotBeEmpty().And.AllSatisfy(filter =>
         {

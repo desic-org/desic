@@ -270,23 +270,42 @@ test('no page about roles is wider than a phone, also with a long name', async (
   await expectFits(page, page.getByRole('table', { name: 'Permissions' }))
 })
 
+// nothing can add these items on the site, so the test replaces the answer of the api by one with the longest possible values
+test('no page of what is only to look at is wider than a phone, also with long names', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 })
+  await signIn(page, administrator)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
+  const id = randomUUID()
+
+  const entityType = { id, key: 'wwww', name: 'W'.repeat(50) } // EntityType.LengthKey and MaxLengthName
+  await page.route(`**/api/v1/entity-types/${id}`, (route) => route.fulfill({ json: entityType }))
+  await page.route('**/api/v1/entity-types?*', (route) => route.fulfill({ json: { items: [entityType], startIndex: 0, totalCount: 1 } }))
+  await page.goto('/entity-types')
+  await expectFits(page, page.getByRole('link', { name: entityType.name }))
+  await page.getByRole('link', { name: entityType.name }).click()
+  await expectFits(page, page.getByRole('heading', { name: entityType.name, level: 1 }))
+  await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
+})
+
 test('no list is wider than a phone with every column, and in a narrow window only the list scrolls', async ({ page }) => {
-  test.slow() // it checks four lists in two widths, which takes much longer than the other tests
+  test.slow() // it checks every list in two widths, which takes much longer than the other tests
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   // as if the user chose them; nothing is saved, because the tests share the administrator
   const addedColumns = ['Created', 'Created by', 'Modified', 'Modified by', 'Id'] // the first and third one are only extra for the countries
   await page.route('**/api/v1/me', async (route) => {
     const response = await route.fetch()
-    const lists = ['iso3166-countries', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
+    const lists = ['entity-types', 'iso3166-countries', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
     await route.fulfill({ json: { ...((await response.json()) as object), preferences: { lists } }, response })
   })
 
-  for (const address of ['/countries', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
+  const addressesThatFit = ['/entity-types', '/roles?deleted=Include'] // also with every column
+  for (const address of ['/countries', '/entity-types', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
     await page.setViewportSize({ width: 360, height: 720 })
     await page.goto(address)
     await expectFits(page, page.getByRole('table'))
-    await expect(page.getByRole('cell', { name: /^Created by / }).first()).toBeVisible() // a card, with the label
+    const lastColumn = address === '/entity-types' ? 'Id' : 'Created by' // nothing records who created an entity type
+    await expect(page.getByRole('cell', { name: new RegExp(`^${lastColumn} `) }).first()).toBeVisible() // a card, with the label
     const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
     expect((await page.getByRole('button', { name: 'Columns' }).boundingBox())!.y, address).toBeGreaterThanOrEqual(heading.y + heading.height) // next to it the heading can break inside a word
     await page.getByRole('button', { name: 'Columns' }).click()
@@ -294,9 +313,9 @@ test('no list is wider than a phone with every column, and in a narrow window on
     await page.keyboard.press('Escape')
 
     await page.setViewportSize({ width: 870, height: 720 }) // just wide enough for a table
-    await expect(page.getByRole('columnheader', { name: 'Created by' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: lastColumn, exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), address).toBe(0)
-    if (address !== '/roles?deleted=Include') expect(await getListOverflow(page), address).toBeGreaterThan(0) // so there was something to scroll
+    if (!addressesThatFit.includes(address)) expect(await getListOverflow(page), address).toBeGreaterThan(0) // so there was something to scroll
     await expectAccessible(page)
   }
 })

@@ -1,6 +1,6 @@
 # Frontend
 
-A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and their own details, and lists of countries, people, users and roles, which the api filters, sorts and divides into pages. Every person, user and role has a page; people can also be added, changed and deleted, roles added, renamed and deleted, and users changed, disabled and deleted, and given roles and permissions. Someone with the permission can also see the deleted people, users and roles. Every user can choose a theme and a main color, and which columns and how many items per page each list shows. Someone with the permission can make the whole system read-only or take it down, e.g. for maintenance. Every page has its own address, with [React Router](https://reactrouter.com) in its declarative mode. It has no state management or component library, so a project can choose its own.
+A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) frontend: sign in, register, and show the current user and their own details, and lists of countries, entity types, people, users and roles, which the api filters, sorts and divides into pages. Every entity type, person, user and role has a page; people can also be added, changed and deleted, roles added, renamed and deleted, and users changed, disabled and deleted, and given roles and permissions. Someone with the permission can also see the deleted people, users and roles. Every user can choose a theme and a main color, and which columns and how many items per page each list shows. Someone with the permission can make the whole system read-only or take it down, e.g. for maintenance. Every page has its own address, with [React Router](https://reactrouter.com) in its declarative mode. It has no state management or component library, so a project can choose its own.
 
 To add the pages of a new entity, follow [new-entity.md](../../new-entity.md#frontend).
 
@@ -16,7 +16,7 @@ Every entity with pages has a folder, as in the backend. The folders in `src`:
 
 | Folder | What is in it |
 |---|---|
-| `countries`, `people`, `roles`, `users` | everything about one entity, e.g. its pages and its form. The name is the address of its pages, with a hyphen between words |
+| `countries`, `entity-types`, `people`, `roles`, `users` | everything about one entity, e.g. its pages and its form. The name is the address of its pages, with a hyphen between words |
 | `profile` | the pages of the user's own details, access and preferences, which use the forms and the view of `people`, and the tables of `users` |
 | `system` | the page "System", for the mode of the whole system |
 | `shared` | what isn't about one entity: the parts of a list (`shared/lists`), of the page of an item (`shared/items`) and of a page with a form (`shared/forms`), dates (`shared/dates`), what the user chose for the whole site (`shared/preferences`), and directly in `shared` what every page can use |

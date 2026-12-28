@@ -70,6 +70,17 @@ public class EntityTypesControllerTests(SeededAppDatabase testDatabase, ITestOut
         response.Content.Should().BeEquivalentTo(expected);
     }
 
+    [Fact]
+    public async Task Get_SeededEntityType_Status200OkWithAllValues()
+    {
+        var expected = Domain.EntityTypes.SystemEntityTypes.Label;
+
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<EntityTypeModel>(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}/{expected.Id}"), output: Output);
+
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+        response.Content.Should().BeEquivalentTo(new EntityTypeModel { Id = expected.Id, Key = expected.Key, Name = expected.Name });
+    }
+
     private static ListEntityTypesResult ExpectedResponseContent(int? count = null, bool includeTotalCount = false, int startIndex = 0, IOrderingMethod<EntityTypesOrderingProperty>? orderingMethod = null)
     {
         orderingMethod ??= OrderingMethod<EntityTypesOrderingProperty>.Default;

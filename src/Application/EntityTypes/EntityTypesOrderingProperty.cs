@@ -8,5 +8,6 @@ namespace Desic.Application.EntityTypes;
 public enum EntityTypesOrderingProperty
 {
     Name, // default value
+    Id,
     Key,
 }
