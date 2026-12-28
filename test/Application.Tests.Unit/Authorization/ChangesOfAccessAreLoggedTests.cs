@@ -25,7 +25,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 namespace Desic.Application.Tests.Unit.Authorization;
 
-// someone who keeps changing access or names can make the requests of others fail, so the log has to say who it is (see Permissions in the readme of the api)
+// someone who keeps changing access or names can make the requests of others fail, so the log has to say who it is (see Permissions in docs/users-and-permissions.md)
 // the requests that change several at once are in their own tests
 public class ChangesOfAccessAreLoggedTests : InMemoryEfCoreDependencyTests<TestApplicationDbContext>
 {

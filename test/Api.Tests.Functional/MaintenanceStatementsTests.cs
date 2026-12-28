@@ -13,17 +13,17 @@ using System.Text.RegularExpressions;
 
 namespace Desic.Api.Tests.Functional;
 
-// the sql statements in the README of the api (chapter Maintenance) are the last way out, so they have to work with the current tables
+// the sql statements in docs/maintenance.md are the last way out, so they have to work with the current tables
 public partial class MaintenanceStatementsTests(SeededAppDatabase testDatabase, ITestOutputHelper output) : TestWebAppDependencyTests(testDatabase, output), IClassFixture<SeededAppDatabase>
 {
     private readonly DbProvider _dbProvider = testDatabase.DbProvider;
 
     [Fact]
-    public async Task StatementsOfTheReadme_SystemDownAndUserWhoKeepsClosingIt_UserDisabledAndSystemNormal()
+    public async Task StatementsOfTheDocument_SystemDownAndUserWhoKeepsClosingIt_UserDisabledAndSystemNormal()
     {
         // arrange
-        var readme = await File.ReadAllTextAsync(Path.Combine(GetSolutionDirectory(), "src/Api/README.md"), TestContext.Current.CancellationToken);
-        var statements = SqlBlocks().Matches(readme).Select(x => x.Groups[1].Value).ToList();
+        var document = await File.ReadAllTextAsync(Path.Combine(GetSolutionDirectory(), "docs/maintenance.md"), TestContext.Current.CancellationToken);
+        var statements = SqlBlocks().Matches(document).Select(x => x.Groups[1].Value).ToList();
         statements.Should().HaveCount(2); // sql server and sqlite
         var statement = statements.Single(x => x.Contains("app.", StringComparison.Ordinal) == (_dbProvider == DbProvider.SqlServer));
         statement.Should().Contain("'first-username'").And.Contain("'second-username'");

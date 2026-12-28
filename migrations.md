@@ -53,7 +53,7 @@ DELETE FROM "__EFMigrationsLock";
 A local database can also simply be deleted.
 
 ## Reverting Migrations From A Database
-**This deletes everything that was saved in the tables and columns of the migrations.** For a deployed database use the `DbUpdater` with [`--target-migration`](src/Infrastructure.Tools.DbUpdater/README.md#going-back-to-an-earlier-migration), which checks more, and follow the [steps for undoing a release](src/Api/README.md#steps-for-undoing-a-release). For a local one:
+**This deletes everything that was saved in the tables and columns of the migrations.** For a deployed database use the `DbUpdater` with [`--target-migration`](src/Infrastructure.Tools.DbUpdater/README.md#going-back-to-an-earlier-migration), which checks more, and follow the [steps for undoing a release](docs/maintenance.md#steps-for-undoing-a-release). For a local one:
 
 ```powershell
 # Sqlite

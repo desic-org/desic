@@ -133,7 +133,7 @@ public class ListUsersRequestHandlerTests : InMemoryEfCoreDependencyTests<TestAp
         users.OrderBy(new OrderingMethod<UsersOrderingProperty> { OrderBy = [new() { Property = UsersOrderingProperty.IsActive }] }).Select(x => x.Username).Should().Equal("user-1", "user-2", "user-3");
     }
 
-    // src/Api/README.md, "Deleted Items": every request for deleted items is logged
+    // docs/users-and-permissions.md, "Deleted Items": every request for deleted items is logged
     [Fact]
     public async Task Handle_DeletedAndRoleWithoutPermissions_RefusedAndLogged()
     {

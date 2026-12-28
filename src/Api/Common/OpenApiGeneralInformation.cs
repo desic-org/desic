@@ -10,7 +10,7 @@ namespace Desic.Api.Common;
 // (ASP.NET Core uses neither that nor the /// of a controller, see https://github.com/dotnet/aspnetcore/issues/64345)
 internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 {
-    // for people who don't know this code; src/Api/README.md (Users) also has the problem types of a 403, so change both
+    // for people who don't know this code; docs/users-and-permissions.md (Users) also has the problem types of a 403, so change both
     private const string Description = $$"""
         ## Signing in
 

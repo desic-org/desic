@@ -109,7 +109,7 @@ With `--target-migration` the tool only undoes every migration after the given o
 dotnet Desic.Infrastructure.Tools.DbUpdater.dll --target-migration <name or id of a migration, or 0 to undo all of them>
 ```
 
-**This deletes everything that was saved in the tables and columns of those migrations**, so make a backup first. The log has a warning with the migrations that it undoes. The steps for a release are in the [README of the Api](../Api/README.md#steps-for-undoing-a-release).
+**This deletes everything that was saved in the tables and columns of those migrations**, so make a backup first. The log has a warning with the migrations that it undoes. The steps for a release are in the [README of the Api](../../docs/maintenance.md#steps-for-undoing-a-release).
 
 - Use the version of the tool that added the migrations: an older one doesn't know how to undo them, and gives an error.
 - It never goes forward: a migration that the database doesn't have is an error.

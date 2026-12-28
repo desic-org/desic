@@ -16,10 +16,10 @@ This is a template for a new .net api following recommended/best practices. The 
   - [Api.Controllers.V1.EntityTypesController.cs](src/Api/Controllers/V1/EntityTypesController.cs)
     - Could be modified to a [minimal api](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0) or [fast endpoint](https://fast-endpoints.com) implementation if segregating each action is desired
   - [web/entity-types](src/web/src/entity-types) - the [frontend](src/web/README.md#folders) has a folder per entity too
-- [Authentication](src/Api/README.md#authentication) by any external identity provider that issues JWT access tokens for the api (e.g. Entra, Okta, Auth0, Keycloak), chosen by configuration and not needed for local development or testing
+- [Authentication](docs/authentication.md) by any external identity provider that issues JWT access tokens for the api (e.g. Entra, Okta, Auth0, Keycloak), chosen by configuration and not needed for local development or testing
 - Browser login with a [backend-for-frontend](src/Bff/README.md) (BFF), which keeps the tokens out of reach of scripts in the browser
 - A minimal [frontend](src/web/README.md) (React and TypeScript) as an example of using the api: sign in, register, edit your own details, see your own access, choose a theme and other preferences, view lists of countries, entity types, labels, people, processes, users and roles, view a single entity type, label, person, process, user or role, add, change and delete people, change, disable and delete users, add, rename and delete roles, and change several roles and permissions of a user, or several permissions of a role, and save them together, and make the system read-only or take it down
-- [Authorization](src/Api/README.md#permissions) with permissions that users get through roles or directly
+- [Authorization](docs/users-and-permissions.md#permissions) with permissions that users get through roles or directly
   - permissions are defined in code and checked per endpoint, roles are data that can be managed with the api
   - a test fails for any endpoint that doesn't state who can call it
 - [Protection against lost updates](src/Api/README.md#preventing-lost-updates) (optimistic concurrency) using the standard `ETag` and `If-Match` headers, which works the same for every database provider

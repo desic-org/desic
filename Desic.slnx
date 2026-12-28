@@ -10,6 +10,11 @@
     <File Path="new-entity.md" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/authentication.md" />
+    <File Path="docs/maintenance.md" />
+    <File Path="docs/users-and-permissions.md" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Api/Api.csproj" Id="2d0b624e-4fcc-4ab0-a3f3-7f91db2352d9" />
     <Project Path="src/AppHost/AppHost.csproj" />
