@@ -61,7 +61,7 @@ public class Invoice : SoftDeletableEntity, IStaticEntityType
 ```
 
 ### Read-only
-While the system is read-only (see [CLAUDE.md](CLAUDE.md), Read-only and down) nothing of an entity can be saved, and it needs nothing for that. Almost no entity should be an exception: only what a user chose for themselves and nothing else depends on, such as `UserAppearance`. Implement `ISavedWhileReadOnly` for such an entity, and add it to the list in `SavedWhileReadOnlyTests`.
+While the system is read-only (see [CLAUDE.md](CLAUDE.md), Read-only and down) nothing of an entity can be saved, and it needs nothing for that. Almost no entity should be an exception: apart from the mode itself (`SystemStatus`), only what a user chose for themselves and nothing else depends on, such as `UserAppearance`. Implement `ISavedWhileReadOnly` for such an entity, and add it to the list in `SavedWhileReadOnlyTests`.
 
 ### Dates
 A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. The exception is a date in an address, such as a filter: it can have any offset, and the api converts it to UTC (see [Dates](src/Api/README.md#dates)). For people, only the frontend converts a date, to the time zone of the user. It also converts a day and time that someone chooses, e.g. in a filter, to a moment in UTC (`toMoment` in [moments.ts](src/web/src/shared/dates/moments.ts)). A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.
@@ -178,7 +178,7 @@ For records that come from a file in the repository, and that nobody edits. `Ian
 - In a folder below [Data](src/Infrastructure/Data/IanaTimeZones): the file as it was downloaded, the class that reads it, the seeder, and a readme with the source, the version and how to update it. Add the file to [Infrastructure.csproj](src/Infrastructure/Infrastructure.csproj) as an `EmbeddedResource`.
 - The seeder skips a table that already has records, unless the method is `Full`, as in the DbUpdater. Then it inserts new records, updates the changed ones, soft deletes the ones that are no longer in the file, and restores the ones that returned.
 - Add a seed event to `LogEvents`, the options to [SeedApplicationDatabaseOptions.cs](src/Infrastructure/Data/SeedApplicationDatabaseOptions.cs), and the seeder to [DependencyInjection.cs](src/Infrastructure/DependencyInjection.cs) and to [ApplicationDatabaseSeeder.cs](src/Infrastructure/Data/ApplicationDatabaseSeeder.cs), after the tables that it refers to. It runs in the transaction of the `ApplicationDatabaseSeeder`, so never start one in a seeder.
-- Tests: the seeder, the file (its count, that the values are unique and fit, and that what they refer to exists), and add the table to `ApplicationDatabaseSeederTests`, `DependencyInjectionTests`, `MigrationAndSeedingTests` (for each provider) and `DbUpdaterTests`.
+- Tests: the seeder, the file (its count, that the values are unique and fit, and that what they refer to exists), and add the table to `ApplicationDatabaseSeederTests`, `DependencyInjectionTests`, `MigrationAndSeedingTests` (for each provider) and `DbUpdaterTests`. Also add the seeder to the lists in [UncheckedChangesTests](test/Application.Tests.Unit/SystemStatuses/UncheckedChangesTests.cs) (for `ExecuteUpdate`) and [DeletedItemsQueriesTests](test/Application.Tests.Unit/Authorization/DeletedItemsQueriesTests.cs) (for `IgnoreSoftDeleteFilter`), which fail until then.
 
 ## Compile Solution
 At this point, if everything was done correctly, the solution should hopefully compile.
@@ -204,6 +204,7 @@ Every endpoint must state who can call it, so before adding any for the entity a
     public static class Invoices
     {
         public const string Create = "invoices.create";
+        public const string Delete = "invoices.delete";
         public const string Read = "invoices.read";
         public const string ReadDeleted = "invoices.read-deleted"; // deleted invoices, in addition to Read
         public const string Update = "invoices.update";
@@ -312,7 +313,7 @@ Add all of this as soon as something can delete the items. The examples are coun
 ### Errors
 A use case returns a `NotFoundError` or `ConflictError` with a message for people, and with what a program needs to tell the errors apart (see [RoleErrors](src/Application/Roles/RoleErrors.cs)):
 - Add the entity to [NotFoundItem](src/Application/Common/NotFoundItem.cs), and each new reason for a 409 to [ConflictReason](src/Application/Common/ConflictReason.cs), e.g. `InvoiceNumberExists`. Use `ChangedConcurrently` for a request that can simply be repeated.
-- Give each one a type in [ProblemTypes](src/Api/Common/ProblemTypes.cs), and a row in the table of [OpenApiGeneralInformation](src/Api/Common/OpenApiGeneralInformation.cs). `ProblemTypesTests` and `OpenApiGeneralInformationTests` fail when one is missing.
+- Give each one a type in [ProblemTypes](src/Api/Common/ProblemTypes.cs), a row in the table of [OpenApiGeneralInformation](src/Api/Common/OpenApiGeneralInformation.cs), and a line with its value in the unit test [ProblemTypesTests](test/Api.Tests.Unit/Common/ProblemTypesTests.cs). That test and `OpenApiGeneralInformationTests` fail when one is missing.
 
 ## OpenAPI Texts
 The OpenAPI document has to be enough for a developer of another system, who doesn't know this code. So every endpoint, parameter and controller needs a text, and every text in a request body an example (not the texts in a list, such as the names of columns). `Document_Development_EverythingHasText` in [OpenApiTests](test/Api.Tests.Functional/OpenApiTests.cs) fails when one is missing, but can't check whether a text is true. Use [RolesController](src/Api/Controllers/V1/RolesController.cs) as a guide.
@@ -533,7 +534,7 @@ A button, or a link with the class `button`, is outlined by default. Use `primar
 
 Only show a button or link that changes something to a user with its permission, from the `user` that the page gets (`PageProps`). It then also disappears by itself while the system is read-only. A button that needs no permission has to check `useSystemMode() === 'Normal'` itself, as [Profile.tsx](src/web/src/profile/Profile.tsx) does. What is marked on the page itself but not saved yet stays when the system becomes read-only, and can still be undone, but nothing more can be marked: see [RolePermissions.tsx](src/web/src/roles/RolePermissions.tsx). State `isForm` in the `ErrorMessage` of a form with text. See [The mode of the system](src/web/README.md#the-mode-of-the-system).
 
-A button is only an icon, without a word, when all three are true: nearly everyone knows the icon, it is right next to what it applies to, and a wrong click is easy to undo or the site asks first. The trash can that removes a row ([RemoveButton](src/web/src/shared/items/RemoveButton.tsx)) is the example: it has the class `icon`, and its text in `aria-label` for screen readers and in `title` for the tooltip. The other one is [CopyButton](src/web/src/shared/CopyButton.tsx), which has a style of its own. Save, Cancel, "Add phone number" and "Delete person" keep their words.
+A button is only an icon, without a word, when all three are true: nearly everyone knows the icon, it is right next to what it applies to, and a wrong click is easy to undo or the site asks first. The trash can that removes a row ([RemoveButton](src/web/src/shared/items/RemoveButton.tsx)) is the example: it has the class `icon`, and its text in `aria-label` for screen readers and in `title` for the tooltip. Others are [CopyButton](src/web/src/shared/CopyButton.tsx) and the cross that removes a filter ([FilterBadges](src/web/src/shared/lists/FilterBadges.tsx)), which have a style of their own. Save, Cancel, "Add phone number" and "Delete person" keep their words.
 
 ### Tests
 - Next to each component, with the responses of the api stated by the test. Only test what the component adds (its columns, filters, requests and permissions, and everything the form does), since the existing tests already cover the shared components. `ListPage` is covered by those of Countries, People and Users, so keep them. A list with `canReadDeleted` needs a test of its permission: that a user who may only read deleted items of another entity type has no filters for them, and that the api isn't asked for them, also with these filters in the address. Examples: [Users.test.tsx](src/web/src/users/Users.test.tsx), [PersonDetails.test.tsx](src/web/src/people/PersonDetails.test.tsx), [PersonForm.test.tsx](src/web/src/people/PersonForm.test.tsx), [AddPerson.test.tsx](src/web/src/people/AddPerson.test.tsx) and [EditPerson.test.tsx](src/web/src/people/EditPerson.test.tsx).
