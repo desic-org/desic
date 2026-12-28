@@ -11,6 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["CldrLocales_List"];
         put?: never;
         post?: never;
@@ -27,6 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `entity-types.read`. */
         get: operations["EntityTypes_List"];
         put?: never;
         post?: never;
@@ -43,6 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["IanaTimeZones_List"];
         put?: never;
         post?: never;
@@ -59,6 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `countries.read`. */
         get: operations["Iso3166Countries_List"];
         put?: never;
         post?: never;
@@ -75,8 +79,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["Me_Get"];
         put?: never;
+        /** @description **Permission:** none, and the caller doesn't have to be registered. */
         post: operations["Me_Register"];
         delete?: never;
         options?: never;
@@ -91,6 +97,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["Me_GetAccess"];
         put?: never;
         post?: never;
@@ -107,7 +114,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["Me_GetPerson"];
+        /** @description **Permission:** none, every registered user can call this. */
         put: operations["Me_UpdatePerson"];
         post?: never;
         delete?: never;
@@ -124,6 +133,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** none, every registered user can call this. */
         put: operations["Me_UpdateContactDetails"];
         post?: never;
         delete?: never;
@@ -140,6 +150,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** none, every registered user can call this. */
         put: operations["MyPreferences_UpdateAppearance"];
         post?: never;
         delete?: never;
@@ -156,6 +167,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** none, every registered user can call this. */
         put: operations["MyPreferences_UpdateList"];
         post?: never;
         delete?: never;
@@ -174,6 +186,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** @description **Permission:** none, every registered user can call this. */
         delete: operations["MyPreferences_Reset"];
         options?: never;
         head?: never;
@@ -187,8 +200,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `people.read`. */
         get: operations["People_List"];
         put?: never;
+        /** @description **Permission:** `people.create`. */
         post: operations["People_Create"];
         delete?: never;
         options?: never;
@@ -203,9 +218,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `people.read`. */
         get: operations["People_Get"];
+        /** @description **Permission:** `people.update`. */
         put: operations["People_Update"];
         post?: never;
+        /** @description **Permission:** `people.delete`. */
         delete: operations["People_Delete"];
         options?: never;
         head?: never;
@@ -220,6 +238,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** `people.read-contact-details` and `people.update`. */
         put: operations["People_UpdateContactDetails"];
         post?: never;
         delete?: never;
@@ -235,6 +254,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `roles.read`. */
         get: operations["Permissions_List"];
         put?: never;
         post?: never;
@@ -251,8 +271,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `roles.read`. */
         get: operations["Roles_List"];
         put?: never;
+        /** @description **Permission:** `roles.manage`. */
         post: operations["Roles_Create"];
         delete?: never;
         options?: never;
@@ -267,9 +289,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `roles.read`. */
         get: operations["Roles_Get"];
+        /** @description **Permission:** `roles.manage` and `roles.read`. */
         put: operations["Roles_Update"];
         post?: never;
+        /** @description **Permission:** `roles.manage`. */
         delete: operations["Roles_Delete"];
         options?: never;
         head?: never;
@@ -284,8 +309,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** `roles.manage`. */
         put: operations["Roles_AddPermission"];
         post?: never;
+        /** @description **Permission:** `roles.manage`. */
         delete: operations["Roles_RemovePermission"];
         options?: never;
         head?: never;
@@ -299,7 +326,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** none, every registered user can call this. */
         get: operations["SystemStatus_Get"];
+        /** @description **Permission:** `system.manage-mode`. */
         put: operations["SystemStatus_Update"];
         post?: never;
         delete?: never;
@@ -315,6 +344,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `users.read-access`. */
         get: operations["UserAccess_Get"];
         put?: never;
         post?: never;
@@ -332,8 +362,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** `users.manage-access`. */
         put: operations["UserAccess_AddRole"];
         post?: never;
+        /** @description **Permission:** `users.manage-access`. */
         delete: operations["UserAccess_RemoveRole"];
         options?: never;
         head?: never;
@@ -348,8 +380,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** `users.manage-access`. */
         put: operations["UserAccess_AddPermission"];
         post?: never;
+        /** @description **Permission:** `users.manage-access`. */
         delete: operations["UserAccess_RemovePermission"];
         options?: never;
         head?: never;
@@ -363,8 +397,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `users.read`. */
         get: operations["Users_List"];
         put?: never;
+        /** @description **Permission:** `users.create`. */
         post: operations["Users_Create"];
         delete?: never;
         options?: never;
@@ -379,9 +415,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description **Permission:** `users.read`. */
         get: operations["Users_Get"];
+        /** @description **Permission:** `users.update`. */
         put: operations["Users_Update"];
         post?: never;
+        /** @description **Permission:** `users.delete`. */
         delete: operations["Users_Delete"];
         options?: never;
         head?: never;
@@ -396,8 +435,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** @description **Permission:** `users.disable`. */
         put: operations["Users_Disable"];
         post?: never;
+        /** @description **Permission:** `users.disable`. */
         delete: operations["Users_Enable"];
         options?: never;
         head?: never;
@@ -637,6 +678,7 @@ export interface components {
             id: string;
         };
         ProblemDetails: {
+            /** @description Which error this is. For a 403 and a 503 this can be one of the values under Errors. */
             type?: null | string;
             title?: null | string;
             /** Format: int32 */
@@ -796,6 +838,7 @@ export interface components {
             id: string;
         };
         ValidationProblemDetails: {
+            /** @description Which error this is. For a 403 and a 503 this can be one of the values under Errors. */
             type?: null | string;
             title?: null | string;
             /** Format: int32 */
@@ -845,12 +888,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListCldrLocalesResult"];
                     "application/json": components["schemas"]["ListCldrLocalesResult"];
-                    "text/json": components["schemas"]["ListCldrLocalesResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -860,16 +901,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -879,7 +922,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -920,12 +963,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListEntityTypesResult"];
                     "application/json": components["schemas"]["ListEntityTypesResult"];
-                    "text/json": components["schemas"]["ListEntityTypesResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -935,16 +976,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -954,7 +997,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -989,12 +1032,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListIanaTimeZonesResult"];
                     "application/json": components["schemas"]["ListIanaTimeZonesResult"];
-                    "text/json": components["schemas"]["ListIanaTimeZonesResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1004,16 +1045,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1023,7 +1066,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1088,12 +1131,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListIso3166CountriesResult"];
                     "application/json": components["schemas"]["ListIso3166CountriesResult"];
-                    "text/json": components["schemas"]["ListIso3166CountriesResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1103,16 +1144,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1122,7 +1165,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1150,21 +1193,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["CurrentUser"];
                     "application/json": components["schemas"]["CurrentUser"];
-                    "text/json": components["schemas"]["CurrentUser"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1174,7 +1217,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description Not Found */
+            404: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1196,8 +1249,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RegisterUser"];
-                "text/json": components["schemas"]["RegisterUser"];
-                "application/*+json": components["schemas"]["RegisterUser"];
             };
         };
         responses: {
@@ -1212,12 +1263,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["User"];
                     "application/json": components["schemas"]["User"];
-                    "text/json": components["schemas"]["User"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1227,16 +1276,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1256,7 +1307,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1266,7 +1317,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1276,7 +1327,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1304,21 +1355,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["UserAccess"];
                     "application/json": components["schemas"]["UserAccess"];
-                    "text/json": components["schemas"]["UserAccess"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1338,7 +1389,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1368,21 +1419,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1402,7 +1453,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1427,8 +1478,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdatePerson"];
-                "text/json": components["schemas"]["UpdatePerson"];
-                "application/*+json": components["schemas"]["UpdatePerson"];
             };
         };
         responses: {
@@ -1441,12 +1490,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1456,16 +1503,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1485,7 +1534,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1495,7 +1544,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1505,7 +1554,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1515,7 +1564,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1525,7 +1574,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1550,8 +1599,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateContactDetails"];
-                "text/json": components["schemas"]["UpdateContactDetails"];
-                "application/*+json": components["schemas"]["UpdateContactDetails"];
             };
         };
         responses: {
@@ -1564,12 +1611,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1579,16 +1624,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1608,7 +1655,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1618,7 +1665,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1628,7 +1675,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1638,7 +1685,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1648,7 +1695,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1670,8 +1717,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateUserAppearance"];
-                "text/json": components["schemas"]["UpdateUserAppearance"];
-                "application/*+json": components["schemas"]["UpdateUserAppearance"];
             };
         };
         responses: {
@@ -1683,7 +1728,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1693,16 +1738,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1722,7 +1769,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1732,7 +1779,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1742,7 +1789,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1766,8 +1813,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateUserListPreference"];
-                "text/json": components["schemas"]["UpdateUserListPreference"];
-                "application/*+json": components["schemas"]["UpdateUserListPreference"];
             };
         };
         responses: {
@@ -1779,7 +1824,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1789,16 +1834,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1818,7 +1865,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1828,7 +1875,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1838,7 +1885,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1867,16 +1914,18 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1896,7 +1945,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1965,12 +2014,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListPeopleResult"];
                     "application/json": components["schemas"]["ListPeopleResult"];
-                    "text/json": components["schemas"]["ListPeopleResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1980,16 +2027,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1999,7 +2048,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2024,8 +2073,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreatePerson"];
-                "text/json": components["schemas"]["CreatePerson"];
-                "application/*+json": components["schemas"]["CreatePerson"];
             };
         };
         responses: {
@@ -2042,12 +2089,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2057,16 +2102,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2076,7 +2123,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2086,7 +2133,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2096,7 +2143,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2131,12 +2178,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2146,16 +2191,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2175,7 +2222,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2202,8 +2249,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdatePerson"];
-                "text/json": components["schemas"]["UpdatePerson"];
-                "application/*+json": components["schemas"]["UpdatePerson"];
             };
         };
         responses: {
@@ -2216,12 +2261,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2231,16 +2274,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2260,7 +2305,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2270,7 +2315,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2280,7 +2325,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2290,7 +2335,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2300,7 +2345,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2331,7 +2376,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2341,16 +2386,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2380,7 +2427,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2407,8 +2454,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateContactDetails"];
-                "text/json": components["schemas"]["UpdateContactDetails"];
-                "application/*+json": components["schemas"]["UpdateContactDetails"];
             };
         };
         responses: {
@@ -2421,12 +2466,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Person"];
                     "application/json": components["schemas"]["Person"];
-                    "text/json": components["schemas"]["Person"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2436,16 +2479,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2465,7 +2510,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2475,7 +2520,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2485,7 +2530,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2495,7 +2540,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2505,7 +2550,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2533,21 +2578,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListPermissionsResult"];
                     "application/json": components["schemas"]["ListPermissionsResult"];
-                    "text/json": components["schemas"]["ListPermissionsResult"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2557,7 +2602,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2626,12 +2671,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListRolesResult"];
                     "application/json": components["schemas"]["ListRolesResult"];
-                    "text/json": components["schemas"]["ListRolesResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2641,16 +2684,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2660,7 +2705,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2685,8 +2730,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateRole"];
-                "text/json": components["schemas"]["CreateRole"];
-                "application/*+json": components["schemas"]["CreateRole"];
             };
         };
         responses: {
@@ -2703,12 +2746,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Role"];
                     "application/json": components["schemas"]["Role"];
-                    "text/json": components["schemas"]["Role"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2718,16 +2759,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2747,7 +2790,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2757,7 +2800,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2767,7 +2810,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2802,12 +2845,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Role"];
                     "application/json": components["schemas"]["Role"];
-                    "text/json": components["schemas"]["Role"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2817,16 +2858,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2846,7 +2889,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2873,8 +2916,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateRole"];
-                "text/json": components["schemas"]["UpdateRole"];
-                "application/*+json": components["schemas"]["UpdateRole"];
             };
         };
         responses: {
@@ -2887,12 +2928,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["Role"];
                     "application/json": components["schemas"]["Role"];
-                    "text/json": components["schemas"]["Role"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2902,16 +2941,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2941,7 +2982,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2951,7 +2992,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2961,7 +3002,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2971,7 +3012,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2981,7 +3022,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3012,7 +3053,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3022,16 +3063,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3061,7 +3104,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3093,7 +3136,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3103,16 +3146,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3142,7 +3187,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3174,7 +3219,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3184,16 +3229,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3223,7 +3270,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3251,21 +3298,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["SystemStatus"];
                     "application/json": components["schemas"]["SystemStatus"];
-                    "text/json": components["schemas"]["SystemStatus"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3287,8 +3334,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateSystemStatus"];
-                "text/json": components["schemas"]["UpdateSystemStatus"];
-                "application/*+json": components["schemas"]["UpdateSystemStatus"];
             };
         };
         responses: {
@@ -3299,12 +3344,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["SystemStatus"];
                     "application/json": components["schemas"]["SystemStatus"];
-                    "text/json": components["schemas"]["SystemStatus"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3314,16 +3357,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3343,7 +3388,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3353,7 +3398,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3383,12 +3428,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["UserAccess"];
                     "application/json": components["schemas"]["UserAccess"];
-                    "text/json": components["schemas"]["UserAccess"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3398,16 +3441,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3427,7 +3472,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3459,7 +3504,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3469,16 +3514,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3498,7 +3545,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3530,7 +3577,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3540,16 +3587,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3579,7 +3628,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3611,7 +3660,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3621,16 +3670,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3650,7 +3701,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3682,7 +3733,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3692,16 +3743,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3721,7 +3774,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3796,12 +3849,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ListUsersResult"];
                     "application/json": components["schemas"]["ListUsersResult"];
-                    "text/json": components["schemas"]["ListUsersResult"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3811,16 +3862,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3830,7 +3883,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3855,8 +3908,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateUser"];
-                "text/json": components["schemas"]["CreateUser"];
-                "application/*+json": components["schemas"]["CreateUser"];
             };
         };
         responses: {
@@ -3873,12 +3924,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["User"];
                     "application/json": components["schemas"]["User"];
-                    "text/json": components["schemas"]["User"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3888,16 +3937,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3917,7 +3968,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3927,7 +3978,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3937,7 +3988,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3972,12 +4023,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["User"];
                     "application/json": components["schemas"]["User"];
-                    "text/json": components["schemas"]["User"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3987,16 +4036,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4016,7 +4067,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4043,8 +4094,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateUser"];
-                "text/json": components["schemas"]["UpdateUser"];
-                "application/*+json": components["schemas"]["UpdateUser"];
             };
         };
         responses: {
@@ -4057,12 +4106,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["User"];
                     "application/json": components["schemas"]["User"];
-                    "text/json": components["schemas"]["User"];
                 };
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4072,16 +4119,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4111,7 +4160,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Failed */
+            /** @description The item was changed after you got it. Get it again, and make your change to the new version. */
             412: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4121,7 +4170,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Payload Too Large */
+            /** @description The request body is larger than 100 KB. */
             413: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4131,7 +4180,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Unsupported Media Type */
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
             415: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4141,7 +4190,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Precondition Required */
+            /** @description The header `If-Match` is missing. */
             428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4151,7 +4200,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4182,7 +4231,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4192,16 +4241,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4231,7 +4282,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4262,7 +4313,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4272,16 +4323,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4311,7 +4364,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4342,7 +4395,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad Request */
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
             400: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4352,16 +4405,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ValidationProblemDetails"];
                 };
             };
-            /** @description Unauthorized */
+            /** @description The access token is missing, not valid or expired. */
             401: {
                 headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden */
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4391,7 +4446,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Service Unavailable */
+            /** @description The system is down for maintenance. Try again later. */
             503: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

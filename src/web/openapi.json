@@ -1,20 +1,17 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "Desic.Api | v1",
-    "version": "1.0.0"
+    "title": "Desic API",
+    "description": "## Signing in\n\nSend an access token of the identity provider with every request: `Authorization: Bearer <token>`.\n\nA new user first registers with `POST /v1/me`. Until then, every other operation answers with a 403. A new user has no permissions. Someone who is allowed to manage access can give them. `GET /v1/me/access` shows your own roles and permissions.\n\n## Errors\n\nEvery error of an operation is a problem document ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with the content type `application/problem+json`. `detail`, if it is there, explains the error to a person. Its text can change, so don't let a program depend on it. Use the status code, and for these errors also `type`:\n\n| Status | `type` | Meaning |\n|---|---|---|\n| 403 | `urn:problem-type:user-not-registered` | You are signed in, but not registered yet. Use `POST /v1/me`. |\n| 403 | `urn:problem-type:user-not-active` | Your user is disabled or deleted. |\n| 403 | `urn:problem-type:permission-required` | You don't have a permission that is needed, or only an administrator can do this. `detail` says more. |\n| 403 | `urn:problem-type:read-only` | The system is read-only. Reading still works, but almost nothing can be changed. |\n| 503 | `urn:problem-type:down` | The system is down for maintenance. Try again later. |\n\nA 403 with another `type` means that the access token doesn't say who you are.\n\nA 400 usually has `errors`, with the messages for each value that is not valid. The names can have other capitals than in the request, e.g. `Name` for `name`. If the body can't be read, a name can also be a place in the body, e.g. `$.name`, or a name that isn't in your request. Without `errors`, `detail` says what is wrong.\n\nA 500 is an error in the api itself. Report it with its `traceId`.\n\nThe api ignores query parameters and properties that it doesn't know, without an error. So check the spelling if a filter doesn't seem to work.\n\n## Lists\n\nMost lists return at most 50 items, unless you ask for another number with `Count`. For the next page, increase `StartIndex` by the number of items that you got, until a page is empty. A list has its own order if you don't choose one with `OrderBy`.\n\n## Changing an item\n\nThe answer with an item that can be changed often has a header `ETag`, which is the version of the item. Some operations need it: send the value back in the header `If-Match`, including the quotes. If the item was changed in the meantime, the answer is a 412 and nothing is saved. This way you can't undo the change of someone else by accident.\n\nA `PUT` with a body replaces all values that the body can have. A value that you leave out is cleared, or is an error if it is required. So also send the ones that stay the same.\n\n## Dates\n\nEvery date with a time in an answer is in UTC, e.g. `2026-12-09T15:05:00Z`. In a query parameter you can also use another offset, e.g. `2026-12-09T15:05:00-05:00`. The offset is required. Write the `+` of a positive offset as `%2B`.\n\n## Getting only what changed\n\nYou can do this with the lists of users, people, roles and countries.\n\n1. Use `OrderBy=ModifiedOn&Asc=false`, and `ModifiedOnMin` with the moment from which you want the changes. Get all pages, and keep `ModifiedOnMin` the same for all of them.\n2. For the next time, take the newest `modified.on` that you got, and subtract a few minutes. You then get some items twice. If you didn't get all pages, or nothing at all, use the same `ModifiedOnMin` again.\n3. Use `Deleted=Include` to also get deleted items. This needs a permission, and countries don't have it. Without it you don't see that an item was deleted, and you can miss a change of another item. So get the complete list now and then.\n4. Don't use other filters whose outcome can change, such as a name. Check these values in the answer instead.",
+    "version": "v1"
   },
-  "servers": [
-    {
-      "url": "https://localhost/"
-    }
-  ],
   "paths": {
     "/v1/cldr-locales": {
       "get": {
         "tags": [
           "CldrLocales"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "CldrLocales_List",
         "parameters": [
           {
@@ -60,17 +57,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListCldrLocalesResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListCldrLocalesResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListCldrLocalesResult"
                 }
@@ -78,7 +65,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -93,7 +80,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -103,7 +99,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -118,7 +114,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -140,6 +136,7 @@
         "tags": [
           "EntityTypes"
         ],
+        "description": "**Permission:** `entity-types.read`.",
         "operationId": "EntityTypes_List",
         "parameters": [
           {
@@ -221,17 +218,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListEntityTypesResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListEntityTypesResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListEntityTypesResult"
                 }
@@ -239,7 +226,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -254,7 +241,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -264,7 +260,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -279,7 +275,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -301,6 +297,7 @@
         "tags": [
           "IanaTimeZones"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "IanaTimeZones_List",
         "parameters": [
           {
@@ -346,17 +343,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListIanaTimeZonesResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListIanaTimeZonesResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListIanaTimeZonesResult"
                 }
@@ -364,7 +351,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -379,7 +366,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -389,7 +385,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -404,7 +400,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -426,6 +422,7 @@
         "tags": [
           "Iso3166Countries"
         ],
+        "description": "**Permission:** `countries.read`.",
         "operationId": "Iso3166Countries_List",
         "parameters": [
           {
@@ -626,17 +623,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListIso3166CountriesResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListIso3166CountriesResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListIso3166CountriesResult"
                 }
@@ -644,7 +631,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -659,7 +646,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -669,7 +665,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -684,7 +680,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -706,6 +702,7 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "Me_Get",
         "responses": {
           "200": {
@@ -716,17 +713,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/CurrentUser"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CurrentUser"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CurrentUser"
                 }
@@ -734,7 +721,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -744,7 +740,22 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -759,7 +770,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -779,20 +790,11 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, and the caller doesn't have to be registered.",
         "operationId": "Me_Register",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterUser"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterUser"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterUser"
               }
@@ -825,17 +827,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
@@ -843,7 +835,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -858,7 +850,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -868,7 +869,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -898,7 +899,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -913,7 +914,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -928,7 +929,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -950,6 +951,7 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "Me_GetAccess",
         "responses": {
           "200": {
@@ -960,17 +962,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAccess"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAccess"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserAccess"
                 }
@@ -978,7 +970,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -988,7 +989,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1018,7 +1019,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1040,6 +1041,7 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "Me_GetPerson",
         "responses": {
           "200": {
@@ -1057,17 +1059,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -1075,7 +1067,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1085,7 +1086,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1115,7 +1116,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1135,6 +1136,7 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "Me_UpdatePerson",
         "parameters": [
           {
@@ -1150,16 +1152,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePerson"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePerson"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdatePerson"
               }
@@ -1183,17 +1175,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -1201,7 +1183,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1216,7 +1198,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1226,7 +1217,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1256,7 +1247,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1271,7 +1262,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1286,7 +1277,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1301,7 +1292,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1316,7 +1307,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1338,6 +1329,7 @@
         "tags": [
           "Me"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "Me_UpdateContactDetails",
         "parameters": [
           {
@@ -1353,16 +1345,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContactDetails"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContactDetails"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateContactDetails"
               }
@@ -1386,17 +1368,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -1404,7 +1376,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1419,7 +1391,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1429,7 +1410,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1459,7 +1440,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1474,7 +1455,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1489,7 +1470,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1504,7 +1485,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1519,7 +1500,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1541,20 +1522,11 @@
         "tags": [
           "MyPreferences"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_UpdateAppearance",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserAppearance"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserAppearance"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserAppearance"
               }
@@ -1572,7 +1544,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1587,7 +1559,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1597,7 +1578,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1627,7 +1608,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1642,7 +1623,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1657,7 +1638,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1679,6 +1660,7 @@
         "tags": [
           "MyPreferences"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_UpdateList",
         "parameters": [
           {
@@ -1696,16 +1678,6 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserListPreference"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserListPreference"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserListPreference"
-              }
             }
           },
           "required": true
@@ -1720,7 +1692,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1735,7 +1707,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1745,7 +1726,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1775,7 +1756,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1790,7 +1771,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1805,7 +1786,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1827,6 +1808,7 @@
         "tags": [
           "MyPreferences"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_Reset",
         "responses": {
           "204": {
@@ -1838,7 +1820,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1848,7 +1839,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1878,7 +1869,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1900,6 +1891,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.read`.",
         "operationId": "People_List",
         "parameters": [
           {
@@ -2125,17 +2117,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListPeopleResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListPeopleResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListPeopleResult"
                 }
@@ -2143,7 +2125,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2158,7 +2140,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2168,7 +2159,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2183,7 +2174,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2203,6 +2194,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.create`.",
         "operationId": "People_Create",
         "parameters": [
           {
@@ -2217,16 +2209,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePerson"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePerson"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/CreatePerson"
               }
@@ -2266,17 +2248,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -2284,7 +2256,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2299,7 +2271,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2309,7 +2290,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2324,7 +2305,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2339,7 +2320,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2354,7 +2335,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2376,6 +2357,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.read`.",
         "operationId": "People_Get",
         "parameters": [
           {
@@ -2413,17 +2395,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -2431,7 +2403,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2446,7 +2418,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2456,7 +2437,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2486,7 +2467,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2506,6 +2487,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.update`.",
         "operationId": "People_Update",
         "parameters": [
           {
@@ -2533,16 +2515,6 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdatePerson"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePerson"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePerson"
-              }
             }
           },
           "required": true
@@ -2563,17 +2535,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -2581,7 +2543,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2596,7 +2558,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2606,7 +2577,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2636,7 +2607,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2651,7 +2622,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2666,7 +2637,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2681,7 +2652,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2696,7 +2667,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2716,6 +2687,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.delete`.",
         "operationId": "People_Delete",
         "parameters": [
           {
@@ -2738,7 +2710,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2753,7 +2725,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2763,7 +2744,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2808,7 +2789,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2830,6 +2811,7 @@
         "tags": [
           "People"
         ],
+        "description": "**Permission:** `people.read-contact-details` and `people.update`.",
         "operationId": "People_UpdateContactDetails",
         "parameters": [
           {
@@ -2857,16 +2839,6 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdateContactDetails"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContactDetails"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateContactDetails"
-              }
             }
           },
           "required": true
@@ -2887,17 +2859,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Person"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
                 }
@@ -2905,7 +2867,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2920,7 +2882,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2930,7 +2901,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2960,7 +2931,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2975,7 +2946,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2990,7 +2961,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3005,7 +2976,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3020,7 +2991,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3042,6 +3013,7 @@
         "tags": [
           "Permissions"
         ],
+        "description": "**Permission:** `roles.read`.",
         "operationId": "Permissions_List",
         "responses": {
           "200": {
@@ -3052,17 +3024,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListPermissionsResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListPermissionsResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListPermissionsResult"
                 }
@@ -3070,7 +3032,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3080,7 +3051,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3095,7 +3066,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3117,6 +3088,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.read`.",
         "operationId": "Roles_List",
         "parameters": [
           {
@@ -3342,17 +3314,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListRolesResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListRolesResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListRolesResult"
                 }
@@ -3360,7 +3322,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3375,7 +3337,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3385,7 +3356,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3400,7 +3371,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3420,6 +3391,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.manage`.",
         "operationId": "Roles_Create",
         "parameters": [
           {
@@ -3434,16 +3406,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRole"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRole"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateRole"
               }
@@ -3483,17 +3445,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Role"
                 }
@@ -3501,7 +3453,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3516,7 +3468,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3526,7 +3487,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3556,7 +3517,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3571,7 +3532,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3586,7 +3547,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3608,6 +3569,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.read`.",
         "operationId": "Roles_Get",
         "parameters": [
           {
@@ -3645,17 +3607,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Role"
                 }
@@ -3663,7 +3615,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3678,7 +3630,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3688,7 +3649,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3718,7 +3679,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3738,6 +3699,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.manage` and `roles.read`.",
         "operationId": "Roles_Update",
         "parameters": [
           {
@@ -3765,16 +3727,6 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdateRole"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRole"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRole"
-              }
             }
           },
           "required": true
@@ -3795,17 +3747,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Role"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Role"
                 }
@@ -3813,7 +3755,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3828,7 +3770,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3838,7 +3789,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3883,7 +3834,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3898,7 +3849,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3913,7 +3864,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3928,7 +3879,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3943,7 +3894,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3963,6 +3914,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.manage`.",
         "operationId": "Roles_Delete",
         "parameters": [
           {
@@ -3985,7 +3937,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4000,7 +3952,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4010,7 +3971,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4055,7 +4016,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4077,6 +4038,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.manage`.",
         "operationId": "Roles_AddPermission",
         "parameters": [
           {
@@ -4107,7 +4069,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4122,7 +4084,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4132,7 +4103,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4177,7 +4148,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4197,6 +4168,7 @@
         "tags": [
           "Roles"
         ],
+        "description": "**Permission:** `roles.manage`.",
         "operationId": "Roles_RemovePermission",
         "parameters": [
           {
@@ -4227,7 +4199,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4242,7 +4214,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4252,7 +4233,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4297,7 +4278,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4319,6 +4300,7 @@
         "tags": [
           "SystemStatus"
         ],
+        "description": "**Permission:** none, every registered user can call this.",
         "operationId": "SystemStatus_Get",
         "responses": {
           "200": {
@@ -4329,17 +4311,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemStatus"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemStatus"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemStatus"
                 }
@@ -4347,7 +4319,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4357,7 +4338,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4377,20 +4358,11 @@
         "tags": [
           "SystemStatus"
         ],
+        "description": "**Permission:** `system.manage-mode`.",
         "operationId": "SystemStatus_Update",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSystemStatus"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSystemStatus"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateSystemStatus"
               }
@@ -4407,17 +4379,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemStatus"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SystemStatus"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemStatus"
                 }
@@ -4425,7 +4387,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4440,7 +4402,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4450,7 +4421,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4480,7 +4451,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4495,7 +4466,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4517,6 +4488,7 @@
         "tags": [
           "UserAccess"
         ],
+        "description": "**Permission:** `users.read-access`.",
         "operationId": "UserAccess_Get",
         "parameters": [
           {
@@ -4538,17 +4510,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAccess"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAccess"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserAccess"
                 }
@@ -4556,7 +4518,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4571,7 +4533,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4581,7 +4552,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4611,7 +4582,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4633,6 +4604,7 @@
         "tags": [
           "UserAccess"
         ],
+        "description": "**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_AddRole",
         "parameters": [
           {
@@ -4664,7 +4636,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4679,7 +4651,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4689,7 +4670,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4719,7 +4700,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4739,6 +4720,7 @@
         "tags": [
           "UserAccess"
         ],
+        "description": "**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_RemoveRole",
         "parameters": [
           {
@@ -4770,7 +4752,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4785,7 +4767,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4795,7 +4786,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4840,7 +4831,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4862,6 +4853,7 @@
         "tags": [
           "UserAccess"
         ],
+        "description": "**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_AddPermission",
         "parameters": [
           {
@@ -4892,7 +4884,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4907,7 +4899,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4917,7 +4918,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4947,7 +4948,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4967,6 +4968,7 @@
         "tags": [
           "UserAccess"
         ],
+        "description": "**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_RemovePermission",
         "parameters": [
           {
@@ -4997,7 +4999,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5012,7 +5014,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5022,7 +5033,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5052,7 +5063,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5074,6 +5085,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.read`.",
         "operationId": "Users_List",
         "parameters": [
           {
@@ -5327,17 +5339,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListUsersResult"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListUsersResult"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListUsersResult"
                 }
@@ -5345,7 +5347,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5360,7 +5362,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5370,7 +5381,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5385,7 +5396,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5405,6 +5416,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.create`.",
         "operationId": "Users_Create",
         "parameters": [
           {
@@ -5419,16 +5431,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUser"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUser"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUser"
               }
@@ -5468,17 +5470,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
@@ -5486,7 +5478,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5501,7 +5493,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5511,7 +5512,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5541,7 +5542,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5556,7 +5557,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5571,7 +5572,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5593,6 +5594,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.read`.",
         "operationId": "Users_Get",
         "parameters": [
           {
@@ -5630,17 +5632,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
@@ -5648,7 +5640,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5663,7 +5655,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5673,7 +5674,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5703,7 +5704,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5723,6 +5724,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.update`.",
         "operationId": "Users_Update",
         "parameters": [
           {
@@ -5750,16 +5752,6 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdateUser"
               }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUser"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUser"
-              }
             }
           },
           "required": true
@@ -5780,17 +5772,7 @@
               }
             },
             "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/User"
-                }
-              },
-              "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
@@ -5798,7 +5780,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5813,7 +5795,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5823,7 +5814,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5868,7 +5859,7 @@
             }
           },
           "412": {
-            "description": "Precondition Failed",
+            "description": "The item was changed after you got it. Get it again, and make your change to the new version.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5883,7 +5874,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large",
+            "description": "The request body is larger than 100 KB.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5898,7 +5889,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type",
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5913,7 +5904,7 @@
             }
           },
           "428": {
-            "description": "Precondition Required",
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5928,7 +5919,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5948,6 +5939,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.delete`.",
         "operationId": "Users_Delete",
         "parameters": [
           {
@@ -5970,7 +5962,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5985,7 +5977,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5995,7 +5996,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6040,7 +6041,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6062,6 +6063,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.disable`.",
         "operationId": "Users_Disable",
         "parameters": [
           {
@@ -6084,7 +6086,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6099,7 +6101,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6109,7 +6120,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6154,7 +6165,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6174,6 +6185,7 @@
         "tags": [
           "Users"
         ],
+        "description": "**Permission:** `users.disable`.",
         "operationId": "Users_Enable",
         "parameters": [
           {
@@ -6196,7 +6208,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6211,7 +6223,16 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6221,7 +6242,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6266,7 +6287,7 @@
             }
           },
           "503": {
-            "description": "Service Unavailable",
+            "description": "The system is down for maintenance. Try again later.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -7041,7 +7062,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Which error this is. For a 403 and a 503 this can be one of the values under Errors."
           },
           "title": {
             "type": [
@@ -7729,7 +7751,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Which error this is. For a 403 and a 503 this can be one of the values under Errors."
           },
           "title": {
             "type": [
@@ -7790,7 +7813,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Access token issued by the identity provider (during development: tools/create-dev-token.ps1)",
+        "description": "An access token (JWT) of the identity provider. See Signing in.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }

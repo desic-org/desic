@@ -27,6 +27,7 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     [HttpGet]
     [AnyRegisteredUser]
     [ProducesResponseType(typeof(CurrentUserModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CurrentUserModel>> Get(CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = CurrentUser }, cancellationToken);

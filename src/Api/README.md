@@ -43,6 +43,8 @@ Requests with a valid token but without access get a 403 response with one of th
 | `urn:problem-type:user-not-active`     | the linked user is disabled or deleted                          |
 | `urn:problem-type:permission-required` | the user does not have the permission described in `detail`      |
 
+The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both.
+
 #### Changing Users
 
 | Request                              | Permission      | Effect                                                                                                           |

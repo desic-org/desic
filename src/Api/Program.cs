@@ -88,12 +88,15 @@ builder.Services.AddHealthChecks()
 builder.Services.AddOpenApi(options =>
 {
     options.CreateSchemaReferenceId = OpenApiSchemaReferenceIds.Create;
+    options.AddDocumentTransformer<OpenApiGeneralInformation>();
     options.AddDocumentTransformer<OpenApiBearerSecurity>();
     options.AddDocumentTransformer<OpenApiRequiredResponseProperties>();
     options.AddSchemaTransformer<OpenApiProblemResponses>();
     options.AddSchemaTransformer<OpenApiUtcDates>();
     options.AddSchemaTransformer<OpenApiValidationRules>();
     options.AddOperationTransformer<OpenApiOperationIds>();
+    options.AddOperationTransformer<OpenApiPermissions>();
+    options.AddOperationTransformer<OpenApiMediaTypes>();
     options.AddOperationTransformer<OpenApiCreatedResponses>();
     options.AddOperationTransformer<OpenApiETags>();
     options.AddOperationTransformer<OpenApiProblemResponses>();

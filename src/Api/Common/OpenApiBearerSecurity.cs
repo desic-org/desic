@@ -15,7 +15,7 @@ internal sealed class OpenApiBearerSecurity : IOpenApiDocumentTransformer
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "Access token issued by the identity provider (during development: tools/create-dev-token.ps1)",
+            Description = "An access token (JWT) of the identity provider. See Signing in.",
         });
         document.Security ??= [];
         document.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(schemeId, document)] = [] });

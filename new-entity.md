@@ -264,6 +264,27 @@ The endpoint for a single invoice has the same option, which a test verifies. It
 - Other tables in that query still leave out their deleted records. A record that can't be deleted without the item, like the person of a user, needs its own `IgnoreSoftDeleteFilter()`, otherwise it is missing for a deleted item (see [GetUserByIdRequestHandler](src/Application/Users/Get/GetUserByIdRequestHandler.cs)). Don't use it for anything that can also be removed earlier, e.g. the lines of an invoice: the removed ones would show up again, also for an invoice that isn't deleted. `CommonFiltersTests` only notices this if it also adds and removes such a record of the newest invoice and checks that it is gone, so let it do that (like the contact details of a person there). To show the ones that were deleted together with the item, use `IgnoreSoftDeleteFilter()` in their own query and only take those with the same deleted date as the item, like the contact details in [GetPersonByIdRequestHandler](src/Application/People/Get/GetPersonByIdRequestHandler.cs).
 - The tests of every list, [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) and [CommonOrderingTests](test/Api.Tests.Functional/CommonOrderingTests.cs), need at least one deleted invoice. `CommonOrderingTests` also needs an invoice that isn't deleted and was created after the other one was deleted, and fails without it, because an order by another date than `DeletedOn` wouldn't be noticed. Each has its own database, so put both invoices in the seeded data, or add them in `AddItems` of both tests (like the roles).
 
+## OpenAPI Texts
+The OpenAPI document has to be enough for a developer of another system, who doesn't know this code. So every endpoint, parameter and controller needs a text, and every text in a request body an example. `Document_Development_EverythingHasText` in [OpenApiTests](test/Api.Tests.Functional/OpenApiTests.cs) fails when one is missing, but can't check whether a text is true. Use [RolesController](src/Api/Controllers/V1/RolesController.cs) as a guide.
+
+| What                                             | Where                                                                                     |
+|--------------------------------------------------|-------------------------------------------------------------------------------------------|
+| Tag                                              | `[Description]` on the controller, because its `///` doesn't arrive                       |
+| Endpoint                                         | `<summary>` and `<remarks>` on the action                                                 |
+| Parameter of an action, e.g. `id`                | `<param>` on the action, or `[Description]` if the parameter has it already                |
+| Parameter of a request (filters, pages, order)   | `[Description]` on the property, because the `///` of an inherited one doesn't arrive     |
+| 404 and 409, each reason that there can be       | `<response>` on the action, which only works for a status code that the action declares   |
+| Model or its property, if there is something to explain | `<summary>`, and for a text in a request body also `<example>`                     |
+| Enum                                             | one `<summary>` on the type that explains the values, because `///` on a value doesn't arrive |
+
+- **A `///` is for people who call the api and gets published, a `//` is for developers of the api.** So a `///` says nothing about how it works inside: no names of classes, files or scripts, and no reasons that have to do with security.
+- Use simple English and short sentences, and speak to the reader ("you"). A summary is a few words, starts with a verb and has no period (`Create a role`). All other texts are sentences with a period.
+- Say what the reader can't see: what happens, what isn't possible, and what to do then. Don't repeat a length or pattern of a body, because the document already has these, but do explain a pattern that is hard to read. The limits of a parameter aren't in the document, so say those.
+- Check each text against the handler and the validator, also for a caller who isn't an administrator, and for a request that changes nothing. Look twice at words such as every, always, never and only.
+- Put names of parameters, properties and values in code: `<c>` in a `///`, and backticks in a `[Description]`.
+- Never use `<param>` for a header: its text ends up at the request body. `If-Match` and `Prefer` get their texts automatically, and so do the permission of the endpoint and the other errors.
+- For a list, say what the default order is and what the maximum `Count` is.
+
 ## Frontend
 The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](src/web/README.md). The new files go in a folder of their own in `src/web/src`, named as the address of the pages (`invoices`), with each test next to the file that it tests. A part that isn't about an entity goes in `shared`, see [Folders](src/web/README.md#folders).
 

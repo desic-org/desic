@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Api.Tests.Functional.TestSupport;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
 using Desic.Domain.PhoneNumbers;
@@ -77,11 +78,13 @@ public sealed class OpenApiTests : IDisposable
             var schema = x.Value.Content.Single().Value.Schema.Should().BeOfType<OpenApiSchemaReference>().Subject;
             schema.Reference.Id.Should().Be(x.Key == "400" ? "ValidationProblemDetails" : "ProblemDetails");
         });
+        operations.SelectMany(x => x.Responses!).Where(x => x.Key == "401").Should().AllSatisfy(x => x.Value.Headers!["WWW-Authenticate"].Required.Should().BeTrue());
+        document.Paths["/v1/users"].Operations![HttpMethod.Post].Responses!["413"].Description.Should().Be("The request body is larger than 100 KB."); // the text that all actions share
         document.Components!.Schemas!["ProblemDetails"].Properties.Should().ContainKeys("status", "traceId").And.NotContainKey("errors");
         document.Components.Schemas["ValidationProblemDetails"].Properties.Should().ContainKeys("status", "traceId", "errors");
         // returned by the framework, so not declared by the actions
         document.Paths["/v1/users/{id}"].Operations![HttpMethod.Get].Responses!.Keys.Should().Equal("200", "400", "401", "403", "404", "503"); // id is not a guid
-        document.Paths["/v1/me"].Operations![HttpMethod.Get].Responses!.Keys.Should().Equal("200", "401", "403", "503"); // no input
+        document.Paths["/v1/me"].Operations![HttpMethod.Get].Responses!.Keys.Should().Equal("200", "401", "403", "404", "503"); // no input
         document.Paths["/v1/system-status"].Operations![HttpMethod.Get].Responses!.Keys.Should().Equal("200", "401", "403"); // also works while the system is down
         document.Paths["/v1/system-status"].Operations![HttpMethod.Put].Responses!.Keys.Should().Equal("200", "400", "401", "403", "409", "413", "415");
         // only someone who is signed in gets the mode of the system
@@ -123,6 +126,28 @@ public sealed class OpenApiTests : IDisposable
         schemas["User"].Properties!["username"].MaxLength.Should().BeNull(); // only for input
     }
 
+    // someone who only has the document has to be able to use the api; the rules for the texts are in new-entity.md
+    [Fact]
+    public async Task Document_Development_EverythingHasText()
+    {
+        // arrange
+        // these don't have all of their texts yet: remove them once they do
+        string[] unfinishedTags = ["CldrLocales", "EntityTypes", "IanaTimeZones", "Iso3166Countries", "Me", "MyPreferences", "People", "Permissions", "Roles", "SystemStatus", "UserAccess", "Users"];
+        string[] unfinishedParameters = ["Asc", "OrderBy"];
+        using var httpClient = CreateClient("Development");
+
+        // act
+        var json = await httpClient.GetStringAsync(DocumentUri, TestContext.Current.CancellationToken);
+
+        // assert
+        string.Join('\n', OpenApiTexts.FindInternal(json)).Should().BeEmpty();
+        var (document, _) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
+        var missing = OpenApiTexts.FindMissing(document!).ToList();
+        string.Join('\n', missing.Where(x => !unfinishedTags.Contains(x.Tag) && !unfinishedParameters.Contains(x.Parameter)).Select(x => x.Message)).Should().BeEmpty();
+        unfinishedTags.Where(tag => !missing.Exists(x => x.Tag == tag && !unfinishedParameters.Contains(x.Parameter))).Should().BeEmpty(because: "tags that are finished can't be an exception");
+        unfinishedParameters.Where(parameter => !missing.Exists(x => x.Parameter == parameter)).Should().BeEmpty(because: "parameters that are finished can't be an exception");
+    }
+
     // the frontend's types are generated from this file, so that its build fails if it doesn't match the api
     [Fact]
     public async Task Document_Development_SameAsFileOfFrontend()
@@ -133,7 +158,8 @@ public sealed class OpenApiTests : IDisposable
         var previous = File.Exists(path) ? await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken) : null;
 
         // act
-        var json = (await httpClient.GetStringAsync(DocumentUri, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n") + "\n";
+        // a text of several lines has the line ends of the operating system where the api was built, also inside of the json
+        var json = (await httpClient.GetStringAsync(DocumentUri, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n").Replace(@"\r\n", @"\n", StringComparison.Ordinal) + "\n";
 
         // assert
         if (previous?.ReplaceLineEndings("\n") == json) return;
