@@ -1,7 +1,7 @@
 # Adding The Pages Of A New Entity
 This is the last part of [Adding A New Entity](new-entity.md), with the same example: `Invoice`.
 
-The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](../src/web/README.md). The new files go in a folder of their own in `src/web/src`, named as the address of the pages (`invoices`), with each test next to the file that it tests. A part that isn't about an entity goes in `shared`, see [Folders](../src/web/README.md#folders).
+The pages of the entity, in the order that works best. Shared components do most of the work, so each file is short, except the form. What they do exactly is described in the [frontend's readme](../src/web/README.md) and the ones that it links to. The new files go in a folder of their own in `src/web/src`, named as the address of the pages (`invoices`), with each test next to the file that it tests. A part that isn't about an entity goes in `shared`, see [Folders](../src/web/README.md#folders).
 
 ## Api Types
 [Generate the api types and rules](../src/web/README.md#api-types), and give the types the pages use a name in [api.ts](../src/web/src/api.ts):

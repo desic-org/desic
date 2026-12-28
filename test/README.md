@@ -34,7 +34,7 @@ Functional tests run the api's real access token validation without an identity 
 The functional tests of the BFF need no database or Docker. They go through the real login, while the identity provider, the api and the frontend are replaced (see [BffTests](Bff.Tests.Functional/TestSupport/BffTests.cs)).
 
 ## Frontend Tests
-The tests of the [frontend](../src/web/README.md#tests) are not part of `dotnet test`. Run them with `npm test` in `src/web`, and the [end-to-end tests](../src/web/README.md#end-to-end-tests) of the complete application with `npm run test:e2e`.
+The tests of the [frontend](../src/web/README.md#tests) are not part of `dotnet test`. Run them with `npm test` in `src/web`, and the [end-to-end tests](../src/web/e2e/README.md) of the complete application with `npm run test:e2e`.
 
 ## Test Database
 During unit tests the database is either mocked or an in memory provider is used. For integration tests (including functional) an actual database is used. See the Testing.Integration project [readme](Testing.Integration/README.md) for more information on this.

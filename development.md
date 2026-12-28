@@ -83,7 +83,7 @@ Their names and email addresses are in the access tokens Keycloak issues, so the
 - https://localhost:8443/realms/desic/account shows the login's own account page. The `keycloak` resource in the Aspire dashboard links to the admin console (username `admin`, the password is the `keycloak-password` parameter).
 - Keycloak is recreated every time the AppHost starts, so change the json file to keep a change.
 - `developer` is only linked to the administrator when that user is created. The `Sqlite` database is kept between runs, so delete it (`desic.db` in your temp folder) if it was created before Keycloak was added.
-- The port is part of what identifies a login, so it's always the same (`8443`). Only the [end-to-end tests](src/web/README.md#end-to-end-tests) use another one, with a new database.
+- The port is part of what identifies a login, so it's always the same (`8443`). Only the [end-to-end tests](src/web/e2e/README.md) use another one, with a new database.
 - The api doesn't wait for Keycloak. While Keycloak is starting or can't run, requests with a token of the script above work but can take a few seconds.
 
 See [Authentication](docs/authentication.md) to use an actual identity provider.
@@ -95,7 +95,7 @@ You can work in several checkouts of the repository on the same computer, e.g. w
 |--------------------------------------------------------|-------------------------------------------------------------|
 | `dotnet test`                                          | yes, each run has its own databases                         |
 | `npm test`                                             | yes                                                         |
-| [End-to-end tests](src/web/README.md#end-to-end-tests) | yes, one run per checkout, also while an AppHost is running |
+| [End-to-end tests](src/web/e2e/README.md) | yes, one run per checkout, also while an AppHost is running |
 | AppHost                                                | no, only one, because its ports are always the same         |
 
 How many runs are possible depends mostly on the memory. With 32 GB and 8 threads, three runs of `dotnet test` pass at the same time, and two of the end-to-end tests. Each of them takes longer than a single run.
