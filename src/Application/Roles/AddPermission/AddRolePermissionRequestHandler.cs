@@ -48,7 +48,7 @@ public sealed class AddRolePermissionRequestHandler(ILogger<AddRolePermissionReq
             return new Success(); // added by a concurrent request after the check above
         }
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} added to role {RoleId}", request.Permission, role.Id);
+        _logger.LogInformation(LogEventId, "Permission {Permission} added to role {RoleId} by user {CurrentUserId}", request.Permission, role.Id, request.CurrentUser.Id);
 
         return new Success();
     }

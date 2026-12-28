@@ -49,7 +49,7 @@ public sealed class UpdateUserRequestHandler(ILogger<UpdateUserRequestHandler> l
             return UserErrors.UsernameExists(username);
         }
 
-        _logger.LogInformation(LogEventId, "User {UserId} updated", user.Id);
+        _logger.LogInformation(LogEventId, "User {UserId} updated by user {CurrentUserId}", user.Id, request.CurrentUser.Id);
 
         var displayName = await _dbContext.People.Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
         return user.ToModel(displayName: displayName);

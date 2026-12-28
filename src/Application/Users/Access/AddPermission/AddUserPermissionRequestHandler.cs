@@ -37,7 +37,7 @@ public sealed class AddUserPermissionRequestHandler(ILogger<AddUserPermissionReq
             return new Success(); // added by a concurrent request after the check above
         }
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} given to user {UserId}", request.Permission, request.UserId);
+        _logger.LogInformation(LogEventId, "Permission {Permission} given to user {UserId} by user {CurrentUserId}", request.Permission, request.UserId, request.CurrentUser.Id);
 
         return new Success();
     }

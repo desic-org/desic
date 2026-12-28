@@ -36,7 +36,7 @@ public sealed class EnableUserRequestHandler(ILogger<EnableUserRequestHandler> l
             return UserErrors.ChangedConcurrently();
         }
 
-        _logger.LogInformation(LogEventId, "User {UserId} enabled", user.Id);
+        _logger.LogInformation(LogEventId, "User {UserId} enabled by user {CurrentUserId}", user.Id, request.CurrentUser.Id);
 
         return new Success();
     }

@@ -35,7 +35,7 @@ public sealed class AddUserRoleRequestHandler(ILogger<AddUserRoleRequestHandler>
             return new Success(); // added by a concurrent request after the check above
         }
 
-        _logger.LogInformation(LogEventId, "Role {RoleId} given to user {UserId}", request.RoleId, request.UserId);
+        _logger.LogInformation(LogEventId, "Role {RoleId} given to user {UserId} by user {CurrentUserId}", request.RoleId, request.UserId, request.CurrentUser.Id);
 
         return new Success();
     }

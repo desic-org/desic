@@ -156,7 +156,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         async Task GiveRole(Guid roleId) => (await Run(x => x.Send(new AddUserRoleRequest { CurrentUser = caller, RoleId = roleId, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
         async Task TakeRole(Guid roleId) => (await Run(x => x.Send(new RemoveUserRoleRequest { CurrentUser = caller, RoleId = roleId, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
         async Task GivePermission(string permission) => (await Run(x => x.Send(new AddUserPermissionRequest { CurrentUser = caller, Permission = permission, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
-        async Task TakePermission(string permission) => (await Run(x => x.Send(new RemoveUserPermissionRequest { Permission = permission, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
+        async Task TakePermission(string permission) => (await Run(x => x.Send(new RemoveUserPermissionRequest { CurrentUser = TestCallers.Nobody, Permission = permission, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
         Task Rename(string name) => Save(async x => (await x.Roles.AsTracking().SingleAsync(r => r.Id == had, Ct)).Name = $"{change}-{name}");
         Task ChangeRolePermission(bool add) => Save(async x =>
         {

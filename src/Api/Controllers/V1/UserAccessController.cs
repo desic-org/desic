@@ -146,5 +146,5 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> RemovePermission([FromRoute] Guid id, [FromRoute] string permission, CancellationToken cancellationToken)
-        => ToNoContentResult(await _mediator.Send(new RemoveUserPermissionRequest { Permission = permission, UserId = id }, cancellationToken));
+        => ToNoContentResult(await _mediator.Send(new RemoveUserPermissionRequest { CurrentUser = CurrentUser, Permission = permission, UserId = id }, cancellationToken));
 }

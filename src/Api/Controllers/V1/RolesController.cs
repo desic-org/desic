@@ -153,7 +153,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
-        => ToNoContentResult(await _mediator.Send(new DeleteRoleRequest { Id = id }, cancellationToken));
+        => ToNoContentResult(await _mediator.Send(new DeleteRoleRequest { CurrentUser = CurrentUser, Id = id }, cancellationToken));
 
     // both permissions, because the ETag is only of use to someone who sees the permissions of the role; the handler checks them again
     /// <summary>Change the permissions of a role</summary>
@@ -220,5 +220,5 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> RemovePermission([FromRoute] Guid id, [FromRoute] string permission, CancellationToken cancellationToken)
-        => ToNoContentResult(await _mediator.Send(new RemoveRolePermissionRequest { Permission = permission, RoleId = id }, cancellationToken));
+        => ToNoContentResult(await _mediator.Send(new RemoveRolePermissionRequest { CurrentUser = CurrentUser, Permission = permission, RoleId = id }, cancellationToken));
 }

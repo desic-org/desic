@@ -22,7 +22,7 @@ public sealed class RemoveUserPermissionRequestHandler(ILogger<RemoveUserPermiss
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} taken away from user {UserId}", removed.Single(), request.UserId);
+        _logger.LogInformation(LogEventId, "Permission {Permission} taken away from user {UserId} by user {CurrentUserId}", removed.Single(), request.UserId, request.CurrentUser.Id);
 
         return new Success();
     }

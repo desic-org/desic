@@ -49,7 +49,7 @@ public sealed class DeleteUserRequestHandler(ILogger<DeleteUserRequestHandler> l
             return UserErrors.ChangedConcurrently();
         }
 
-        _logger.LogInformation(LogEventId, "User {UserId} deleted", user.Id);
+        _logger.LogInformation(LogEventId, "User {UserId} deleted by user {CurrentUserId}", user.Id, request.CurrentUser.Id);
 
         return new Success();
     }

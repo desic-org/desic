@@ -90,7 +90,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
             var previousRoleId = await AddRole("role-support");
             await GiveRole(await AddUserOnce("role-previous"), previousRoleId);
             await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce("role-previous") });
-            (await Send(new DeleteRoleRequest { Id = previousRoleId })).IsSuccess.Should().BeTrue();
+            (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = previousRoleId })).IsSuccess.Should().BeTrue();
 
             var roleId = await AddRole("role-support");
             foreach (var username in new[] { "role-present", "role-deleted", "role-taken-away" }) await GiveRole(await AddUserOnce(username), roleId);
@@ -133,7 +133,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
             await GiveRole(await AddUserOnce("id-other"), otherId);
             await GiveRole(await AddUserOnce("id-previous"), deletedId);
             foreach (var username in new[] { "id-both", "id-previous" }) await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce(username) });
-            (await Send(new DeleteRoleRequest { Id = deletedId })).IsSuccess.Should().BeTrue();
+            (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = deletedId })).IsSuccess.Should().BeTrue();
         }
         var ids = await Load(x => x.Roles.IgnoreQueryFilters().Where(r => r.Name.StartsWith("id-")).ToDictionaryAsync(r => r.Name, r => r.Id, Ct));
         var filter = new UsersFilter { Deleted = deleted, Role = role, RoleId = [.. roles.Split(' ').Select(x => ids.GetValueOrDefault(x, Guid.CreateVersion7()))] };
@@ -165,7 +165,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     {
         // arrange
         var deletedId = await AddRole("same-name");
-        await Send(new DeleteRoleRequest { Id = deletedId });
+        await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = deletedId });
         var currentId = await AddRole("same-name");
 
         // act and assert
@@ -182,9 +182,9 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         // arrange
         await AddRole("filter-present");
         var (first, second) = (await AddRole("filter-first"), await AddRole("filter-second"));
-        await Send(new DeleteRoleRequest { Id = first });
+        await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = first });
         await Task.Delay(20, Ct); // the clock can be less precise than the databases, which store all decimals
-        await Send(new DeleteRoleRequest { Id = second });
+        await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = second });
         var all = (await Send(new ListRolesRequest { CurrentUser = _administrator, Filter = new RolesFilter { Deleted = DeletedItems.Only, NameContains = "filter-" } })).Value.Items;
         var (firstOn, secondOn) = (all.Single(x => x.Id == first).Deleted!.On, all.Single(x => x.Id == second).Deleted!.On);
         var by = all.First().Deleted!.By;
@@ -213,9 +213,9 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     {
         // arrange
         var (first, present, second) = (await AddRole("order-1"), await AddRole("order-2"), await AddRole("order-3"));
-        await Send(new DeleteRoleRequest { Id = first });
+        await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = first });
         await Task.Delay(20, Ct);
-        await Send(new DeleteRoleRequest { Id = second });
+        await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = second });
 
         // act and assert
         (await Ids(ascending: true)).Should().Equal(present, first, second);
@@ -251,7 +251,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         var users = new[] { await AddUserOnce($"denied-{deleted}", delete: true), await AddUserOnce($"denied-present-{deleted}"), Guid.CreateVersion7() };
         var people = new[] { await PersonIdOf(users[0]), await PersonIdOf(users[1]), Guid.CreateVersion7() };
         var roles = new[] { await AddRole($"denied-{deleted}"), await AddRole($"denied-present-{deleted}"), Guid.CreateVersion7() };
-        (await Send(new DeleteRoleRequest { Id = roles[0] })).IsSuccess.Should().BeTrue();
+        (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = roles[0] })).IsSuccess.Should().BeTrue();
         var caller = new CurrentUser(Id: Guid.CreateVersion7(), Username: "caller", Permissions: Permissions.All.Except([Permissions.Users.ReadDeleted, Permissions.People.ReadDeleted, Permissions.Roles.ReadDeleted]).ToHashSet());
 
         // act and assert
@@ -336,7 +336,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
             x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct));
             (await x.Roles.AsTracking().SingleAsync(r => r.Id == id, Ct)).Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
         });
-        (await Send(new DeleteRoleRequest { Id = id })).IsSuccess.Should().BeTrue();
+        (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = id })).IsSuccess.Should().BeTrue();
 
         // act
         var role = (await Send(new GetRoleByIdRequest { CurrentUser = CallerWith(Permissions.Roles.ReadDeleted), Deleted = DeletedItems.Include, Id = id })).Value;

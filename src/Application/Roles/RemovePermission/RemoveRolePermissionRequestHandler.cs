@@ -31,7 +31,7 @@ public sealed class RemoveRolePermissionRequestHandler(ILogger<RemoveRolePermiss
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} removed from role {RoleId}", removed.Single(), role.Id);
+        _logger.LogInformation(LogEventId, "Permission {Permission} removed from role {RoleId} by user {CurrentUserId}", removed.Single(), role.Id, request.CurrentUser.Id);
 
         return new Success();
     }

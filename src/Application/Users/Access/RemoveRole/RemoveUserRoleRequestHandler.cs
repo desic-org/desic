@@ -28,7 +28,7 @@ public sealed class RemoveUserRoleRequestHandler(ILogger<RemoveUserRoleRequestHa
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(LogEventId, "Role {RoleId} taken away from user {UserId}", request.RoleId, request.UserId);
+        _logger.LogInformation(LogEventId, "Role {RoleId} taken away from user {UserId} by user {CurrentUserId}", request.RoleId, request.UserId, request.CurrentUser.Id);
 
         return new Success();
     }

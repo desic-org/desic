@@ -174,7 +174,7 @@ public class ChangeRolePermissionsRequestHandlerTests : InMemoryEfCoreDependency
         (await GetPermissions(id)).Should().BeEquivalentTo(Permissions.People.Read, Permissions.Users.Read);
         saves().Should().Be(1);
         _createLogger.Collector.GetSnapshot().Select(x => (x.Id.Id, x.Message)).Should().Equal(
-            (LogEvents.CreateRole, $"Role {id} created"),
+            (LogEvents.CreateRole, $"Role {id} created by user {caller.Id}"),
             (LogEvents.AddRolePermission, $"Permission {Permissions.Users.Read} added to role {id} by user {caller.Id}"),
             (LogEvents.AddRolePermission, $"Permission {Permissions.People.Read} added to role {id} by user {caller.Id}"));
     }

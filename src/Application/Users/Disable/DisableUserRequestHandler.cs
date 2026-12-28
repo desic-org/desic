@@ -40,7 +40,7 @@ public sealed class DisableUserRequestHandler(ILogger<DisableUserRequestHandler>
             return UserErrors.ChangedConcurrently();
         }
 
-        _logger.LogInformation(LogEventId, "User {UserId} disabled", user.Id);
+        _logger.LogInformation(LogEventId, "User {UserId} disabled by user {CurrentUserId}", user.Id, request.CurrentUser.Id);
 
         return new Success();
     }

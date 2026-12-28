@@ -41,7 +41,7 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
         }
         // its permissions (and a user given the role by a concurrent request) remain linked to it, which is harmless because deleted roles don't grant anything
 
-        _logger.LogInformation(LogEventId, "Role {RoleId} deleted", role.Id);
+        _logger.LogInformation(LogEventId, "Role {RoleId} deleted by user {CurrentUserId}", role.Id, request.CurrentUser.Id);
 
         return new Success();
     }

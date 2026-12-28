@@ -51,7 +51,7 @@ public sealed class CreateRoleRequestHandler(ILogger<CreateRoleRequestHandler> l
             return RoleErrors.NameExists(name);
         }
 
-        _logger.LogInformation(LogEventId, "Role {RoleId} created", role.Id);
+        _logger.LogInformation(LogEventId, "Role {RoleId} created by user {CurrentUserId}", role.Id, request.CurrentUser.Id);
         foreach (var permission in permissions) _logger.LogInformation(LogEvents.AddRolePermission, "Permission {Permission} added to role {RoleId} by user {CurrentUserId}", permission, role.Id, request.CurrentUser.Id);
 
         return new CreateRoleResult { Id = role.Id, Model = request.ReturnRepresentation ? new RoleModel(role, permissions) : null, Version = role.Version };

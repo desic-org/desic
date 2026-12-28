@@ -87,7 +87,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         if (change == "renamed") (await Run(x => x.Send(new UpdateRoleRequest { CurrentUser = caller, Id = roleId, Model = new UpdateRole { Name = "renamed-new" }, Version = version }, Ct))).IsSuccess.Should().BeTrue();
         else if (change == "permissions changed together") (await Change(caller, roleId, new ChangeRolePermissions { AddPermissions = [Permissions.People.Read] })).IsSuccess.Should().BeTrue();
         else (await Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = caller, Permission = Permissions.People.Read, RoleId = roleId }, Ct))).IsSuccess.Should().BeTrue();
-        if (change == "permission added and removed again") (await Run(x => x.Send(new RemoveRolePermissionRequest { Permission = Permissions.People.Read, RoleId = roleId }, Ct))).IsSuccess.Should().BeTrue();
+        if (change == "permission added and removed again") (await Run(x => x.Send(new RemoveRolePermissionRequest { CurrentUser = TestCallers.Nobody, Permission = Permissions.People.Read, RoleId = roleId }, Ct))).IsSuccess.Should().BeTrue();
         var before = await Get(roleId);
         var changes = new ChangeRolePermissions { AddPermissions = [Permissions.Users.Read], RemovePermissions = [Permissions.Labels.Read] };
         var outdated = await Change(caller, roleId, changes, version);
@@ -125,7 +125,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         var caller = await AddUser("role-deleted", isAdministrator: true);
         var roleId = await Create(caller, "deleted");
         var version = (await Get(roleId)).Version;
-        (await Run(x => x.Send(new DeleteRoleRequest { Id = roleId }, Ct))).IsSuccess.Should().BeTrue();
+        (await Run(x => x.Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = roleId }, Ct))).IsSuccess.Should().BeTrue();
         (await Change(caller, roleId, new ChangeRolePermissions { AddPermissions = [Permissions.Users.Read] }, version)).Error.Should().BeOfType<NotFoundError>();
     }
 

@@ -331,7 +331,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         => new AddUserRoleRequestHandler(NullLogger<AddUserRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new AddUserRoleRequest { CurrentUser = caller, RoleId = roleId, UserId = userId }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> TakePermission(Guid userId, string permission)
-        => new RemoveUserPermissionRequestHandler(NullLogger<RemoveUserPermissionRequestHandler>.Instance, DbContext).Handle(new RemoveUserPermissionRequest { Permission = permission, UserId = userId }, TestContext.Current.CancellationToken);
+        => new RemoveUserPermissionRequestHandler(NullLogger<RemoveUserPermissionRequestHandler>.Instance, DbContext).Handle(new RemoveUserPermissionRequest { CurrentUser = TestCallers.Nobody, Permission = permission, UserId = userId }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> TakeRole(CurrentUser caller, Guid userId, Guid roleId)
         => new RemoveUserRoleRequestHandler(NullLogger<RemoveUserRoleRequestHandler>.Instance, DbContext).Handle(new RemoveUserRoleRequest { CurrentUser = caller, RoleId = roleId, UserId = userId }, TestContext.Current.CancellationToken);

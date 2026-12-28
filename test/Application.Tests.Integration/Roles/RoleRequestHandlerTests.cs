@@ -379,11 +379,11 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     private Task<Result<Success>> Add(Guid id) => Add(id, Permissions.Users.Read);
     private Task<Result<Success>> Add(Guid id, string permission) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = permission, RoleId = id }, TestContext.Current.CancellationToken));
     private async Task<Guid> Create(string name) => (await SendCreate(name)).Value.Id;
-    private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken));
+    private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken));
     private async Task<RoleModel> Get(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
     private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Get(id)).Permissions;
     private Task<Result<Success>> Remove(Guid id) => Remove(id, Permissions.Users.Read);
-    private Task<Result<Success>> Remove(Guid id, string permission) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = permission, RoleId = id }, TestContext.Current.CancellationToken));
+    private Task<Result<Success>> Remove(Guid id, string permission) => Run(x => x.Send(new RemoveRolePermissionRequest { CurrentUser = TestCallers.Nobody, Permission = permission, RoleId = id }, TestContext.Current.CancellationToken));
     private Task<Result<CreateRoleResult>> SendCreate(string name) => Run(x => x.Send(new CreateRoleRequest { CurrentUser = _administrator, Model = new CreateRole { Name = name } }, TestContext.Current.CancellationToken));
 
     private Task<Result<RoleModel>> Update(Guid id, string name, Guid version) => Run(x => x.Send(new UpdateRoleRequest { CurrentUser = _administrator, Id = id, Model = new UpdateRole { Name = name }, Version = version }, TestContext.Current.CancellationToken));

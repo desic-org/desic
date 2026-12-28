@@ -429,13 +429,13 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         => new CreateRoleRequestHandler(NullLogger<CreateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new CreateRoleRequest { CurrentUser = TestCallers.Nobody, Model = new CreateRole { Name = name }, ReturnRepresentation = returnRepresentation }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> Delete(Guid id, IApplicationDbContext? dbContext = null)
-        => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken);
+        => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Application.Roles.RoleModel>> Get(Guid id)
         => new GetRoleByIdRequestHandler(NullLogger<GetRoleByIdRequestHandler>.Instance, DbContext).Handle(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> RemovePermission(Guid roleId, string permission, IApplicationDbContext? dbContext = null)
-        => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, dbContext ?? DbContext).Handle(new RemoveRolePermissionRequest { Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);
+        => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, dbContext ?? DbContext).Handle(new RemoveRolePermissionRequest { CurrentUser = TestCallers.Nobody, Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);
 
     private Task<Result<Application.Roles.RoleModel>> Update(Guid id, string name, string[]? callerPermissions = null, Guid version = default, ILogger<UpdateRoleRequestHandler>? logger = null, IApplicationDbContext? dbContext = null)
         => new UpdateRoleRequestHandler(logger ?? NullLogger<UpdateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(NewUpdateRequest(id, name, callerPermissions, version), TestContext.Current.CancellationToken);
