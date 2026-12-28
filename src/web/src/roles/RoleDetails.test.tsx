@@ -286,7 +286,7 @@ describe('RoleDetails', () => {
   })
 
   it.each([
-    ['people.read', 'Permissions', ['Users', 'Roles']],
+    ['people.read', 'Permissions', ['Roles', 'Users']],
     ['roles.read', 'No access', ['People', 'Users']],
   ])('updates the menu and the page after removing %s from a role that the user has, and continues at "%s"', async (permission, heading, menu) => {
     const user = userEvent.setup()

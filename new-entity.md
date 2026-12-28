@@ -353,7 +353,7 @@ export function Invoices({ user }: PageProps) {
 - Link to the page of an item with `ListLink`, so that the page can return to the list as it was, and show every date with a time with `DateTime`, which uses the time zone and format of the user. Never put a date without a time in `new Date()` without formatting it in UTC: `new Date('1990-05-01')` is midnight in UTC, which shows April 30 in America. Show a phone number with `formatPhoneNumber` ([phoneNumbers.ts](src/web/src/shared/forms/phoneNumbers.ts)).
 
 ### Pages
-Add an entry per page to [pages.tsx](src/web/src/app/pages.tsx), each once its component exists. Only the list has a `menuLabel`, and only the page of an item has an `entityType`: the `Key` of the entity type in [SystemEntityTypes.cs](src/Domain/EntityTypes/SystemEntityTypes.cs), with which other pages can link to it. The add and edit pages also need the permission to read, since they return to a page that shows the entity.
+Add an entry per page to [pages.tsx](src/web/src/app/pages.tsx), each once its component exists. Only the list has a `menuLabel`, and only the page of an item has an `entityType`: the `Key` of the entity type in [SystemEntityTypes.cs](src/Domain/EntityTypes/SystemEntityTypes.cs), with which other pages can link to it. The menu is alphabetical and follows the order of this list, so put the pages of the entity together, where its menu label belongs. `/invoices/new` has to be before `/invoices/:id`, because that one fits this address too. The add and edit pages also need the permission to read, since they return to a page that shows the entity.
 
 ```tsx
   { path: '/invoices', Component: Invoices, menuLabel: 'Invoices', permissions: ['invoices.read'] },

@@ -153,7 +153,7 @@ describe('App', () => {
     [['users.read'], ['Users']],
     [['roles.read'], ['Roles']],
     [['system.manage-mode'], ['System']],
-    [[...all, 'system.manage-mode'], ['Countries', 'People', 'Users', 'Roles', 'System']],
+    [[...all, 'system.manage-mode'], ['Countries', 'People', 'Roles', 'System', 'Users']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -236,7 +236,7 @@ describe('App', () => {
     renderPage(<App />, address)
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(menuItems()).toEqual(['Countries', 'People', 'Users', 'Roles'])
+    expect(menuItems()).toEqual(['Countries', 'People', 'Roles', 'Users'])
   })
 
   it('shows the own details with the username on the profile page', async () => {
@@ -318,7 +318,7 @@ describe('App', () => {
     renderPage(<App />, '/countries')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
-    expect(menuItems()).toEqual(['Countries', 'People', 'Users', 'Roles'])
+    expect(menuItems()).toEqual(['Countries', 'People', 'Roles', 'Users'])
     expect(logError).toHaveBeenCalled()
 
     await user.click(screen.getByRole('link', { name: 'People' }))

@@ -35,7 +35,8 @@ interface Page {
   permissions?: string[] // all of them are needed to see the page and its menu item; only decides what to show, the api checks them itself
 }
 
-// every page, in the order of the menu; to add one, add it here
+// every page, in the order of the menu, which is alphabetical; to add one, add it here
+// an address without a parameter has to be before the one that also fits it, as /people/new and /people/:id: Layout takes the first one for the permissions
 export const pages: Page[] = [
   { path: '/', Component: Home },
   { path: '/profile', Component: Profile },
@@ -49,13 +50,13 @@ export const pages: Page[] = [
   { path: '/people/:id', Component: PersonDetails, entityType: 'pers', permissions: ['people.read'] },
   { path: '/people/:id/edit', Component: EditPerson, permissions: ['people.read', 'people.update'] },
   { path: '/people/:id/contact-details/edit', Component: EditPersonContactDetails, permissions: ['people.read', 'people.update', 'people.read-contact-details'] },
-  { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
-  { path: '/users/:id', Component: UserDetails, entityType: 'user', permissions: ['users.read'] },
-  { path: '/users/:id/edit', Component: EditUser, permissions: ['users.read', 'users.update'] },
-  { path: '/users/:id/access', Component: UserAccess, permissions: ['users.read', 'users.read-access'] },
   { path: '/roles', Component: Roles, menuLabel: 'Roles', permissions: ['roles.read'] },
   { path: '/roles/new', Component: AddRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/roles/:id', Component: RoleDetails, entityType: 'role', permissions: ['roles.read'] },
   { path: '/roles/:id/edit', Component: EditRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/system', Component: System, menuLabel: 'System', permissions: ['system.manage-mode'] },
+  { path: '/users', Component: Users, menuLabel: 'Users', permissions: ['users.read'] },
+  { path: '/users/:id', Component: UserDetails, entityType: 'user', permissions: ['users.read'] },
+  { path: '/users/:id/edit', Component: EditUser, permissions: ['users.read', 'users.update'] },
+  { path: '/users/:id/access', Component: UserAccess, permissions: ['users.read', 'users.read-access'] },
 ]
