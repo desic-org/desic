@@ -20,7 +20,7 @@ public class ProcessRequestHandlerTests(SeededAppDatabase testDatabase) : TestHo
     [Fact]
     public async Task GetProcessByIdRequestSend_SeedingProcess_AllValuesWithDatesInUtc()
     {
-        var id = await Run<IApplicationDbContext, Guid>(x => x.Processes.Select(x => x.Id).FirstAsync(TestContext.Current.CancellationToken));
+        var id = await Run<IApplicationDbContext, Guid>(x => x.Processes.Where(x => x.Name.StartsWith("Seed Application Database")).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken)); // the other tests add processes too
 
         var process = (await Get(id)).Value;
 
