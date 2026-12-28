@@ -18,13 +18,14 @@ interface ListParameters<Property extends string> {
   startIndex: number
 }
 
+// the order as it is written in the address
+const toSort = (order: readonly Order<string>[]) => order.map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
+
 // the filters, order, page size and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
 // e.g. ?nameContains=ada&hasUser=true&sort=-CreatedOn,DisplayName&pageSize=25&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
 // defaultOrder: the order at the start, which the address leaves out; without it that is the first column, ascending
 // savedPageSize: the one that the user chose for this list before, which is used when the address has no page size, but only for the first page:
 // a page number says nothing without the size of a page, so then it is the default for everyone, and a link to a page shows everyone the same items
-const toSort = (order: readonly Order<string>[]) => order.map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
-
 export function useListParameters<Property extends string>(
   columns: readonly { isShown?: (values: FilterValues) => boolean; property: Property }[],
   maxOrderCount = 1,

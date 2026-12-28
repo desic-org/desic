@@ -143,7 +143,7 @@ The api can't add or change these items. The records of processes and labels say
 
 Someone without the permission still sees the name of a label or process in the `by` of other items, only not the label or process itself.
 
-The `message` of a process that failed is the text of the error that stopped it, at most 250 characters. It can contain names of tables, servers or files, or a value that was being saved, so be careful to whom you give `processes.read`. The status `Started` can also be a process that crashed, because then nothing records its end.
+The `message` of a process that failed is the text of the error that stopped it, at most 250 characters. It can contain names of tables, servers or files, or a value that was being saved. When the first administrator can't be created, it can contain their username, or the login (issuer and subject) that is already in use. So be careful to whom you give `processes.read`. The status `Started` can also be a process that crashed, because then nothing records its end.
 
 ### People
 
