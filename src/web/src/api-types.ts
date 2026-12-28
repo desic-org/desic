@@ -11,7 +11,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * List locales
+         * @description The list is always in order of tag. The maximum `Count` is 1000, which is more than there are. So you can get all of them with one request.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["CldrLocales_List"];
         put?: never;
         post?: never;
@@ -28,7 +33,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `entity-types.read`. */
+        /**
+         * List entity types
+         * @description The list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 200.
+         *
+         *     **Permission:** `entity-types.read`.
+         */
         get: operations["EntityTypes_List"];
         put?: never;
         post?: never;
@@ -45,7 +55,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * List time zones
+         * @description The list is always in order of name. The maximum `Count` is 1000, which is more than there are. So you can get all of them with one request.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["IanaTimeZones_List"];
         put?: never;
         post?: never;
@@ -62,7 +77,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `countries.read`. */
+        /**
+         * List countries
+         * @description The list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 300, which is more than there are. So you can get all of them with one request.
+         *
+         *     **Permission:** `countries.read`.
+         */
         get: operations["Iso3166Countries_List"];
         put?: never;
         post?: never;
@@ -196,7 +216,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Choose your colors
+         * @description This saves the theme and the main color for your own user.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         put: operations["MyPreferences_UpdateAppearance"];
         post?: never;
         delete?: never;
@@ -213,7 +238,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Choose the columns and page size of a list
+         * @description This replaces everything that you chose for this list. You can save this for at most 50 lists. For more, the answer is a 400.
+         *
+         *     The api doesn't know which lists and columns the website has, so it is not an error if one doesn't exist.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         put: operations["MyPreferences_UpdateList"];
         post?: never;
         delete?: never;
@@ -232,7 +264,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Remove all your preferences
+         * @description This removes the colors that you chose, and your choices for all lists. You then see the website as someone who never chose anything.
+         *
+         *     If you have no preferences, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         delete: operations["MyPreferences_Reset"];
         options?: never;
         head?: never;
@@ -478,9 +517,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Get the mode of the system
+         * @description The answer has the mode, and the message that explains it to people. You don't need this before each request: the answer to a request with a valid access token has the mode in the header `System-Mode`.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["SystemStatus_Get"];
-        /** @description **Permission:** `system.manage-mode`. */
+        /**
+         * Change the mode of the system
+         * @description This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow.
+         *
+         *     Look at `mode` in the answer. If `minimumMode` is stricter than the mode that you sent, yours is saved but doesn't count yet.
+         *
+         *     **Permission:** `system.manage-mode`.
+         */
         put: operations["SystemStatus_Update"];
         post?: never;
         delete?: never;
@@ -690,6 +741,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         CldrLocaleView: {
+            /** @description The language and the region, e.g. `nl-NL`. Use exactly this value for the `locale` of a person. */
             tag: string;
         };
         CreatePerson: {
@@ -775,24 +827,35 @@ export interface components {
             id: string;
         };
         EntityType: {
+            /** @description Identifies the entity type, e.g. `user`. Use this value in filters. */
             key: string;
             name: string;
         };
         /** @enum {unknown} */
         EntityTypesOrderingProperty: "Name" | "Key";
         IanaTimeZoneView: {
+            /** @description Identifies the time zone, e.g. `Europe/Amsterdam`. Use exactly this value for the `timeZone` of a person. */
             name: string;
+            /** @description The code of two letters of its country, in lowercase. Only there if the time zone has a country, e.g. not for `UTC`. */
             countryAlpha2?: null | string;
+            /** @description The name of its country, in English. Only there if the time zone has a country. */
             countryName?: null | string;
+            /** @description Which part of the country it is for, in English. Usually only there if the country has more than one time zone. */
             comments?: null | string;
         };
         /** @enum {unknown} */
         Iso3166CountriesOrderingProperty: "Name" | "Alpha2" | "Alpha3" | "CreatedOn" | "Id" | "IsoId" | "ModifiedOn";
         Iso3166CountryView: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The numeric code (ISO 3166-1 numeric). This is a number, so `4` and not `004`.
+             */
             isoId: number;
+            /** @description The code of two letters (ISO 3166-1 alpha-2) in lowercase, e.g. `nl`. */
             alpha2: string;
+            /** @description The code of three letters (ISO 3166-1 alpha-3) in lowercase, e.g. `nld`. */
             alpha3: string;
+            /** @description The name in English. */
             name: string;
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
@@ -913,7 +976,10 @@ export interface components {
             /** @description The items of this page. */
             items: components["schemas"]["UserView"][];
         };
-        /** @enum {unknown} */
+        /**
+         * @description The main color of the website.
+         * @enum {unknown}
+         */
         MainColor: "Blue" | "Purple" | "Teal" | "Green";
         /**
          * @description `DisplayName` is the default. `DeletedOn` puts people who aren't deleted first. With `Asc=false` it is the other way around.
@@ -1066,16 +1132,26 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
-        /** @enum {unknown} */
+        /**
+         * @description `Normal`: everything works. `ReadOnly`: you can still get everything, but the only things that can be changed are your own preferences and this mode. `Down`: only the operations of SystemStatus work, all others answer with a 503. `Down` is stricter than `ReadOnly`, and `ReadOnly` is stricter than `Normal`.
+         * @enum {unknown}
+         */
         SystemMode: "Normal" | "ReadOnly" | "Down";
         SystemStatus: {
+            /** @description The mode that counts now. */
             mode: components["schemas"]["SystemMode"];
+            /** @description The least strict mode that is possible now. It comes from the settings of the api, and there is no operation to change it. A less strict mode can be saved, but doesn't count until these settings change. */
             minimumMode: components["schemas"]["SystemMode"];
+            /** @description Explains the mode to people. Only there if the mode has a message. */
             message?: null | string;
+            /** @description Whether you can change the mode. This needs the permission `system.manage-mode`. */
             canChange: boolean;
             modified?: null | components["schemas"]["RequiredOnByType"];
         };
-        /** @enum {unknown} */
+        /**
+         * @description `System` follows the setting of the device. `Light` and `Dark` don't depend on the device.
+         * @enum {unknown}
+         */
         Theme: "System" | "Light" | "Dark";
         UpdateContactDetails: {
             emailAddresses: components["schemas"]["UpdateEmailAddress"][];
@@ -1135,6 +1211,10 @@ export interface components {
         };
         UpdateSystemStatus: {
             mode: components["schemas"]["SystemMode"];
+            /**
+             * @description Explains the mode to people, in one line. Every user can see it, and while the system is down also everyone else with a valid access token. An empty message, or one with only spaces, is the same as none.
+             * @example We are updating the system. It works again at 18:00 UTC.
+             */
             message?: null | string;
         };
         UpdateUser: {
@@ -1149,9 +1229,14 @@ export interface components {
             theme: components["schemas"]["Theme"];
         };
         UpdateUserListPreference: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How many items you want on a page: 1 to 1000. Leave it out to use the default of the website.
+             */
             pageSize?: null | number;
+            /** @description Columns that you want to see, although the website doesn't show them by default. At most 30 names, each with 1 to 50 characters. */
             addedColumns: string[];
+            /** @description Columns that you don't want to see, although the website shows them by default. At most 30 names, each with 1 to 50 characters. */
             hiddenColumns: string[];
         };
         User: {
@@ -1197,14 +1282,21 @@ export interface components {
             theme: components["schemas"]["Theme"];
         };
         UserListPreference: {
+            /** @description The name of the list, e.g. `people`. */
             list: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description How many items you want on a page. Only there if you chose this.
+             */
             pageSize?: null | number;
+            /** @description Columns that you want to see, although the website doesn't show them by default. */
             addedColumns: string[];
+            /** @description Columns that you don't want to see, although the website shows them by default. */
             hiddenColumns: string[];
         };
         UserPreferences: {
             appearance?: null | components["schemas"]["UserAppearance"];
+            /** @description What you chose for each list. A list for which you never chose anything is not in it. */
             lists: components["schemas"]["UserListPreference"][];
         };
         /**
@@ -2162,7 +2254,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another request changed your preferences at the same moment. You can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2209,6 +2301,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The name of the list, e.g. `people`: words in lowercase with a hyphen between them, at most 50 characters. */
                 list: string;
             };
             cookie?: never;
@@ -2258,7 +2351,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another request changed your preferences at the same moment. You can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2338,7 +2431,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another request changed your preferences at the same moment. You can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3796,7 +3889,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Someone else changed the mode at the same moment. You can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

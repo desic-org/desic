@@ -11,7 +11,8 @@
         "tags": [
           "CldrLocales"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "List locales",
+        "description": "The list is always in order of tag. The maximum `Count` is 1000, which is more than there are. So you can get all of them with one request.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "CldrLocales_List",
         "parameters": [
           {
@@ -136,7 +137,8 @@
         "tags": [
           "EntityTypes"
         ],
-        "description": "**Permission:** `entity-types.read`.",
+        "summary": "List entity types",
+        "description": "The list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 200.\n\n**Permission:** `entity-types.read`.",
         "operationId": "EntityTypes_List",
         "parameters": [
           {
@@ -299,7 +301,8 @@
         "tags": [
           "IanaTimeZones"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "List time zones",
+        "description": "The list is always in order of name. The maximum `Count` is 1000, which is more than there are. So you can get all of them with one request.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "IanaTimeZones_List",
         "parameters": [
           {
@@ -424,7 +427,8 @@
         "tags": [
           "Iso3166Countries"
         ],
-        "description": "**Permission:** `countries.read`.",
+        "summary": "List countries",
+        "description": "The list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 300, which is more than there are. So you can get all of them with one request.\n\n**Permission:** `countries.read`.",
         "operationId": "Iso3166Countries_List",
         "parameters": [
           {
@@ -1532,7 +1536,8 @@
         "tags": [
           "MyPreferences"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Choose your colors",
+        "description": "This saves the theme and the main color for your own user.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_UpdateAppearance",
         "requestBody": {
           "content": {
@@ -1603,7 +1608,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another request changed your preferences at the same moment. You can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1670,12 +1675,14 @@
         "tags": [
           "MyPreferences"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Choose the columns and page size of a list",
+        "description": "This replaces everything that you chose for this list. You can save this for at most 50 lists. For more, the answer is a 400.\n\nThe api doesn't know which lists and columns the website has, so it is not an error if one doesn't exist.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_UpdateList",
         "parameters": [
           {
             "name": "list",
             "in": "path",
+            "description": "The name of the list, e.g. `people`: words in lowercase with a hyphen between them, at most 50 characters.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1751,7 +1758,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another request changed your preferences at the same moment. You can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1818,7 +1825,8 @@
         "tags": [
           "MyPreferences"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Remove all your preferences",
+        "description": "This removes the colors that you chose, and your choices for all lists. You then see the website as someone who never chose anything.\n\nIf you have no preferences, nothing changes and the answer is also a 204.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "MyPreferences_Reset",
         "responses": {
           "204": {
@@ -1864,7 +1872,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another request changed your preferences at the same moment. You can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4339,7 +4347,8 @@
         "tags": [
           "SystemStatus"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Get the mode of the system",
+        "description": "The answer has the mode, and the message that explains it to people. You don't need this before each request: the answer to a request with a valid access token has the mode in the header `System-Mode`.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "SystemStatus_Get",
         "responses": {
           "200": {
@@ -4397,7 +4406,8 @@
         "tags": [
           "SystemStatus"
         ],
-        "description": "**Permission:** `system.manage-mode`.",
+        "summary": "Change the mode of the system",
+        "description": "This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow.\n\nLook at `mode` in the answer. If `minimumMode` is stricter than the mode that you sent, yours is saved but doesn't count yet.\n\n**Permission:** `system.manage-mode`.",
         "operationId": "SystemStatus_Update",
         "requestBody": {
           "content": {
@@ -4475,7 +4485,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Someone else changed the mode at the same moment. You can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6381,7 +6391,8 @@
         "type": "object",
         "properties": {
           "tag": {
-            "type": "string"
+            "type": "string",
+            "description": "The language and the region, e.g. `nl-NL`. Use exactly this value for the `locale` of a person."
           }
         }
       },
@@ -6620,7 +6631,8 @@
         "type": "object",
         "properties": {
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifies the entity type, e.g. `user`. Use this value in filters."
           },
           "name": {
             "type": "string"
@@ -6640,25 +6652,29 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifies the time zone, e.g. `Europe/Amsterdam`. Use exactly this value for the `timeZone` of a person."
           },
           "countryAlpha2": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The code of two letters of its country, in lowercase. Only there if the time zone has a country, e.g. not for `UTC`."
           },
           "countryName": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name of its country, in English. Only there if the time zone has a country."
           },
           "comments": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Which part of the country it is for, in English. Usually only there if the country has more than one time zone."
           }
         }
       },
@@ -6687,16 +6703,20 @@
         "properties": {
           "isoId": {
             "type": "integer",
+            "description": "The numeric code (ISO 3166-1 numeric). This is a number, so `4` and not `004`.",
             "format": "int32"
           },
           "alpha2": {
-            "type": "string"
+            "type": "string",
+            "description": "The code of two letters (ISO 3166-1 alpha-2) in lowercase, e.g. `nl`."
           },
           "alpha3": {
-            "type": "string"
+            "type": "string",
+            "description": "The code of three letters (ISO 3166-1 alpha-3) in lowercase, e.g. `nld`."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The name in English."
           },
           "modified": {
             "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
@@ -6950,7 +6970,8 @@
           "Purple",
           "Teal",
           "Green"
-        ]
+        ],
+        "description": "The main color of the website."
       },
       "PeopleOrderingProperty": {
         "enum": [
@@ -7427,7 +7448,8 @@
           "Normal",
           "ReadOnly",
           "Down"
-        ]
+        ],
+        "description": "`Normal`: everything works. `ReadOnly`: you can still get everything, but the only things that can be changed are your own preferences and this mode. `Down`: only the operations of SystemStatus work, all others answer with a 503. `Down` is stricter than `ReadOnly`, and `ReadOnly` is stricter than `Normal`."
       },
       "SystemStatus": {
         "required": [
@@ -7438,19 +7460,23 @@
         "type": "object",
         "properties": {
           "mode": {
+            "description": "The mode that counts now.",
             "$ref": "#/components/schemas/SystemMode"
           },
           "minimumMode": {
+            "description": "The least strict mode that is possible now. It comes from the settings of the api, and there is no operation to change it. A less strict mode can be saved, but doesn't count until these settings change.",
             "$ref": "#/components/schemas/SystemMode"
           },
           "message": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Explains the mode to people. Only there if the mode has a message."
           },
           "canChange": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether you can change the mode. This needs the permission `system.manage-mode`."
           },
           "modified": {
             "oneOf": [
@@ -7458,6 +7484,7 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the mode or the message was last changed. Only there if you can change the mode, and if someone has done that before.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
@@ -7469,7 +7496,8 @@
           "System",
           "Light",
           "Dark"
-        ]
+        ],
+        "description": "`System` follows the setting of the device. `Light` and `Dark` don't depend on the device."
       },
       "UpdateContactDetails": {
         "required": [
@@ -7634,12 +7662,16 @@
             "$ref": "#/components/schemas/SystemMode"
           },
           "message": {
+            "examples": [
+              "We are updating the system. It works again at 18:00 UTC."
+            ],
             "maxLength": 500,
             "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029]*$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Explains the mode to people, in one line. Every user can see it, and while the system is down also everyone else with a valid access token. An empty message, or one with only spaces, is the same as none."
           }
         }
       },
@@ -7688,19 +7720,22 @@
               "null",
               "integer"
             ],
+            "description": "How many items you want on a page: 1 to 1000. Leave it out to use the default of the website.",
             "format": "int32"
           },
           "addedColumns": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Columns that you want to see, although the website doesn't show them by default. At most 30 names, each with 1 to 50 characters."
           },
           "hiddenColumns": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Columns that you don't want to see, although the website shows them by default. At most 30 names, each with 1 to 50 characters."
           }
         }
       },
@@ -7845,26 +7880,30 @@
         "type": "object",
         "properties": {
           "list": {
-            "type": "string"
+            "type": "string",
+            "description": "The name of the list, e.g. `people`."
           },
           "pageSize": {
             "type": [
               "null",
               "integer"
             ],
+            "description": "How many items you want on a page. Only there if you chose this.",
             "format": "int32"
           },
           "addedColumns": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Columns that you want to see, although the website doesn't show them by default."
           },
           "hiddenColumns": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Columns that you don't want to see, although the website shows them by default."
           }
         }
       },
@@ -7880,6 +7919,7 @@
                 "type": "null"
               },
               {
+                "description": "The colors that you chose. Only there if you chose them.",
                 "$ref": "#/components/schemas/UserAppearance"
               }
             ]
@@ -7888,7 +7928,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UserListPreference"
-            }
+            },
+            "description": "What you chose for each list. A list for which you never chose anything is not in it."
           }
         }
       },
@@ -8043,23 +8084,28 @@
   ],
   "tags": [
     {
-      "name": "CldrLocales"
+      "name": "CldrLocales",
+      "description": "The locales that you can choose for a person. A locale is a language with a region, and says for example how to show dates. They are from the CLDR of Unicode."
     },
     {
-      "name": "EntityTypes"
+      "name": "EntityTypes",
+      "description": "The kinds of items that this api knows, e.g. `user`. You need their keys for filters such as `CreatedByTypeKey`. There is no operation to change them."
     },
     {
-      "name": "IanaTimeZones"
+      "name": "IanaTimeZones",
+      "description": "The time zones that you can choose for a person. They are from the time zone database of IANA."
     },
     {
-      "name": "Iso3166Countries"
+      "name": "Iso3166Countries",
+      "description": "The countries of ISO 3166-1, with their codes. There is no operation to change them."
     },
     {
       "name": "Me",
       "description": "Your own user and person. The api takes them from your access token, so these operations have no id, and you don't need a permission for them."
     },
     {
-      "name": "MyPreferences"
+      "name": "MyPreferences",
+      "description": "How you want to see the website that uses this api: its colors, and the columns and page size of its lists. The api only saves this, it doesn't change any answer. To see what you chose, use `GET /v1/me`.\n\nYou can also change your preferences while the system is read-only."
     },
     {
       "name": "People",
@@ -8074,7 +8120,8 @@
       "description": "A role is a group of permissions with a name. A user can have more than one role, and gets the permissions of all of them. To give a role to a user, use `PUT /v1/users/{id}/roles/{roleId}`.\n\nThe role Administrator is a system role: it always has all permissions, also new ones, and nobody can change or delete it."
     },
     {
-      "name": "SystemStatus"
+      "name": "SystemStatus",
+      "description": "Whether the system works as usual, is read-only, or is down for maintenance. These operations also work while the system is read-only or down."
     },
     {
       "name": "UserAccess",

@@ -7,15 +7,21 @@ using Desic.Application.Iso3166Countries.List;
 using Desic.Domain.Authorization;
 using DispatchR;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
+[Description("The countries of ISO 3166-1, with their codes. There is no operation to change them.")]
 [Route("v1/[controller]")]
 public class Iso3166CountriesController(ILogger<Iso3166CountriesController> logger, IMediator mediator) : ApiControllerBase
 {
     private readonly ILogger<Iso3166CountriesController> _logger = logger;
     private readonly IMediator _mediator = mediator;
 
+    /// <summary>List countries</summary>
+    /// <remarks>
+    /// The list is in order of name, unless you choose another order with <c>OrderBy</c>. The maximum <c>Count</c> is 300, which is more than there are. So you can get all of them with one request.
+    /// </remarks>
     [HttpGet]
     [RequirePermission(Permissions.Countries.Read)]
     [ProducesResponseType(typeof(ListIso3166CountriesResult), StatusCodes.Status200OK)]

@@ -11,11 +11,9 @@ namespace Desic.Api.Tests.Functional.TestSupport;
 // finds what has no text in the OpenAPI document, or an example that isn't valid; whether a text is true can't be checked
 internal static partial class OpenApiTexts
 {
-    internal sealed record Missing(string Tag, string Message);
-
-    internal static IEnumerable<Missing> FindMissing(OpenApiDocument document)
+    internal static IEnumerable<string> FindMissing(OpenApiDocument document)
         => [
-            .. (document.Tags ?? new HashSet<OpenApiTag>()).Where(x => string.IsNullOrWhiteSpace(x.Description)).Select(x => new Missing(x.Name!, $"The tag {x.Name} has no description")),
+            .. (document.Tags ?? new HashSet<OpenApiTag>()).Where(x => string.IsNullOrWhiteSpace(x.Description)).Select(x => $"The tag {x.Name} has no description"),
             .. document.Paths.SelectMany(path => path.Value.Operations!.SelectMany(x => FindMissing(x.Value, name: $"{x.Key} {path.Key}"))),
         ];
 
@@ -26,29 +24,27 @@ internal static partial class OpenApiTexts
         return [.. GetTexts(document.RootElement).SelectMany(text => InternalWords().Matches(text).Select(x => $"'{x.Value}' is internal: {text}")).Distinct()];
     }
 
-    private static IEnumerable<Missing> FindMissing(OpenApiOperation operation, string name)
+    private static IEnumerable<string> FindMissing(OpenApiOperation operation, string name)
     {
-        var tag = operation.Tags!.Single().Name!;
-
-        if (string.IsNullOrWhiteSpace(operation.Summary)) yield return new(tag, $"{name} has no summary");
+        if (string.IsNullOrWhiteSpace(operation.Summary)) yield return $"{name} has no summary";
         var description = operation.Description ?? string.Empty;
         var permission = description.IndexOf(OpenApiPermissions.Label, StringComparison.Ordinal);
-        if (string.IsNullOrWhiteSpace(permission < 0 ? description : description[..permission])) yield return new(tag, $"{name} has no description, apart from the permission");
+        if (string.IsNullOrWhiteSpace(permission < 0 ? description : description[..permission])) yield return $"{name} has no description, apart from the permission";
 
         foreach (var parameter in (operation.Parameters ?? []).Where(x => string.IsNullOrWhiteSpace(x.Description)))
         {
-            yield return new(tag, $"The parameter {parameter.Name} of {name} has no description");
+            yield return $"The parameter {parameter.Name} of {name} has no description";
         }
 
         foreach (var (statusCode, response) in (operation.Responses ?? []).Where(x => x.Key[0] is '4' or '5'))
         {
             var isMissing = string.IsNullOrWhiteSpace(response.Description) || response.Description == ReasonPhrases.GetReasonPhrase(int.Parse(statusCode, CultureInfo.InvariantCulture));
-            if (isMissing) yield return new(tag, $"The {statusCode} of {name} has no description");
+            if (isMissing) yield return $"The {statusCode} of {name} has no description";
         }
 
         foreach (var error in (operation.RequestBody?.Content?.Values ?? []).SelectMany(x => FindExampleErrors(x.Schema!, path: $"The body of {name}: $")))
         {
-            yield return new(tag, error);
+            yield return error;
         }
     }
 

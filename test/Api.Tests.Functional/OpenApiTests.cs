@@ -131,8 +131,6 @@ public sealed class OpenApiTests : IDisposable
     public async Task Document_Development_EverythingHasText()
     {
         // arrange
-        // these don't have all of their texts yet: remove them once they do
-        string[] unfinishedTags = ["CldrLocales", "EntityTypes", "IanaTimeZones", "Iso3166Countries", "MyPreferences", "SystemStatus"];
         using var httpClient = CreateClient("Development");
 
         // act
@@ -141,9 +139,7 @@ public sealed class OpenApiTests : IDisposable
         // assert
         string.Join('\n', OpenApiTexts.FindInternal(json)).Should().BeEmpty();
         var (document, _) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
-        var missing = OpenApiTexts.FindMissing(document!).ToList();
-        string.Join('\n', missing.Where(x => !unfinishedTags.Contains(x.Tag)).Select(x => x.Message)).Should().BeEmpty();
-        unfinishedTags.Where(tag => !missing.Exists(x => x.Tag == tag)).Should().BeEmpty(because: "tags that are finished can't be an exception");
+        string.Join('\n', OpenApiTexts.FindMissing(document!)).Should().BeEmpty();
     }
 
     // the frontend's types are generated from this file, so that its build fails if it doesn't match the api
