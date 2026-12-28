@@ -29,6 +29,7 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
         | 403 | `{{ProblemTypes.PermissionRequired}}` | You don't have a permission that is needed, or only an administrator can do this. `detail` says more. |
         | 403 | `{{ProblemTypes.ReadOnly}}` | The system is read-only. Reading still works, but almost nothing can be changed. |
         | 404 | `{{ProblemTypes.EntityTypeNotFound}}` | There is no entity type with this id. |
+        | 404 | `{{ProblemTypes.LabelNotFound}}` | There is no label with this id. |
         | 404 | `{{ProblemTypes.PermissionNotFound}}` | There is no permission with this key. |
         | 404 | `{{ProblemTypes.PersonNotFound}}` | The person wasn't found, e.g. because it is deleted. |
         | 404 | `{{ProblemTypes.RoleNotFound}}` | The role wasn't found, e.g. because it is deleted. |
@@ -69,11 +70,11 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 
         ## Getting only what changed
 
-        You can do this with the lists of users, people, roles and countries.
+        You can do this with the lists of users, people, roles, labels and countries.
 
         1. Use `OrderBy=ModifiedOn&Asc=false`, and `ModifiedOnMin` with the moment from which you want the changes. Get all pages, and keep `ModifiedOnMin` the same for all of them.
         2. For the next time, take the newest `modified.on` that you got, and subtract a few minutes. You then get some items twice. If you didn't get all pages, or nothing at all, use the same `ModifiedOnMin` again.
-        3. Use `Deleted=Include` to also get deleted items. You need an extra permission for this, and the list of countries doesn't have it. Without deleted items, an item that is deleted while you get the pages moves the others, so you can miss one. So get the complete list now and then.
+        3. Use `Deleted=Include` to also get deleted items. You need an extra permission for this, and the lists of labels and countries don't have it. Without deleted items, an item that is deleted while you get the pages moves the others, so you can miss one. So get the complete list now and then.
         4. Don't use other filters whose outcome can change, such as a name. Check these values in the answer instead.
 
         You don't see it when a role gets or loses a permission, when a user gets or loses a role or permission, or when the name of a user's person changes (the list of people does show that one).

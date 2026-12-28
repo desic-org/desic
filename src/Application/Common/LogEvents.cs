@@ -24,6 +24,8 @@ public static class LogEvents
 
     #region Labels
     internal const int StartLabels                         = StartEntityTypes + OffsetEntity;
+    public const int GetLabel                              = StartLabels + OffsetGet;
+    public const int ListLabels                            = StartLabels + OffsetList;
     public const int SeedLabels                            = StartLabels + OffsetSeed;
     #endregion
 

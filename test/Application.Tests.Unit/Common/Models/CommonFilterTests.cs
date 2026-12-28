@@ -3,12 +3,20 @@ using Desic.Application.Common.Models;
 using Desic.Application.Users;
 using Desic.Domain.Common.Entities;
 using Desic.Domain.Iso3166Countries;
+using Desic.Domain.Labels;
 using Desic.Shared.Extensions;
 
 namespace Desic.Application.Tests.Unit.Common.Models;
 
 public class CommonFilterTests
 {
+    // entities whose records can be deleted, but whose list doesn't return deleted ones, with the reason; that is only right while nothing in the api or the site can delete them (see Entity Use Cases in new-entity.md)
+    private static readonly Dictionary<Type, string> _withoutDeletedItems = new()
+    {
+        [typeof(Iso3166Country)] = "only the seeding deletes them",
+        [typeof(Label)] = "nothing deletes them",
+    };
+
     // a list that has filters gets the ones that fit the base class of its entity (the folders of both have the same name)
     [Fact]
     public void Filters_OfAllLists_DeriveFromTheFilterThatFitsTheEntity()
@@ -19,7 +27,7 @@ public class CommonFilterTests
         filters.Should().NotBeEmpty().And.AllSatisfy(filter =>
         {
             var entity = entities.Single(x => x.Namespace!.Split('.')[^1] == filter.Namespace!.Split('.')[^1]);
-            filter.BaseType.Should().Be(GetFilter(entity), because: $"{entity.Name} derives from {entity.BaseType!.Name}");
+            filter.BaseType.Should().Be(GetFilter(entity), because: $"{entity.Name} derives from {entity.BaseType!.Name}{(_withoutDeletedItems.TryGetValue(entity, out var reason) ? $", and {reason}" : "")}");
         });
     }
 
@@ -58,7 +66,7 @@ public class CommonFilterTests
 
     private static Type GetFilter(Type entity)
     {
-        if (entity.IsSubclassOf(typeof(SoftDeletableEntity)) && entity != typeof(Iso3166Country)) return typeof(SoftDeletableFilter); // countries are only deleted by the seeding, so their deleted records can't be requested
+        if (entity.IsSubclassOf(typeof(SoftDeletableEntity)) && !_withoutDeletedItems.ContainsKey(entity)) return typeof(SoftDeletableFilter);
         if (entity.IsSubclassOf(typeof(ModifiableEntity))) return typeof(ModifiableFilter);
         return entity.IsSubclassOf(typeof(CreatableEntity)) ? typeof(CreatableFilter) : typeof(BaseFilter);
     }

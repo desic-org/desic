@@ -4,6 +4,7 @@ namespace Desic.Application.Common;
 public enum NotFoundItem
 {
     EntityType,
+    Label,
     Permission,
     Person,
     Role,

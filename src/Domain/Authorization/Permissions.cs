@@ -19,6 +19,11 @@ public static class Permissions
         public const string Read = "entity-types.read";
     }
 
+    public static class Labels
+    {
+        public const string Read = "labels.read";
+    }
+
     public static class People
     {
         public const string Create = "people.create";
@@ -58,6 +63,7 @@ public static class Permissions
     {
         [Countries.Read] = "See the list of countries",
         [EntityTypes.Read] = "See entity types",
+        [Labels.Read] = "See labels: names that can be shown as who did something when it wasn't a user, such as System",
         [People.Create] = "Add people",
         [People.Delete] = "Delete people who have no user",
         [People.Read] = "See people: their names, locale and time zone",

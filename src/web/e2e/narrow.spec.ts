@@ -285,6 +285,16 @@ test('no page of what is only to look at is wider than a phone, also with long n
   await page.getByRole('link', { name: entityType.name }).click()
   await expectFits(page, page.getByRole('heading', { name: entityType.name, level: 1 }))
   await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
+
+  const by = { by: { id: randomUUID(), name: 'W'.repeat(250), type: { key: 'labl', name: 'Label' } }, on: '2026-12-30T22:58:58Z' } // Label.MaxLengthName
+  const label = { created: by, id, modified: by, name: 'W'.repeat(250) }
+  await page.route(`**/api/v1/labels/${id}`, (route) => route.fulfill({ json: label }))
+  await page.route('**/api/v1/labels?*', (route) => route.fulfill({ json: { items: [label], startIndex: 0, totalCount: 1 } }))
+  await page.goto('/labels')
+  await expectFits(page, page.getByRole('link', { name: label.name }))
+  await page.getByRole('link', { name: label.name }).click()
+  await expectFits(page, page.getByRole('heading', { name: label.name, level: 1 }))
+  await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
 })
 
 test('no list is wider than a phone with every column, and in a narrow window only the list scrolls', async ({ page }) => {
@@ -295,12 +305,12 @@ test('no list is wider than a phone with every column, and in a narrow window on
   const addedColumns = ['Created', 'Created by', 'Modified', 'Modified by', 'Id'] // the first and third one are only extra for the countries
   await page.route('**/api/v1/me', async (route) => {
     const response = await route.fetch()
-    const lists = ['entity-types', 'iso3166-countries', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
+    const lists = ['entity-types', 'iso3166-countries', 'labels', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
     await route.fulfill({ json: { ...((await response.json()) as object), preferences: { lists } }, response })
   })
 
-  const addressesThatFit = ['/entity-types', '/roles?deleted=Include'] // also with every column
-  for (const address of ['/countries', '/entity-types', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
+  const addressesThatFit = ['/entity-types', '/labels', '/roles?deleted=Include'] // also with every column
+  for (const address of ['/countries', '/entity-types', '/labels', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
     await page.setViewportSize({ width: 360, height: 720 })
     await page.goto(address)
     await expectFits(page, page.getByRole('table'))

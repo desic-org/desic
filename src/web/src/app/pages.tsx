@@ -3,6 +3,8 @@ import type { CurrentUser, Person } from '../api'
 import { Countries } from '../countries/Countries'
 import { EntityTypeDetails } from '../entity-types/EntityTypeDetails'
 import { EntityTypes } from '../entity-types/EntityTypes'
+import { LabelDetails } from '../labels/LabelDetails'
+import { Labels } from '../labels/Labels'
 import { AddPerson } from '../people/AddPerson'
 import { EditPerson, EditPersonContactDetails } from '../people/EditPerson'
 import { People } from '../people/People'
@@ -49,6 +51,8 @@ export const pages: Page[] = [
   { path: '/countries', Component: Countries, menuLabel: 'Countries', permissions: ['countries.read'] },
   { path: '/entity-types', Component: EntityTypes, menuLabel: 'Entity types', permissions: ['entity-types.read'] },
   { path: '/entity-types/:id', Component: EntityTypeDetails, entityType: 'enty', permissions: ['entity-types.read'] },
+  { path: '/labels', Component: Labels, menuLabel: 'Labels', permissions: ['labels.read'] },
+  { path: '/labels/:id', Component: LabelDetails, entityType: 'labl', permissions: ['labels.read'] },
   { path: '/people', Component: People, menuLabel: 'People', permissions: ['people.read'] },
   { path: '/people/new', Component: AddPerson, permissions: ['people.read', 'people.create'] },
   { path: '/people/:id', Component: PersonDetails, entityType: 'pers', permissions: ['people.read'] },

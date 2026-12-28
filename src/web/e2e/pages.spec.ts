@@ -10,7 +10,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(menu).toBeVisible()
   await expectAccessible(page)
 
-  for (const name of ['Countries', 'Entity types', 'People', 'Users']) {
+  for (const name of ['Countries', 'Entity types', 'Labels', 'People', 'Users']) {
     await menu.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
     await expect(menu.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
@@ -22,6 +22,13 @@ test('an administrator can open every page from the menu, a person and the profi
   await page.getByRole('link', { name: 'Role', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Role', level: 1 })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
+  await expectAccessible(page)
+
+  // whether it is a link depends on the key of the type that the api really returns
+  await menu.getByRole('link', { name: 'Labels' }).click()
+  await page.getByRole('table').getByRole('link', { name: 'System', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeFocused()
+  await expect(page).toHaveURL(/\/labels\/[0-9a-f-]+$/)
   await expectAccessible(page)
 
   await menu.getByRole('link', { name: 'System' }).click()

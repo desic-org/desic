@@ -17,7 +17,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     private const string AnyId = "a0000000-0000-0000-0000-000000000001"; // doesn't exist
     private static readonly string[] _filters = ["Id", "CreatedById", "CreatedByTypeKey", "CreatedOnMax", "CreatedOnMin", "ModifiedById", "ModifiedByTypeKey", "ModifiedOnMax", "ModifiedOnMin"];
     private static readonly string[] _deletedFilters = ["Deleted", "DeletedById", "DeletedByTypeKey", "DeletedOnMax", "DeletedOnMin"];
-    private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"];
+    private static readonly string[] _uris = ["/v1/iso3166-countries", "/v1/labels", "/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithDeleted = ["/v1/people", "/v1/roles", "/v1/users"];
     private static readonly string[] _urisWithoutId = ["/v1/cldr-locales", "/v1/iana-time-zones"]; // their items don't have an id
 
@@ -123,6 +123,7 @@ public class CommonFiltersTests(SeededAppDatabase testDatabase, ITestOutputHelpe
     [Theory]
     [InlineData("/v1/entity-types", "NameContains", 50)]
     [InlineData("/v1/iso3166-countries", "NameContains", 100)]
+    [InlineData("/v1/labels", "NameContains", 250)]
     [InlineData("/v1/people", "NameContains", 200)]
     [InlineData("/v1/roles", "NameContains", 100)]
     [InlineData("/v1/users", "UsernameContains", 100)]

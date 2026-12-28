@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse, type PathParams } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { problemTypes } from '../api'
-import { choiceLists, deleted, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from '../test/data'
+import { choiceLists, createdAndModified, deleted, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from '../test/data'
 import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import App from './App'
@@ -150,11 +150,12 @@ describe('App', () => {
     [['people.create'], []], // creating alone shows nothing
     [['countries.read'], ['Countries']],
     [['entity-types.read'], ['Entity types']],
+    [['labels.read'], ['Labels']],
     [['people.read'], ['People']],
     [['users.read'], ['Users']],
     [['roles.read'], ['Roles']],
     [['system.manage-mode'], ['System']],
-    [[...all, 'entity-types.read', 'system.manage-mode'], ['Countries', 'Entity types', 'People', 'Roles', 'System', 'Users']],
+    [[...all, 'entity-types.read', 'labels.read', 'system.manage-mode'], ['Countries', 'Entity types', 'Labels', 'People', 'Roles', 'System', 'Users']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -198,6 +199,8 @@ describe('App', () => {
     ['/countries', [], 'permission countries.read'],
     ['/entity-types', [], 'permission entity-types.read'],
     ['/entity-types/e1', [], 'permission entity-types.read'],
+    ['/labels', [], 'permission labels.read'],
+    ['/labels/l1', [], 'permission labels.read'],
     ['/people', [], 'permission people.read'],
     ['/people/2', [], 'permission people.read'],
     ['/people/new', [], 'permissions people.read and people.create'],
@@ -231,6 +234,29 @@ describe('App', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
     expect(requests).toEqual([])
+  })
+
+  // the key of the type is the one that the api returns (SystemEntityTypes.cs)
+  it.each([['Label', 'labl', 'System', '/labels/9', '/api/v1/labels/9', 'labels.read']])('leads from what a %s (%s) created to its page, but not without the permission', async (type, key, name, address, path, permission) => {
+    const user = userEvent.setup()
+    const by = { id: '9', name, type: { key, name: type } }
+    const createdBy = { ...createdAndModified('2026-01-01T10:00:00Z'), created: { by, on: '2026-01-01T10:00:00Z' } }
+    server.use(
+      http.get('/api/v1/roles/r1', () => HttpResponse.json({ ...createdBy, id: 'r1', isSystem: true, name: 'Support', permissions: [] })),
+      http.get(path, () => HttpResponse.json({ ...createdAndModified('2026-01-01T10:00:00Z'), id: '9', name })),
+    )
+    signedInAs(['roles.read'])
+    const { unmount } = renderPage(<App />, '/roles/r1')
+    expect((await screen.findByText('Created')).nextElementSibling?.textContent).toMatch(new RegExp(` by ${name}$`))
+    expect(screen.queryByRole('link', { name: new RegExp(name) })).not.toBeInTheDocument()
+    unmount()
+
+    signedInAs(['roles.read', permission])
+    renderPage(<App />, '/roles/r1')
+    await user.click((await screen.findAllByRole('link', { name: `${type} ${name}` }))[0]) // also modified by it
+
+    expect(await screen.findByRole('heading', { name, level: 1 })).toBeInTheDocument()
+    expect(window.location.pathname).toBe(address)
   })
 
   it.each(['/nothing', '/countries/x', '/people/2/x', '/profile/x'])('says the page is not found at %s', async (address) => {

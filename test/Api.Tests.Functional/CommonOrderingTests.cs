@@ -1,6 +1,9 @@
 using AwesomeAssertions;
+using Desic.Domain.Labels;
+using Desic.Infrastructure.Data;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
+using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
@@ -21,7 +24,7 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
             .Where(x => x.Parameters?.Any(x => x.Name == "OrderBy") == true)
             .Select(x => (x.Uri, OrderBy: x.Parameters!.Single(x => x.Name == "OrderBy").Schema!.Items!.Enum!.Select(x => x.GetValue<string>()).ToList(), HasDeleted: x.Parameters!.Any(x => x.Name == "Deleted")))
             .ToList();
-        lists.Select(x => x.Uri).Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/people", "/v1/roles", "/v1/users"]); // so that one that disappears is noticed
+        lists.Select(x => x.Uri).Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/labels", "/v1/people", "/v1/roles", "/v1/users"]); // so that one that disappears is noticed
         await AddItems();
 
         foreach (var (uri, orderBy, hasDeleted) in lists)
@@ -86,6 +89,14 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
     {
         await Send(HttpMethod.Delete, $"/v1/roles/{await Add("/v1/roles", new { name = "deleted-role" })}");
         await Add("/v1/roles", new { name = "after-the-deleted-role" });
+
+        // the api can't add these, and other tests count the seeded ones
+        await using (var scope = Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            dbContext.Labels.Add(new Label { Id = dbContext.CreateSequentialGuid(), Name = "another-label" });
+            await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         async Task<string> Add(string uri, object content) => (await Send(HttpMethod.Post, uri, content)).Message.Headers.GetValues("Entity-Id").Single();
     }
