@@ -1614,6 +1614,12 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                 column: "ModifiedOn");
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserPermissions_UserId",
+                schema: "app",
+                table: "UserPermissions",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserPermissions_UserId_Permission",
                 schema: "app",
                 table: "UserPermissions",
@@ -1680,6 +1686,12 @@ namespace Desic.Infrastructure.Data.SqlServer.Migrations
                 schema: "app",
                 table: "UserRoles",
                 column: "RoleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserRoles_UserId",
+                schema: "app",
+                table: "UserRoles",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_UserRoles_UserId_RoleId",

@@ -19,6 +19,7 @@ internal class UserPermissionConfiguration(DatabaseFacade databaseFacade) : IEnt
         var columnOrder = builder.ConfigureSoftDeletableEntity(_databaseFacade);
         builder.Property(x => x.UserId).IsRequired().HasColumnOrder(++columnOrder);
         builder.Property(x => x.Permission).IsRequired().HasMaxLength(Permissions.MaxLength).UseCollation(_databaseFacade.CaseSensitiveCollation()).HasColumnOrder(++columnOrder);
+        builder.HasIndex(x => x.UserId); // also has the deleted ones, which the version of the access of a user counts too
         builder.HasIndex(x => new { x.UserId, x.Permission }).IsUnique().HasFilter(EntityTypeBuilderExtensions.NotDeletedIndexFilter);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.ClientNoAction).IsRequired();
     }

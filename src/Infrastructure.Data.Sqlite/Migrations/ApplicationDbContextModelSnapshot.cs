@@ -1443,6 +1443,8 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
 
                     b.HasIndex("ModifiedOn");
 
+                    b.HasIndex("UserId");
+
                     b.HasIndex("UserId", "Permission")
                         .IsUnique()
                         .HasFilter("[DeletedOn] IS NULL");
@@ -1541,6 +1543,8 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                     b.HasIndex("ModifiedOn");
 
                     b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("UserId", "RoleId")
                         .IsUnique()

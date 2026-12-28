@@ -1401,6 +1401,11 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 column: "ModifiedOn");
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserPermissions_UserId",
+                table: "UserPermissions",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserPermissions_UserId_Permission",
                 table: "UserPermissions",
                 columns: new[] { "UserId", "Permission" },
@@ -1456,6 +1461,11 @@ namespace Desic.Infrastructure.Data.Sqlite.Migrations
                 name: "IX_UserRoles_RoleId",
                 table: "UserRoles",
                 column: "RoleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserRoles_UserId",
+                table: "UserRoles",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_UserRoles_UserId_RoleId",
