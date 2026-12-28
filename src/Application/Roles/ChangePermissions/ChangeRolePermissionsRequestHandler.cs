@@ -4,6 +4,7 @@ using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
+using Desic.Domain.Roles;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,9 @@ public sealed class ChangeRolePermissionsRequestHandler(ILogger<ChangeRolePermis
     public async Task<Result<Success>> Handle(ChangeRolePermissionsRequest request, CancellationToken cancellationToken)
     {
         // the request has already been validated by ChangeRolePermissionsRequestValidator (run by the ValidationBehavior mediator pipeline)
+
+        // of these requests for the same role only one at a time: the save already allows only one of them, but SQL Server can end the others with an error (a deadlock); everything has to be read after this
+        await using var transaction = await _dbContext.BeginExclusiveTransactionAsync<Role>(request.RoleId, cancellationToken);
 
         // the user of the request was loaded before its body was read, which can take minutes, so only use this one below
         var caller = await _dbContext.ReadAgainAsync(request.CurrentUser, [Permissions.Roles.Manage, Permissions.Roles.Read], cancellationToken);
@@ -44,10 +48,11 @@ public sealed class ChangeRolePermissionsRequestHandler(ILogger<ChangeRolePermis
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken); // everything or nothing
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex) when (ex is DbUpdateConcurrencyException or UniqueConstraintException)
         {
-            // a concurrent request changed or deleted the role, or added one of these permissions, after the role was loaded above
+            // a concurrent request changed or deleted the role, or a request for a single one added one of these permissions, after the role was loaded above
             return new VersionMismatchError();
         }
 

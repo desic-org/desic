@@ -1,4 +1,5 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Domain.Common.Entities;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.IanaTimeZones;
@@ -19,6 +20,8 @@ using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
 using Desic.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Moq;
 
 namespace Desic.Application.Tests.Unit;
 
@@ -34,6 +37,9 @@ public class TestApplicationDbContext : DbContext, IApplicationDbContext
     public Guid CreateSequentialGuid() => Guid.CreateSequentialGuid(forSqlServer: _isSqlServer);
 
     public void ClearChangeTracker() => ChangeTracker.Clear();
+
+    // the database in memory has no transactions, see the integration tests
+    public Task<IDbContextTransaction> BeginExclusiveTransactionAsync<T>(Guid id, CancellationToken cancellationToken) where T : BaseEntity => Task.FromResult(Mock.Of<IDbContextTransaction>());
 
     // alphabetized dbsets
     public DbSet<EmailAddress> EmailAddresses { get; set; }

@@ -18,8 +18,8 @@ public class UncheckedChangesTests
             ["Infrastructure/Data/Interceptors/SystemModeInterceptor.cs"] = 1, // the check itself, which only reads
             // the database and its users, before and after migrating
             ["Infrastructure.Data.SqlServer/ApplicationDatabaseInitializer.cs"] = 3,
-            // seeding
             ["Infrastructure/Data/DatabaseFacadeExtensions.cs"] = 1, // only a lock
+            // seeding
             ["Infrastructure/Data/EntityTypes/EntityTypesSeeder.cs"] = 1,
             ["Infrastructure/Data/IanaTimeZones/IanaTimeZonesSeeder.cs"] = 3,
             ["Infrastructure/Data/Iso3166Countries/Iso3166CountriesSeeder.cs"] = 3,

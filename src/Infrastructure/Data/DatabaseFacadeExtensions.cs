@@ -62,9 +62,9 @@ internal static class DatabaseFacadeExtensions
         };
     }
 
-    // a transaction that only one seeding can have at a time, another one waits for it; an unknown provider is an error, since two at once could add everything twice
-    // a newer version can have updated the database while this one waited, and then seeding would remove what only that version knows
-    internal static async Task<IDbContextTransaction> BeginSeedingTransactionAsync(this DatabaseFacade source, CancellationToken cancellationToken)
+    // a transaction that only one can have at a time for a name, e.g. of a record; another one waits for it, but with SQL Server not everything else that changes the same records
+    // an unknown provider is an error, since without a lock two at once could both be saved
+    internal static async Task<IDbContextTransaction> BeginExclusiveTransactionAsync(this DatabaseFacade source, string name, CancellationToken cancellationToken)
     {
         var lockSql = source.ProviderName switch
         {
@@ -72,15 +72,32 @@ internal static class DatabaseFacadeExtensions
             // sp_getapplock returns a negative number instead of giving an error, and its time limit has to be below the one of a command (30 seconds), otherwise the message never shows
             ProviderNames.SqlServer => """
                 DECLARE @result int;
-                EXEC @result = sp_getapplock @Resource = 'Seeding', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 25000;
-                IF @result < 0 THROW 50000, 'Another seeding of this database is still running', 1;
+                EXEC @result = sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 25000;
+                DECLARE @message nvarchar(400) = CONCAT('Another transaction with the lock ''', {0}, ''' is still running (sp_getapplock returned ', @result, ')');
+                IF @result < 0 THROW 50000, @message, 1;
                 """,
-            _ => throw new NotSupportedException($"No lock for seeding is known for {source.ProviderName}"),
+            _ => throw new NotSupportedException($"No lock for a transaction is known for {source.ProviderName}"),
         };
         var transaction = await source.BeginTransactionAsync(cancellationToken);
         try
         {
-            if (lockSql != null) await source.ExecuteSqlRawAsync(lockSql, cancellationToken);
+            if (lockSql != null) await source.ExecuteSqlRawAsync(lockSql, [name], cancellationToken);
+            return transaction;
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    // only one seeding at a time, otherwise two at once could add everything twice
+    // a newer version can have updated the database while this one waited, and then seeding would remove what only that version knows
+    internal static async Task<IDbContextTransaction> BeginSeedingTransactionAsync(this DatabaseFacade source, CancellationToken cancellationToken)
+    {
+        var transaction = await source.BeginExclusiveTransactionAsync("Seeding", cancellationToken);
+        try
+        {
             var unknown = (await source.GetAppliedMigrationsAsync(cancellationToken)).Except(source.GetMigrations(), StringComparer.OrdinalIgnoreCase).ToList();
             if (unknown.Count > 0) throw new InvalidOperationException($"Seeding stopped, because another version updated the database at the same time. This version doesn't have these migrations: {string.Join(", ", unknown)}");
             return transaction;

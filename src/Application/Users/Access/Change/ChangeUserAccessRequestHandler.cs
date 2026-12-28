@@ -4,6 +4,7 @@ using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
+using Desic.Domain.Users;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
 using FluentValidation.Results;
@@ -23,6 +24,9 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
         // the request has already been validated by ChangeUserAccessRequestValidator (run by the ValidationBehavior mediator pipeline)
         var (userId, model) = (request.UserId, request.Model);
 
+        // of these requests for the same user only one at a time, so that another one at the same moment finds another version below; everything has to be read after this
+        await using var transaction = await _dbContext.BeginExclusiveTransactionAsync<User>(userId, cancellationToken);
+
         // the user of the request was loaded before its body was read, which can take minutes, so only use this one below
         var caller = await _dbContext.ReadAgainAsync(request.CurrentUser, [Permissions.Users.ManageAccess, Permissions.Users.ReadAccess], cancellationToken);
         if (caller.IsFailure) return caller.Error;
@@ -39,7 +43,7 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
             ?? currentUser.CheckCanTakeRoles(model.RemoveRoleIds);
         if (notAllowed != null) return notAllowed;
 
-        // compared here and not by the save, so of two requests at the very same moment both can be saved
+        // compared here and not by the save, so a request for a single role or permission at the very same moment can still be saved too
         var access = await _dbContext.GetUserAccessAsync(userId, cancellationToken);
         if (access == null) return UserErrors.NotFound(userId);
         if (access.Version != request.Version) return new VersionMismatchError();
@@ -57,10 +61,11 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken); // everything or nothing
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (UniqueConstraintException)
         {
-            // a concurrent request gave the user one of these after the check above, and nothing was saved, so unlike for a single one this isn't a success
+            // a request for a single one gave it to the user after the check above, and nothing was saved, so unlike there this isn't a success
             return new VersionMismatchError();
         }
 

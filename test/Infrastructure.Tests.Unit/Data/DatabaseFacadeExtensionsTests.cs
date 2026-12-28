@@ -50,6 +50,16 @@ public class DatabaseFacadeExtensionsTests
         await act.Should().ThrowAsync<NotSupportedException>();
     }
 
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore.InMemory")]
+    [InlineData("Npgsql.EntityFrameworkCore.PostgreSQL")]
+    [InlineData(null)]
+    public async Task BeginExclusiveTransactionAsync_UnknownProvider_Throws(string? providerName) // without a lock two changes at once could both be saved
+    {
+        var act = () => Database(providerName).BeginExclusiveTransactionAsync("name", TestContext.Current.CancellationToken);
+        await act.Should().ThrowAsync<NotSupportedException>();
+    }
+
     private static DatabaseFacade Database(string? providerName)
     {
         var mock = new Mock<DatabaseFacade>(new DbContext(new DbContextOptions<DbContext>()));

@@ -166,10 +166,8 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         });
     }
 
-    // the same change with the same version: a unique index refuses all but one when they are saved at the same moment
-    // another one can succeed too, without saving anything: when it compared the version just before the first one was saved, and then finds that the user has everything already
     [Fact]
-    public async Task Send_SameChangeAtTheSameMoment_SavedOnceAndOthersNothingToSaveOrVersionMismatchError()
+    public async Task Send_SameChangeAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError()
     {
         // arrange
         var caller = await AddUser("concurrent-caller", isAdministrator: true);
@@ -182,10 +180,36 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Change(caller, userId, changes, version)));
 
         // assert
-        results.Should().Contain(x => x.IsSuccess);
+        results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
         (await Load(x => x.UserRoles.IgnoreSoftDeleteFilter().CountAsync(r => r.UserId == userId, Ct))).Should().Be(1);
         (await Load(x => x.UserPermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.UserId == userId, Ct))).Should().Be(1);
+    }
+
+    // without a lock SQL Server ends some of these requests with an error (a deadlock), and changes that have nothing in common can all be saved
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Send_ManyChangesAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError(bool sameChange)
+    {
+        // arrange
+        var caller = await AddUser($"many-{sameChange}", isAdministrator: true);
+        var permissions = Permissions.All.Order(StringComparer.Ordinal).Take(20).ToArray();
+        string[][] added = sameChange ? [permissions, [.. permissions.Reverse()], permissions, [.. permissions.Reverse()]] : [.. permissions.Chunk(5)];
+
+        for (var round = 0; round < 10; round++)
+        {
+            var userId = (await AddUser($"many-{sameChange}-{round}")).Id;
+            var version = (await GetAccess(userId)).Version;
+
+            // act
+            var results = await Task.WhenAll(added.Select(x => Change(caller, userId, new ChangeUserAccess { AddPermissions = x }, version)));
+
+            // assert
+            results.Count(x => x.IsSuccess).Should().Be(1);
+            results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
+            (await GetAccess(userId)).DirectPermissions.Should().BeEquivalentTo(added[Array.FindIndex(results, x => x.IsSuccess)]);
+        }
     }
 
     // the caller is loaded before the body of a request is read, which someone can send slowly to keep what is taken away from them in the meantime

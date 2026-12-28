@@ -101,7 +101,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Send_ChangesAtTheSameMoment_OneSavedAndOthersVersionMismatchError(bool sameChange)
+    public async Task Send_ChangesAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError(bool sameChange)
     {
         // arrange
         var caller = await AddUser($"role-concurrent-{sameChange}", isAdministrator: true);
@@ -112,11 +112,33 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         var results = await Task.WhenAll(Permissions.All.Order().Take(5).Select(x => Change(caller, roleId, new ChangeRolePermissions { AddPermissions = [sameChange ? Permissions.Users.Read : x] }, version)));
 
         // assert
-        if (sameChange) results.Should().Contain(x => x.IsSuccess); // another one can succeed too, without saving anything: when it read the role just before the first one was saved, and then finds that the role has the permission already
-        else results.Count(x => x.IsSuccess).Should().Be(1);
+        results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
         (await Get(roleId)).Permissions.Should().ContainSingle();
         (await Load(x => x.RolePermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.RoleId == roleId, Ct))).Should().Be(1);
+    }
+
+    // without a lock SQL Server ends some of these requests with an error (a deadlock)
+    [Fact]
+    public async Task Send_ManyChangesAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError()
+    {
+        // arrange
+        var caller = await AddUser("role-many", isAdministrator: true);
+        var permissions = Permissions.All.Order(StringComparer.Ordinal).Take(20).ToArray();
+
+        for (var round = 0; round < 25; round++)
+        {
+            var roleId = await Create(caller, $"many-{round}");
+            var version = (await Get(roleId)).Version;
+
+            // act
+            var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Change(caller, roleId, new ChangeRolePermissions { AddPermissions = permissions }, version)));
+
+            // assert
+            results.Count(x => x.IsSuccess).Should().Be(1);
+            results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
+            (await Get(roleId)).Permissions.Should().BeEquivalentTo(permissions);
+        }
     }
 
     [Fact]

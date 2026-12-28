@@ -1,4 +1,5 @@
-﻿using Desic.Domain.EmailAddresses;
+﻿using Desic.Domain.Common.Entities;
+using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.IanaTimeZones;
 using Desic.Domain.Iso3166Countries;
@@ -17,6 +18,7 @@ using Desic.Domain.UserPermissions;
 using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Desic.Application.Common.Interfaces;
 
@@ -26,6 +28,10 @@ public interface IApplicationDbContext : IBaseDbContext
 
     // for a request that runs a second use case on the same scoped context, so that it reads the database and not the entities the first one tracked
     void ClearChangeTracker();
+
+    // a transaction that only one use case at a time can have for this record, another one that asks for it waits; nothing is saved without CommitAsync
+    // with SQL Server, what doesn't ask for it can still change the record and what belongs to it; with sqlite everything else that saves something waits too, so keep it short
+    Task<IDbContextTransaction> BeginExclusiveTransactionAsync<T>(Guid id, CancellationToken cancellationToken) where T : BaseEntity;
 
     // alphabetized dbsets
     DbSet<EmailAddress> EmailAddresses { get; }

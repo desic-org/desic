@@ -1,4 +1,5 @@
 ﻿using Desic.Application.Common.Interfaces;
+using Desic.Domain.Common.Entities;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.IanaTimeZones;
@@ -21,6 +22,7 @@ using Desic.Infrastructure.Data.Common.Extensions;
 using Desic.Infrastructure.Data.Configurations;
 using Desic.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Desic.Infrastructure.Data;
 
@@ -36,6 +38,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public Guid CreateSequentialGuid() => Guid.CreateSequentialGuid(forSqlServer: _providerIsSqlServer);
 
     public void ClearChangeTracker() => ChangeTracker.Clear();
+
+    public Task<IDbContextTransaction> BeginExclusiveTransactionAsync<T>(Guid id, CancellationToken cancellationToken) where T : BaseEntity
+        => Database.BeginExclusiveTransactionAsync($"{typeof(T).Name}:{id}", cancellationToken);
 
     // note: when adding a new DbSet<T> also add it to the IApplicationDbContext inside the Application project (if it needs to use it)
     // alphabetized dbsets
