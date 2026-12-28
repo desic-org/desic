@@ -18,7 +18,7 @@ All of the above can have direct and/or indirect references to:
 
 The Api also references ServiceDefaults (telemetry, health checks, resilience), which it shares with the [BFF](../Bff/README.md).
 
-This API is designed not to have any dependencies on a specific entity framework provider project (e.g. Infrastructure.Data.SqlServer). Those are currently only used by the database updater and integration test projects to apply migrations to a database and/or create it. The `DbProvider` configuration element can be used to control the desired provider.
+This API is designed not to have any dependencies on a specific entity framework provider project (e.g. Infrastructure.Data.SqlServer). Those are currently only used by the database updater and test projects to apply migrations to a database and/or create it. The `DbProvider` configuration element can be used to control the desired provider.
 
 ## OpenAPI Document
 
@@ -51,7 +51,9 @@ Requests with a valid token but without access get a 403 response with one of th
 |----------------------------------------|-----------------------------------------------------------------|
 | `urn:problem-type:user-not-registered` | no user is linked to the login, the client can offer to register |
 | `urn:problem-type:user-not-active`     | the linked user is disabled or deleted                          |
-| `urn:problem-type:permission-required` | the user does not have the permission described in `detail`      |
+| `urn:problem-type:permission-required` | the user does not have a permission that is needed, or only an administrator can do this; `detail` says more |
+
+A 403 with another `type` means that the token doesn't say who the user is, e.g. because the subject claim is missing.
 
 The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both. A 404 of an entity type, label, process, user, person, role or permission and every 409 also have their own type for each reason, which are only listed there and in [ProblemTypes](Common/ProblemTypes.cs).
 
@@ -90,7 +92,7 @@ The preferences have no request of their own to read them: `GET /v1/me` returns 
 
 ### Permissions
 
-A newly registered user can only use `/v1/me` and the addresses below it, `/v1/iana-time-zones` and `/v1/cldr-locales`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
+A newly registered user can only use `/v1/me` and the addresses below it, `/v1/iana-time-zones`, `/v1/cldr-locales` and `GET /v1/system-status`. Everything else needs a [permission](../Domain/Authorization/Permissions.cs), which users get from their roles or directly. The `Administrator` role has all of them, see the DbUpdater [readme](../Infrastructure.Tools.DbUpdater/README.md#first-administrator) for creating the first administrator. Permissions are looked up for every request, so changes apply immediately.
 
 Roles and their permissions are managed with `/v1/roles`, and the roles and direct permissions of a user with `/v1/users/{id}/roles` and `/v1/users/{id}/permissions` (one at a time) or `POST /v1/users/{id}/access/changes` (several at once). `/v1/users/{id}/access` shows a user's username and where their permissions come from, and `/v1/permissions` lists what can be given, with a description of what each permission allows:
 
@@ -129,16 +131,17 @@ The lists can filter deleted items by when and by whom they were deleted (`Delet
 - Administrators have them, like every permission. So they can see the names, contact details, locale and time zone of deleted people. Everyone else needs to be given them.
 - They are for everything that was ever deleted, because the records are never erased. `people.read-deleted` shows the names, locale and time zone of all deleted people, and also their contact details to someone who has `people.read-contact-details`.
 - Related values are shown as for items that aren't deleted. `users.read-deleted` alone shows the `displayName` and `personId` of a deleted user, and `people.read-deleted` alone the `userId` of a deleted person, which tells that this user was deleted too.
-- A deleted item can only be read. It can't be changed, deleted again or given to anyone (a role): that is a 404, as if it doesn't exist. A deleted user or role still grants nothing.
+- A deleted item can only be read. It can't be changed, deleted again or given to anyone (a role): that is a 404, as if it doesn't exist (or a 400 for a role in `POST /v1/users/{id}/access/changes`). A deleted user or role still grants nothing.
 
 Every valid request with `Include` or `Only` from someone who may read the items is logged with the id of that user, and for a single item also its id, also when it is refused because of this permission. This line has no names or filters, so for a list it doesn't say which items were asked for or returned.
 
 ### Items That Are Only To Look At
 
-The api can't add or change these items. The records of processes and labels say when and by whom they were created and last modified, those of entity types don't.
+The api can't add or change these items. The records of countries, processes and labels say when and by whom they were created and last modified, those of entity types don't.
 
 | Permission          | Allows                                                                                                                   |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `countries.read`    | `GET /v1/iso3166-countries`                                                                                              |
 | `entity-types.read` | `GET /v1/entity-types` and `GET /v1/entity-types/{id}`                                                                   |
 | `labels.read`       | `GET /v1/labels` and `GET /v1/labels/{id}`: names that can be shown as who did something when it wasn't a user, e.g. "System" |
 | `processes.read`    | `GET /v1/processes` and `GET /v1/processes/{id}`: what the system did by itself, e.g. filling the database, with the error of one that failed |
@@ -172,7 +175,7 @@ Contact values never identify a login, link accounts or grant anything, and seve
 
 ### Time Zones and Locales
 
-`GET /v1/iana-time-zones` returns the IANA time zones to choose from, ordered by name, for every registered user. Each has its name (e.g. `Europe/Amsterdam`), the code and name of its country (`UTC` has none), and a comment where a country has several. Like every list it returns 50 by default. The maximum is 1000, which is more than there are, so `?Count=1000` returns all of them. See the [readme](../Infrastructure/Data/IanaTimeZones/README.md) of the file they come from for updating them.
+`GET /v1/iana-time-zones` returns the IANA time zones to choose from, ordered by name, for every registered user. Each has its name (e.g. `Europe/Amsterdam`), the code and name of its country (`UTC` has none), and a comment where a country has several. Like most lists it returns 50 by default. The maximum is 1000, which is more than there are, so `?Count=1000` returns all of them. See the [readme](../Infrastructure/Data/IanaTimeZones/README.md) of the file they come from for updating them.
 
 `GET /v1/cldr-locales` does the same for the locales, ordered by tag (e.g. `nl-NL`). Only locales with a region are in it, because the region decides how dates are shown. They come from files in the API, not from the database ([readme](../Infrastructure/Data/CldrLocales/README.md)).
 
@@ -222,7 +225,7 @@ The list of users can also be filtered by a role that they have: by its id (`Rol
 
 The filters that search in a text (`NameContains`, and `UsernameContains` for users) ignore capitals. A text that is longer than any name is a 400.
 
-The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. The list of entity types only has the filter by id, because nothing records when and by whom one was created or modified. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
+The ones by id and by type key can have up to 50 values, each as its own parameter (`?Id=...&Id=...`), and an item has to match one of them. Use several requests to look up more ids. Of these filters the list of entity types only has the one by id, because nothing records when and by whom one was created or modified. The type keys are those of `GET /v1/entity-types` (which needs the permission `entity-types.read`), e.g. `user` for items that were created by a user. An unknown key is a 400. See Dates for the filters with a date.
 
 ## Dates
 
@@ -251,7 +254,7 @@ A request body over 100 KB is rejected with a 413 before the action runs (`ApiCo
 
 ## Preventing Lost Updates
 
-If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, `/v1/users/{id}/access`, `/v1/roles`, `/v1/people/{id}` and its contact details, and `/v1/me/person` and its contact details, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
+If two people edit the same item, the second one to save should not unknowingly undo the first one's change. Responses with an item that can be edited (currently those of `/v1/users`, `/v1/users/{id}/access`, `/v1/roles`, `/v1/people` and its contact details, and `/v1/me/person` and its contact details, but not their lists or `/v1/me`) therefore have an `ETag` header that identifies its version, and the request that updates the item must send that value back in the `If-Match` header (including the quotes):
 
 | `If-Match`                                  | Response                                                                     |
 |---------------------------------------------|------------------------------------------------------------------------------|
@@ -284,7 +287,7 @@ The system has a mode, for example for while it is updated or its database is re
 
 - `GET /v1/system-status` returns the mode, a message, and whether the caller can change them, to every registered user. Who can change them also sees when and by whom that was done last. `PUT /v1/system-status` changes both, and needs the permission `system.manage-mode`. The page "System" of the frontend does the same. These two requests work in every mode.
 - The message is one line of at most 500 characters, and also in the `detail` of the 403 and the 503. While the system is down everyone who can sign in sees it, also someone who is disabled or never registered, so don't write anything internal in it. There is no planned time to start or end: write it in the message.
-- Every answer to someone with a valid token has the header `System-Mode` with the mode, also an error, so clients notice a change without asking for it. An answer without a valid token (401), and the health checks, say nothing about the mode.
+- Every answer to someone with a valid token has the header `System-Mode` with the mode, also an error, so clients notice a change without asking for it. An answer without a valid token (401), and the health checks, say nothing about the mode. Neither does the 500 when the mode can't be read because the database is unavailable.
 - **Once `PUT /v1/system-status` has succeeded, nothing is saved anymore** that the mode doesn't allow, by any instance of the API. It waits for the changes that are busy, and new ones wait for it. If a change takes more than 30 seconds, the switch fails and nothing has changed: try again.
 - The last request counts, so there is no `ETag`. Two requests that change the mode for the first time ever, at the same moment, can give a 409: try again.
 - Every switch is logged as a warning, with the id of the user, the old and the new mode, and the message. That log is the only history.
