@@ -22,6 +22,16 @@ async function expectNotTooWide(page: Page) {
   await expectAccessible(page)
 }
 
+// the bar with what isn't saved yet stays at the bottom of the window, over the rest of the page
+async function expectNotBehindBar(page: Page, button: Locator) {
+  await expect(button).toBeFocused()
+  await expect(async () => {
+    const [row, bar] = [await button.boundingBox(), await page.locator('.changes').boundingBox()]
+    expect(row!.y).toBeGreaterThanOrEqual(0)
+    expect(row!.y + row!.height).toBeLessThanOrEqual(bar!.y)
+  }).toPass()
+}
+
 // a new role with a permission of its own, given to the user, who then has one of the role and one of their own
 async function giveAccess(page: Page, id: string, roleName: string) {
   const statuses = await page.evaluate(
@@ -167,7 +177,7 @@ test('no page about a user is wider than a phone, also with a long username', as
   expect(await label(cells('countries.read').last())).toBe('none')
   await page.getByRole('button', { name: `Remove role ${roleName}` }).click()
   await expectFits(page, page.getByText('Not saved yet: 1 role to remove'))
-  await expect(page.getByRole('button', { name: `Undo role ${roleName}` })).toBeInViewport() // not behind the bar
+  await expectNotBehindBar(page, page.getByRole('button', { name: `Undo role ${roleName}` }))
   await page.getByRole('link', { name: 'Profile' }).click()
   await expectFits(page, page.getByText("You have changes that aren't saved. Leave this page?"))
   await page.getByRole('button', { name: 'Stay' }).click()
@@ -279,6 +289,12 @@ test('no page about roles is wider than a phone, also with a long name', async (
   await page.getByRole('option', { name: /^entity-types.read/ }).click()
   await page.getByRole('button', { name: 'Remove permission people.read-contact-details' }).click()
   await expectFits(page, page.getByText('Not saved yet: 1 permission to add, 1 permission to remove'))
+  await page.getByRole('button', { name: 'Undo all' }).click()
+  // the bar appears where the row is
+  const remove = page.getByRole('button', { name: 'Remove permission people.read-contact-details' })
+  await remove.evaluate((element) => element.scrollIntoView({ block: 'end' }))
+  await remove.click()
+  await expectNotBehindBar(page, page.getByRole('button', { name: 'Undo permission people.read-contact-details' }))
   await page.getByRole('link', { name: 'Edit', exact: true }).click()
   await page.getByRole('button', { name: 'Leave' }).click()
   await expectFits(page, page.getByRole('form', { name: 'Edit role' }))

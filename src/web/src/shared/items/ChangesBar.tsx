@@ -18,6 +18,11 @@ export function ChangesBar({ counts, isWaiting = false, note, onUndoAll, questio
   const saveButton = useRef<HTMLButtonElement>(null)
   const isShown = counts.length > 0
 
+  // the bar can appear over the row that was just marked, which has the focus
+  useEffect(() => {
+    if (isShown) document.activeElement?.scrollIntoView?.({ block: 'nearest' }) // jsdom doesn't have it
+  }, [isShown])
+
   // "Save" loses the focus while it is disabled, or when it is gone; not when the user has moved on to something else
   useEffect(() => {
     const focused = document.activeElement

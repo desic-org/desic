@@ -31,10 +31,9 @@
   - [ ] It has to be a setting: Entra ID doesn't send whether an email address is verified, so nobody could register there
 - [ ] Save when an email address or phone number was verified. Identity providers only say whether it is, so this can only be when it was first or last seen as verified in a token
   - [ ] "Last seen" needs a save when nothing else changed, which never happens now
-- [ ] Let an administrator change several roles and direct permissions of a user in one request, and save them together in the frontend. Now each one is a request of its own
-  - [ ] All of the changes are saved or none of them, with the same rules as now (e.g. nobody can give what they don't have)
-  - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)
-  - [ ] Decide whether the permissions of a role get the same
+- [ ] Decide whether to do something about names that were exchanged, so that someone gives access to another user than they think, or a role that isn't the one they think. The site only notices it when a name changes while its page is open
+  - [ ] For example, show on the pages about access when a name last changed, or don't let anyone use a name that another user or role had shortly before
+- [ ] Read the caller again after the body of more requests: renaming a role, and changing the mode of the system. Someone can send a body slowly, so a permission that was taken away in the meantime still counts there. `ReadAgainAsync` ([GrantedPermissionsQueries](src/Application/Users/Current/GrantedPermissionsQueries.cs)) does it for the requests that give out access
 - [ ] Add pages to the frontend for [tags](src/Domain/Tags/Tag.cs). Nothing uses them now, so first decide what a tag can be put on, together with the item about entity types with joins
 - [ ] Find a better menu for small screens. It wraps over several lines above the page now
 - [ ] Remove old processes at some point, when jobs create them every day. Then also look at an index for the order by "Ended", which is calculated from two columns
