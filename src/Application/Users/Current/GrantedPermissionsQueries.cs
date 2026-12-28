@@ -1,3 +1,5 @@
+using Desic.Application.Authorization;
+using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using Desic.Domain.Roles;
@@ -27,5 +29,18 @@ internal static class GrantedPermissionsQueries
 
         if (granted.Any(x => x.RoleId == SystemRoles.Administrator.Id)) return (Permissions.All, true);
         return (granted.Select(x => x.Permission).OfType<string>().Where(Permissions.All.Contains).ToHashSet(StringComparer.Ordinal), false); // ignores permissions that no longer exist
+    }
+
+    // the current user is loaded before the body of a request is read, and someone can send that slowly to keep what is taken away from them in the meantime
+    // so a request that gives out access with a body first calls this, checks the permissions that its endpoint requires again, and then only uses the result
+    internal static async Task<Result<CurrentUser>> ReadAgainAsync(this IApplicationDbContext dbContext, CurrentUser currentUser, IEnumerable<string> requiredPermissions, CancellationToken cancellationToken)
+    {
+        // a deleted user is left out by the soft delete filter
+        if (!await dbContext.Users.AnyAsync(x => x.Id == currentUser.Id && x.IsActive, cancellationToken)) return new UserNotActiveError();
+
+        var (permissions, isAdministrator) = await dbContext.GetPermissionsAsync(currentUser.Id, cancellationToken);
+        var result = currentUser with { Permissions = permissions, IsAdministrator = isAdministrator };
+        var missing = requiredPermissions.FirstOrDefault(x => !result.HasPermission(x));
+        return missing == null ? result : new PermissionRequiredError($"This requires the permission '{missing}'"); // the same text as before the request was read (RegisteredUserAuthorization in the Api)
     }
 }

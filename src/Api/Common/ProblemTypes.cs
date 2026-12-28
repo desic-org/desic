@@ -1,5 +1,6 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Users.Current;
 
 namespace Desic.Api.Common;
 
@@ -34,6 +35,7 @@ internal static class ProblemTypes
         ConflictError conflict => Get(conflict.Reason),
         NotFoundError notFound => Get(notFound.Item),
         PermissionRequiredError => PermissionRequired,
+        UserNotActiveError => UserNotActive,
         _ => null,
     };
 

@@ -6,8 +6,11 @@ using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Update;
 using Desic.Application.SystemStatuses;
 using Desic.Application.SystemStatuses.Update;
+using Desic.Application.Users.Access.Change;
 using Desic.Application.Users.Preferences;
 using Desic.Application.Users.Register;
+using Desic.Domain.Authorization;
+using Desic.Domain.Roles;
 using Desic.Domain.SystemStatuses;
 using Desic.Domain.UserAppearances;
 using Desic.Infrastructure.Data;
@@ -50,6 +53,26 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         Services.GetFakeLogCollector().GetSnapshot().Should().ContainSingle(x => x.Id.Id == LogEvents.RequestRefusedByMode)
             .Which.Message.Should().Be("Request POST /v1/roles refused, because the mode of the system is ReadOnly");
         Services.GetFakeLogCollector().GetSnapshot().Should().NotContain(x => x.Level >= LogLevel.Error); // also not of EF Core, since the mode is known before the transaction starts
+    }
+
+    [Fact]
+    public async Task ChangeSeveralAtOnce_WhileReadOnly_Status403AndNothingSaved()
+    {
+        // arrange
+        await SetMode(SystemMode.ReadOnly); // the ETag is still there, so that is not why it is refused
+        var accessUri = $"/v1/users/{TestUsers.User04Active.Id}/access";
+        var get = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, accessUri), output: Output);
+        var request = new FluentHttpRequest(HttpMethod.Post, $"{accessUri}/changes").AddHeader(Headers.Keys.IfMatch, get.Message.Headers.ETag!.ToString())
+            .SetJsonContent(new ChangeUserAccess { AddRoleIds = [SystemRoles.Administrator.Id], AddPermissions = [Permissions.Users.Read, Permissions.Users.Create] });
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ProblemDetails>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content!.Type.Should().Be(ProblemTypes.ReadOnly);
+        (await Query(x => x.UserRoles.AnyAsync(r => r.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
+        (await Query(x => x.UserPermissions.AnyAsync(p => p.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Desic.Application.Users.Access;
 
 /// <summary>What a user can do while they are not disabled, and why.</summary>
@@ -10,6 +12,8 @@ public class UserAccessModel
     /// <summary>The roles of the user, in order of name.</summary>
     public required IReadOnlyList<UserAccessRoleModel> Roles { get; set; }
     public required string Username { get; set; }
+    [JsonIgnore] // returned by the Api in the ETag header instead
+    public Guid Version { get; set; } // calculated, see UserAccessQueries
 }
 
 /// <summary>A role of a user, with its permissions.</summary>

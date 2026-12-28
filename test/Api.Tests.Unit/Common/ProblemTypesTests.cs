@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using Desic.Api.Common;
+using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Users.Current;
 
 namespace Desic.Api.Tests.Unit.Common;
 
@@ -33,6 +35,13 @@ public class ProblemTypesTests
             [NotFoundItem.Role] = "urn:problem-type:role-not-found",
             [NotFoundItem.User] = "urn:problem-type:user-not-found",
         });
+
+    [Fact]
+    public void Get_ErrorAboutTheCaller_TypeOfError()
+    {
+        ProblemTypes.Get(new PermissionRequiredError("message")).Should().Be("urn:problem-type:permission-required");
+        ProblemTypes.Get(new UserNotActiveError()).Should().Be("urn:problem-type:user-not-active");
+    }
 
     [Fact]
     public void Get_OtherError_Null() => ProblemTypes.Get(new VersionMismatchError()).Should().BeNull(); // the framework then uses the default of the status code

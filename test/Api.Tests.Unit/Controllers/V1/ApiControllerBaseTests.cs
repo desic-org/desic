@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using Desic.Api.Controllers.V1;
+using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Users.Current;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -40,6 +42,18 @@ public class ApiControllerBaseTests
     [Fact]
     public void Problem_VersionMismatchError_Status412PreconditionFailed()
         => InvokeProblem(new VersionMismatchError()).StatusCode.Should().Be(StatusCodes.Status412PreconditionFailed);
+
+    // the caller can be refused while the request is handled, with the same answers as before that (RegisteredUserAuthorization)
+    [Fact]
+    public void Problem_ErrorAboutTheCaller_Status403ForbiddenWithType()
+    {
+        foreach (var (error, type) in new (Error, string)[] { (new PermissionRequiredError("message"), "urn:problem-type:permission-required"), (new UserNotActiveError(), "urn:problem-type:user-not-active") })
+        {
+            var result = InvokeProblem(error);
+            result.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+            result.Value.Should().BeOfType<ProblemDetails>().Which.Type.Should().Be(type);
+        }
+    }
 
     [Theory]
     [InlineData("\"0193a0b4-6f00-7000-8000-000000000001\"")]

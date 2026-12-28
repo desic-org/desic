@@ -428,9 +428,23 @@ Authorization: Bearer {{AccessToken}}
 
 ###
 
+# @name getUserAccess
 GET {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/access
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
+
+###
+
+// several at once; expected: 412 when sent again, since the access then has another version
+POST {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/access/changes
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+If-Match: {{getUserAccess.response.headers.ETag}}
+
+{
+  "addPermissions": ["labels.read", "people.read"],
+  "removePermissions": ["countries.read"]
+}
 
 ###
 

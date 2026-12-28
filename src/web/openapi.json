@@ -5454,7 +5454,7 @@
           "UserAccess"
         ],
         "summary": "Get the access of a user",
-        "description": "The answer has the roles and permissions of the user, and shows where each permission comes from. A disabled user can't use the api, but the answer still shows the access that they get back when someone enables them.\n\n**Permission:** `users.read-access`.",
+        "description": "The answer has the roles and permissions of the user, and shows where each permission comes from. A disabled user can't use the api, but the answer still shows the access that they get back when someone enables them.\n\nTo change several roles and permissions at once with `POST /v1/users/{id}/access/changes`, you need the `ETag` of this answer. It changes when anything in the answer changes, and also when something was given and taken away again.\n\n**Permission:** `users.read-access`.",
         "operationId": "UserAccess_Get",
         "parameters": [
           {
@@ -5472,6 +5472,13 @@
           "200": {
             "description": "OK",
             "headers": {
+              "ETag": {
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
               }
@@ -5535,6 +5542,211 @@
           },
           "404": {
             "description": "There is no user with this id, or it is deleted.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The system is down for maintenance. Try again later.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/users/{id}/access/changes": {
+      "post": {
+        "tags": [
+          "UserAccess"
+        ],
+        "summary": "Change the access of a user",
+        "description": "This gives and takes away several roles and direct permissions at once. Either all changes are saved, or nothing is. You only send what changes, and you can leave out a list without changes.\n\nThe rules are the same as for a single role or permission. You can only give a permission that you have yourself, and a role if you have all of its permissions. You don't need to have what you take away. But only an administrator can give or take away the role Administrator. Otherwise the answer is a 403, even if the user already has it, or doesn't have it.\n\nIf the user already has something that you add, or doesn't have something that you remove, that part changes nothing.\n\n**Permission:** `users.manage-access` and `users.read-access`.",
+        "operationId": "UserAccess_Change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the user.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeUserAccess"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            }
+          },
+          "400": {
+            "description": "A value is not valid, a role or permission to add doesn't exist, or the header `If-Match` is not valid.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no user with this id, or it is deleted.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "You can't take away the role Administrator if there is no other administrator who can sign in.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The access of the user was changed in the meantime, and nothing was saved. Get it again to see what changed.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is larger than 100 KB.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -7300,6 +7512,59 @@
   },
   "components": {
     "schemas": {
+      "ChangeUserAccess": {
+        "type": "object",
+        "properties": {
+          "addRoleIds": {
+            "examples": [
+              [
+                "a0000000-0000-0000-0000-000000000001"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of the roles to give to the user, at most 100. Each id can only be in the list once."
+          },
+          "removeRoleIds": {
+            "examples": [
+              [ ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of the roles to take away from the user, at most 100. Each id can only be in the list once, and can't also be in `addRoleIds`."
+          },
+          "addPermissions": {
+            "examples": [
+              [
+                "users.read"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the permissions to give to the user directly, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys."
+          },
+          "removePermissions": {
+            "examples": [
+              [
+                "countries.read"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the direct permissions to take away from the user, at most 100. Each key can only be in the list once, and can't also be in `addPermissions`."
+          }
+        }
+      },
       "CldrLocaleView": {
         "required": [
           "tag"

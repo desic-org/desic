@@ -7,6 +7,7 @@ using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Update;
 using Desic.Application.SystemStatuses.Update;
 using Desic.Application.Users;
+using Desic.Application.Users.Access.Change;
 using Desic.Application.Users.Create;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Preferences.UpdateAppearance;
@@ -80,6 +81,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("PUT", $"{UnknownUserUri}/disabled", Permissions.Users.Disable, HttpStatusCode.NotFound)]
     [InlineData("DELETE", $"{UnknownUserUri}/disabled", Permissions.Users.Disable, HttpStatusCode.NotFound)]
     [InlineData("GET", $"{UnknownUserUri}/access", Permissions.Users.ReadAccess, HttpStatusCode.NotFound)]
+    [InlineData("POST", $"{UnknownUserUri}/access/changes", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)] // both are needed, because it needs the ETag of the access
+    [InlineData("POST", $"{UnknownUserUri}/access/changes", Permissions.Users.ReadAccess, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("DELETE", $"{UnknownUserUri}/permissions/{Permissions.Users.Read}", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
     [InlineData("PUT", $"{UnknownUserUri}/roles/00000009-0000-8000-8000-000000000001", Permissions.Users.ManageAccess, HttpStatusCode.NotFound)]
@@ -128,6 +131,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 ("PUT", "/v1/system-status") => request.SetJsonContent(new UpdateSystemStatus { Mode = SystemMode.Normal }),
                 ("POST", "/v1/users") => request.SetJsonContent(new CreateUser { Username = "created-with-permission" }),
                 ("PUT", UnknownUserUri) => request.SetJsonContent(new UpdateUser { Username = "updated-with-permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
+                ("POST", $"{UnknownUserUri}/access/changes") => request.SetJsonContent(new ChangeUserAccess()).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 _ => request,
             };
         }
@@ -181,6 +185,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("PUT", $"{DeletedUserUri}/disabled")]
     [InlineData("DELETE", $"{DeletedUserUri}/disabled")]
     [InlineData("GET", $"{DeletedUserUri}/access")]
+    [InlineData("POST", $"{DeletedUserUri}/access/changes")]
     [InlineData("PUT", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
     [InlineData("DELETE", $"{DeletedUserUri}/permissions/{Permissions.Users.Read}")]
     [InlineData("PUT", $"{DeletedUserUri}/roles/00000009-0000-8000-8000-000000000001")]
@@ -203,6 +208,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
             request = (method, requestUri) switch
             {
                 ("PUT", DeletedUserUri) => request.SetJsonContent(new UpdateUser { Username = "changed-after-deletion" }),
+                ("POST", $"{DeletedUserUri}/access/changes") => request.SetJsonContent(new ChangeUserAccess()),
                 ("PUT", DeletedPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Changed After Deletion" }),
                 ("PUT", $"{DeletedPersonUri}/contact-details") => request.SetJsonContent(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }),
                 _ => request,

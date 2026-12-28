@@ -4,6 +4,7 @@ using Desic.Api.Dtos;
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Models;
+using Desic.Application.Users.Current;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Net.Http.Headers;
@@ -48,7 +49,7 @@ public class ApiControllerBase : ControllerBase
         {
             ConflictError => StatusCodes.Status409Conflict,
             NotFoundError => StatusCodes.Status404NotFound,
-            PermissionRequiredError => StatusCodes.Status403Forbidden,
+            PermissionRequiredError or UserNotActiveError => StatusCodes.Status403Forbidden,
             VersionMismatchError => StatusCodes.Status412PreconditionFailed,
             _ => StatusCodes.Status400BadRequest,
         };

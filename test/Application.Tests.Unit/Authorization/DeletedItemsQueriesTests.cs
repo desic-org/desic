@@ -68,6 +68,7 @@ public class DeletedItemsQueriesTests
             ["Application/People/List/ListPeopleRequestHandler.cs"] = 2, // the person and their user
             ["Application/Roles/Get/GetRoleByIdRequestHandler.cs"] = 1, // the permissions are in their own query
             ["Application/Roles/List/ListRolesRequestHandler.cs"] = 1, // only the role
+            ["Application/Users/Access/UserAccessQueries.cs"] = 2, // only how many roles and permissions a user ever had, for the version of their access, which decides no access
             ["Application/Users/Create/CreateUserRequestHandler.cs"] = 1, // only whether a username exists
             ["Application/Users/Current/GetCurrentUserRequestHandler.cs"] = 1, // only to tell a deleted user, who gets no access, from a login that isn't registered
             ["Application/Users/Get/GetUserByIdRequestHandler.cs"] = 2, // the user and their person

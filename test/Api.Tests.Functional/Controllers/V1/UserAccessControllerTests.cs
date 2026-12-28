@@ -3,6 +3,7 @@ using Desic.Api.Common;
 using Desic.Application.Roles.Create;
 using Desic.Application.Users;
 using Desic.Application.Users.Access;
+using Desic.Application.Users.Access.Change;
 using Desic.Application.Users.Register;
 using Desic.Domain.Authorization;
 using Desic.Domain.Roles;
@@ -11,6 +12,7 @@ using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using System.Text.Json;
 
 namespace Desic.Api.Tests.Functional.Controllers.V1;
 
@@ -85,6 +87,107 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
         (await GetAccess(userUri)).Permissions.Should().Equal(Permissions.Users.ManageAccess);
     }
 
+    [Fact]
+    public async Task Change_SeveralGivenAndTakenAway_AppliesFromNextRequestWithNewETag()
+    {
+        // arrange
+        const string subject = "change-several";
+        var userUri = await Register(subject);
+        var roleId = await AddRole("change-several", Permissions.People.Read);
+        var etag = await GetETag(userUri);
+
+        // act and assert
+        var given = await Change(userUri, new ChangeUserAccess { AddRoleIds = [roleId], AddPermissions = [Permissions.Countries.Read, Permissions.Labels.Read] }, etag);
+        given.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await GetAccess(userUri)).Permissions.Should().Equal(Permissions.Countries.Read, Permissions.Labels.Read, Permissions.People.Read);
+        foreach (var uri in new[] { CountriesUri, "/v1/people" }) (await Send(HttpMethod.Get, uri, subject)).Should().Be(HttpStatusCode.OK, because: uri);
+
+        (await Change(userUri, new ChangeUserAccess { RemoveRoleIds = [roleId] }, etag)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        var taken = await Change(userUri, new ChangeUserAccess { RemoveRoleIds = [roleId], RemovePermissions = [Permissions.Countries.Read] }, await GetETag(userUri));
+        taken.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        foreach (var uri in new[] { CountriesUri, "/v1/people" }) (await Send(HttpMethod.Get, uri, subject)).Should().Be(HttpStatusCode.Forbidden, because: uri);
+        (await GetAccess(userUri)).Permissions.Should().Equal(Permissions.Labels.Read);
+    }
+
+    // the attributes let this caller through and the ETag is the current one, so only the rule about what someone can give out is left
+    [Fact]
+    public async Task Change_AccessManagerGivesThemselvesMoreAmongAllowedChanges_Status403WithMissingOneAndNothingSaved()
+    {
+        // arrange
+        const string subject = "change-manager";
+        var userUri = await Register(subject);
+        string[] own = [Permissions.Users.ManageAccess, Permissions.Users.ReadAccess];
+        foreach (var permission in own) (await Send(HttpMethod.Put, $"{userUri}/permissions/{permission}")).Should().Be(HttpStatusCode.NoContent);
+        var (harmless, strong) = (await AddRole("change-harmless"), await AddRole("change-strong", Permissions.Users.Create));
+
+        foreach (var (changes, detail) in new[]
+        {
+            (new ChangeUserAccess { AddRoleIds = [harmless], AddPermissions = [Permissions.Users.ReadAccess, Permissions.Users.Create] }, $"*missing: {Permissions.Users.Create}"),
+            (new ChangeUserAccess { AddRoleIds = [harmless, strong] }, $"*missing: {Permissions.Users.Create}"),
+            (new ChangeUserAccess { AddRoleIds = [harmless, SystemRoles.Administrator.Id] }, "Only administrators*"),
+        })
+        {
+            // act
+            var response = await Change(userUri, changes, await GetETag(userUri), subject);
+
+            // assert
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+            response.Content.Detail.Should().Match(detail);
+        }
+        var access = await GetAccess(userUri);
+        access.Permissions.Should().Equal(own);
+        access.Roles.Should().BeEmpty();
+        (await Change(userUri, new ChangeUserAccess { AddRoleIds = [harmless] }, await GetETag(userUri), subject)).StatusCode.Should().Be(HttpStatusCode.NoContent); // so they can use this request
+    }
+
+    [Fact]
+    public async Task Change_LastAdministratorRemovesThemselves_Status409WithProblemTypeAndNothingSaved()
+    {
+        var userUri = $"/v1/users/{TestUsers.User01Active.Id}";
+        var response = await Change(userUri, new ChangeUserAccess { AddPermissions = [Permissions.Countries.Read], RemoveRoleIds = [SystemRoles.Administrator.Id] }, await GetETag(userUri));
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        response.Content!.Type.Should().Be(ProblemTypes.LastAdministrator);
+        (await GetAccess(userUri)).DirectPermissions.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""{ "addPermissions": ["users.read", "unknown"] }""", "AddPermissions[1]")]
+    [InlineData("""{ "addPermissions": null }""", "AddPermissions")]
+    [InlineData("""{ "addPermissions": [null] }""", "AddPermissions[0]")]
+    [InlineData("""{ "addRoleIds": ["a0000000-0000-0000-0000-000000000001"] }""", "AddRoleIds[0]")]
+    [InlineData("""{ "addRoleIds": ["x"] }""", "$.addRoleIds[0]")]
+    [InlineData("""{ "removeRoleIds": [null] }""", "$.removeRoleIds[0]")]
+    [InlineData("""{ "addPermissions": ["users.read"], "removePermissions": ["users.read"] }""", "RemovePermissions")]
+    public async Task Change_InvalidBody_Status400KeyedByPlace(string body, string key)
+    {
+        // arrange
+        var userUri = $"/v1/users/{TestUsers.User04Active.Id}";
+        var request = new FluentHttpRequest(HttpMethod.Post, $"{userUri}/access/changes").SetJsonContent(JsonDocument.Parse(body).RootElement).AddHeader(Headers.Keys.IfMatch, await GetETag(userUri));
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Should().ContainKey(key);
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired)]
+    [InlineData("*", HttpStatusCode.BadRequest)]
+    [InlineData("\"a0000000-0000-0000-0000-000000000001\"", HttpStatusCode.PreconditionFailed)]
+    public async Task Change_OtherIfMatch_ExpectedStatus(string? ifMatch, HttpStatusCode expectedStatusCode)
+        => (await Change($"/v1/users/{TestUsers.User04Active.Id}", new ChangeUserAccess(), ifMatch)).StatusCode.Should().Be(expectedStatusCode);
+
+    [Fact]
+    public async Task Change_UnknownUser_Status404WithProblemType()
+    {
+        var response = await Change("/v1/users/a0000000-0000-0000-0000-000000000001", new ChangeUserAccess { AddRoleIds = [Guid.CreateVersion7()] }, $"\"{Guid.Empty}\"");
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        response.Content!.Type.Should().Be(ProblemTypes.UserNotFound);
+    }
+
     // seeing access and changing it are two permissions, and neither one includes the other
     [Fact]
     public async Task ReadAccessAndManageAccess_OnlyOneOfThem_OnlySeesOrOnlyChanges()
@@ -96,8 +199,12 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
         await RegisterWith("access-changer", Permissions.Users.Read, Permissions.Users.ManageAccess, Permissions.Countries.Read);
         var reads = new[] { $"{userUri}/access", "/v1/users?Role=Administrator", $"/v1/users?RoleId={SystemRoles.Administrator.Id}" };
         var permissionUri = $"{userUri}/permissions/{Permissions.Countries.Read}";
+        var changes = new ChangeUserAccess { RemovePermissions = [Permissions.Countries.Read] };
+        var etag = await GetETag(userUri);
 
         // act and assert
+        foreach (var subject in new[] { "access-reader", "access-changer" }) // changing several at once takes both, because it needs the ETag
+            (await Change(userUri, changes, etag, subject)).StatusCode.Should().Be(HttpStatusCode.Forbidden, because: subject);
         foreach (var uri in reads)
         {
             (await Send(HttpMethod.Get, uri, "access-reader")).Should().Be(HttpStatusCode.OK, because: uri);
@@ -143,7 +250,27 @@ public class UserAccessControllerTests(SeededAppDatabase testDatabase, ITestOutp
         response.Content.Roles.Should().ContainSingle().Which.Name.Should().Be(subject);
         response.Content.Permissions.Should().BeEmpty();
         response.Content.Should().BeEquivalentTo(await GetAccess(userUri));
+        response.Message.Headers.ETag.Should().BeNull(); // only for changing the access of a user
     }
+
+    private async Task<Guid> AddRole(string name, params string[] permissions)
+    {
+        var created = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Post, "/v1/roles").SetJsonContent(new CreateRole { Name = name }), output: Output);
+        var id = created.Message.Headers.GetValues(Headers.Keys.EntityId).Single();
+        foreach (var permission in permissions) (await Send(HttpMethod.Put, $"/v1/roles/{id}/permissions/{permission}")).Should().Be(HttpStatusCode.NoContent);
+        return Guid.Parse(id);
+    }
+
+    private async Task<(HttpStatusCode StatusCode, ProblemDetails? Content)> Change(string userUri, ChangeUserAccess changes, string? ifMatch, string subject = TestTokens.SubjectActiveUser)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Post, $"{userUri}/access/changes").SetJsonContent(changes).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        if (ifMatch != null) request.AddHeader(Headers.Keys.IfMatch, ifMatch);
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
+        return (response.StatusCode, string.IsNullOrEmpty(response.Content) ? null : JsonSerializer.Deserialize<ProblemDetails>(response.Content, JsonSerializerOptions.Web)); // a 204 has no content
+    }
+
+    private async Task<string> GetETag(string userUri)
+        => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{userUri}/access"), output: Output)).Message.Headers.ETag!.ToString();
 
     private async Task<UserAccessModel> GetAccess(string userUri)
         => (await HttpClient.SendAsyncAndReadResponseAsJson<UserAccessModel>(request: new FluentHttpRequest(HttpMethod.Get, $"{userUri}/access"), output: Output)).Content!;

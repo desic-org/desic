@@ -663,11 +663,39 @@ export interface paths {
          * Get the access of a user
          * @description The answer has the roles and permissions of the user, and shows where each permission comes from. A disabled user can't use the api, but the answer still shows the access that they get back when someone enables them.
          *
+         *     To change several roles and permissions at once with `POST /v1/users/{id}/access/changes`, you need the `ETag` of this answer. It changes when anything in the answer changes, and also when something was given and taken away again.
+         *
          *     **Permission:** `users.read-access`.
          */
         get: operations["UserAccess_Get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/access/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the access of a user
+         * @description This gives and takes away several roles and direct permissions at once. Either all changes are saved, or nothing is. You only send what changes, and you can leave out a list without changes.
+         *
+         *     The rules are the same as for a single role or permission. You can only give a permission that you have yourself, and a role if you have all of its permissions. You don't need to have what you take away. But only an administrator can give or take away the role Administrator. Otherwise the answer is a 403, even if the user already has it, or doesn't have it.
+         *
+         *     If the user already has something that you add, or doesn't have something that you remove, that part changes nothing.
+         *
+         *     **Permission:** `users.manage-access` and `users.read-access`.
+         */
+        post: operations["UserAccess_Change"];
         delete?: never;
         options?: never;
         head?: never;
@@ -856,6 +884,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangeUserAccess: {
+            /**
+             * @description The ids of the roles to give to the user, at most 100. Each id can only be in the list once.
+             * @example [
+             *       "a0000000-0000-0000-0000-000000000001"
+             *     ]
+             */
+            addRoleIds?: string[];
+            /**
+             * @description The ids of the roles to take away from the user, at most 100. Each id can only be in the list once, and can't also be in `addRoleIds`.
+             * @example []
+             */
+            removeRoleIds?: string[];
+            /**
+             * @description The keys of the permissions to give to the user directly, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys.
+             * @example [
+             *       "users.read"
+             *     ]
+             */
+            addPermissions?: string[];
+            /**
+             * @description The keys of the direct permissions to take away from the user, at most 100. Each key can only be in the list once, and can't also be in `addPermissions`.
+             * @example [
+             *       "countries.read"
+             *     ]
+             */
+            removePermissions?: string[];
+        };
         CldrLocaleView: {
             /** @description The language and the region, e.g. `nl-NL`. Use exactly this value for the `locale` of a person. */
             tag: string;
@@ -4560,6 +4616,8 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
+                    ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
                 };
@@ -4600,6 +4658,136 @@ export interface operations {
             };
             /** @description There is no user with this id, or it is deleted. */
             404: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UserAccess_Change: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The id of the user. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeUserAccess"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value is not valid, a role or permission to add doesn't exist, or the header `If-Match` is not valid. */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no user with this id, or it is deleted. */
+            404: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description You can't take away the role Administrator if there is no other administrator who can sign in. */
+            409: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The access of the user was changed in the meantime, and nothing was saved. Get it again to see what changed. */
+            412: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request body is larger than 100 KB. */
+            413: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
+            415: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The header `If-Match` is missing. */
+            428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
