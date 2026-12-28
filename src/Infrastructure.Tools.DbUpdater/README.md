@@ -10,7 +10,7 @@ One run does these parts, in this order:
 | [Give the api access](#access) (only SQL Server) | after every time that it migrates |
 | [Seed](#seeding) | `Databases:Application:Seeding:Enabled` (`true` by default) |
 
-The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again. Only with Sqlite the next run can keep waiting, when the previous one was stopped while migrating: see [Migrating Never Ends](../../migrations.md#sqlite-migrating-never-ends).
+The exit code is 0 when everything is done, and otherwise 1, also when the process was asked to stop (e.g. by `docker stop`). The log says why. A run that failed or was stopped can simply be started again. Only with Sqlite the next run can keep waiting, when the previous one was stopped while migrating: see [Migrating Never Ends](../../docs/migrations.md#sqlite-migrating-never-ends).
 
 It works in every mode of the system, also while the system is read-only or down, since that is when it is usually needed. It never changes the mode.
 
@@ -43,7 +43,7 @@ docker run --rm `
 
 An environment variable without a value here is copied from the one with the same name. Once the database exists, leave out the two of the administrator: they are only needed again to repair the user `migrations`, or for new passwords when the database isn't [contained](#users).
 
-In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../development.md#secrets).
+In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../docs/development.md#secrets).
 
 ## Database Initialization
 As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings, and it is made the owner (`db_owner`) again when it no longer is. In a database that isn't [contained](#users) the administrator also creates `api` or changes its password, and connects both users to their logins again when they no longer are, e.g. after restoring a backup of another server. Nothing else in an existing database changes, so this can run every time.
@@ -158,7 +158,7 @@ Permissions are given by administrators, so the first one has to come from confi
 
 This is only applied while there is no administrator who can sign in, so it never restores one that was removed on purpose, but can be used to recover if all of them are lost. If the login is already registered, its user becomes the administrator and keeps its username. The update fails if the login belongs to a disabled or deleted user, or if the username belongs to a user with a different login. Incomplete or invalid values always fail the update, even if there already is an administrator. The subject is the value of the claim the api reads (`Authentication:SubjectClaimType`, e.g. `oid` for Entra).
 
-Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more logins to the same user. They are only added when this creates the user, and the update fails if one of them belongs to another user. In development the AppHost uses this for [Keycloak](../../development.md#keycloak).
+Optionally, `AdditionalLogins` (a list of `Issuer` and `Subject`) links more logins to the same user. They are only added when this creates the user, and the update fails if one of them belongs to another user. In development the AppHost uses this for [Keycloak](../../docs/development.md#keycloak).
 
 ## Command line arguments
 | Option | Short | Description |

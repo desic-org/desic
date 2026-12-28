@@ -33,7 +33,7 @@ The scripts and styles of the built frontend (`/assets`) are compressed with gzi
 | `Authentication:Schemes:OpenIdConnect:Scope`         | optional list that replaces the default (`openid`, `profile`)                                           |
 | `Frontend:Address`                                   | development only: base URL of the Vite dev server                                                       |
 
-In development the AppHost sets these, using [Keycloak](../../development.md#keycloak). For another identity provider:
+In development the AppHost sets these, using [Keycloak](../../docs/development.md#keycloak). For another identity provider:
 
 - Register `https://<host>/signin-oidc` as the redirect URL and `https://<host>/signout-callback-oidc` as the one after signing out.
 - The access token must be meant for the api (its `ValidAudience`). Depending on the provider this needs a scope of the api, or an extra parameter (e.g. `audience` for Auth0) that has to be added in [AuthenticationExtensions.cs](AuthenticationExtensions.cs) with `AdditionalAuthorizationParameters`.

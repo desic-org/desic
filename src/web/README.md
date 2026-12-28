@@ -4,7 +4,7 @@ A minimal [React](https://react.dev) + TypeScript + [Vite](https://vite.dev) fro
 
 To add the pages of a new entity, follow [new-entity-frontend.md](../../docs/new-entity-frontend.md).
 
-Start the AppHost and open the address of the [BFF](../Bff/README.md), https://localhost:7077. Signing in and the api don't work with the address of the Vite dev server. See [development.md](../../development.md#keycloak) for the users to sign in with.
+Start the AppHost and open the address of the [BFF](../Bff/README.md), https://localhost:7077. Signing in and the api don't work with the address of the Vite dev server. See [development.md](../../docs/development.md#keycloak) for the users to sign in with.
 
 Permissions are only used to decide what to show. The api always checks them itself.
 

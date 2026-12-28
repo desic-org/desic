@@ -7,7 +7,7 @@ Access tokens (JWT) are issued by an external identity provider (e.g. Entra, Okt
 | `Authority`     | base URL of the identity provider, used to retrieve its issuer name and signing keys                     |
 | `ValidAudience` | identifier of this API at the identity provider, so tokens issued for other applications are not accepted |
 
-For example as environment variables: `Authentication__Schemes__Bearer__Authority` and `Authentication__Schemes__Bearer__ValidAudience`. See [development.md](../development.md#access-tokens) for creating tokens during development.
+For example as environment variables: `Authentication__Schemes__Bearer__Authority` and `Authentication__Schemes__Bearer__ValidAudience`. See [development.md](development.md#access-tokens) for creating tokens during development.
 
 ## Subject Claim
 

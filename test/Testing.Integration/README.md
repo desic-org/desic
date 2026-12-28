@@ -42,7 +42,7 @@ A test that needs an empty database creates it with `EmptyDatabaseSqlServerBased
 #### Local
 - `DbProviders:SqlServer:UseContainer == false`
 
-With the above configuration setting a locally running sql server is used, which all test projects share. You can set it for all checkouts on your computer in your user secrets (see [development.md](../../development.md#working-in-several-checkouts)). The template backup (\*.bak) is stored locally in a temporary directory and deleted at the end of the test run.
+With the above configuration setting a locally running sql server is used, which all test projects share. You can set it for all checkouts on your computer in your user secrets (see [development.md](../../docs/development.md#working-in-several-checkouts)). The template backup (\*.bak) is stored locally in a temporary directory and deleted at the end of the test run.
 
 #### Container
 - `DbProviders:SqlServer:UseContainer == true`

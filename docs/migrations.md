@@ -44,7 +44,7 @@ dotnet ef database update --no-build --context ApplicationDbContext --connection
 ```
 
 ## Sqlite: Migrating Never Ends
-A row in the table `__EFMigrationsLock` stayed behind, because the process was stopped while it was migrating (see [Migrations lock](src/Infrastructure.Data.Sqlite/README.md#migrations-lock)). Check that nothing else is migrating the database, and then delete the row with any Sqlite tool:
+A row in the table `__EFMigrationsLock` stayed behind, because the process was stopped while it was migrating (see [Migrations lock](../src/Infrastructure.Data.Sqlite/README.md#migrations-lock)). Check that nothing else is migrating the database, and then delete the row with any Sqlite tool:
 
 ```sql
 DELETE FROM "__EFMigrationsLock";
@@ -53,7 +53,7 @@ DELETE FROM "__EFMigrationsLock";
 A local database can also simply be deleted.
 
 ## Reverting Migrations From A Database
-**This deletes everything that was saved in the tables and columns of the migrations.** For a deployed database use the `DbUpdater` with [`--target-migration`](src/Infrastructure.Tools.DbUpdater/README.md#going-back-to-an-earlier-migration), which checks more, and follow the [steps for undoing a release](docs/maintenance.md#steps-for-undoing-a-release). For a local one:
+**This deletes everything that was saved in the tables and columns of the migrations.** For a deployed database use the `DbUpdater` with [`--target-migration`](../src/Infrastructure.Tools.DbUpdater/README.md#going-back-to-an-earlier-migration), which checks more, and follow the [steps for undoing a release](maintenance.md#steps-for-undoing-a-release). For a local one:
 
 ```powershell
 # Sqlite

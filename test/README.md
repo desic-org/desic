@@ -10,7 +10,7 @@ dotnet test --ignore-exit-code 8 -- --filter-trait "Type=Unit"
 # --ignore-exit-code 8 ===> so errors will not be generated if 0 tests are found for a specific test project due to the trait filter
 ```
 
-The integration and functional tests need database passwords in your user secrets. Create them once with [create-user-secrets.ps1](../tools/create-user-secrets.ps1) (see [development.md](../development.md#secrets)).
+The integration and functional tests need database passwords in your user secrets. Create them once with [create-user-secrets.ps1](../tools/create-user-secrets.ps1) (see [development.md](../docs/development.md#secrets)).
 
 There is also [dotnet-test-with-coverage-report.ps1](../tools/dotnet-test-with-coverage-report.ps1) which demonstrates how to execute all tests generating a code coverage report. It requires [ReportGenerator](https://github.com/danielpalme/ReportGenerator) (`dotnet tool install --global dotnet-reportgenerator-globaltool`). Afterward can view the report in a browser by navigating to the created coverage-report/index.html file.
 

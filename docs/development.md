@@ -3,23 +3,23 @@
 ## Initial Setup
 
 ### Required Tools
-The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) is required. [global.json](global.json) makes sure that a newer major or minor version isn't used instead if one is installed as well.
+The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) is required. [global.json](../global.json) makes sure that a newer major or minor version isn't used instead if one is installed as well.
 
 While it is recommended to install both of the following, at least one will be needed to set up the database for development and testing:
 - [Docker desktop](https://www.docker.com/products/docker-desktop/)
   - required to utilize the aspire functionality
   - currently configured as a default dependency for integration/functional test projects
 - Locally running sql server such as [LocalDB](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb) or [Sql Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-downloads)
-  - LocalDB (with default service name `MSSQLLocalDB`) is currently configured as default when individual projects (e.g. [Api](src/Api), [Infrastructure.Tools.DbUpdater](src/Infrastructure.Tools.DbUpdater)) are launched
+  - LocalDB (with default service name `MSSQLLocalDB`) is currently configured as default when individual projects (e.g. [Api](../src/Api), [Infrastructure.Tools.DbUpdater](../src/Infrastructure.Tools.DbUpdater)) are launched
 
-[Node.js](https://nodejs.org) (LTS, currently 26.x) is also required for the [web](src/web) frontend project, which the AppHost starts via `npm`.
+[Node.js](https://nodejs.org) (LTS, currently 26.x) is also required for the [web](../src/web) frontend project, which the AppHost starts via `npm`.
 
-The [AppHost](src/AppHost) project uses Aspire 17+, which supplies the dashboard and orchestrator (DCP) from the Aspire CLI bundle rather than from NuGet packages. No manual install is needed: the first build of the AppHost uses the matching `Aspire.Cli` NuGet package to extract the bundle to `%USERPROFILE%\.aspire`. Optionally, install the [Aspire CLI](https://get.aspire.dev) to use `aspire` commands (e.g. `aspire run`, `aspire describe`, `aspire logs`) directly.
+The [AppHost](../src/AppHost) project uses Aspire 17+, which supplies the dashboard and orchestrator (DCP) from the Aspire CLI bundle rather than from NuGet packages. No manual install is needed: the first build of the AppHost uses the matching `Aspire.Cli` NuGet package to extract the bundle to `%USERPROFILE%\.aspire`. Optionally, install the [Aspire CLI](https://get.aspire.dev) to use `aspire` commands (e.g. `aspire run`, `aspire describe`, `aspire logs`) directly.
 
 ### Secrets
 No secrets are stored in the repository, not even for development.
 
-**Aspire:** nothing to set up. The [AppHost](src/AppHost) generates the passwords it needs the first time it starts and passes them to the other projects. They are shown as parameters in the Aspire dashboard and stored in `.aspire/secrets` in your user folder.
+**Aspire:** nothing to set up. The [AppHost](../src/AppHost) generates the passwords it needs the first time it starts and passes them to the other projects. They are shown as parameters in the Aspire dashboard and stored in `.aspire/secrets` in your user folder.
 
 **Tests, and projects started without Aspire:** these read the `SqlServer` database passwords from the [User Secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets) that all projects except the BFF share. Create them once:
 
@@ -27,7 +27,7 @@ No secrets are stored in the repository, not even for development.
 ./tools/create-user-secrets.ps1
 ```
 
-The id of these user secrets is `SharedUserSecretsId` in [Directory.Build.props](Directory.Build.props). Replace it with a new one (`New-Guid`) when you start a solution of your own with this template, otherwise both solutions share their secrets.
+The id of these user secrets is `SharedUserSecretsId` in [Directory.Build.props](../Directory.Build.props). Replace it with a new one (`New-Guid`) when you start a solution of your own with this template, otherwise both solutions share their secrets.
 
 Never put a complete `ConnectionStrings:SqlServer` in the user secrets. Each project has its own connection string with that name, and this one would replace all of them. The tests would even use it as the address of the server where they create their databases.
 
@@ -35,10 +35,10 @@ Passwords that already exist are kept. Use `-Force` to replace them, and then ru
 
 ## Running The Application
 
-- (Recommended) Aspire - start the [AppHost](src/AppHost) startup project using the `https` launch profile
+- (Recommended) Aspire - start the [AppHost](../src/AppHost) startup project using the `https` launch profile
   -  this project has support for starting up all necessary dependencies in the correct order and waiting for each one to be ready
-- Individual projects (e.g. [Api](src/Api), [Infrastructure.Tools.DbUpdater](src/Infrastructure.Tools.DbUpdater)) can also be launched, but this requires that their dependencies are started and ready. For example the Api depends on the database service being available and the application database on that server existing, online, initialized, migrated, and seeded properly.
-- Once the application is running can perform api requests easily using [Api.http](src/Api/Api.http)
+- Individual projects (e.g. [Api](../src/Api), [Infrastructure.Tools.DbUpdater](../src/Infrastructure.Tools.DbUpdater)) can also be launched, but this requires that their dependencies are started and ready. For example the Api depends on the database service being available and the application database on that server existing, online, initialized, migrated, and seeded properly.
+- Once the application is running can perform api requests easily using [Api.http](../src/Api/Api.http)
   - make sure to set the correct environment in the top right (can use `dev-https` when running using aspire)
   - see the [.http files documentation](https://learn.microsoft.com/en-us/aspnet/core/test/http-files) for more information
   - most endpoints require an access token, see below
@@ -65,12 +65,12 @@ All endpoints except the health checks (and the OpenAPI document and Swagger UI,
 ```
 
 1. Run the script above. It outputs a token (valid for 3 months) and stores it in your user secrets. Restart the api after creating the first token, since the signing key is stored there as well.
-2. That's all for the default name (`dev`): in development the DbUpdater registers it as an administrator with the username `developer` (see its [readme](src/Infrastructure.Tools.DbUpdater/README.md#first-administrator)).
+2. That's all for the default name (`dev`): in development the DbUpdater registers it as an administrator with the username `developer` (see its [readme](../src/Infrastructure.Tools.DbUpdater/README.md#first-administrator)).
 
-[Api.http](src/Api/Api.http) reads the token from your user secrets (Visual Studio). In Swagger UI click `Authorize` and paste it. Other clients send it in the `Authorization` request header as `Bearer <token>`. The api reads the person's values from the token's claims (`name`, `given_name`, `family_name`, `locale`, `zoneinfo`, `email`, `email_verified`, `phone_number`, `phone_number_verified`); the default token has none. Add some with `-Claim`, which a user registered with that token gets as profile values: `./tools/create-dev-token.ps1 -Name dev2 -Claim "name=Dev Eloper","email=dev@desic.test","email_verified=true"`. To test with another user, create a token with a different name (e.g. `-Name dev2`) and register it once per database: run the `Register` request in [Api.http](src/Api/Api.http), or `POST /v1/me` in Swagger UI. A newly registered user has no permissions, so give it the [permissions or roles](docs/users-and-permissions.md#permissions) to test with using the default user. When using Aspire with `SqlServer` the database is recreated every time the AppHost starts, so this is needed each time.
+[Api.http](../src/Api/Api.http) reads the token from your user secrets (Visual Studio). In Swagger UI click `Authorize` and paste it. Other clients send it in the `Authorization` request header as `Bearer <token>`. The api reads the person's values from the token's claims (`name`, `given_name`, `family_name`, `locale`, `zoneinfo`, `email`, `email_verified`, `phone_number`, `phone_number_verified`); the default token has none. Add some with `-Claim`, which a user registered with that token gets as profile values: `./tools/create-dev-token.ps1 -Name dev2 -Claim "name=Dev Eloper","email=dev@desic.test","email_verified=true"`. To test with another user, create a token with a different name (e.g. `-Name dev2`) and register it once per database: run the `Register` request in [Api.http](../src/Api/Api.http), or `POST /v1/me` in Swagger UI. A newly registered user has no permissions, so give it the [permissions or roles](users-and-permissions.md#permissions) to test with using the default user. When using Aspire with `SqlServer` the database is recreated every time the AppHost starts, so this is needed each time.
 
 ### Keycloak
-In development the AppHost also starts [Keycloak](https://www.keycloak.org), a local identity provider (needs Docker). It is used to sign in with a browser through the [BFF](src/Bff/README.md). The api accepts its tokens as well as the ones created by the script above. These users are predefined in [desic-realm.json](src/AppHost/Keycloak/desic-realm.json):
+In development the AppHost also starts [Keycloak](https://www.keycloak.org), a local identity provider (needs Docker). It is used to sign in with a browser through the [BFF](../src/Bff/README.md). The api accepts its tokens as well as the ones created by the script above. These users are predefined in [desic-realm.json](../src/AppHost/Keycloak/desic-realm.json):
 
 | Username    | In the api                                                                   |
 |-------------|------------------------------------------------------------------------------|
@@ -83,10 +83,10 @@ Their names and email addresses are in the access tokens Keycloak issues, so the
 - https://localhost:8443/realms/desic/account shows the login's own account page. The `keycloak` resource in the Aspire dashboard links to the admin console (username `admin`, the password is the `keycloak-password` parameter).
 - Keycloak is recreated every time the AppHost starts, so change the json file to keep a change.
 - `developer` is only linked to the administrator when that user is created. The `Sqlite` database is kept between runs, so delete it (`desic.db` in your temp folder) if it was created before Keycloak was added.
-- The port is part of what identifies a login, so it's always the same (`8443`). Only the [end-to-end tests](src/web/e2e/README.md) use another one, with a new database.
+- The port is part of what identifies a login, so it's always the same (`8443`). Only the [end-to-end tests](../src/web/e2e/README.md) use another one, with a new database.
 - The api doesn't wait for Keycloak. While Keycloak is starting or can't run, requests with a token of the script above work but can take a few seconds.
 
-See [Authentication](docs/authentication.md) to use an actual identity provider.
+See [Authentication](authentication.md) to use an actual identity provider.
 
 ## Working In Several Checkouts
 You can work in several checkouts of the repository on the same computer, e.g. with [git worktrees](https://git-scm.com/docs/git-worktree). This is what can run at the same time:
@@ -95,7 +95,7 @@ You can work in several checkouts of the repository on the same computer, e.g. w
 |--------------------------------------------------------|-------------------------------------------------------------|
 | `dotnet test`                                          | yes, each run has its own databases                         |
 | `npm test`                                             | yes                                                         |
-| [End-to-end tests](src/web/e2e/README.md) | yes, one run per checkout, also while an AppHost is running |
+| [End-to-end tests](../src/web/e2e/README.md) | yes, one run per checkout, also while an AppHost is running |
 | AppHost                                                | no, only one, because its ports are always the same         |
 
 How many runs are possible depends mostly on the memory. With 32 GB and 8 threads, three runs of `dotnet test` pass at the same time, and two of the end-to-end tests. Each of them takes longer than a single run.
@@ -111,7 +111,7 @@ Use `dotnet user-secrets remove "DbProviders:SqlServer:UseContainer" --project s
 All checkouts share these:
 - The user secrets, so create the [passwords](#secrets) only once.
 - The development databases that are kept: `desic.db` in your temp folder (`Sqlite`), and `Desic` on LocalDB. When the migrations of two checkouts differ, the database of one doesn't fit the other.
-- LocalDB itself. [clean-localdb.cmd](tools/localdb/clean-localdb.cmd) drops all of its databases, also those of tests that are running in another checkout.
+- LocalDB itself. [clean-localdb.cmd](../tools/localdb/clean-localdb.cmd) drops all of its databases, also those of tests that are running in another checkout.
 
 ## Adding A New Entity
-See the dedicated guide [here](docs/new-entity.md).
+See the dedicated guide [here](new-entity.md).

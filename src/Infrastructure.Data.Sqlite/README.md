@@ -18,7 +18,7 @@ The remaining differences with SQL Server, which also affect the filters and ord
 
 While migrating, EF Core keeps a row in the table `__EFMigrationsLock`, so that only one process migrates a database at a time. Another one waits until the row is gone, without a time limit.
 
-A process that was stopped while migrating can leave the row behind. [Delete it yourself](../../migrations.md#sqlite-migrating-never-ends) in that case.
+A process that was stopped while migrating can leave the row behind. [Delete it yourself](../../docs/migrations.md#sqlite-migrating-never-ends) in that case.
 
 ## dotnet format validation
 

@@ -183,7 +183,7 @@ For records that come from a file in the repository, and that nobody edits. `Ian
 At this point, if everything was done correctly, the solution should hopefully compile.
 
 ## New Migration
-If a non-development environment doesn't exist yet, can simply run [migrations-squash-all.ps1](../tools/migrations-squash-all.ps1). This will delete and re-create the `Initial` migration, so any existing local development databases need to be deleted afterward. However once migrations are actually in use, a new migration would be needed. Choose a mostly unique name for the migration, e.g. `InvoiceEntityAdded` and execute each of the following commands (for all supported providers) from a terminal in the top level solution directory. See [migrations.md](../migrations.md) for more information.
+If a non-development environment doesn't exist yet, can simply run [migrations-squash-all.ps1](../tools/migrations-squash-all.ps1). This will delete and re-create the `Initial` migration, so any existing local development databases need to be deleted afterward. However once migrations are actually in use, a new migration would be needed. Choose a mostly unique name for the migration, e.g. `InvoiceEntityAdded` and execute each of the following commands (for all supported providers) from a terminal in the top level solution directory. See [migrations.md](migrations.md) for more information.
 
 ```
 dotnet ef migrations add InvoiceEntityAdded --no-build --context ApplicationDbContext --project ./src/Infrastructure.Data.Sqlite

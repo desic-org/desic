@@ -54,7 +54,7 @@ A restore also brings back old access: someone who was disabled, or lost a role,
 
 ## Steps for Undoing a Release
 
-When the older API still works with the current database, [as it should](../migrations.md#the-previous-version-has-to-keep-working), only deploy that. The steps below are for when it doesn't. They delete everything that was saved in the new tables and columns, by everyone, since the release.
+When the older API still works with the current database, [as it should](migrations.md#the-previous-version-has-to-keep-working), only deploy that. The steps below are for when it doesn't. They delete everything that was saved in the new tables and columns, by everyone, since the release.
 
 1. **Switch to down** with `PUT /v1/system-status`, and also set the setting to down, as in the first two steps for a restore. The database can be wrong for the current API until the older one is deployed.
 2. **Make a backup.** Do this after switching to down, so that it has everything.

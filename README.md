@@ -2,7 +2,7 @@
 
 This is a template for a new .net api following recommended/best practices. The entity types included are fairly basic and not particularly interesting. The main purpose of this repository is to provide a solid starting point (or reference) for new projects with a bunch of the initial setup and boilerplate code already implemented. It also includes some example implementations and a robust testing framework to help ensure that all code is well tested and follows the established patterns and practices.
 
-- [Quickstart - Development](development.md)
+- [Quickstart - Development](docs/development.md)
 
 ## Design
 - Aspire support for simplifying setup and development process
@@ -56,7 +56,7 @@ This is a template for a new .net api following recommended/best practices. The 
 - No sensitive data checked into source control
   - for development Aspire generates the passwords it needs, while tests and projects started without it use [user secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets)
   - other environments would use the desired secret manager, e.g. azure keyvault
-  - see the [development guide](development.md) for more information
+  - see the [development guide](docs/development.md) for more information
 - The [Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid) datatype is used for all entity identifiers with a sequential (i.e. embedded timestamp) generation method
   - For Sql Server the [generation method](src/Shared/Extensions/GuidExtensions.cs) is essentially the same as EF Core's [SequentialGuidValueGenerator](https://github.com/dotnet/dotnet/blob/main/src/efcore/src/EFCore/ValueGeneration/SequentialGuidValueGenerator.cs)
     - Note: most of these ids don't have the [variant](https://www.rfc-editor.org/rfc/rfc9562#name-variant-field) of the RFC, the same as with EF Core, so a client that checks it refuses them
