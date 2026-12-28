@@ -10,8 +10,7 @@ namespace Desic.Api.Tests.Functional.TestSupport;
 // finds what has no text in the OpenAPI document, or an example that isn't valid; whether a text is true can't be checked
 internal static partial class OpenApiTexts
 {
-    // Parameter: only for a parameter without a description
-    internal sealed record Missing(string Tag, string Message, string? Parameter = null);
+    internal sealed record Missing(string Tag, string Message);
 
     internal static IEnumerable<Missing> FindMissing(OpenApiDocument document)
         => [
@@ -37,7 +36,7 @@ internal static partial class OpenApiTexts
 
         foreach (var parameter in (operation.Parameters ?? []).Where(x => string.IsNullOrWhiteSpace(x.Description)))
         {
-            yield return new(tag, $"The parameter {parameter.Name} of {name} has no description", parameter.Name);
+            yield return new(tag, $"The parameter {parameter.Name} of {name} has no description");
         }
 
         foreach (var (statusCode, response) in (operation.Responses ?? []).Where(x => x.Key[0] is '4' or '5'))

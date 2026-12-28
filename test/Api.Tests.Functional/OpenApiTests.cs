@@ -133,7 +133,6 @@ public sealed class OpenApiTests : IDisposable
         // arrange
         // these don't have all of their texts yet: remove them once they do
         string[] unfinishedTags = ["CldrLocales", "EntityTypes", "IanaTimeZones", "Iso3166Countries", "Me", "MyPreferences", "People", "Permissions", "Roles", "SystemStatus", "UserAccess", "Users"];
-        string[] unfinishedParameters = ["Asc", "OrderBy"];
         using var httpClient = CreateClient("Development");
 
         // act
@@ -143,9 +142,8 @@ public sealed class OpenApiTests : IDisposable
         string.Join('\n', OpenApiTexts.FindInternal(json)).Should().BeEmpty();
         var (document, _) = OpenApiDocument.Parse(json, OpenApiConstants.Json);
         var missing = OpenApiTexts.FindMissing(document!).ToList();
-        string.Join('\n', missing.Where(x => !unfinishedTags.Contains(x.Tag) && !unfinishedParameters.Contains(x.Parameter)).Select(x => x.Message)).Should().BeEmpty();
-        unfinishedTags.Where(tag => !missing.Exists(x => x.Tag == tag && !unfinishedParameters.Contains(x.Parameter))).Should().BeEmpty(because: "tags that are finished can't be an exception");
-        unfinishedParameters.Where(parameter => !missing.Exists(x => x.Parameter == parameter)).Should().BeEmpty(because: "parameters that are finished can't be an exception");
+        string.Join('\n', missing.Where(x => !unfinishedTags.Contains(x.Tag)).Select(x => x.Message)).Should().BeEmpty();
+        unfinishedTags.Where(tag => !missing.Exists(x => x.Tag == tag)).Should().BeEmpty(because: "tags that are finished can't be an exception");
     }
 
     // the frontend's types are generated from this file, so that its build fails if it doesn't match the api

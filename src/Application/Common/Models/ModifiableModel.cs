@@ -9,5 +9,6 @@ public abstract class ModifiableModel : CreatableModel, Interfaces.IModifiable
     {
         this.MapModified(from);
     }
+    /// <summary>When and by whom the item was last changed. Creating and deleting it also count as a change.</summary>
     public RequiredOnByType Modified { get; set; } = new();
 }

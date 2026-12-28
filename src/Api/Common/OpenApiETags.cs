@@ -17,7 +17,7 @@ internal sealed class OpenApiETags : IOpenApiOperationTransformer
         var ifMatchParameter = operation.Parameters?.OfType<OpenApiParameter>().SingleOrDefault(x => x.In == ParameterLocation.Header && x.Name == Headers.Keys.IfMatch);
         if (ifMatchParameter != null)
         {
-            ifMatchParameter.Description = $"The {Headers.Keys.ETag} of the item the changes are based on";
+            ifMatchParameter.Description = $"The value of the header `{Headers.Keys.ETag}` of the answer in which you got the item, including the quotes. See Changing an item.";
             ifMatchParameter.Required = true; // optional in the action, so that a missing one results in a 428 instead of a 400
         }
 
@@ -27,7 +27,7 @@ internal sealed class OpenApiETags : IOpenApiOperationTransformer
             response.Headers ??= new Dictionary<string, IOpenApiHeader>();
             response.Headers[Headers.Keys.ETag] = new OpenApiHeader
             {
-                Description = $"Identifies the current version of the item, for the {Headers.Keys.IfMatch} header of requests that change it",
+                Description = $"The version of the item. Send it back in the header `{Headers.Keys.IfMatch}` of an operation that needs it.",
                 Required = true,
                 Schema = new OpenApiSchema { Type = JsonSchemaType.String },
             };

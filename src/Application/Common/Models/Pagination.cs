@@ -7,16 +7,16 @@ namespace Desic.Application.Common.Models;
 
 public sealed record Pagination : IPagination
 {
-    [Description("The requested count of items to be returned that is not guaranteed to be honored if it is too large")]
+    [Description("How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.")]
     [DefaultValue(ListRequests.DefaultCount)]
     [Range(minimum: 0, maximum: int.MaxValue)]
     public int Count { get; init; } = ListRequests.DefaultCount;
 
-    [Description("The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored")]
+    [Description("Whether you also want `totalCount`: how many items match the filters, on all pages together.")]
     [DefaultValue(ListRequests.DefaultIncludeTotalCount)]
     public bool IncludeTotalCount { get; init; } = ListRequests.DefaultIncludeTotalCount;
 
-    [Description("The requested start index applied after items are queried and ordered that can be used for pagination")]
+    [Description("How many items to skip. For the next page, increase this by the number of items that you got.")]
     [DefaultValue(ListRequests.DefaultStartIndex)]
     [Range(minimum: 0, maximum: int.MaxValue)]
     public int StartIndex { get; init; } = ListRequests.DefaultStartIndex;

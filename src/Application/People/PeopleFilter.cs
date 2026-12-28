@@ -7,10 +7,10 @@ namespace Desic.Application.People;
 
 public sealed record PeopleFilter : SoftDeletableFilter
 {
-    [Description("If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user")]
+    [Description("`true`: only people who have a user. `false`: only people who don't have a user.")]
     public bool? HasUser { get; init; }
 
-    [Description("If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case")]
+    [Description("Only people with this text in their display name, given name or family name, at most 200 characters. Capitals don't make a difference. The complete text has to be in one of these names.")]
     public string? NameContains { get; init; }
 
     // the generated ToString with NameContains reduced to set or not set: it is a name (personal data) and the list request is logged

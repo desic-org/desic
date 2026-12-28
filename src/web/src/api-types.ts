@@ -476,7 +476,9 @@ export interface components {
             displayName?: null | string;
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -511,7 +513,9 @@ export interface components {
             alpha2: string;
             alpha3: string;
             name: string;
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -519,113 +523,113 @@ export interface components {
         ListCldrLocalesResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["CldrLocaleView"][];
         };
         ListEntityTypesResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["EntityType"][];
         };
         ListIanaTimeZonesResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["IanaTimeZoneView"][];
         };
         ListIso3166CountriesResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["Iso3166CountryView"][];
         };
         ListPeopleResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["PersonView"][];
         };
         ListPermissionsResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["Permission"][];
         };
         ListRolesResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["RoleView"][];
         };
         ListUsersResult: {
             /**
              * Format: int32
-             * @description The start index (aka offset) of the potentially filtered items that is applicable to pagination
+             * @description How many items were skipped, as in the request.
              */
             startIndex: number;
             /**
              * Format: int32
-             * @description If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
              */
             totalCount?: null | number;
-            /** @description The paginated items */
+            /** @description The items of this page. */
             items: components["schemas"]["UserView"][];
         };
         /** @enum {unknown} */
@@ -652,7 +656,9 @@ export interface components {
             emailAddresses?: null | components["schemas"]["EmailAddress"][];
             phoneNumbers?: null | components["schemas"]["PhoneNumber"][];
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -664,7 +670,9 @@ export interface components {
             /** Format: uuid */
             userId?: null | string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -685,7 +693,7 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
-            /** @description Identifies the request in the logs and traces */
+            /** @description Identifies this request. Mention it when you report a problem. */
             traceId?: string;
         };
         RegisterUser: {
@@ -693,13 +701,17 @@ export interface components {
             locale?: null | string;
             timeZone?: null | string;
         };
+        /** @description Who did it: a user, or a part of the system, such as a process. */
         RequiredBy: {
             /** Format: uuid */
             id: string;
+            /** @description The name at that moment, e.g. the username of a user, which can be another one now. */
             name?: null | string;
             type: components["schemas"]["RequiredByType"];
         };
+        /** @description What kind of item did it. */
         RequiredByType: {
+            /** @description The key of the entity type, e.g. `user`. */
             key: string;
             name: string;
         };
@@ -707,7 +719,7 @@ export interface components {
             by: components["schemas"]["RequiredBy"];
             /**
              * Format: date-time
-             * @description In UTC, e.g. 2026-12-09T15:05:00Z
+             * @description In UTC, e.g. `2026-12-09T15:05:00Z`.
              */
             on: string;
         };
@@ -716,7 +728,9 @@ export interface components {
             name: string;
             permissions: string[];
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -729,7 +743,9 @@ export interface components {
         RoleView: {
             name: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -791,7 +807,9 @@ export interface components {
             displayName?: null | string;
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -832,7 +850,9 @@ export interface components {
             displayName?: null | string;
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
             modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
@@ -848,7 +868,7 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
-            /** @description Identifies the request in the logs and traces */
+            /** @description Identifies this request. Mention it when you report a problem. */
             traceId?: string;
         };
         /** @enum {unknown} */
@@ -858,7 +878,7 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
-        /** @description The mode of the system after this request */
+        /** @description The mode of the system after this request. */
         "System-Mode": components["schemas"]["SystemMode"];
     };
     pathItems: never;
@@ -868,11 +888,11 @@ export interface operations {
     CldrLocales_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
             };
             header?: never;
@@ -937,17 +957,19 @@ export interface operations {
     EntityTypes_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description Only the entity type with exactly this key, e.g. `user`. Capitals make a difference. */
                 Key?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description Only the entity type with exactly this name, e.g. `User`. Capitals make a difference. */
                 Name?: string;
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["EntityTypesOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
                 Asc?: boolean[];
             };
             header?: never;
@@ -1012,11 +1034,11 @@ export interface operations {
     IanaTimeZones_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
             };
             header?: never;
@@ -1081,41 +1103,43 @@ export interface operations {
     Iso3166Countries_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
+                /** @description Only the country with this code of two letters (ISO 3166-1 alpha-2), e.g. `nl`. Capitals don't make a difference. */
                 Alpha2?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
+                /** @description Only the country with this code of three letters (ISO 3166-1 alpha-3), e.g. `nld`. Capitals don't make a difference. */
                 Alpha3?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description Only the country with this numeric code (ISO 3166-1 numeric), e.g. `528`. */
                 IsoId?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description Only the country with exactly this name. Capitals make a difference: `albania` doesn't find Albania. */
                 Name?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
+                /** @description Only countries with this text in their name, at most 100 characters. Capitals don't make a difference. */
                 NameContains?: string;
-                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 ModifiedById?: string[];
-                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 ModifiedByTypeKey?: string[];
-                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
+                /** @description Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed. */
                 ModifiedOnMin?: string;
-                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 CreatedById?: string[];
-                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 CreatedByTypeKey?: string[];
-                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMax?: string;
-                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMin?: string;
-                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
                 Id?: string[];
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["Iso3166CountriesOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
                 Asc?: boolean[];
             };
             header?: never;
@@ -1255,9 +1279,9 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
-                    /** @description The path of the created item, relative to the request uri */
+                    /** @description The path of the created item, without the name of the server. */
                     Location: string;
-                    /** @description The id of the created item */
+                    /** @description The id of the created item. */
                     "Entity-Id": string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -1413,7 +1437,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -1469,7 +1493,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path?: never;
@@ -1484,7 +1508,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -1590,7 +1614,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path?: never;
@@ -1605,7 +1629,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -1960,45 +1984,47 @@ export interface operations {
     People_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user */
+                /** @description `true`: only people who have a user. `false`: only people who don't have a user. */
                 HasUser?: boolean;
-                /** @description If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case */
+                /** @description Only people with this text in their display name, given name or family name, at most 200 characters. Capitals don't make a difference. The complete text has to be in one of these names. */
                 NameContains?: string;
-                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                /** @description Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
-                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 DeletedById?: string[];
-                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 DeletedByTypeKey?: string[];
-                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMax?: string;
-                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMin?: string;
-                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 ModifiedById?: string[];
-                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 ModifiedByTypeKey?: string[];
-                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
+                /** @description Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed. */
                 ModifiedOnMin?: string;
-                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 CreatedById?: string[];
-                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 CreatedByTypeKey?: string[];
-                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMax?: string;
-                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMin?: string;
-                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
                 Id?: string[];
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["PeopleOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
                 Asc?: boolean[];
             };
             header?: never;
@@ -2064,7 +2090,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Use "return=representation" to include the created item in the response body */
+                /** @description Send `return=representation` to get the created item in the answer. */
                 Prefer?: string;
             };
             path?: never;
@@ -2076,14 +2102,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created (the body is empty unless requested with "Prefer: return=representation") */
+            /** @description The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`. */
             201: {
                 headers: {
-                    /** @description The path of the created item, relative to the request uri */
+                    /** @description The path of the created item, without the name of the server. */
                     Location: string;
-                    /** @description The id of the created item */
+                    /** @description The id of the created item. */
                     "Entity-Id": string;
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2158,7 +2184,7 @@ export interface operations {
     People_Get: {
         parameters: {
             query?: {
-                /** @description Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists. */
+                /** @description Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists. */
                 Deleted?: components["schemas"]["DeletedItems"];
             };
             header?: never;
@@ -2172,7 +2198,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2238,7 +2264,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path: {
@@ -2255,7 +2281,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2443,7 +2469,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path: {
@@ -2460,7 +2486,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2617,45 +2643,47 @@ export interface operations {
     Roles_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
+                /** @description Only roles with exactly this name. Capitals don't make a difference. With deleted roles there can be more than one. */
                 Name?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
+                /** @description Only roles with this text in their name, at most 100 characters. Capitals don't make a difference. */
                 NameContains?: string;
-                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                /** @description Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
-                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 DeletedById?: string[];
-                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 DeletedByTypeKey?: string[];
-                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMax?: string;
-                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMin?: string;
-                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 ModifiedById?: string[];
-                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 ModifiedByTypeKey?: string[];
-                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
+                /** @description Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed. */
                 ModifiedOnMin?: string;
-                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 CreatedById?: string[];
-                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 CreatedByTypeKey?: string[];
-                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMax?: string;
-                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMin?: string;
-                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
                 Id?: string[];
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["RolesOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
                 Asc?: boolean[];
             };
             header?: never;
@@ -2721,7 +2749,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Use "return=representation" to include the created item in the response body */
+                /** @description Send `return=representation` to get the created item in the answer. */
                 Prefer?: string;
             };
             path?: never;
@@ -2733,14 +2761,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created (the body is empty unless requested with "Prefer: return=representation") */
+            /** @description The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`. */
             201: {
                 headers: {
-                    /** @description The path of the created item, relative to the request uri */
+                    /** @description The path of the created item, without the name of the server. */
                     Location: string;
-                    /** @description The id of the created item */
+                    /** @description The id of the created item. */
                     "Entity-Id": string;
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2825,7 +2853,7 @@ export interface operations {
     Roles_Get: {
         parameters: {
             query?: {
-                /** @description Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists. */
+                /** @description Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists. */
                 Deleted?: components["schemas"]["DeletedItems"];
             };
             header?: never;
@@ -2839,7 +2867,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -2905,7 +2933,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path: {
@@ -2922,7 +2950,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -3789,51 +3817,53 @@ export interface operations {
     Users_List: {
         parameters: {
             query?: {
-                /** @description The requested count of items to be returned that is not guaranteed to be honored if it is too large */
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
                 Count?: number;
-                /** @description The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored */
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
                 IncludeTotalCount?: boolean;
-                /** @description The requested start index applied after items are queried and ordered that can be used for pagination */
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
                 StartIndex?: number;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly */
+                /** @description `true`: only users who are active. `false`: only users who are disabled. */
                 IsActive?: boolean;
-                /** @description If non-null only the users who have the role with this name, ignoring case. Needs the permission users.read-access */
+                /** @description Only users who have the role with this name. Capitals don't make a difference. A role that doesn't exist is not an error. This filter also needs the permission `users.read-access`. */
                 Role?: string;
-                /** @description Only users who have the role with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that isn't one of a role isn't an error. Needs the permission users.read-access */
+                /** @description Only users who have the role with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. A role that doesn't exist is not an error. This filter also needs the permission `users.read-access`. */
                 RoleId?: string[];
-                /** @description If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case */
+                /** @description Only the user with exactly this username. Capitals don't make a difference. */
                 Username?: string;
-                /** @description If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case */
+                /** @description Only users with this text in their username, at most 100 characters. Capitals don't make a difference. */
                 UsernameContains?: string;
-                /** @description Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403. */
+                /** @description Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403. */
                 Deleted?: components["schemas"]["DeletedItems"];
-                /** @description Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 DeletedById?: string[];
-                /** @description Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 DeletedByTypeKey?: string[];
-                /** @description Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMax?: string;
-                /** @description Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 DeletedOnMin?: string;
-                /** @description Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 ModifiedById?: string[];
-                /** @description Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 ModifiedByTypeKey?: string[];
-                /** @description Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 ModifiedOnMax?: string;
-                /** @description Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name. */
+                /** @description Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed. */
                 ModifiedOnMin?: string;
-                /** @description Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned. */
+                /** @description Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
                 CreatedById?: string[];
-                /** @description Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error. */
+                /** @description Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
                 CreatedByTypeKey?: string[];
-                /** @description Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMax?: string;
-                /** @description Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). */
+                /** @description Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
                 CreatedOnMin?: string;
-                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list. */
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
                 Id?: string[];
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
                 OrderBy?: components["schemas"]["UsersOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
                 Asc?: boolean[];
             };
             header?: never;
@@ -3899,7 +3929,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Use "return=representation" to include the created item in the response body */
+                /** @description Send `return=representation` to get the created item in the answer. */
                 Prefer?: string;
             };
             path?: never;
@@ -3911,14 +3941,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created (the body is empty unless requested with "Prefer: return=representation") */
+            /** @description The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`. */
             201: {
                 headers: {
-                    /** @description The path of the created item, relative to the request uri */
+                    /** @description The path of the created item, without the name of the server. */
                     Location: string;
-                    /** @description The id of the created item */
+                    /** @description The id of the created item. */
                     "Entity-Id": string;
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -4003,7 +4033,7 @@ export interface operations {
     Users_Get: {
         parameters: {
             query?: {
-                /** @description Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists. */
+                /** @description Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists. */
                 Deleted?: components["schemas"]["DeletedItems"];
             };
             header?: never;
@@ -4017,7 +4047,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
@@ -4083,7 +4113,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description The ETag of the item the changes are based on */
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
                 "If-Match": string;
             };
             path: {
@@ -4100,7 +4130,7 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
-                    /** @description Identifies the current version of the item, for the If-Match header of requests that change it */
+                    /** @description The version of the item. Send it back in the header `If-Match` of an operation that needs it. */
                     ETag: string;
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;

@@ -17,7 +17,7 @@ internal sealed class OpenApiSystemMode : IOpenApiOperationTransformer
         // stated once, and every response refers to it
         context.Document!.AddComponent<IOpenApiHeader>(Headers.Keys.SystemMode, new OpenApiHeader
         {
-            Description = "The mode of the system after this request",
+            Description = "The mode of the system after this request.",
             Required = true,
             Schema = new OpenApiSchemaReference(nameof(SystemMode), context.Document),
         });

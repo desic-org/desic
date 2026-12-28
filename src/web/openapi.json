@@ -17,7 +17,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -29,7 +29,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -38,7 +38,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -142,7 +142,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -154,7 +154,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -163,7 +163,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -175,7 +175,7 @@
           {
             "name": "Key",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "Only the entity type with exactly this key, e.g. `user`. Capitals make a difference.",
             "schema": {
               "type": "string"
             }
@@ -183,7 +183,7 @@
           {
             "name": "Name",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "Only the entity type with exactly this name, e.g. `User`. Capitals make a difference.",
             "schema": {
               "type": "string"
             }
@@ -191,6 +191,7 @@
           {
             "name": "OrderBy",
             "in": "query",
+            "description": "What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once.",
             "schema": {
               "type": "array",
               "items": {
@@ -201,6 +202,7 @@
           {
             "name": "Asc",
             "in": "query",
+            "description": "The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values.",
             "schema": {
               "type": "array",
               "items": {
@@ -303,7 +305,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -315,7 +317,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -324,7 +326,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -428,7 +430,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -440,7 +442,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -449,7 +451,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -461,7 +463,7 @@
           {
             "name": "Alpha2",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
+            "description": "Only the country with this code of two letters (ISO 3166-1 alpha-2), e.g. `nl`. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -469,7 +471,7 @@
           {
             "name": "Alpha3",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
+            "description": "Only the country with this code of three letters (ISO 3166-1 alpha-3), e.g. `nld`. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -477,7 +479,7 @@
           {
             "name": "IsoId",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "Only the country with this numeric code (ISO 3166-1 numeric), e.g. `528`.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -486,7 +488,7 @@
           {
             "name": "Name",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "Only the country with exactly this name. Capitals make a difference: `albania` doesn't find Albania.",
             "schema": {
               "type": "string"
             }
@@ -494,7 +496,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
+            "description": "Only countries with this text in their name, at most 100 characters. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -502,7 +504,7 @@
           {
             "name": "ModifiedById",
             "in": "query",
-            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -514,7 +516,7 @@
           {
             "name": "ModifiedByTypeKey",
             "in": "query",
-            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -525,7 +527,7 @@
           {
             "name": "ModifiedOnMax",
             "in": "query",
-            "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -534,7 +536,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
+            "description": "Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -543,7 +545,7 @@
           {
             "name": "CreatedById",
             "in": "query",
-            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -555,7 +557,7 @@
           {
             "name": "CreatedByTypeKey",
             "in": "query",
-            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -566,7 +568,7 @@
           {
             "name": "CreatedOnMax",
             "in": "query",
-            "description": "Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -575,7 +577,7 @@
           {
             "name": "CreatedOnMin",
             "in": "query",
-            "description": "Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -584,7 +586,7 @@
           {
             "name": "Id",
             "in": "query",
-            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for.",
             "schema": {
               "type": "array",
               "items": {
@@ -596,6 +598,7 @@
           {
             "name": "OrderBy",
             "in": "query",
+            "description": "What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once.",
             "schema": {
               "type": "array",
               "items": {
@@ -606,6 +609,7 @@
           {
             "name": "Asc",
             "in": "query",
+            "description": "The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values.",
             "schema": {
               "type": "array",
               "items": {
@@ -807,7 +811,7 @@
             "description": "Created",
             "headers": {
               "Location": {
-                "description": "The path of the created item, relative to the request uri",
+                "description": "The path of the created item, without the name of the server.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -815,7 +819,7 @@
                 }
               },
               "Entity-Id": {
-                "description": "The id of the created item",
+                "description": "The id of the created item.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -1048,7 +1052,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -1142,7 +1146,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1164,7 +1168,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -1335,7 +1339,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1357,7 +1361,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -1897,7 +1901,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -1909,7 +1913,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -1918,7 +1922,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -1930,7 +1934,7 @@
           {
             "name": "HasUser",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for people who do (true) or do not (false) have a user",
+            "description": "`true`: only people who have a user. `false`: only people who don't have a user.",
             "schema": {
               "type": "boolean"
             }
@@ -1938,7 +1942,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for people whose display name, given name or family name contains the supplied value as a substring (not necessarily properly), ignoring case",
+            "description": "Only people with this text in their display name, given name or family name, at most 200 characters. Capitals don't make a difference. The complete text has to be in one of these names.",
             "schema": {
               "type": "string"
             }
@@ -1946,7 +1950,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "description": "Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -1955,7 +1959,7 @@
           {
             "name": "DeletedById",
             "in": "query",
-            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -1967,7 +1971,7 @@
           {
             "name": "DeletedByTypeKey",
             "in": "query",
-            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -1978,7 +1982,7 @@
           {
             "name": "DeletedOnMax",
             "in": "query",
-            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -1987,7 +1991,7 @@
           {
             "name": "DeletedOnMin",
             "in": "query",
-            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -1996,7 +2000,7 @@
           {
             "name": "ModifiedById",
             "in": "query",
-            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -2008,7 +2012,7 @@
           {
             "name": "ModifiedByTypeKey",
             "in": "query",
-            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -2019,7 +2023,7 @@
           {
             "name": "ModifiedOnMax",
             "in": "query",
-            "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2028,7 +2032,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
+            "description": "Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2037,7 +2041,7 @@
           {
             "name": "CreatedById",
             "in": "query",
-            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -2049,7 +2053,7 @@
           {
             "name": "CreatedByTypeKey",
             "in": "query",
-            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -2060,7 +2064,7 @@
           {
             "name": "CreatedOnMax",
             "in": "query",
-            "description": "Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2069,7 +2073,7 @@
           {
             "name": "CreatedOnMin",
             "in": "query",
-            "description": "Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -2078,7 +2082,7 @@
           {
             "name": "Id",
             "in": "query",
-            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for.",
             "schema": {
               "type": "array",
               "items": {
@@ -2090,6 +2094,7 @@
           {
             "name": "OrderBy",
             "in": "query",
+            "description": "What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once.",
             "schema": {
               "type": "array",
               "items": {
@@ -2100,6 +2105,7 @@
           {
             "name": "Asc",
             "in": "query",
+            "description": "The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values.",
             "schema": {
               "type": "array",
               "items": {
@@ -2200,7 +2206,7 @@
           {
             "name": "Prefer",
             "in": "header",
-            "description": "Use \"return=representation\" to include the created item in the response body",
+            "description": "Send `return=representation` to get the created item in the answer.",
             "schema": {
               "type": "string"
             }
@@ -2218,10 +2224,10 @@
         },
         "responses": {
           "201": {
-            "description": "Created (the body is empty unless requested with \"Prefer: return=representation\")",
+            "description": "The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`.",
             "headers": {
               "Location": {
-                "description": "The path of the created item, relative to the request uri",
+                "description": "The path of the created item, without the name of the server.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -2229,7 +2235,7 @@
                 }
               },
               "Entity-Id": {
-                "description": "The id of the created item",
+                "description": "The id of the created item.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -2237,7 +2243,7 @@
                 }
               },
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -2372,7 +2378,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "description": "Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -2384,7 +2390,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -2502,7 +2508,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2524,7 +2530,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -2826,7 +2832,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -2848,7 +2854,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -3094,7 +3100,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -3106,7 +3112,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -3115,7 +3121,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -3127,7 +3133,7 @@
           {
             "name": "Name",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
+            "description": "Only roles with exactly this name. Capitals don't make a difference. With deleted roles there can be more than one.",
             "schema": {
               "type": "string"
             }
@@ -3135,7 +3141,7 @@
           {
             "name": "NameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
+            "description": "Only roles with this text in their name, at most 100 characters. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -3143,7 +3149,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "description": "Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -3152,7 +3158,7 @@
           {
             "name": "DeletedById",
             "in": "query",
-            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -3164,7 +3170,7 @@
           {
             "name": "DeletedByTypeKey",
             "in": "query",
-            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -3175,7 +3181,7 @@
           {
             "name": "DeletedOnMax",
             "in": "query",
-            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3184,7 +3190,7 @@
           {
             "name": "DeletedOnMin",
             "in": "query",
-            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3193,7 +3199,7 @@
           {
             "name": "ModifiedById",
             "in": "query",
-            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -3205,7 +3211,7 @@
           {
             "name": "ModifiedByTypeKey",
             "in": "query",
-            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -3216,7 +3222,7 @@
           {
             "name": "ModifiedOnMax",
             "in": "query",
-            "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3225,7 +3231,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
+            "description": "Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3234,7 +3240,7 @@
           {
             "name": "CreatedById",
             "in": "query",
-            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -3246,7 +3252,7 @@
           {
             "name": "CreatedByTypeKey",
             "in": "query",
-            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -3257,7 +3263,7 @@
           {
             "name": "CreatedOnMax",
             "in": "query",
-            "description": "Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3266,7 +3272,7 @@
           {
             "name": "CreatedOnMin",
             "in": "query",
-            "description": "Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -3275,7 +3281,7 @@
           {
             "name": "Id",
             "in": "query",
-            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for.",
             "schema": {
               "type": "array",
               "items": {
@@ -3287,6 +3293,7 @@
           {
             "name": "OrderBy",
             "in": "query",
+            "description": "What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once.",
             "schema": {
               "type": "array",
               "items": {
@@ -3297,6 +3304,7 @@
           {
             "name": "Asc",
             "in": "query",
+            "description": "The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values.",
             "schema": {
               "type": "array",
               "items": {
@@ -3397,7 +3405,7 @@
           {
             "name": "Prefer",
             "in": "header",
-            "description": "Use \"return=representation\" to include the created item in the response body",
+            "description": "Send `return=representation` to get the created item in the answer.",
             "schema": {
               "type": "string"
             }
@@ -3415,10 +3423,10 @@
         },
         "responses": {
           "201": {
-            "description": "Created (the body is empty unless requested with \"Prefer: return=representation\")",
+            "description": "The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`.",
             "headers": {
               "Location": {
-                "description": "The path of the created item, relative to the request uri",
+                "description": "The path of the created item, without the name of the server.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -3426,7 +3434,7 @@
                 }
               },
               "Entity-Id": {
-                "description": "The id of the created item",
+                "description": "The id of the created item.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -3434,7 +3442,7 @@
                 }
               },
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -3584,7 +3592,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "description": "Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -3596,7 +3604,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -3714,7 +3722,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -3736,7 +3744,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -5091,7 +5099,7 @@
           {
             "name": "Count",
             "in": "query",
-            "description": "The requested count of items to be returned that is not guaranteed to be honored if it is too large",
+            "description": "How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -5103,7 +5111,7 @@
           {
             "name": "IncludeTotalCount",
             "in": "query",
-            "description": "The requested inclusion or omission of the total count of items matching the query after applying any filters but before pagination that is not guaranteed to be honored",
+            "description": "Whether you also want `totalCount`: how many items match the filters, on all pages together.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -5112,7 +5120,7 @@
           {
             "name": "StartIndex",
             "in": "query",
-            "description": "The requested start index applied after items are queried and ordered that can be used for pagination",
+            "description": "How many items to skip. For the next page, increase this by the number of items that you got.",
             "schema": {
               "maximum": 2147483647,
               "minimum": 0,
@@ -5124,7 +5132,7 @@
           {
             "name": "IsActive",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value exactly",
+            "description": "`true`: only users who are active. `false`: only users who are disabled.",
             "schema": {
               "type": "boolean"
             }
@@ -5132,7 +5140,7 @@
           {
             "name": "Role",
             "in": "query",
-            "description": "If non-null only the users who have the role with this name, ignoring case. Needs the permission users.read-access",
+            "description": "Only users who have the role with this name. Capitals don't make a difference. A role that doesn't exist is not an error. This filter also needs the permission `users.read-access`.",
             "schema": {
               "type": "string"
             }
@@ -5140,7 +5148,7 @@
           {
             "name": "RoleId",
             "in": "query",
-            "description": "Only users who have the role with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that isn't one of a role isn't an error. Needs the permission users.read-access",
+            "description": "Only users who have the role with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. A role that doesn't exist is not an error. This filter also needs the permission `users.read-access`.",
             "schema": {
               "type": "array",
               "items": {
@@ -5152,7 +5160,7 @@
           {
             "name": "Username",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value matches the supplied value, ignoring case",
+            "description": "Only the user with exactly this username. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -5160,7 +5168,7 @@
           {
             "name": "UsernameContains",
             "in": "query",
-            "description": "If non-null a filter will be applied to the query for items with this property whose value contains the supplied value as a substring (not necessarily properly), ignoring case",
+            "description": "Only users with this text in their username, at most 100 characters. Capitals don't make a difference.",
             "schema": {
               "type": "string"
             }
@@ -5168,7 +5176,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether deleted items are returned: Exclude (the default, also when this isn't sent), Include (next to the others, recognizable by their deleted object) or Only. Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403.",
+            "description": "Whether you also get deleted items. `Exclude` is the default and leaves them out. `Include` returns them next to the others, and only they have `deleted`. `Only` returns nothing else. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -5177,7 +5185,7 @@
           {
             "name": "DeletedById",
             "in": "query",
-            "description": "Only items deleted by the user, process, etc. with this id (deleted.by.id). Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were deleted by the user, or the part of the system, with this id. It is the `deleted.by.id` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -5189,7 +5197,7 @@
           {
             "name": "DeletedByTypeKey",
             "in": "query",
-            "description": "Only items deleted by something of the entity type with this key (deleted.by.type.key), e.g. user. Only possible with Deleted=Include or Deleted=Only. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were deleted by something of this entity type, e.g. `user`. It is the `deleted.by.type.key` of an item. Only possible with `Deleted=Include` or `Deleted=Only`. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -5200,7 +5208,7 @@
           {
             "name": "DeletedOnMax",
             "in": "query",
-            "description": "Only items deleted on or before this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or earlier. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5209,7 +5217,7 @@
           {
             "name": "DeletedOnMin",
             "in": "query",
-            "description": "Only items deleted on or after this moment. Only possible with Deleted=Include or Deleted=Only. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were deleted at this moment or later. Only possible with `Deleted=Include` or `Deleted=Only`. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5218,7 +5226,7 @@
           {
             "name": "ModifiedById",
             "in": "query",
-            "description": "Only items last modified by the user, process, etc. with this id (modified.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -5230,7 +5238,7 @@
           {
             "name": "ModifiedByTypeKey",
             "in": "query",
-            "description": "Only items last modified by something of the entity type with this key (modified.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -5241,7 +5249,7 @@
           {
             "name": "ModifiedOnMax",
             "in": "query",
-            "description": "Only items last modified on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5250,7 +5258,7 @@
           {
             "name": "ModifiedOnMin",
             "in": "query",
-            "description": "Only items last modified on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B). To get what changed since the last time, from a list that can be ordered by ModifiedOn: order by it with the newest first and get all pages. Only then, let the next ModifiedOnMin be a few minutes before the newest modified.on that was received. Expect some items twice. If the list has the option Deleted, use Deleted=Include (needs a permission) to also get what was deleted. Otherwise deleted items are not in the list, and when one is deleted between two pages, another one can be missed. The same happens with a filter whose outcome can change, e.g. a name.",
+            "description": "Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5259,7 +5267,7 @@
           {
             "name": "CreatedById",
             "in": "query",
-            "description": "Only items created by the user, process, etc. with this id (created.by.id). Repeat the parameter for more than one value (at most 50): items that match any of them are returned.",
+            "description": "Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.",
             "schema": {
               "type": "array",
               "items": {
@@ -5271,7 +5279,7 @@
           {
             "name": "CreatedByTypeKey",
             "in": "query",
-            "description": "Only items created by something of the entity type with this key (created.by.type.key), e.g. user. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An unknown key is an error.",
+            "description": "Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys.",
             "schema": {
               "type": "array",
               "items": {
@@ -5282,7 +5290,7 @@
           {
             "name": "CreatedOnMax",
             "in": "query",
-            "description": "Only items created on or before this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5291,7 +5299,7 @@
           {
             "name": "CreatedOnMin",
             "in": "query",
-            "description": "Only items created on or after this moment. A date and time with its offset, e.g. 2026-12-09T15:05:00Z or 2026-12-09T15:05:00-05:00 (write the + of a positive offset as %2B).",
+            "description": "Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -5300,7 +5308,7 @@
           {
             "name": "Id",
             "in": "query",
-            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50): items that match any of them are returned. An id that doesn't exist isn't an error, so compare the result. Without any id nothing is filtered, so don't send a request for an empty list.",
+            "description": "Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for.",
             "schema": {
               "type": "array",
               "items": {
@@ -5312,6 +5320,7 @@
           {
             "name": "OrderBy",
             "in": "query",
+            "description": "What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once.",
             "schema": {
               "type": "array",
               "items": {
@@ -5322,6 +5331,7 @@
           {
             "name": "Asc",
             "in": "query",
+            "description": "The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values.",
             "schema": {
               "type": "array",
               "items": {
@@ -5422,7 +5432,7 @@
           {
             "name": "Prefer",
             "in": "header",
-            "description": "Use \"return=representation\" to include the created item in the response body",
+            "description": "Send `return=representation` to get the created item in the answer.",
             "schema": {
               "type": "string"
             }
@@ -5440,10 +5450,10 @@
         },
         "responses": {
           "201": {
-            "description": "Created (the body is empty unless requested with \"Prefer: return=representation\")",
+            "description": "The item is created. The answer only has a body if you ask for it with `Prefer: return=representation`.",
             "headers": {
               "Location": {
-                "description": "The path of the created item, relative to the request uri",
+                "description": "The path of the created item, without the name of the server.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -5451,7 +5461,7 @@
                 }
               },
               "Entity-Id": {
-                "description": "The id of the created item",
+                "description": "The id of the created item.",
                 "required": true,
                 "schema": {
                   "type": "string",
@@ -5459,7 +5469,7 @@
                 }
               },
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -5609,7 +5619,7 @@
           {
             "name": "Deleted",
             "in": "query",
-            "description": "Whether the item is also returned when it is deleted: Exclude (the default, also when this isn't sent: a deleted item is a 404), Include, or Only (an item that isn't deleted is a 404). Include and Only need the permission to read deleted items, e.g. users.read-deleted, otherwise the answer is a 403, whether or not the item exists.",
+            "description": "Whether you also get the item when it is deleted. With `Exclude`, the default, a deleted item is a 404. With `Include` you get the item, deleted or not. With `Only`, an item that is not deleted is a 404. `Include` and `Only` need an extra permission, e.g. `users.read-deleted` for users. Without it, the answer is a 403, whether or not the item exists.",
             "schema": {
               "default": "Exclude",
               "$ref": "#/components/schemas/DeletedItems"
@@ -5621,7 +5631,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -5739,7 +5749,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "The ETag of the item the changes are based on",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5761,7 +5771,7 @@
             "description": "OK",
             "headers": {
               "ETag": {
-                "description": "Identifies the current version of the item, for the If-Match header of requests that change it",
+                "description": "The version of the item. Send it back in the header `If-Match` of an operation that needs it.",
                 "required": true,
                 "schema": {
                   "type": "string"
@@ -6452,14 +6462,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -6590,9 +6603,11 @@
             "type": "string"
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -6610,7 +6625,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6618,7 +6633,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6626,7 +6641,7 @@
             "items": {
               "$ref": "#/components/schemas/CldrLocaleView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6639,7 +6654,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6647,7 +6662,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6655,7 +6670,7 @@
             "items": {
               "$ref": "#/components/schemas/EntityType"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6668,7 +6683,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6676,7 +6691,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6684,7 +6699,7 @@
             "items": {
               "$ref": "#/components/schemas/IanaTimeZoneView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6697,7 +6712,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6705,7 +6720,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6713,7 +6728,7 @@
             "items": {
               "$ref": "#/components/schemas/Iso3166CountryView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6726,7 +6741,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6734,7 +6749,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6742,7 +6757,7 @@
             "items": {
               "$ref": "#/components/schemas/PersonView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6755,7 +6770,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6763,7 +6778,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6771,7 +6786,7 @@
             "items": {
               "$ref": "#/components/schemas/Permission"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6784,7 +6799,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6792,7 +6807,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6800,7 +6815,7 @@
             "items": {
               "$ref": "#/components/schemas/RoleView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6813,7 +6828,7 @@
         "properties": {
           "startIndex": {
             "type": "integer",
-            "description": "The start index (aka offset) of the potentially filtered items that is applicable to pagination",
+            "description": "How many items were skipped, as in the request.",
             "format": "int32"
           },
           "totalCount": {
@@ -6821,7 +6836,7 @@
               "null",
               "integer"
             ],
-            "description": "If total count inclusion is requested and allowed, the total count of matching items that in many cases will be larger than the count of paginated items returned",
+            "description": "How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.",
             "format": "int32"
           },
           "items": {
@@ -6829,7 +6844,7 @@
             "items": {
               "$ref": "#/components/schemas/UserView"
             },
-            "description": "The paginated items"
+            "description": "The items of this page."
           }
         }
       },
@@ -6956,14 +6971,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7011,14 +7029,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7092,7 +7113,7 @@
           },
           "traceId": {
             "type": "string",
-            "description": "Identifies the request in the logs and traces"
+            "description": "Identifies this request. Mention it when you report a problem."
           }
         }
       },
@@ -7137,12 +7158,14 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name at that moment, e.g. the username of a user, which can be another one now."
           },
           "type": {
             "$ref": "#/components/schemas/RequiredByType"
           }
-        }
+        },
+        "description": "Who did it: a user, or a part of the system, such as a process."
       },
       "RequiredByType": {
         "required": [
@@ -7152,12 +7175,14 @@
         "type": "object",
         "properties": {
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "The key of the entity type, e.g. `user`."
           },
           "name": {
             "type": "string"
           }
-        }
+        },
+        "description": "What kind of item did it."
       },
       "RequiredOnByType": {
         "required": [
@@ -7171,7 +7196,7 @@
           },
           "on": {
             "type": "string",
-            "description": "In UTC, e.g. 2026-12-09T15:05:00Z",
+            "description": "In UTC, e.g. `2026-12-09T15:05:00Z`.",
             "format": "date-time"
           }
         }
@@ -7205,14 +7230,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7250,14 +7278,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7543,14 +7574,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7728,14 +7762,17 @@
                 "type": "null"
               },
               {
+                "description": "When and by whom the item was deleted. Only there if it is deleted.",
                 "$ref": "#/components/schemas/RequiredOnByType"
               }
             ]
           },
           "modified": {
+            "description": "When and by whom the item was last changed. Creating and deleting it also count as a change.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "created": {
+            "description": "When and by whom the item was created.",
             "$ref": "#/components/schemas/RequiredOnByType"
           },
           "id": {
@@ -7790,7 +7827,7 @@
           },
           "traceId": {
             "type": "string",
-            "description": "Identifies the request in the logs and traces"
+            "description": "Identifies this request. Mention it when you report a problem."
           }
         }
       },
@@ -7803,7 +7840,7 @@
     },
     "headers": {
       "System-Mode": {
-        "description": "The mode of the system after this request",
+        "description": "The mode of the system after this request.",
         "required": true,
         "schema": {
           "$ref": "#/components/schemas/SystemMode"

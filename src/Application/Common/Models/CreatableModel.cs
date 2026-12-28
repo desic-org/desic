@@ -9,5 +9,6 @@ public abstract class CreatableModel : BaseModel, Interfaces.ICreatable
     {
         this.MapCreated(from);
     }
+    /// <summary>When and by whom the item was created.</summary>
     public RequiredOnByType Created { get; set; } = new();
 }

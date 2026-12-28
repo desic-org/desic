@@ -76,7 +76,7 @@ internal sealed class OpenApiProblemResponses : IOpenApiOperationTransformer, IO
         {
             schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
             if (schema.Properties.TryGetValue("type", out var type)) type.Description = "Which error this is. For a 403 and a 503 this can be one of the values under Errors.";
-            schema.Properties[GlobalExceptionHandler.ExtensionTraceIdKey] = new OpenApiSchema { Type = JsonSchemaType.String, Description = "Identifies the request in the logs and traces" };
+            schema.Properties[GlobalExceptionHandler.ExtensionTraceIdKey] = new OpenApiSchema { Type = JsonSchemaType.String, Description = "Identifies this request. Mention it when you report a problem." };
         }
         return Task.CompletedTask;
     }

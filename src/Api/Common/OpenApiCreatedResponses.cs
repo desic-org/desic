@@ -14,13 +14,13 @@ internal sealed class OpenApiCreatedResponses : IOpenApiOperationTransformer
         response.Headers ??= new Dictionary<string, IOpenApiHeader>();
         response.Headers["Location"] = new OpenApiHeader
         {
-            Description = "The path of the created item, relative to the request uri",
+            Description = "The path of the created item, without the name of the server.",
             Required = true,
             Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uri-reference" },
         };
         response.Headers[Headers.Keys.EntityId] = new OpenApiHeader
         {
-            Description = "The id of the created item",
+            Description = "The id of the created item.",
             Required = true,
             Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" },
         };
@@ -28,8 +28,8 @@ internal sealed class OpenApiCreatedResponses : IOpenApiOperationTransformer
         var preferParameter = operation.Parameters?.OfType<OpenApiParameter>().SingleOrDefault(x => x.In == ParameterLocation.Header && x.Name == Headers.Keys.Prefer);
         if (preferParameter != null)
         {
-            preferParameter.Description = $"Use \"{Headers.Values.PreferRepresentation}\" to include the created item in the response body";
-            response.Description = $"Created (the body is empty unless requested with \"{Headers.Keys.Prefer}: {Headers.Values.PreferRepresentation}\")";
+            preferParameter.Description = $"Send `{Headers.Values.PreferRepresentation}` to get the created item in the answer.";
+            response.Description = $"The item is created. The answer only has a body if you ask for it with `{Headers.Keys.Prefer}: {Headers.Values.PreferRepresentation}`.";
         }
         return Task.CompletedTask;
     }
