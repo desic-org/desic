@@ -114,4 +114,4 @@ All checkouts share these:
 - LocalDB itself. [clean-localdb.cmd](tools/localdb/clean-localdb.cmd) drops all of its databases, also those of tests that are running in another checkout.
 
 ## Adding A New Entity
-See the dedicated guide [here](new-entity.md).
+See the dedicated guide [here](docs/new-entity.md).

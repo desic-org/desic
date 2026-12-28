@@ -34,7 +34,7 @@ The OpenAPI document describes the API for developers of other systems, who don'
 - The download `openapi` of the workflow, for people who don't use the repository. The workflow only stores it when it ran the tests.
 - `/openapi/v1.json` of the API itself, and Swagger UI at `/swagger`, only in development.
 
-Everyone who gets the document can read all permissions and rules in it. So for an API that isn't public, decide who can get it. The rules for its texts are in [new-entity.md](../../new-entity.md#openapi-texts).
+Everyone who gets the document can read all permissions and rules in it. So for an API that isn't public, decide who can get it. The rules for its texts are in [new-entity.md](../../docs/new-entity.md#openapi-texts).
 
 ## Time Zones and Locales
 
@@ -106,7 +106,7 @@ The preferences of a user (see [Own Details](../../docs/users-and-permissions.md
 
 A deleted user, role or person (see [Deleted Items](../../docs/users-and-permissions.md#deleted-items)) also has an `ETag`, but it can't be used: every change of a deleted item is a 404.
 
-See the [new entity guide](../../new-entity.md#updates) for adding this to other entities.
+See the [new entity guide](../../docs/new-entity.md#updates) for adding this to other entities.
 
 ## Rate Limiting
 
