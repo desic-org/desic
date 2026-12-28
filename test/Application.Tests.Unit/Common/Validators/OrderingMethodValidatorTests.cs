@@ -76,7 +76,7 @@ public class OrderingMethodValidatorTests
         var result = validator.TestValidate(model, o => o.IncludeProperties(m => m.OrderBy));
 
         // assert
-        result.ShouldHaveValidationErrorFor(m => m.OrderBy);
+        result.ShouldHaveValidationErrorFor(m => m.OrderBy).WithErrorMessage("OrderBy can have at most 3 values").Only();
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class OrderingMethodValidatorTests
         var result = validator.TestValidate(model, o => o.IncludeProperties(m => m.OrderBy));
 
         // assert
-        result.ShouldHaveValidationErrorFor(m => m.OrderBy);
+        result.ShouldHaveValidationErrorFor(m => m.OrderBy).WithErrorMessage("Each OrderBy value can be used only once").Only();
     }
 
     private enum TestOrderingProperty

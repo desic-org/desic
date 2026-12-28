@@ -65,6 +65,20 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
         }
     }
 
+    [Theory]
+    [InlineData("OrderBy=Name&OrderBy=Id&OrderBy=CreatedOn&OrderBy=ModifiedOn", "OrderBy", "OrderBy can have at most 3 values")]
+    [InlineData("OrderBy=Name&OrderBy=Name", "OrderBy", "Each OrderBy value can be used only once")]
+    [InlineData("OrderBy=Name&Asc=true&Asc=false", null, "There are more Asc values than OrderBy values")] // not a rule of a validator, so there are no errors
+    public async Task List_InvalidOrder_Status400WithReason(string query, string? key, string expected)
+    {
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"/v1/roles?{query}"), output: Output);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = JsonNode.Parse(response.Content!)!;
+        if (key == null) problem["detail"]!.GetValue<string>().Should().Be(expected);
+        else problem["errors"]![key]!.AsArray().Select(x => x!.GetValue<string>()).Should().Equal(expected);
+    }
+
     private static DateTime? ToDate(JsonNode? value) => value == null ? null : DateTime.Parse(value.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 
     // a deleted role and a newer one that isn't deleted, so that the order by DeletedOn differs from the one by CreatedOn and ModifiedOn (the seeded data already has such users and people)

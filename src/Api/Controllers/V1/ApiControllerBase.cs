@@ -83,7 +83,7 @@ public class ApiControllerBase : ControllerBase
         problemResult = null;
         if (!orderingMethodFromQuery.TryConvertToOrderingMethod(out var result))
         {
-            const string message = $"{nameof(OrderingMethodFromQuery<>)} is invalid";
+            const string message = $"There are more {nameof(OrderingMethodFromQuery<>.Asc)} values than {nameof(OrderingMethodFromQuery<>.OrderBy)} values";
             logger?.LogInformation(logEventId, message);
             problemResult = Problem(statusCode: 400, detail: message);
             return null;

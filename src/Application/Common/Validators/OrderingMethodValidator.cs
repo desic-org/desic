@@ -10,7 +10,7 @@ public class OrderingMethodValidator : AbstractValidator<IOrderingMethod>
     {
         RuleFor(o => o.OrderBy)
             .NotEmpty()
-            .Must(x => x.Count <= OrderingMethods.MaximumOrderByCount)
-            .Must(x => !x.GroupBy(x => x.Property).Any(x => x.Count() > 1)).WithMessage($"All {nameof(IOrderingMethod.OrderBy)}.{nameof(IOrderBy.Property)} values must be unique");
+            .Must(x => x.Count <= OrderingMethods.MaximumOrderByCount).WithMessage($"{nameof(IOrderingMethod.OrderBy)} can have at most {OrderingMethods.MaximumOrderByCount} values")
+            .Must(x => !x.GroupBy(x => x.Property).Any(x => x.Count() > 1)).WithMessage($"Each {nameof(IOrderingMethod.OrderBy)} value can be used only once");
     }
 }
