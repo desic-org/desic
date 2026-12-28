@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Application.Authorization;
 using Desic.Application.Roles;
+using Desic.Application.Roles.ChangePermissions;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.List;
 using Desic.Application.Roles.Update;
@@ -18,6 +19,7 @@ using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Text.Json;
 
 namespace Desic.Api.Tests.Functional.Controllers.V1;
 
@@ -264,11 +266,110 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         (await GetRole(roleUri)).Permissions.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ChangePermissions_AddedAndRemoved_Status204UntilETagIsOutdated()
+    {
+        // arrange
+        var (roleUri, etag) = await Create("change-permissions", Permissions.Countries.Read);
+
+        // act
+        var changed = await ChangePermissions(roleUri, new ChangeRolePermissions { AddPermissions = [Permissions.Labels.Read, Permissions.People.Read], RemovePermissions = [Permissions.Countries.Read] }, etag);
+        var outdated = await ChangePermissions(roleUri, new ChangeRolePermissions { AddPermissions = [Permissions.Users.Read] }, etag);
+
+        // assert
+        changed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        outdated.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        (await GetRole(roleUri)).Permissions.Should().Equal(Permissions.Labels.Read, Permissions.People.Read);
+        (await GetETag(roleUri)).Should().NotBe(etag);
+    }
+
+    // the attributes let this caller through and the ETag is the current one, so only the rule about what someone can give out is left
+    [Fact]
+    public async Task ChangePermissionsAndCreate_CallerDoesNotHaveOneOfThem_Status403WithMissingOneAndNothingSaved()
+    {
+        // arrange
+        const string subject = "role-changer";
+        var user = await Register(subject);
+        await Save(dbContext => dbContext.UserPermissions.AddRange(new[] { Permissions.Countries.Read, Permissions.Roles.Manage, Permissions.Roles.Read }.Select(x => new UserPermission { Id = dbContext.CreateSequentialGuid(), Permission = x, UserId = user.Id })));
+        var (roleUri, etag) = await Create("changed-by-manager", Permissions.Labels.Read);
+        string[] permissions = [Permissions.Countries.Read, Permissions.Users.ManageAccess];
+
+        // act
+        var changed = await ChangePermissions(roleUri, new ChangeRolePermissions { AddPermissions = permissions, RemovePermissions = [Permissions.Labels.Read] }, etag, subject);
+        var created = await SendCreate<ProblemDetails>("created-by-manager", permissions, subject);
+
+        // assert
+        foreach (var response in new[] { changed, (created.StatusCode, created.Content) })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            response.Content!.Type.Should().Be(ProblemTypes.PermissionRequired);
+            response.Content.Detail.Should().EndWith($"missing: {Permissions.Users.ManageAccess}");
+        }
+        (await GetRole(roleUri)).Permissions.Should().Equal(Permissions.Labels.Read);
+        (await SendCreate<RoleModel>("created-by-manager", [Permissions.Countries.Read], subject)).Content!.Permissions.Should().Equal(Permissions.Countries.Read); // so the name was still free
+        (await ChangePermissions(roleUri, new ChangeRolePermissions { AddPermissions = [Permissions.Countries.Read], RemovePermissions = [Permissions.Labels.Read] }, etag, subject)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task ChangePermissions_Administrator_Status409WithProblemType()
+    {
+        var roleUri = $"{RequestUri}/{SystemRoles.Administrator.Id}";
+        var response = await ChangePermissions(roleUri, new ChangeRolePermissions { RemovePermissions = [Permissions.Users.Read] }, await GetETag(roleUri));
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        response.Content!.Type.Should().Be(ProblemTypes.SystemRole);
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired)]
+    [InlineData("*", HttpStatusCode.BadRequest)]
+    [InlineData("\"a0000000-0000-0000-0000-000000000001\"", HttpStatusCode.PreconditionFailed)]
+    public async Task ChangePermissions_OtherIfMatch_ExpectedStatus(string? ifMatch, HttpStatusCode expectedStatusCode)
+        => (await ChangePermissions(await AddRole($"if-match-{(int)expectedStatusCode}"), new ChangeRolePermissions(), ifMatch)).StatusCode.Should().Be(expectedStatusCode);
+
+    [Theory]
+    [InlineData("""{ "addPermissions": ["users.read", "unknown"] }""", "AddPermissions[1]")]
+    [InlineData("""{ "removePermissions": null }""", "RemovePermissions")]
+    [InlineData("""{ "addPermissions": ["users.read"], "removePermissions": ["users.read"] }""", "RemovePermissions")]
+    public async Task ChangePermissions_InvalidBody_Status400KeyedByPlace(string body, string key)
+    {
+        var (roleUri, etag) = await Create($"invalid-{Guid.CreateVersion7()}");
+        var request = new FluentHttpRequest(HttpMethod.Post, $"{roleUri}/permissions/changes").SetJsonContent(JsonDocument.Parse(body).RootElement).AddHeader(Headers.Keys.IfMatch, etag);
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: request, output: Output);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Should().ContainKey(key);
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "invalid-permissions", "permissions": ["unknown"] }""", "Permissions[0]")]
+    [InlineData("""{ "name": "invalid-permissions", "permissions": null }""", "Permissions")]
+    public async Task Create_InvalidPermissions_Status400KeyedByPlace(string body, string key)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(JsonDocument.Parse(body).RootElement);
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ValidationProblemDetails>(request: request, output: Output);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content!.Errors.Should().ContainKey(key);
+    }
+
+    private async Task<(HttpStatusCode StatusCode, ProblemDetails? Content)> ChangePermissions(string roleUri, ChangeRolePermissions changes, string? etag, string? subject = null)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Post, $"{roleUri}/permissions/changes").SetJsonContent(changes);
+        if (etag != null) request.AddHeader(Headers.Keys.IfMatch, etag);
+        if (subject != null) request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
+        return (response.StatusCode, string.IsNullOrEmpty(response.Content) ? null : JsonSerializer.Deserialize<ProblemDetails>(response.Content, JsonSerializerOptions.Web)); // a 204 has no content
+    }
+
+    private Task<ObjectHttpResponse<T>> SendCreate<T>(string name, string[] permissions, string subject)
+    {
+        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name, Permissions = permissions }).AddHeader(Headers.Keys.Prefer, "return=representation").SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
+        return HttpClient.SendAsyncAndReadResponseAsJson<T>(request: request, output: Output);
+    }
+
     private async Task<string> AddRole(string name) => (await Create(name)).RoleUri;
 
-    private async Task<(string RoleUri, string ETag)> Create(string name)
+    private async Task<(string RoleUri, string ETag)> Create(string name, params string[] permissions)
     {
-        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name });
+        var request = new FluentHttpRequest(HttpMethod.Post, RequestUri).SetJsonContent(new CreateRole { Name = name, Permissions = permissions });
         var headers = (await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output)).Message.Headers;
         return (headers.Location!.OriginalString, headers.ETag!.ToString());
     }

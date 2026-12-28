@@ -31,7 +31,7 @@ public class UserAccessRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     {
         // arrange
         var userId = TestUsers.User04Active.Id;
-        var roleId = (await Run(x => x.Send(new CreateRoleRequest { Model = new CreateRole { Name = "access-history" } }, TestContext.Current.CancellationToken))).Value.Id;
+        var roleId = (await Run(x => x.Send(new CreateRoleRequest { CurrentUser = TestCallers.Nobody, Model = new CreateRole { Name = "access-history" } }, TestContext.Current.CancellationToken))).Value.Id;
         await Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = Permissions.Countries.Read, RoleId = roleId }, TestContext.Current.CancellationToken));
 
         // act and assert

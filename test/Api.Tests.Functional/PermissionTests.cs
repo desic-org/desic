@@ -3,6 +3,7 @@ using Desic.Api.Common;
 using Desic.Application.People.Create;
 using Desic.Application.People.Update;
 using Desic.Application.People.UpdateContactDetails;
+using Desic.Application.Roles.ChangePermissions;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Update;
 using Desic.Application.SystemStatuses.Update;
@@ -97,6 +98,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("PUT", AdministratorRoleUri, Permissions.Roles.Manage, HttpStatusCode.Conflict)] // conflict: allowed, but this role can't be changed
     [InlineData("PUT", AdministratorRoleUri, Permissions.Roles.Read, HttpStatusCode.Conflict)] // both are needed, because the response has the permissions of the role
     [InlineData("DELETE", AdministratorRoleUri, Permissions.Roles.Manage, HttpStatusCode.Conflict)]
+    [InlineData("POST", $"{AdministratorRoleUri}/permissions/changes", Permissions.Roles.Manage, HttpStatusCode.Conflict)] // both are needed, because it needs the ETag of the role
+    [InlineData("POST", $"{AdministratorRoleUri}/permissions/changes", Permissions.Roles.Read, HttpStatusCode.Conflict)]
     [InlineData("PUT", $"{AdministratorRoleUri}/permissions/{Permissions.Users.Read}", Permissions.Roles.Manage, HttpStatusCode.Conflict)]
     [InlineData("DELETE", $"{AdministratorRoleUri}/permissions/{Permissions.Users.Read}", Permissions.Roles.Manage, HttpStatusCode.Conflict)]
     public async Task Request_PermissionRequired_Status403UntilGiven(string method, string requestUri, string permission, HttpStatusCode expectedStatusCode)
@@ -125,6 +128,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
             {
                 ("POST", "/v1/roles") => request.SetJsonContent(new CreateRole { Name = "created-with-permission" }),
                 ("PUT", AdministratorRoleUri) => request.SetJsonContent(new UpdateRole { Name = "updated-with-permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
+                ("POST", $"{AdministratorRoleUri}/permissions/changes") => request.SetJsonContent(new ChangeRolePermissions()).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 ("POST", "/v1/people") => request.SetJsonContent(new CreatePerson { DisplayName = "Created With Permission" }),
                 ("PUT", UnknownPersonUri) => request.SetJsonContent(new UpdatePerson { DisplayName = "Updated With Permission" }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
                 ("PUT", $"{UnknownPersonUri}/contact-details") => request.SetJsonContent(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] }).AddHeader(Headers.Keys.IfMatch, $"\"{Guid.Empty}\""),
@@ -230,6 +234,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         {
             var update = new FluentHttpRequest(HttpMethod.Put, uri + query).SetJsonContent(new UpdateRole { Name = "changed-after-deletion" }).AddHeader(Headers.Keys.IfMatch, created.Message.Headers.ETag!.ToString());
             (await Send(update)).StatusCode.Should().Be(HttpStatusCode.NotFound, because: query);
+            var changes = new FluentHttpRequest(HttpMethod.Post, $"{uri}/permissions/changes{query}").SetJsonContent(new ChangeRolePermissions { AddPermissions = [Permissions.Users.Read] }).AddHeader(Headers.Keys.IfMatch, created.Message.Headers.ETag.ToString());
+            (await Send(changes)).StatusCode.Should().Be(HttpStatusCode.NotFound, because: query);
         }
         foreach (var (method, requestUri) in new[] { (HttpMethod.Delete, uri), (HttpMethod.Put, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Delete, $"{uri}/permissions/{Permissions.Users.Read}"), (HttpMethod.Put, uri.Replace("/v1/", "/v1/users/00000005-000f-8000-8000-000000000001/", StringComparison.Ordinal)) })
         {

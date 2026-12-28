@@ -102,7 +102,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     [InlineData(null, false)]
     public void CreateAndUpdateValidator_Name_ExpectedValidity(string? name, bool expected)
     {
-        new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name! } }).IsValid.Should().Be(expected);
+        new CreateRoleRequestValidator().Validate(new CreateRoleRequest { CurrentUser = TestCallers.Nobody, Model = new CreateRole { Name = name! } }).IsValid.Should().Be(expected);
         new UpdateRoleRequestValidator().Validate(NewUpdateRequest(_unknownId, name!)).IsValid.Should().Be(expected);
     }
 
@@ -112,7 +112,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     public void CreateAndUpdateValidator_NameLength_ExpectedValidityKeyedByName(int length, bool expected)
     {
         var name = new string('a', length);
-        var create = new CreateRoleRequestValidator().Validate(new CreateRoleRequest { Model = new CreateRole { Name = name } });
+        var create = new CreateRoleRequestValidator().Validate(new CreateRoleRequest { CurrentUser = TestCallers.Nobody, Model = new CreateRole { Name = name } });
         var update = new UpdateRoleRequestValidator().Validate(NewUpdateRequest(_unknownId, name));
         (create.IsValid, update.IsValid).Should().Be((expected, expected));
         create.Errors.Concat(update.Errors).Should().AllSatisfy(x => x.PropertyName.Should().Be("Name"));
@@ -426,7 +426,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         }, TestContext.Current.CancellationToken);
 
     private Task<Result<CreateRoleResult>> Create(string name, bool returnRepresentation = false, IApplicationDbContext? dbContext = null)
-        => new CreateRoleRequestHandler(NullLogger<CreateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new CreateRoleRequest { Model = new CreateRole { Name = name }, ReturnRepresentation = returnRepresentation }, TestContext.Current.CancellationToken);
+        => new CreateRoleRequestHandler(NullLogger<CreateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new CreateRoleRequest { CurrentUser = TestCallers.Nobody, Model = new CreateRole { Name = name }, ReturnRepresentation = returnRepresentation }, TestContext.Current.CancellationToken);
 
     private Task<Result<Success>> Delete(Guid id, IApplicationDbContext? dbContext = null)
         => new DeleteRoleRequestHandler(NullLogger<DeleteRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken);

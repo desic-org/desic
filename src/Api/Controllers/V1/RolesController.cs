@@ -4,6 +4,7 @@ using Desic.Application.Common;
 using Desic.Application.Common.Models;
 using Desic.Application.Roles;
 using Desic.Application.Roles.AddPermission;
+using Desic.Application.Roles.ChangePermissions;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Delete;
 using Desic.Application.Roles.Get;
@@ -63,7 +64,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// <remarks>
     /// The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
     ///
-    /// To rename the role, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> also change when a permission is added or removed.
+    /// To rename the role, or to change several of its permissions at once with <c>POST /v1/roles/{id}/permissions/changes</c>, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> also change when a permission is added or removed.
     ///
     /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>roles.read-deleted</c>.
     /// </remarks>
@@ -84,7 +85,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
 
     /// <summary>Create a role</summary>
     /// <remarks>
-    /// A new role has no permissions. Add them one at a time with <c>PUT /v1/roles/{id}/permissions/{permission}</c>.
+    /// You can only give the new role permissions that you have yourself. Otherwise the answer is a 403, and the role isn't created. You can also create a role without permissions and add them later.
     ///
     /// Two roles can't have the same name, and capitals don't make a difference: <c>Support</c> and <c>support</c> are the same. You can use the name of a deleted role again.
     /// </remarks>
@@ -97,7 +98,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RoleModel>> Create([FromBody] CreateRole role, [FromHeader(Name = Headers.Keys.Prefer)] string? preferHeaderValue, CancellationToken cancellationToken)
     {
-        var request = new CreateRoleRequest { Model = role, ReturnRepresentation = Headers.Values.IsPreferRepresentation(preferHeaderValue) };
+        var request = new CreateRoleRequest { CurrentUser = CurrentUser, Model = role, ReturnRepresentation = Headers.Values.IsPreferRepresentation(preferHeaderValue) };
         var result = await _mediator.Send(request, cancellationToken);
         if (result.IsFailure) return Problem(result.Error);
 
@@ -153,6 +154,36 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
         => ToNoContentResult(await _mediator.Send(new DeleteRoleRequest { Id = id }, cancellationToken));
+
+    // both permissions, because the ETag is only of use to someone who sees the permissions of the role; the handler checks them again
+    /// <summary>Change the permissions of a role</summary>
+    /// <remarks>
+    /// This adds and removes several permissions at once. Either all changes are saved, or nothing is. You only send what changes, and you can leave out a list without changes. Every user with this role gets the change from their next request.
+    ///
+    /// The rules are the same as for a single permission. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it. You don't need to have the permissions that you remove.
+    ///
+    /// If the role already has a permission that you add, or doesn't have one that you remove, that part changes nothing.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <response code="400">A value is not valid, a permission to add doesn't exist, or the header <c>If-Match</c> is not valid.</response>
+    /// <response code="404">There is no role with this id, or it is deleted.</response>
+    /// <response code="409">This is a system role.</response>
+    /// <response code="412">The role was changed in the meantime, and nothing was saved. Get it again to see what changed.</response>
+    [HttpPost("{id}/permissions/changes")]
+    [RequirePermission(Permissions.Roles.Manage)]
+    [RequirePermission(Permissions.Roles.Read)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangePermissions([FromRoute] Guid id, [FromBody] ChangeRolePermissions changes, [FromHeader(Name = Headers.Keys.IfMatch)] string? ifMatchHeaderValue, CancellationToken cancellationToken)
+    {
+        if (!TryReadIfMatch(ifMatchHeaderValue, out var version, out var problemResult)) return problemResult;
+
+        return ToNoContentResult(await _mediator.Send(new ChangeRolePermissionsRequest { CurrentUser = CurrentUser, Model = changes, RoleId = id, Version = version }, cancellationToken));
+    }
 
     // the calling user needs to have the permission as well
     /// <summary>Add a permission to a role</summary>

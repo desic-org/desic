@@ -259,7 +259,8 @@ Content-Type: application/json
 Prefer: return=representation
 
 {
-  "name": "Test role {{$datetime "yyyyMMddhhmmss"}}"
+  "name": "Test role {{$datetime "yyyyMMddhhmmss"}}",
+  "permissions": ["labels.read"]
 }
 
 ###
@@ -273,6 +274,19 @@ If-Match: {{createRole.response.headers.ETag}}
 
 {
   "name": "Test role renamed {{$datetime "yyyyMMddhhmmss"}}"
+}
+
+###
+
+// several at once; expected: 412 when the role was renamed since this ETag, or when sent again
+POST {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}/permissions/changes
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+If-Match: {{createRole.response.headers.ETag}}
+
+{
+  "addPermissions": ["people.read"],
+  "removePermissions": ["labels.read"]
 }
 
 ###

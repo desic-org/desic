@@ -4342,7 +4342,7 @@
           "Roles"
         ],
         "summary": "Create a role",
-        "description": "A new role has no permissions. Add them one at a time with `PUT /v1/roles/{id}/permissions/{permission}`.\n\nTwo roles can't have the same name, and capitals don't make a difference: `Support` and `support` are the same. You can use the name of a deleted role again.\n\n**Permission:** `roles.manage`.",
+        "description": "You can only give the new role permissions that you have yourself. Otherwise the answer is a 403, and the role isn't created. You can also create a role without permissions and add them later.\n\nTwo roles can't have the same name, and capitals don't make a difference: `Support` and `support` are the same. You can use the name of a deleted role again.\n\n**Permission:** `roles.manage`.",
         "operationId": "Roles_Create",
         "parameters": [
           {
@@ -4521,7 +4521,7 @@
           "Roles"
         ],
         "summary": "Get a role",
-        "description": "The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.\n\nTo rename the role, you need the `ETag` of this answer. The `ETag` and `modified` also change when a permission is added or removed.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.\n\n**Permission:** `roles.read`.",
+        "description": "The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.\n\nTo rename the role, or to change several of its permissions at once with `POST /v1/roles/{id}/permissions/changes`, you need the `ETag` of this answer. The `ETag` and `modified` also change when a permission is added or removed.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.\n\n**Permission:** `roles.read`.",
         "operationId": "Roles_Get",
         "parameters": [
           {
@@ -4959,6 +4959,211 @@
           },
           "409": {
             "description": "A user has this role, it is a system role, or someone changed it at the same moment. `type` says which of these it is. In the last case you can try again.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The system is down for maintenance. Try again later.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/roles/{id}/permissions/changes": {
+      "post": {
+        "tags": [
+          "Roles"
+        ],
+        "summary": "Change the permissions of a role",
+        "description": "This adds and removes several permissions at once. Either all changes are saved, or nothing is. You only send what changes, and you can leave out a list without changes. Every user with this role gets the change from their next request.\n\nThe rules are the same as for a single permission. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it. You don't need to have the permissions that you remove.\n\nIf the role already has a permission that you add, or doesn't have one that you remove, that part changes nothing.\n\n**Permission:** `roles.manage` and `roles.read`.",
+        "operationId": "Roles_ChangePermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the role.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRolePermissions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            }
+          },
+          "400": {
+            "description": "A value is not valid, a permission to add doesn't exist, or the header `If-Match` is not valid.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing, not valid or expired.",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Says that an access token is needed, and what is wrong with the one that was sent.",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This is not allowed. `type` and `detail` say why, see Errors.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no role with this id, or it is deleted.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This is a system role.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "The role was changed in the meantime, and nothing was saved. Get it again to see what changed.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is larger than 100 KB.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The request body is not sent as JSON. Use the header `Content-Type: application/json`.",
+            "headers": {
+              "System-Mode": {
+                "$ref": "#/components/headers/System-Mode"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "The header `If-Match` is missing.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -7512,6 +7717,35 @@
   },
   "components": {
     "schemas": {
+      "ChangeRolePermissions": {
+        "type": "object",
+        "properties": {
+          "addPermissions": {
+            "examples": [
+              [
+                "users.read"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the permissions to add to the role, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys."
+          },
+          "removePermissions": {
+            "examples": [
+              [
+                "countries.read"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the permissions to remove from the role, at most 100. Each key can only be in the list once, and can't also be in `addPermissions`."
+          }
+        }
+      },
       "ChangeUserAccess": {
         "type": "object",
         "properties": {
@@ -7662,6 +7896,18 @@
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
             "type": "string",
             "description": "The name can't start or end with a space, and can't contain line breaks and most invisible characters."
+          },
+          "permissions": {
+            "examples": [
+              [
+                "users.read"
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the permissions of the new role, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys."
           }
         }
       },

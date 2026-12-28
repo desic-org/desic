@@ -539,7 +539,7 @@ export interface paths {
         put?: never;
         /**
          * Create a role
-         * @description A new role has no permissions. Add them one at a time with `PUT /v1/roles/{id}/permissions/{permission}`.
+         * @description You can only give the new role permissions that you have yourself. Otherwise the answer is a 403, and the role isn't created. You can also create a role without permissions and add them later.
          *
          *     Two roles can't have the same name, and capitals don't make a difference: `Support` and `support` are the same. You can use the name of a deleted role again.
          *
@@ -563,7 +563,7 @@ export interface paths {
          * Get a role
          * @description The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
          *
-         *     To rename the role, you need the `ETag` of this answer. The `ETag` and `modified` also change when a permission is added or removed.
+         *     To rename the role, or to change several of its permissions at once with `POST /v1/roles/{id}/permissions/changes`, you need the `ETag` of this answer. The `ETag` and `modified` also change when a permission is added or removed.
          *
          *     `Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.
          *
@@ -585,6 +585,32 @@ export interface paths {
          *     **Permission:** `roles.manage`.
          */
         delete: operations["Roles_Delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/permissions/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the permissions of a role
+         * @description This adds and removes several permissions at once. Either all changes are saved, or nothing is. You only send what changes, and you can leave out a list without changes. Every user with this role gets the change from their next request.
+         *
+         *     The rules are the same as for a single permission. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it. You don't need to have the permissions that you remove.
+         *
+         *     If the role already has a permission that you add, or doesn't have one that you remove, that part changes nothing.
+         *
+         *     **Permission:** `roles.manage` and `roles.read`.
+         */
+        post: operations["Roles_ChangePermissions"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -884,6 +910,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangeRolePermissions: {
+            /**
+             * @description The keys of the permissions to add to the role, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys.
+             * @example [
+             *       "users.read"
+             *     ]
+             */
+            addPermissions?: string[];
+            /**
+             * @description The keys of the permissions to remove from the role, at most 100. Each key can only be in the list once, and can't also be in `addPermissions`.
+             * @example [
+             *       "countries.read"
+             *     ]
+             */
+            removePermissions?: string[];
+        };
         ChangeUserAccess: {
             /**
              * @description The ids of the roles to give to the user, at most 100. Each id can only be in the list once.
@@ -949,6 +991,13 @@ export interface components {
              * @example Support
              */
             name: string;
+            /**
+             * @description The keys of the permissions of the new role, at most 100. Each key can only be in the list once. Use `GET /v1/permissions` to see all keys.
+             * @example [
+             *       "users.read"
+             *     ]
+             */
+            permissions?: string[];
         };
         CreateUser: {
             /**
@@ -4283,6 +4332,136 @@ export interface operations {
             };
             /** @description A user has this role, it is a system role, or someone changed it at the same moment. `type` says which of these it is. In the last case you can try again. */
             409: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Roles_ChangePermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The value of the header `ETag` of the answer in which you got the item, including the quotes. See Changing an item. */
+                "If-Match": string;
+            };
+            path: {
+                /** @description The id of the role. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRolePermissions"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value is not valid, a permission to add doesn't exist, or the header `If-Match` is not valid. */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no role with this id, or it is deleted. */
+            404: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is a system role. */
+            409: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The role was changed in the meantime, and nothing was saved. Get it again to see what changed. */
+            412: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request body is larger than 100 KB. */
+            413: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The request body is not sent as JSON. Use the header `Content-Type: application/json`. */
+            415: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The header `If-Match` is missing. */
+            428: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
