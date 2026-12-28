@@ -183,7 +183,7 @@ test('no page about a user is wider than a phone, also with a long username', as
   await page.getByRole('button', { name: 'Stay' }).click()
   await page.evaluate(async (id) => fetch(`/api/v1/users/${id}/roles/${(await (await fetch(`/api/v1/users/${id}/access`)).json() as { roles: { id: string }[] }).roles[0].id}`, { method: 'DELETE' }), id)
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('alert')).toHaveText(`Someone else already did this. Changed in the meantime: “${roleName}” was removed.`)
+  await expect(page.getByRole('alert')).toHaveText(`This was already done. Changed in the meantime: “${roleName}” was removed.`)
   await expectNotTooWide(page)
   await page.reload()
   await page.getByRole('button', { name: 'Add role' }).click()

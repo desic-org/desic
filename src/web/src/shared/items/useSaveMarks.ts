@@ -55,7 +55,7 @@ export function useSaveMarks<Data extends object>({ check, clear, compare, count
     else if (hasChanged) {
       const { changes, left } = compare(before, after)
       const text = changes.join(', ')
-      if (left === 0) setOutcome({ message: `Someone else already did this. Changed in the meantime: ${text}.` })
+      if (left === 0) setOutcome({ message: `This was already done. Changed in the meantime: ${text}.` })
       else if (changes.length === 0) setOutcome({ message: `Something was changed and changed back since you opened this page. ${checkAgain}` })
       else setOutcome({ message: `Someone else changed this in the meantime: ${text}. ${checkAgain}` })
     }

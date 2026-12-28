@@ -415,7 +415,7 @@ describe('UserAccess', () => {
 
     await click(user, 'Save')
 
-    await findMessage('Someone else already did this. Changed in the meantime: “Support” was removed, “countries.read” was removed.')
+    await findMessage('This was already done. Changed in the meantime: “Support” was removed, “countries.read” was removed.')
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'ada.lovelace' }))
     expect(screen.queryByText(leaveText)).not.toBeInTheDocument()
