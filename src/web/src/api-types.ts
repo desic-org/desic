@@ -398,7 +398,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `users.read-access`. */
+        /**
+         * Get the access of a user
+         * @description The answer has the roles and permissions of the user, and shows where each permission comes from. A disabled user can't use the api, but the answer still shows the access that they get back when someone enables them.
+         *
+         *     **Permission:** `users.read-access`.
+         */
         get: operations["UserAccess_Get"];
         put?: never;
         post?: never;
@@ -416,10 +421,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** `users.manage-access`. */
+        /**
+         * Give a role to a user
+         * @description You can only give a role if you have all of its permissions yourself. Only an administrator can give the role Administrator. Otherwise the answer is a 403, even if the user already has the role.
+         *
+         *     If the user already has the role, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.manage-access`.
+         */
         put: operations["UserAccess_AddRole"];
         post?: never;
-        /** @description **Permission:** `users.manage-access`. */
+        /**
+         * Take a role away from a user
+         * @description The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403.
+         *
+         *     If the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.manage-access`.
+         */
         delete: operations["UserAccess_RemoveRole"];
         options?: never;
         head?: never;
@@ -434,10 +453,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** `users.manage-access`. */
+        /**
+         * Give a permission to a user
+         * @description This gives the permission directly, without a role. You can only give a permission that you have yourself. Otherwise the answer is a 403, even if the user already has it.
+         *
+         *     If the user already has the permission directly, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.manage-access`.
+         */
         put: operations["UserAccess_AddPermission"];
         post?: never;
-        /** @description **Permission:** `users.manage-access`. */
+        /**
+         * Take a permission away from a user
+         * @description This only takes away a permission that the user has directly. If they also have it from a role, they keep it. You don't need to have the permission yourself.
+         *
+         *     If the user doesn't have the permission directly, or there is no permission with this key, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.manage-access`.
+         */
         delete: operations["UserAccess_RemovePermission"];
         options?: never;
         head?: never;
@@ -451,10 +484,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `users.read`. */
+        /**
+         * List users
+         * @description The list is in order of username, unless you choose another order with `OrderBy`. The maximum `Count` is 100.
+         *
+         *     To find users by the name of their person, use `GET /v1/people` with `NameContains` and `HasUser=true`.
+         *
+         *     The filters `Role` and `RoleId` also need the permission `users.read-access`. `Deleted=Include` and `Deleted=Only` also need the permission `users.read-deleted`.
+         *
+         *     **Permission:** `users.read`.
+         */
         get: operations["Users_List"];
         put?: never;
-        /** @description **Permission:** `users.create`. */
+        /**
+         * Create a user
+         * @description Nobody can sign in as a user that you create here: it has no login, and there is no operation to add one. Someone who wants to use the api has to register with `POST /v1/me`, which creates another user.
+         *
+         *     The new user is active, and has no roles or permissions. The api also creates a person for the user, without names or contact details. You can add these with the operations of People and the `personId` of the user.
+         *
+         *     **Permission:** `users.create`.
+         */
         post: operations["Users_Create"];
         delete?: never;
         options?: never;
@@ -469,12 +518,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `users.read`. */
+        /**
+         * Get a user
+         * @description To change the username, you need the `ETag` of this answer.
+         *
+         *     The `ETag` and `modified` are only about the user. They don't change when the user gets or loses a role or a permission, or when the person of the user changes.
+         *
+         *     `Deleted=Include` and `Deleted=Only` also need the permission `users.read-deleted`.
+         *
+         *     **Permission:** `users.read`.
+         */
         get: operations["Users_Get"];
-        /** @description **Permission:** `users.update`. */
+        /**
+         * Change a user
+         * @description The username is the only value that you can change here. The names of the user are in their person, see `PUT /v1/people/{id}`.
+         *
+         *     Only administrators can change an administrator. Otherwise the answer is a 403.
+         *
+         *     **Permission:** `users.update`.
+         */
         put: operations["Users_Update"];
         post?: never;
-        /** @description **Permission:** `users.delete`. */
+        /**
+         * Delete a user
+         * @description This also deletes the person of the user, with their contact details. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.
+         *
+         *     The user loses access from their next request, and can't register again with the same login. Nobody can use the username again.
+         *
+         *     Only administrators can delete an administrator. Otherwise the answer is a 403.
+         *
+         *     **Permission:** `users.delete`.
+         */
         delete: operations["Users_Delete"];
         options?: never;
         head?: never;
@@ -489,10 +563,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** `users.disable`. */
+        /**
+         * Disable a user
+         * @description The user loses access from their next request. They keep their login, roles and permissions for when you enable them again.
+         *
+         *     Only administrators can disable an administrator. Otherwise the answer is a 403. If the user is already disabled, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.disable`.
+         */
         put: operations["Users_Disable"];
         post?: never;
-        /** @description **Permission:** `users.disable`. */
+        /**
+         * Enable a user
+         * @description The user can use the api again, with the roles and permissions that they have now. These can have changed while the user was disabled.
+         *
+         *     Only administrators can enable an administrator. Otherwise the answer is a 403. If the user is already active, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `users.disable`.
+         */
         delete: operations["Users_Enable"];
         options?: never;
         head?: never;
@@ -521,6 +609,10 @@ export interface components {
             name: string;
         };
         CreateUser: {
+            /**
+             * @description Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same.
+             * @example jane.doe
+             */
             username: string;
         };
         CurrentUser: {
@@ -528,10 +620,16 @@ export interface components {
             timeZone?: null | string;
             permissions: string[];
             preferences: components["schemas"]["UserPreferences"];
+            /** @description `false` means that the user is disabled, and can't use the api until someone enables them. */
             isActive: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id of the person with the names and contact details of this user, see People.
+             */
             personId: string;
+            /** @description The display name of the person of this user. Only there if the person has one. */
             displayName?: null | string;
+            /** @description No two users have the same username. It can change, so use `id` to remember a user. */
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -855,6 +953,10 @@ export interface components {
             message?: null | string;
         };
         UpdateUser: {
+            /**
+             * @description Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same.
+             * @example jane.doe
+             */
             username: string;
         };
         UpdateUserAppearance: {
@@ -868,10 +970,16 @@ export interface components {
             hiddenColumns: string[];
         };
         User: {
+            /** @description `false` means that the user is disabled, and can't use the api until someone enables them. */
             isActive: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id of the person with the names and contact details of this user, see People.
+             */
             personId: string;
+            /** @description The display name of the person of this user. Only there if the person has one. */
             displayName?: null | string;
+            /** @description No two users have the same username. It can change, so use `id` to remember a user. */
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -881,16 +989,22 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @description What a user can do while they are not disabled, and why. */
         UserAccess: {
+            /** @description The keys of the permissions that the user has directly, in alphabetical order. A role can also have the same permission. */
             directPermissions: string[];
+            /** @description The keys of all permissions of the user, from their roles and directly, in alphabetical order. */
             permissions: string[];
+            /** @description The roles of the user, in order of name. */
             roles: components["schemas"]["UserAccessRole"][];
             username: string;
         };
+        /** @description A role of a user, with its permissions. */
         UserAccessRole: {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description The keys of the permissions of this role, in alphabetical order. */
             permissions: string[];
         };
         UserAppearance: {
@@ -908,13 +1022,23 @@ export interface components {
             appearance?: null | components["schemas"]["UserAppearance"];
             lists: components["schemas"]["UserListPreference"][];
         };
-        /** @enum {unknown} */
+        /**
+         * @description `Username` is the default. `IsActive` puts disabled users first. `DeletedOn` puts users who aren't deleted first. With `Asc=false` it is the other way around.
+         * @enum {unknown}
+         */
         UsersOrderingProperty: "Username" | "CreatedOn" | "DeletedOn" | "Id" | "IsActive" | "ModifiedOn";
+        /** @description A user in a list. */
         UserView: {
+            /** @description `false` means that the user is disabled, and can't use the api until someone enables them. */
             isActive: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id of the person with the names and contact details of this user, see People.
+             */
             personId: string;
+            /** @description The display name of the person of this user. Only there if the person has one. */
             displayName?: null | string;
+            /** @description No two users have the same username. It can change, so use `id` to remember a user. */
             username: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -3517,6 +3641,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -3564,7 +3689,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3591,7 +3716,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
+                /** @description The id of the role. Use `GET /v1/roles` to find it. */
                 roleId: string;
             };
             cookie?: never;
@@ -3637,7 +3764,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user or no role with this id, or it is deleted. `detail` says which of the two it is. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3664,7 +3791,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
+                /** @description The id of the role. */
                 roleId: string;
             };
             cookie?: never;
@@ -3710,7 +3839,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3720,7 +3849,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description You can't take away the role Administrator if there is no other administrator who can sign in. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3747,7 +3876,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
+                /** @description The key of the permission, e.g. `users.read`. Use `GET /v1/permissions` to see all keys. */
                 permission: string;
             };
             cookie?: never;
@@ -3793,7 +3924,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, the user is deleted, or there is no permission with this key. `detail` says whether it is the user or the permission. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3820,7 +3951,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
+                /** @description The key of the permission, e.g. `users.read`. */
                 permission: string;
             };
             cookie?: never;
@@ -3866,7 +3999,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4062,7 +4195,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another user already has this username, or a deleted user had it. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4112,6 +4245,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -4161,7 +4295,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or `Deleted` leaves it out. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4191,6 +4325,7 @@ export interface operations {
                 "If-Match": string;
             };
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -4244,7 +4379,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4254,7 +4389,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another user already has this username, or a deleted user had it. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4321,6 +4456,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -4366,7 +4502,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is already deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4376,7 +4512,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description This is the last administrator who can sign in, or someone changed the user or their person at the same moment. `detail` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4403,6 +4539,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -4448,7 +4585,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4458,7 +4595,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description This is the last administrator who can sign in, or someone changed the user at the same moment. `detail` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4485,6 +4622,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the user. */
                 id: string;
             };
             cookie?: never;
@@ -4530,7 +4668,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no user with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4540,7 +4678,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Someone changed the user at the same moment. You can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

@@ -4511,12 +4511,14 @@
         "tags": [
           "UserAccess"
         ],
-        "description": "**Permission:** `users.read-access`.",
+        "summary": "Get the access of a user",
+        "description": "The answer has the roles and permissions of the user, and shows where each permission comes from. A disabled user can't use the api, but the answer still shows the access that they get back when someone enables them.\n\n**Permission:** `users.read-access`.",
         "operationId": "UserAccess_Get",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4590,7 +4592,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4627,12 +4629,14 @@
         "tags": [
           "UserAccess"
         ],
-        "description": "**Permission:** `users.manage-access`.",
+        "summary": "Give a role to a user",
+        "description": "You can only give a role if you have all of its permissions yourself. Only an administrator can give the role Administrator. Otherwise the answer is a 403, even if the user already has the role.\n\nIf the user already has the role, nothing changes and the answer is also a 204.\n\n**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_AddRole",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4642,6 +4646,7 @@
           {
             "name": "roleId",
             "in": "path",
+            "description": "The id of the role. Use `GET /v1/roles` to find it.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4708,7 +4713,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user or no role with this id, or it is deleted. `detail` says which of the two it is.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4743,12 +4748,14 @@
         "tags": [
           "UserAccess"
         ],
-        "description": "**Permission:** `users.manage-access`.",
+        "summary": "Take a role away from a user",
+        "description": "The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403.\n\nIf the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.\n\n**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_RemoveRole",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4758,6 +4765,7 @@
           {
             "name": "roleId",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4824,7 +4832,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4839,7 +4847,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "You can't take away the role Administrator if there is no other administrator who can sign in.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4876,12 +4884,14 @@
         "tags": [
           "UserAccess"
         ],
-        "description": "**Permission:** `users.manage-access`.",
+        "summary": "Give a permission to a user",
+        "description": "This gives the permission directly, without a role. You can only give a permission that you have yourself. Otherwise the answer is a 403, even if the user already has it.\n\nIf the user already has the permission directly, nothing changes and the answer is also a 204.\n\n**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_AddPermission",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4891,6 +4901,7 @@
           {
             "name": "permission",
             "in": "path",
+            "description": "The key of the permission, e.g. `users.read`. Use `GET /v1/permissions` to see all keys.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4956,7 +4967,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, the user is deleted, or there is no permission with this key. `detail` says whether it is the user or the permission.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4991,12 +5002,14 @@
         "tags": [
           "UserAccess"
         ],
-        "description": "**Permission:** `users.manage-access`.",
+        "summary": "Take a permission away from a user",
+        "description": "This only takes away a permission that the user has directly. If they also have it from a role, they keep it. You don't need to have the permission yourself.\n\nIf the user doesn't have the permission directly, or there is no permission with this key, nothing changes and the answer is also a 204.\n\n**Permission:** `users.manage-access`.",
         "operationId": "UserAccess_RemovePermission",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -5006,6 +5019,7 @@
           {
             "name": "permission",
             "in": "path",
+            "description": "The key of the permission, e.g. `users.read`.",
             "required": true,
             "schema": {
               "type": "string"
@@ -5071,7 +5085,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5108,7 +5122,8 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.read`.",
+        "summary": "List users",
+        "description": "The list is in order of username, unless you choose another order with `OrderBy`. The maximum `Count` is 100.\n\nTo find users by the name of their person, use `GET /v1/people` with `NameContains` and `HasUser=true`.\n\nThe filters `Role` and `RoleId` also need the permission `users.read-access`. `Deleted=Include` and `Deleted=Only` also need the permission `users.read-deleted`.\n\n**Permission:** `users.read`.",
         "operationId": "Users_List",
         "parameters": [
           {
@@ -5441,7 +5456,8 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.create`.",
+        "summary": "Create a user",
+        "description": "Nobody can sign in as a user that you create here: it has no login, and there is no operation to add one. Someone who wants to use the api has to register with `POST /v1/me`, which creates another user.\n\nThe new user is active, and has no roles or permissions. The api also creates a person for the user, without names or contact details. You can add these with the operations of People and the `personId` of the user.\n\n**Permission:** `users.create`.",
         "operationId": "Users_Create",
         "parameters": [
           {
@@ -5552,7 +5568,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another user already has this username, or a deleted user had it.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5619,12 +5635,14 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.read`.",
+        "summary": "Get a user",
+        "description": "To change the username, you need the `ETag` of this answer.\n\nThe `ETag` and `modified` are only about the user. They don't change when the user gets or loses a role or a permission, or when the person of the user changes.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `users.read-deleted`.\n\n**Permission:** `users.read`.",
         "operationId": "Users_Get",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -5714,7 +5732,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or `Deleted` leaves it out.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5749,12 +5767,14 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.update`.",
+        "summary": "Change a user",
+        "description": "The username is the only value that you can change here. The names of the user are in their person, see `PUT /v1/people/{id}`.\n\nOnly administrators can change an administrator. Otherwise the answer is a 403.\n\n**Permission:** `users.update`.",
         "operationId": "Users_Update",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -5854,7 +5874,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5869,7 +5889,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another user already has this username, or a deleted user had it.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -5964,12 +5984,14 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.delete`.",
+        "summary": "Delete a user",
+        "description": "This also deletes the person of the user, with their contact details. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.\n\nThe user loses access from their next request, and can't register again with the same login. Nobody can use the username again.\n\nOnly administrators can delete an administrator. Otherwise the answer is a 403.\n\n**Permission:** `users.delete`.",
         "operationId": "Users_Delete",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -6036,7 +6058,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is already deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6051,7 +6073,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "This is the last administrator who can sign in, or someone changed the user or their person at the same moment. `detail` says which of these it is. In the second case you can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6088,12 +6110,14 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.disable`.",
+        "summary": "Disable a user",
+        "description": "The user loses access from their next request. They keep their login, roles and permissions for when you enable them again.\n\nOnly administrators can disable an administrator. Otherwise the answer is a 403. If the user is already disabled, nothing changes and the answer is also a 204.\n\n**Permission:** `users.disable`.",
         "operationId": "Users_Disable",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -6160,7 +6184,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6175,7 +6199,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "This is the last administrator who can sign in, or someone changed the user at the same moment. `detail` says which of these it is. In the second case you can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6210,12 +6234,14 @@
         "tags": [
           "Users"
         ],
-        "description": "**Permission:** `users.disable`.",
+        "summary": "Enable a user",
+        "description": "The user can use the api again, with the roles and permissions that they have now. These can have changed while the user was disabled.\n\nOnly administrators can enable an administrator. Otherwise the answer is a 403. If the user is already active, nothing changes and the answer is also a 204.\n\n**Permission:** `users.disable`.",
         "operationId": "Users_Enable",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the user.",
             "required": true,
             "schema": {
               "type": "string",
@@ -6282,7 +6308,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no user with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6297,7 +6323,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Someone changed the user at the same moment. You can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6418,10 +6444,14 @@
         "type": "object",
         "properties": {
           "username": {
+            "examples": [
+              "jane.doe"
+            ],
             "maxLength": 100,
             "minLength": 5,
             "pattern": "^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same."
           }
         }
       },
@@ -6460,20 +6490,24 @@
             "$ref": "#/components/schemas/UserPreferences"
           },
           "isActive": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "`false` means that the user is disabled, and can't use the api until someone enables them."
           },
           "personId": {
             "type": "string",
+            "description": "The id of the person with the names and contact details of this user, see People.",
             "format": "uuid"
           },
           "displayName": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The display name of the person of this user. Only there if the person has one."
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "No two users have the same username. It can change, so use `id` to remember a user."
           },
           "deleted": {
             "oneOf": [
@@ -7519,10 +7553,14 @@
         "type": "object",
         "properties": {
           "username": {
+            "examples": [
+              "jane.doe"
+            ],
             "maxLength": 100,
             "minLength": 5,
             "pattern": "^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same."
           }
         }
       },
@@ -7581,20 +7619,24 @@
         "type": "object",
         "properties": {
           "isActive": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "`false` means that the user is disabled, and can't use the api until someone enables them."
           },
           "personId": {
             "type": "string",
+            "description": "The id of the person with the names and contact details of this user, see People.",
             "format": "uuid"
           },
           "displayName": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The display name of the person of this user. Only there if the person has one."
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "No two users have the same username. It can change, so use `id` to remember a user."
           },
           "deleted": {
             "oneOf": [
@@ -7634,24 +7676,28 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The keys of the permissions that the user has directly, in alphabetical order. A role can also have the same permission."
           },
           "permissions": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The keys of all permissions of the user, from their roles and directly, in alphabetical order."
           },
           "roles": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UserAccessRole"
-            }
+            },
+            "description": "The roles of the user, in order of name."
           },
           "username": {
             "type": "string"
           }
-        }
+        },
+        "description": "What a user can do while they are not disabled, and why."
       },
       "UserAccessRole": {
         "required": [
@@ -7672,9 +7718,11 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The keys of the permissions of this role, in alphabetical order."
           }
-        }
+        },
+        "description": "A role of a user, with its permissions."
       },
       "UserAppearance": {
         "required": [
@@ -7755,7 +7803,8 @@
           "Id",
           "IsActive",
           "ModifiedOn"
-        ]
+        ],
+        "description": "`Username` is the default. `IsActive` puts disabled users first. `DeletedOn` puts users who aren't deleted first. With `Asc=false` it is the other way around."
       },
       "UserView": {
         "required": [
@@ -7769,20 +7818,24 @@
         "type": "object",
         "properties": {
           "isActive": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "`false` means that the user is disabled, and can't use the api until someone enables them."
           },
           "personId": {
             "type": "string",
+            "description": "The id of the person with the names and contact details of this user, see People.",
             "format": "uuid"
           },
           "displayName": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The display name of the person of this user. Only there if the person has one."
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "No two users have the same username. It can change, so use `id` to remember a user."
           },
           "deleted": {
             "oneOf": [
@@ -7807,7 +7860,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "description": "A user in a list."
       },
       "ValidationProblemDetails": {
         "type": "object",
@@ -7923,10 +7977,12 @@
       "name": "SystemStatus"
     },
     {
-      "name": "UserAccess"
+      "name": "UserAccess",
+      "description": "What a user can do: their roles, and the permissions that they have directly. A user has the permissions of all their roles and the direct ones together. A change applies from the next request of the user.\n\nTo see your own access, use `GET /v1/me/access`."
     },
     {
-      "name": "Users"
+      "name": "Users",
+      "description": "A user is an account for this api. It has a username, and gets permissions from its roles or directly (see UserAccess). Every user belongs to a person, who has the names and contact details (see People).\n\nOnly administrators can change, disable, enable or delete an administrator. For everyone else the answer is a 403. The last administrator who can sign in can't be disabled or deleted."
     }
   ]
 }
