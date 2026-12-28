@@ -149,7 +149,7 @@ public class RegisteredUserAuthorizationHandlerTests
     public async Task HandleAsync_SyncFailsWithResult_WarningAndSameOutcomes()
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<SyncPersonFromLoginRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<Success>(new ConflictError("conflict")));
+        _mediator.Setup(x => x.Send(It.IsAny<SyncPersonFromLoginRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<Success>(new ConflictError(ConflictReason.ChangedConcurrently, "conflict")));
 
         // act
         var registered = await Handle(new RegisteredUserRequirement(), Claims(new Claim("name", "Ann Smith")));

@@ -28,7 +28,7 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
             join user in _dbContext.Users on userRole.UserId equals user.Id
             where userRole.RoleId == role.Id
             select user.Id).AnyAsync(cancellationToken);
-        if (isUsed) return new ConflictError($"The role '{role.Name}' can't be deleted because there are users who have it");
+        if (isUsed) return new ConflictError(ConflictReason.RoleInUse, $"The role '{role.Name}' can't be deleted because there are users who have it");
 
         _dbContext.Roles.Remove(role); // soft deleted (see AuditingInterceptor in Infrastructure)
         try

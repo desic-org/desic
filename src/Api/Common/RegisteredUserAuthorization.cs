@@ -94,16 +94,6 @@ internal sealed class RegisteredUserAuthorizationHandler(ILogger<RegisteredUserA
     }
 }
 
-// problem type values clients can rely on to tell responses with the same status code apart
-internal static class ProblemTypes
-{
-    internal const string Down = "urn:problem-type:down"; // 503
-    internal const string PermissionRequired = "urn:problem-type:permission-required";
-    internal const string ReadOnly = "urn:problem-type:read-only";
-    internal const string UserNotActive = "urn:problem-type:user-not-active";
-    internal const string UserNotRegistered = "urn:problem-type:user-not-registered"; // the client can register using POST /v1/me
-}
-
 internal sealed class ProblemAuthorizationFailureReason(IAuthorizationHandler handler, string message, string? problemType = null) : AuthorizationFailureReason(handler, message)
 {
     internal string? ProblemType { get; } = problemType;

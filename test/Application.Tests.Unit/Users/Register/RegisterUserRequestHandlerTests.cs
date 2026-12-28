@@ -233,7 +233,7 @@ public class RegisterUserRequestHandlerTests
 
         // assert
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.AlreadyRegistered);
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
     }
 
@@ -248,7 +248,9 @@ public class RegisterUserRequestHandlerTests
 
         // assert
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().BeOfType<ConflictError>().Which.Message.Should().Contain(Username);
+        var error = result.Error.Should().BeOfType<ConflictError>().Which;
+        error.Reason.Should().Be(ConflictReason.UsernameExists);
+        error.Message.Should().Contain(Username);
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
     }
 
@@ -271,7 +273,7 @@ public class RegisterUserRequestHandlerTests
 
         // assert
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(sameLogin ? ConflictReason.AlreadyRegistered : ConflictReason.UsernameExists);
     }
 
     [Fact]

@@ -135,7 +135,7 @@ public class UsersControllerTests
     public async Task Create_Failure_ProblemWithoutLocationOrEntityIdHeader()
     {
         // arrange
-        SetupCreate(new ConflictError("conflict"));
+        SetupCreate(new ConflictError(ConflictReason.UsernameExists, "conflict"));
         var controller = NewController(location: "/unexpected");
 
         // act
@@ -218,7 +218,7 @@ public class UsersControllerTests
 
     private void Setup(UserModel? item)
     {
-        var result = item == null ? new Result<UserModel>(new NotFoundError("not found")) : new Result<UserModel>(item);
+        var result = item == null ? new Result<UserModel>(new NotFoundError(NotFoundItem.User, "not found")) : new Result<UserModel>(item);
         _mediator.Setup(x => x.Send(It.IsAny<GetUserByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(result);
     }
 

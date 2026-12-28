@@ -10,7 +10,7 @@ namespace Desic.Api.Common;
 // (ASP.NET Core uses neither that nor the /// of a controller, see https://github.com/dotnet/aspnetcore/issues/64345)
 internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 {
-    // for people who don't know this code; src/Api/README.md (Users) also has the problem types, so change both
+    // for people who don't know this code; src/Api/README.md (Users) also has the problem types of a 403, so change both
     private const string Description = $$"""
         ## Signing in
 
@@ -28,6 +28,18 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
         | 403 | `{{ProblemTypes.UserNotActive}}` | Your user is disabled or deleted. |
         | 403 | `{{ProblemTypes.PermissionRequired}}` | You don't have a permission that is needed, or only an administrator can do this. `detail` says more. |
         | 403 | `{{ProblemTypes.ReadOnly}}` | The system is read-only. Reading still works, but almost nothing can be changed. |
+        | 404 | `{{ProblemTypes.PermissionNotFound}}` | There is no permission with this key. |
+        | 404 | `{{ProblemTypes.PersonNotFound}}` | The person wasn't found, e.g. because it is deleted. |
+        | 404 | `{{ProblemTypes.RoleNotFound}}` | The role wasn't found, e.g. because it is deleted. |
+        | 404 | `{{ProblemTypes.UserNotFound}}` | The user wasn't found, e.g. because it is deleted. |
+        | 409 | `{{ProblemTypes.AlreadyRegistered}}` | Your login is already registered. |
+        | 409 | `{{ProblemTypes.ChangedConcurrently}}` | Another request changed the same thing at the same moment. You can try again. |
+        | 409 | `{{ProblemTypes.LastAdministrator}}` | There is no other administrator who can sign in. |
+        | 409 | `{{ProblemTypes.PersonHasUser}}` | The person has a user. Delete the user instead, which also deletes the person. |
+        | 409 | `{{ProblemTypes.RoleInUse}}` | A user has this role. |
+        | 409 | `{{ProblemTypes.RoleNameExists}}` | Another role already has this name. |
+        | 409 | `{{ProblemTypes.SystemRole}}` | A system role can't be changed or deleted. |
+        | 409 | `{{ProblemTypes.UsernameExists}}` | Another user already has this username, or a deleted user had it. |
         | 503 | `{{ProblemTypes.Down}}` | The system is down for maintenance. Try again later. |
 
         A 403 with another `type` means that the access token doesn't say who you are.

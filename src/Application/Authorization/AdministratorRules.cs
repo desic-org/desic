@@ -22,6 +22,6 @@ internal static class AdministratorRules
     {
         var administratorIds = dbContext.QueryAdministratorUserIds();
         var isLast = await administratorIds.AnyAsync(x => x == userId, cancellationToken) && !await administratorIds.AnyAsync(x => x != userId, cancellationToken);
-        return isLast ? new ConflictError("The last administrator can't be disabled or deleted") : null;
+        return isLast ? new ConflictError(ConflictReason.LastAdministrator, "The last administrator can't be disabled or deleted") : null;
     }
 }

@@ -188,7 +188,7 @@ public class SystemStatusRequestHandlerTests() : InMemoryEfCoreDependencyTests<T
         var result = await Update(new() { Mode = SystemMode.Down }, dbContext: dbContext.Object);
 
         // assert
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
         _logger.Collector.Count.Should().Be(0);
         _statusAccessor.Status.Should().Be(before);
     }

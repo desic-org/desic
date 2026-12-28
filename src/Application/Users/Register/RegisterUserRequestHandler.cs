@@ -96,7 +96,7 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         if (await _dbContext.UserIdentities.AnyAsync(x => x.Issuer == request.Identity.Issuer && x.Subject == request.Identity.Subject, cancellationToken))
         {
             _logger.LogDebug(LogEventId, "The login is already registered");
-            return new ConflictError("This login is already registered");
+            return new ConflictError(ConflictReason.AlreadyRegistered, "This login is already registered");
         }
 
         // soft deleted users are included because usernames remain reserved after deletion (and are covered by the unique index)

@@ -42,7 +42,7 @@ public class DeletePersonRequestHandlerTests
     [Fact]
     public async Task Handle_PersonBelongsToUser_ConflictErrorAndNothingRemoved()
     {
-        (await Handle(_ofUser.Id)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(_ofUser.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.PersonHasUser);
 
         _dbContext.Verify(x => x.People.Remove(It.IsAny<Person>()), Times.Never());
         VerifySaved(Times.Never());
@@ -60,7 +60,7 @@ public class DeletePersonRequestHandlerTests
     {
         _dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateConcurrencyException());
 
-        (await Handle(_contact.Id)).Error.Should().BeOfType<ConflictError>().Which.Message.Should().Contain("same moment");
+        (await Handle(_contact.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
     }
 
     private Task<Result<Success>> Handle(Guid id)

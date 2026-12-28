@@ -117,7 +117,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// </remarks>
     /// <param name="id">The id of the role.</param>
     /// <response code="404">There is no role with this id, or it is deleted.</response>
-    /// <response code="409">Another role already has this name, or this is a system role.</response>
+    /// <response code="409">Another role already has this name, or this is a system role. <c>type</c> says which of the two it is.</response>
     [HttpPut("{id}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [RequirePermission(Permissions.Roles.Read)]
@@ -145,7 +145,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// </remarks>
     /// <param name="id">The id of the role.</param>
     /// <response code="404">There is no role with this id, or it is already deleted.</response>
-    /// <response code="409">A user has this role, it is a system role, or someone changed it at the same moment. <c>detail</c> says which of these it is. In the last case you can try again.</response>
+    /// <response code="409">A user has this role, it is a system role, or someone changed it at the same moment. <c>type</c> says which of these it is. In the last case you can try again.</response>
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -163,7 +163,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// </remarks>
     /// <param name="id">The id of the role.</param>
     /// <param name="permission">The key of the permission, e.g. <c>users.read</c>. Use <c>GET /v1/permissions</c> to see all keys.</param>
-    /// <response code="404">There is no role with this id, it is deleted, or there is no permission with this key.</response>
+    /// <response code="404">There is no role with this id, it is deleted, or there is no permission with this key. <c>type</c> says whether it is the role or the permission.</response>
     /// <response code="409">This is a system role.</response>
     [HttpPut("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]

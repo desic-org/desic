@@ -49,7 +49,7 @@ public class MeControllerTests
     public async Task Get_UserNotFound_Status404() // deleted since the request was authorized
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<GetCurrentUserDetailsRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<CurrentUserModel>(new NotFoundError("not found")));
+        _mediator.Setup(x => x.Send(It.IsAny<GetCurrentUserDetailsRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<CurrentUserModel>(new NotFoundError(NotFoundItem.User, "not found")));
         var controller = NewController(_identity, new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string>()));
 
         // act
@@ -81,7 +81,7 @@ public class MeControllerTests
     public async Task GetAccess_UserNotFound_Status404() // deleted since the request was authorized
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<GetUserAccessRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserAccessModel>(new NotFoundError("not found")));
+        _mediator.Setup(x => x.Send(It.IsAny<GetUserAccessRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<UserAccessModel>(new NotFoundError(NotFoundItem.User, "not found")));
         var controller = NewController(_identity, new CurrentUser(Id: Guid.CreateVersion7(), Username: "username", Permissions: new HashSet<string>()));
 
         // act
@@ -115,7 +115,7 @@ public class MeControllerTests
     public async Task Register_Failure_Status409()
     {
         // arrange
-        Setup(new ConflictError("conflict"));
+        Setup(new ConflictError(ConflictReason.AlreadyRegistered, "conflict"));
 
         // act
         var result = (await Register(NewController(_identity))).Result as ObjectResult;
@@ -159,7 +159,7 @@ public class MeControllerTests
     public async Task GetPerson_PersonNotFound_Status404()
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<GetPersonByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new NotFoundError("not found"));
+        _mediator.Setup(x => x.Send(It.IsAny<GetPersonByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new NotFoundError(NotFoundItem.User, "not found"));
 
         // act
         var result = (await NewController(_identity, NewUser()).GetPerson(TestContext.Current.CancellationToken)).Result as ObjectResult;

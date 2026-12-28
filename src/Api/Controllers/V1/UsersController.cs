@@ -157,7 +157,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <response code="404">There is no user with this id, or it is already deleted.</response>
-    /// <response code="409">This is the last administrator who can sign in, or someone changed the user or their person at the same moment. <c>detail</c> says which of these it is. In the second case you can try again.</response>
+    /// <response code="409">This is the last administrator who can sign in, or someone changed the user or their person at the same moment. <c>type</c> says which of these it is. In the second case you can try again.</response>
     // permanent (disable the user instead if they may need access again): the username remains reserved and the user's login can't be registered again; the user's person and its contact details are deleted too
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.Users.Delete)]
@@ -177,7 +177,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <response code="404">There is no user with this id, or it is deleted.</response>
-    /// <response code="409">This is the last administrator who can sign in, or someone changed the user at the same moment. <c>detail</c> says which of these it is. In the second case you can try again.</response>
+    /// <response code="409">This is the last administrator who can sign in, or someone changed the user at the same moment. <c>type</c> says which of these it is. In the second case you can try again.</response>
     // takes effect with the user's next request; If-Match is not needed, since the result doesn't depend on the user's other values
     [HttpPut("{id}/disabled")]
     [RequirePermission(Permissions.Users.Disable)]

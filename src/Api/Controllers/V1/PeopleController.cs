@@ -187,7 +187,7 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
     /// </remarks>
     /// <param name="id">The id of the person.</param>
     /// <response code="404">There is no person with this id, or it is already deleted.</response>
-    /// <response code="409">The person has a user, or someone changed the person at the same moment. <c>detail</c> says which of these it is. In the second case you can try again.</response>
+    /// <response code="409">The person has a user, or someone changed the person at the same moment. <c>type</c> says which of these it is. In the second case you can try again.</response>
     // permanent, together with the person's contact details; a person who belongs to a user can only be deleted by deleting the user
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.People.Delete)]

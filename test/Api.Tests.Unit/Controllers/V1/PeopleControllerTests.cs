@@ -66,7 +66,7 @@ public class PeopleControllerTests
     public async Task Get_PersonDoesNotExist_Status404NotFound()
     {
         // arrange
-        _mediator.Setup(x => x.Send(It.IsAny<GetPersonByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new NotFoundError("not found"));
+        _mediator.Setup(x => x.Send(It.IsAny<GetPersonByIdRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new NotFoundError(NotFoundItem.Person, "not found"));
 
         // act
         var result = (await NewController().Get(_id, DeletedItems.Exclude, cancellationToken: TestContext.Current.CancellationToken)).Result as ObjectResult;

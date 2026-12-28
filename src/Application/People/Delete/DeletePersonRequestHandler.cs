@@ -20,7 +20,7 @@ public sealed class DeletePersonRequestHandler(ILogger<DeletePersonRequestHandle
         if (person == null) return PersonErrors.NotFound(request.Id);
 
         // the person of a user is deleted with the user (so one of a deleted user is already gone above); there is no administrator rule here because this is always a conflict for an administrator's person
-        if (await _dbContext.Users.AnyAsync(x => x.PersonId == person.Id, cancellationToken)) return new ConflictError("The person belongs to a user, delete the user instead");
+        if (await _dbContext.Users.AnyAsync(x => x.PersonId == person.Id, cancellationToken)) return new ConflictError(ConflictReason.PersonHasUser, "The person belongs to a user, delete the user instead");
 
         var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
         var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);

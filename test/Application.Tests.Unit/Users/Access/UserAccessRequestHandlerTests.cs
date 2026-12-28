@@ -66,11 +66,11 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     public async Task All_UnknownUser_NotFoundError()
     {
         var id = Guid.CreateVersion7();
-        (await Get(id)).Error.Should().BeOfType<NotFoundError>();
-        (await GiveRole(_administrator, id, _administratorRoleId)).Error.Should().BeOfType<NotFoundError>();
-        (await TakeRole(_administrator, id, _administratorRoleId)).Error.Should().BeOfType<NotFoundError>();
-        (await GivePermission(_administrator, id, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>();
-        (await TakePermission(id, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>();
+        (await Get(id)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await GiveRole(_administrator, id, _administratorRoleId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await TakeRole(_administrator, id, _administratorRoleId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await GivePermission(_administrator, id, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await TakePermission(id, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     }
 
     [Fact]
-    public async Task AddRole_UnknownRole_NotFoundError() => (await GiveRole(_administrator, await AddUser(), Guid.CreateVersion7())).Error.Should().BeOfType<NotFoundError>();
+    public async Task AddRole_UnknownRole_NotFoundError() => (await GiveRole(_administrator, await AddUser(), Guid.CreateVersion7())).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
 
     [Fact]
     public async Task AddAndRemoveRole_AdministratorByNonAdministrator_PermissionRequiredErrorAndNothingChanged()
@@ -152,7 +152,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         var result = await TakeRole(_administrator, userId, _administratorRoleId);
 
         // assert
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.LastAdministrator);
         (await GetRoleIds(userId)).Should().Equal(_administratorRoleId);
     }
 
@@ -200,7 +200,7 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
     [Theory]
     [InlineData("unknown")]
     [InlineData("Users.Read")] // compared exactly
-    public async Task AddPermission_UnknownPermission_NotFoundError(string permission) => (await GivePermission(_administrator, await AddUser(), permission)).Error.Should().BeOfType<NotFoundError>();
+    public async Task AddPermission_UnknownPermission_NotFoundError(string permission) => (await GivePermission(_administrator, await AddUser(), permission)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Permission);
 
     [Fact]
     public async Task RemovePermission_GivenDirectly_OnlyRequestedOnesRemoved()

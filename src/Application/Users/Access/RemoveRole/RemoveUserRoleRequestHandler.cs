@@ -32,7 +32,7 @@ public sealed class RemoveUserRoleRequestHandler(ILogger<RemoveUserRoleRequestHa
         // two administrators removing each other at the same moment is not prevented, the first administrator setting of the DbUpdater can be used to recover
         if (isAdministratorRole && !await _dbContext.QueryAdministratorUserIds().AnyAsync(x => x != request.UserId, cancellationToken))
         {
-            return new ConflictError("The last administrator can't be removed");
+            return new ConflictError(ConflictReason.LastAdministrator, "The last administrator can't be removed");
         }
 
         _dbContext.UserRoles.Remove(userRole); // soft deleted (see AuditingInterceptor in Infrastructure)

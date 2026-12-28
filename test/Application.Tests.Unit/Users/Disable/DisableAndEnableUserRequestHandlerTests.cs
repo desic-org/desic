@@ -85,7 +85,7 @@ public class DisableAndEnableUserRequestHandlerTests
         AddUser(isActive: otherIsActive, isAdministrator: true, hasLogin: otherHasLogin);
 
         // act and assert
-        (await Handle(enable: false, _administrator, user.Id)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(enable: false, _administrator, user.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.LastAdministrator);
         user.IsActive.Should().BeTrue();
         VerifySaved(Times.Never());
     }
@@ -97,7 +97,7 @@ public class DisableAndEnableUserRequestHandlerTests
     {
         var user = AddUser(isActive: !enable);
         _dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateConcurrencyException());
-        (await Handle(enable, _administrator, user.Id)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(enable, _administrator, user.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
     }
 
     private User AddUser(bool isActive = true, bool isAdministrator = false, bool hasLogin = true)

@@ -65,7 +65,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     }
 
     [Fact]
-    public async Task Get_UnknownRole_NotFoundError() => (await Get(_unknownId)).Error.Should().BeOfType<NotFoundError>();
+    public async Task Get_UnknownRole_NotFoundError() => (await Get(_unknownId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
 
     [Theory]
     [InlineData(false)]
@@ -87,7 +87,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     public async Task Create_ExistingName_ConflictError()
     {
         await AddRole("role");
-        (await Create("role")).Error.Should().BeOfType<ConflictError>();
+        (await Create("role")).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.RoleNameExists);
     }
 
     [Theory]
@@ -174,7 +174,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     {
         var role = await AddRole("role");
         await AddRole("other");
-        (await Update(role.Id, "other")).Error.Should().BeOfType<ConflictError>();
+        (await Update(role.Id, "other")).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.RoleNameExists);
         (await Update(role.Id, "role")).IsSuccess.Should().BeTrue();
     }
 
@@ -206,7 +206,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         var result = await Delete(role.Id);
 
         // assert
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.RoleInUse);
         (await DbContext.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
@@ -247,7 +247,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     public async Task AddPermission_UnknownPermission_NotFoundError(string permission)
     {
         var role = await AddRole("role");
-        (await AddPermission(role.Id, permission, [.. Permissions.All])).Error.Should().BeOfType<NotFoundError>();
+        (await AddPermission(role.Id, permission, [.. Permissions.All])).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Permission);
     }
 
     [Fact]
@@ -284,20 +284,20 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     [Fact]
     public async Task Change_UnknownRole_NotFoundError()
     {
-        (await Delete(_unknownId)).Error.Should().BeOfType<NotFoundError>();
-        (await Update(_unknownId, "new")).Error.Should().BeOfType<NotFoundError>();
-        (await AddPermission(_unknownId, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<NotFoundError>();
-        (await RemovePermission(_unknownId, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>();
+        (await Delete(_unknownId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
+        (await Update(_unknownId, "new")).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
+        (await AddPermission(_unknownId, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
+        (await RemovePermission(_unknownId, Permissions.Users.Read)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
     }
 
     [Fact]
     public async Task Change_Administrator_ConflictError()
     {
         await AddAdministratorRole();
-        (await Delete(SystemRoles.Administrator.Id)).Error.Should().BeOfType<ConflictError>();
-        (await Update(SystemRoles.Administrator.Id, "new", callerPermissions: [.. Permissions.All])).Error.Should().BeOfType<ConflictError>();
-        (await AddPermission(SystemRoles.Administrator.Id, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<ConflictError>();
-        (await RemovePermission(SystemRoles.Administrator.Id, Permissions.Users.Read)).Error.Should().BeOfType<ConflictError>();
+        (await Delete(SystemRoles.Administrator.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
+        (await Update(SystemRoles.Administrator.Id, "new", callerPermissions: [.. Permissions.All])).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
+        (await AddPermission(SystemRoles.Administrator.Id, Permissions.Users.Read, [Permissions.Users.Read])).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
+        (await RemovePermission(SystemRoles.Administrator.Id, Permissions.Users.Read)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
     }
 
     // simulates a concurrent request changing the role after it was loaded but before saving
@@ -318,7 +318,7 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         var update = await Update(role.Id, "new", dbContext: dbContext.Object);
 
         // assert
-        delete.Error.Should().BeOfType<ConflictError>().Which.Message.Should().Contain("try again");
+        delete.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
         update.Error.Should().BeOfType<VersionMismatchError>();
     }
 
@@ -339,8 +339,8 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         var addPermission = await AddPermission(role.Id, Permissions.Users.Read, [Permissions.Users.Read], dbContext.Object);
 
         // assert
-        create.Error.Should().BeOfType<ConflictError>();
-        update.Error.Should().BeOfType<ConflictError>();
+        create.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.RoleNameExists);
+        update.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.RoleNameExists);
         addPermission.IsSuccess.Should().BeTrue(); // the role has the permission, as requested
     }
 

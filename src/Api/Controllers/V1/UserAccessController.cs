@@ -46,7 +46,7 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <param name="roleId">The id of the role. Use <c>GET /v1/roles</c> to find it.</param>
-    /// <response code="404">There is no user or no role with this id, or it is deleted. <c>detail</c> says which of the two it is.</response>
+    /// <response code="404">There is no user or no role with this id, or it is deleted. <c>type</c> says which of the two it is.</response>
     // the calling user needs to have all permissions of the role (or be an administrator to add another one)
     [HttpPut("roles/{roleId}")]
     [RequirePermission(Permissions.Users.ManageAccess)]
@@ -82,7 +82,7 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <param name="permission">The key of the permission, e.g. <c>users.read</c>. Use <c>GET /v1/permissions</c> to see all keys.</param>
-    /// <response code="404">There is no user with this id, the user is deleted, or there is no permission with this key. <c>detail</c> says whether it is the user or the permission.</response>
+    /// <response code="404">There is no user with this id, the user is deleted, or there is no permission with this key. <c>type</c> says whether it is the user or the permission.</response>
     // the calling user needs to have the permission as well
     [HttpPut("permissions/{permission}")]
     [RequirePermission(Permissions.Users.ManageAccess)]

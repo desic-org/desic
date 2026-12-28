@@ -107,7 +107,7 @@ public class DeleteUserRequestHandlerTests
         AddUser(isActive: false, isAdministrator: true);
 
         // act and assert
-        (await Handle(user.Id, byAdministrator: true)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(user.Id, byAdministrator: true)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.LastAdministrator);
         VerifyRemoved(user, Times.Never());
     }
 
@@ -116,7 +116,7 @@ public class DeleteUserRequestHandlerTests
     {
         var user = AddUser();
         _dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateConcurrencyException());
-        (await Handle(user.Id)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(user.Id)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
     }
 
     private User AddUser(bool isActive = true, bool isAdministrator = false)

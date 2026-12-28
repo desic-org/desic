@@ -1796,7 +1796,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This login is already registered, or the username is already in use. `detail` says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use. */
+            /** @description This login is already registered, or the username is already in use. `type` says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2922,7 +2922,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description The person has a user, or someone changed the person at the same moment. `detail` says which of these it is. In the second case you can try again. */
+            /** @description The person has a user, or someone changed the person at the same moment. `type` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3482,7 +3482,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Another role already has this name, or this is a system role. */
+            /** @description Another role already has this name, or this is a system role. `type` says which of the two it is. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3605,7 +3605,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description A user has this role, it is a system role, or someone changed it at the same moment. `detail` says which of these it is. In the last case you can try again. */
+            /** @description A user has this role, it is a system role, or someone changed it at the same moment. `type` says which of these it is. In the last case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3680,7 +3680,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description There is no role with this id, it is deleted, or there is no permission with this key. */
+            /** @description There is no role with this id, it is deleted, or there is no permission with this key. `type` says whether it is the role or the permission. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4053,7 +4053,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description There is no user or no role with this id, or it is deleted. `detail` says which of the two it is. */
+            /** @description There is no user or no role with this id, or it is deleted. `type` says which of the two it is. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4213,7 +4213,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description There is no user with this id, the user is deleted, or there is no permission with this key. `detail` says whether it is the user or the permission. */
+            /** @description There is no user with this id, the user is deleted, or there is no permission with this key. `type` says whether it is the user or the permission. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4801,7 +4801,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This is the last administrator who can sign in, or someone changed the user or their person at the same moment. `detail` says which of these it is. In the second case you can try again. */
+            /** @description This is the last administrator who can sign in, or someone changed the user or their person at the same moment. `type` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4884,7 +4884,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This is the last administrator who can sign in, or someone changed the user at the same moment. `detail` says which of these it is. In the second case you can try again. */
+            /** @description This is the last administrator who can sign in, or someone changed the user at the same moment. `type` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

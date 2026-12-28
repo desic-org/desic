@@ -46,7 +46,7 @@ public sealed class UpdateSystemStatusRequestHandler(ILogger<UpdateSystemStatusR
         }
         catch (Exception ex) when (ex is DbUpdateConcurrencyException or UniqueConstraintException)
         {
-            return new ConflictError("Someone else changed the mode of the system for the first time at the same moment, try again");
+            return new ConflictError(ConflictReason.ChangedConcurrently, "Someone else changed the mode of the system for the first time at the same moment, try again");
         }
 
         _statusAccessor.Status = CurrentSystemStatus.Create(status, _options); // what is read in the rest of this request

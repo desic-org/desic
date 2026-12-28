@@ -71,7 +71,7 @@ public class UpdateUserRequestHandlerTests
     [Fact]
     public async Task Handle_UsernameOfOtherUser_ConflictError()
     {
-        (await Handle(username: _otherUser.Username)).Error.Should().BeOfType<ConflictError>();
+        (await Handle(username: _otherUser.Username)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.UsernameExists);
         VerifySaved(Times.Never());
     }
 
@@ -103,7 +103,7 @@ public class UpdateUserRequestHandlerTests
     public async Task Handle_UsernameTakenByConcurrentRequestBeforeSaving_ConflictError()
     {
         _dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new UniqueConstraintException());
-        (await Handle()).Error.Should().BeOfType<ConflictError>();
+        (await Handle()).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.UsernameExists);
     }
 
     private Task<Result<UserModel>> Handle(Guid? id = null, string username = NewUsername, Guid? version = null, bool byAdministrator = false)

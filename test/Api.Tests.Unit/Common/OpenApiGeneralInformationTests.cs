@@ -24,7 +24,9 @@ public class OpenApiGeneralInformationTests
         // assert
         document.Info.Title.Should().Be("Desic API");
         document.Info.Version.Should().Be("v1");
-        document.Info.Description.Should().ContainAll(ProblemTypes.Down, ProblemTypes.PermissionRequired, ProblemTypes.ReadOnly, ProblemTypes.UserNotActive, ProblemTypes.UserNotRegistered);
+        var problemTypes = typeof(ProblemTypes).GetFields(BindingFlags.NonPublic | BindingFlags.Static).Where(x => x.IsLiteral).Select(x => (string)x.GetRawConstantValue()!).ToList();
+        problemTypes.Should().Contain(ProblemTypes.Down);
+        document.Info.Description.Should().ContainAll(problemTypes);
         document.Servers.Should().BeEmpty();
     }
 

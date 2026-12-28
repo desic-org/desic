@@ -264,6 +264,11 @@ The endpoint for a single invoice has the same option, which a test verifies. It
 - Other tables in that query still leave out their deleted records. A record that can't be deleted without the item, like the person of a user, needs its own `IgnoreSoftDeleteFilter()`, otherwise it is missing for a deleted item (see [GetUserByIdRequestHandler](src/Application/Users/Get/GetUserByIdRequestHandler.cs)). Don't use it for anything that can also be removed earlier, e.g. the lines of an invoice: the removed ones would show up again, also for an invoice that isn't deleted. `CommonFiltersTests` only notices this if it also adds and removes such a record of the newest invoice and checks that it is gone, so let it do that (like the contact details of a person there). To show the ones that were deleted together with the item, use `IgnoreSoftDeleteFilter()` in their own query and only take those with the same deleted date as the item, like the contact details in [GetPersonByIdRequestHandler](src/Application/People/Get/GetPersonByIdRequestHandler.cs).
 - The tests of every list, [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) and [CommonOrderingTests](test/Api.Tests.Functional/CommonOrderingTests.cs), need at least one deleted invoice. `CommonOrderingTests` also needs an invoice that isn't deleted and was created after the other one was deleted, and fails without it, because an order by another date than `DeletedOn` wouldn't be noticed. Each has its own database, so put both invoices in the seeded data, or add them in `AddItems` of both tests (like the roles).
 
+### Errors
+A use case returns a `NotFoundError` or `ConflictError` with a message for people, and with what a program needs to tell the errors apart (see [RoleErrors](src/Application/Roles/RoleErrors.cs)):
+- Add the entity to [NotFoundItem](src/Application/Common/NotFoundItem.cs), and each new reason for a 409 to [ConflictReason](src/Application/Common/ConflictReason.cs), e.g. `InvoiceNumberExists`. Use `ChangedConcurrently` for a request that can simply be repeated.
+- Give each one a type in [ProblemTypes](src/Api/Common/ProblemTypes.cs), and a row in the table of [OpenApiGeneralInformation](src/Api/Common/OpenApiGeneralInformation.cs). `ProblemTypesTests` and `OpenApiGeneralInformationTests` fail when one is missing.
+
 ## OpenAPI Texts
 The OpenAPI document has to be enough for a developer of another system, who doesn't know this code. So every endpoint, parameter and controller needs a text, and every text in a request body an example (not the texts in a list, such as the names of columns). `Document_Development_EverythingHasText` in [OpenApiTests](test/Api.Tests.Functional/OpenApiTests.cs) fails when one is missing, but can't check whether a text is true. Use [RolesController](src/Api/Controllers/V1/RolesController.cs) as a guide.
 
@@ -273,7 +278,7 @@ The OpenAPI document has to be enough for a developer of another system, who doe
 | Endpoint                                         | `<summary>` and `<remarks>` on the action                                                 |
 | Parameter of an action, e.g. `id`                | `<param>` on the action, or `[Description]` if the parameter has it already                |
 | Parameter of a request (filters, pages, order)   | `[Description]` on the property, because the `///` of an inherited one doesn't arrive     |
-| 404 and 409, each reason that there can be       | `<response>` on the action, which only works for a status code that the action declares   |
+| 404 and 409, each reason that there can be       | `<response>` on the action, which only works for a status code that the action declares. With more than one reason, say that `type` tells which one it is |
 | Model or its property, if there is something to explain | `<summary>`, and for a text in a request body also `<example>`                     |
 | Enum                                             | one `<summary>` on the type that explains the values, because `///` on a value doesn't arrive |
 

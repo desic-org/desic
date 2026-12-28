@@ -52,8 +52,7 @@ public class ApiControllerBase : ControllerBase
             VersionMismatchError => StatusCodes.Status412PreconditionFailed,
             _ => StatusCodes.Status400BadRequest,
         };
-        var type = error is PermissionRequiredError ? ProblemTypes.PermissionRequired : null; // null: the default for the status code
-        return Problem(statusCode: statusCode, detail: error.Message, type: type);
+        return Problem(statusCode: statusCode, detail: error.Message, type: ProblemTypes.Get(error));
     }
 
     // the version the client's changes are based on, from the ETag it received (see Headers.AddResponseHeaderETag)

@@ -101,13 +101,13 @@ public class UserPreferencesRequestHandlerTests : InMemoryEfCoreDependencyTests<
         var dbContext = NewDbContextThatThrows(removed ? new DbUpdateConcurrencyException() : new UniqueConstraintException("unique constraint violated"));
 
         // act and assert
-        (await UpdateAppearance(new() { MainColor = MainColor.Purple, Theme = Theme.Dark }, dbContext)).Error.Should().BeOfType<ConflictError>();
-        (await UpdateList("people", new() { AddedColumns = [], HiddenColumns = [] }, dbContext)).Error.Should().BeOfType<ConflictError>();
+        (await UpdateAppearance(new() { MainColor = MainColor.Purple, Theme = Theme.Dark }, dbContext)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
+        (await UpdateList("people", new() { AddedColumns = [], HiddenColumns = [] }, dbContext)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
     }
 
     [Fact]
     public async Task Reset_RemovedByConcurrentRequestBeforeSaving_ConflictError()
-        => (await Reset(NewDbContextThatThrows(new DbUpdateConcurrencyException()))).Error.Should().BeOfType<ConflictError>();
+        => (await Reset(NewDbContextThatThrows(new DbUpdateConcurrencyException()))).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
 
     #region helpers
     private static IApplicationDbContext NewDbContextThatThrows(Exception exception)

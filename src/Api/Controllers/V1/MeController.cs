@@ -147,7 +147,7 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     /// The new user has no roles or permissions.
     /// </remarks>
     /// <response code="201">You are registered. The answer has your new user.</response>
-    /// <response code="409">This login is already registered, or the username is already in use. <c>detail</c> says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use.</response>
+    /// <response code="409">This login is already registered, or the username is already in use. <c>type</c> says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use.</response>
     // creates a user for the login identified by the access token
     [HttpPost]
     [Authorize(Policy = AuthenticationExtensions.ValidTokenPolicy)] // the caller isn't registered yet

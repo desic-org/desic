@@ -20,7 +20,7 @@ public sealed class AddRolePermissionRequestHandler(ILogger<AddRolePermissionReq
 
     public async Task<Result<Success>> Handle(AddRolePermissionRequest request, CancellationToken cancellationToken)
     {
-        if (!Permissions.All.Contains(request.Permission)) return new NotFoundError($"The permission '{request.Permission}' does not exist");
+        if (!Permissions.All.Contains(request.Permission)) return new NotFoundError(NotFoundItem.Permission, $"The permission '{request.Permission}' does not exist");
 
         var cantGrant = request.CurrentUser.CheckCanGrant(request.Permission);
         if (cantGrant != null) return cantGrant;

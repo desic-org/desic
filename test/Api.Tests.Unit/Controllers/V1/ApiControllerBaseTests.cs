@@ -13,26 +13,28 @@ public class ApiControllerBaseTests
     public void Problem_ConflictError_Status409Conflict()
     {
         // arrange
-        var error = new ConflictError("conflict");
+        var error = new ConflictError(ConflictReason.ChangedConcurrently, "conflict");
 
         // act
         var result = InvokeProblem(error);
 
         // assert
         result.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        result.Value.Should().BeOfType<ProblemDetails>().Which.Type.Should().Be("urn:problem-type:changed-concurrently");
     }
 
     [Fact]
     public void Problem_NotFoundError_Status404NotFound()
     {
         // arrange
-        var error = new NotFoundError("not found");
+        var error = new NotFoundError(NotFoundItem.User, "not found");
 
         // act
         var result = InvokeProblem(error);
 
         // assert
         result.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        result.Value.Should().BeOfType<ProblemDetails>().Which.Type.Should().Be("urn:problem-type:user-not-found");
     }
 
     [Fact]

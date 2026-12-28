@@ -78,7 +78,7 @@ public class CreateUserRequestHandlerTests
 
         // assert
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.UsernameExists);
         _dbContext.Verify(x => x.Users.Add(It.IsAny<User>()), Times.Never());
         _dbContext.Verify(x => x.People.Add(It.IsAny<Person>()), Times.Never());
         _dbContext.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never());
@@ -105,7 +105,7 @@ public class CreateUserRequestHandlerTests
 
         // assert
         result.IsSuccess.Should().BeFalse();
-        result.Error.Should().BeOfType<ConflictError>();
+        result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.UsernameExists);
     }
 
     [Fact]
