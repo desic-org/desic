@@ -44,6 +44,7 @@
 - [ ] Let other systems call the api with a token of their own, without a user (service-to-service). They need permissions too, so this needs a design first
 - [ ] Erase the personal data of a deleted person for good, also `ProfileHash` of [UserIdentity](src/Domain/UserIdentities/UserIdentity.cs). Deleting only hides it now
 - [ ] Archive or remove old soft deleted records, for every entity type
+- [ ] Decide whether the api should refuse several values with a comma in one enum parameter of an address. .NET combines the bits of their numbers, which can give another value: `GET /v1/processes?Status=Started,Failed` returns the completed processes, and `OrderBy=CreatedOn,DeletedOn` is another order. It is a 400 only when the result isn't a value. Refusing it changes existing endpoints
 - [ ] Give clearer validation messages in the api: "is not in the correct format" doesn't say what is wrong. Only phone numbers have a clear one now
 - [ ] Consider a search for the whole site, in the bar at the top. The api can't search several entity types at once yet
   - [ ] Consider ids with a prefix that says the type then, such as `proc_…`, as [TypeID](https://github.com/jetify-com/typeid/tree/main/spec) or as the key with the normal id. It can be made from the key and the id, so nothing has to be stored for it
