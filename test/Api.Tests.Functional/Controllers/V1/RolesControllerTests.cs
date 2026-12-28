@@ -117,10 +117,12 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
     {
         // arrange
         var (roleUri, etagCreated) = await Create("update-valid");
-        (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Countries.Read}")).Should().Be(HttpStatusCode.NoContent); // doesn't change the ETag
+        (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Countries.Read}")).Should().Be(HttpStatusCode.NoContent); // changes the ETag
+        var etag = await GetETag(roleUri);
+        etag.Should().NotBe(etagCreated);
 
         // act
-        var responseFirst = await Update<RoleModel>(roleUri, "update-valid-first", etagCreated);
+        var responseFirst = await Update<RoleModel>(roleUri, "update-valid-first", etag);
         var responseSecond = await Update<RoleModel>(roleUri, "update-valid-second", responseFirst.Message.Headers.ETag!.ToString());
         var responseGet = await HttpClient.SendAsyncAndReadResponseAsJson<RoleModel>(request: new FluentHttpRequest(HttpMethod.Get, roleUri), output: Output);
 
@@ -146,6 +148,25 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         (await GetRole(roleUri)).Name.Should().Be("update-outdated-first");
+    }
+
+    // otherwise someone could rename a role without knowing what it allows now
+    [Fact]
+    public async Task Update_ETagFromBeforePermissionWasAddedOrRemoved_Status412AndNotRenamed()
+    {
+        // arrange
+        var (roleUri, etagCreated) = await Create("update-permissions");
+        var permissionUri = $"{roleUri}/permissions/{Permissions.Countries.Read}";
+
+        // act and assert
+        (await Send(HttpMethod.Put, permissionUri)).Should().Be(HttpStatusCode.NoContent);
+        (await Update<ProblemDetails>(roleUri, "update-permissions-new", etagCreated)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        var etagAdded = await GetETag(roleUri);
+        (await Send(HttpMethod.Put, permissionUri)).Should().Be(HttpStatusCode.NoContent); // no change
+        (await GetETag(roleUri)).Should().Be(etagAdded);
+        (await Send(HttpMethod.Delete, permissionUri)).Should().Be(HttpStatusCode.NoContent);
+        (await Update<ProblemDetails>(roleUri, "update-permissions-new", etagAdded)).StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        (await GetRole(roleUri)).Name.Should().Be("update-permissions");
     }
 
     [Fact]
@@ -180,13 +201,13 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         const string subject = "role-renamer";
         var user = await Register(subject);
         await Save(dbContext => dbContext.UserPermissions.AddRange(new[] { Permissions.Countries.Read, Permissions.Roles.Manage, Permissions.Roles.Read }.Select(x => new UserPermission { Id = dbContext.CreateSequentialGuid(), Permission = x, UserId = user.Id })));
-        var (roleUri, etag) = await Create("strong");
+        var (roleUri, _) = await Create("strong");
         (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Countries.Read}")).Should().Be(HttpStatusCode.NoContent);
 
-        // act
-        var allowed = await Update<RoleModel>(roleUri, "still-weak", etag, subject);
+        // act: with the ETag of this moment, so that the permissions are the only reason to refuse it
+        var allowed = await Update<RoleModel>(roleUri, "still-weak", await GetETag(roleUri), subject);
         (await Send(HttpMethod.Put, $"{roleUri}/permissions/{Permissions.Users.Delete}")).Should().Be(HttpStatusCode.NoContent);
-        var refused = await Update<ProblemDetails>(roleUri, "harmless", allowed.Message.Headers.ETag!.ToString(), subject);
+        var refused = await Update<ProblemDetails>(roleUri, "harmless", await GetETag(roleUri), subject);
 
         // assert
         allowed.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -265,6 +286,8 @@ public class RolesControllerTests(SeededAppDatabase testDatabase, ITestOutputHel
         if (subject != null) request.SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject));
         return HttpClient.SendAsyncAndReadResponseAsJson<T>(request: request, output: Output);
     }
+
+    private async Task<string> GetETag(string roleUri) => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, roleUri), output: Output)).Message.Headers.ETag!.ToString();
 
     private static Guid GetId(string roleUri) => Guid.Parse(roleUri.Split('/')[^1]);
 

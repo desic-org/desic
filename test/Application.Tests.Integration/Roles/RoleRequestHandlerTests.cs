@@ -155,20 +155,23 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
     }
 
     [Fact]
-    public async Task UpdateRoleRequestSend_PermissionAddedInBetween_SavedWithNewVersion()
+    public async Task UpdateRoleRequestSend_PermissionAddedInBetween_VersionMismatchErrorUntilLoadedAgain()
     {
         // arrange
         var created = (await SendCreate("update-valid")).Value;
-        (await Add(created.Id)).IsSuccess.Should().BeTrue(); // doesn't change the version of the role
+        (await Add(created.Id)).IsSuccess.Should().BeTrue(); // changes the version of the role
+        var version = (await Get(created.Id)).Version;
 
         // act
-        var result = await Update(created.Id, "update-valid-new", created.Version);
+        var outdated = await Update(created.Id, "update-valid-new", created.Version);
+        var result = await Update(created.Id, "update-valid-new", version);
 
         // assert
+        outdated.Error.Should().BeOfType<VersionMismatchError>();
         result.IsSuccess.Should().BeTrue();
         result.Value.Name.Should().Be("update-valid-new");
         result.Value.Permissions.Should().Equal(Permissions.Users.Read);
-        result.Value.Version.Should().NotBe(created.Version);
+        result.Value.Version.Should().NotBe(created.Version).And.NotBe(version);
         var stored = await Get(created.Id);
         stored.Should().BeEquivalentTo(result.Value);
         stored.Modified.On.Should().BeAfter(stored.Created.On);
@@ -271,6 +274,52 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         (await GetPermissions(id)).Should().Equal(Permissions.Users.Read);
     }
 
+    // each of these changes the version of the role, so without trying again only one of them would succeed
+    [Fact]
+    public async Task AddAndRemoveRolePermissionRequestSend_DifferentOnesAtSameMoment_AllSucceed()
+    {
+        // arrange
+        var id = await Create("permissions-concurrent");
+        string[] permissions = [Permissions.Countries.Read, Permissions.People.Read, Permissions.Roles.Read, Permissions.Users.Read, Permissions.Users.Update];
+
+        // act and assert
+        var added = await Task.WhenAll(permissions.Select(x => Add(id, x)));
+        added.Should().AllSatisfy(x => x.IsSuccess.Should().BeTrue());
+        (await GetPermissions(id)).Should().Equal(permissions);
+
+        var removed = await Task.WhenAll(permissions.Skip(1).Select(x => Remove(id, x)));
+        removed.Should().AllSatisfy(x => x.IsSuccess.Should().BeTrue());
+        (await GetPermissions(id)).Should().Equal(permissions[0]);
+
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var records = await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().RolePermissions.IgnoreSoftDeleteFilter().CountAsync(x => x.RoleId == id, TestContext.Current.CancellationToken);
+        records.Should().Be(permissions.Length); // no attempt that failed left anything behind
+    }
+
+    [Fact]
+    public async Task AddAndRemoveRolePermissionRequestSend_OnlyWhenSomethingChanges_RoleModifiedWithNewVersion()
+    {
+        // arrange
+        var id = await Create("permission-modified");
+        var roles = new List<RoleModel> { await Get(id) };
+
+        // act
+        foreach (var change in new Func<Guid, string, Task<Result<Success>>>[] { Add, Add, Remove, Remove })
+        {
+            (await change(id, Permissions.Users.Read)).IsSuccess.Should().BeTrue();
+            roles.Add(await Get(id));
+        }
+
+        // assert
+        roles[1].Modified.On.Should().BeAfter(roles[0].Modified.On);
+        roles[3].Modified.On.Should().BeAfter(roles[2].Modified.On);
+        roles[1].Version.Should().NotBe(roles[0].Version);
+        roles[3].Version.Should().NotBe(roles[2].Version);
+        roles[2].Should().BeEquivalentTo(roles[1]); // the second time nothing changes
+        roles[4].Should().BeEquivalentTo(roles[3]);
+        roles[4].Created.Should().BeEquivalentTo(roles[0].Created);
+    }
+
     [Fact]
     public async Task DeleteRoleRequestSend_RoleWithPermission_NotFoundAfterwardsAndNameAvailable()
     {
@@ -327,12 +376,14 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         (await SendCreate("Created-Capitals")).Error.Should().BeOfType<ConflictError>();
     }
 
-    private Task<Result<Success>> Add(Guid id) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
+    private Task<Result<Success>> Add(Guid id) => Add(id, Permissions.Users.Read);
+    private Task<Result<Success>> Add(Guid id, string permission) => Run(x => x.Send(new AddRolePermissionRequest { CurrentUser = _administrator, Permission = permission, RoleId = id }, TestContext.Current.CancellationToken));
     private async Task<Guid> Create(string name) => (await SendCreate(name)).Value.Id;
     private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteRoleRequest { Id = id }, TestContext.Current.CancellationToken));
     private async Task<RoleModel> Get(Guid id) => (await Run(x => x.Send(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
     private async Task<IReadOnlyList<string>> GetPermissions(Guid id) => (await Get(id)).Permissions;
-    private Task<Result<Success>> Remove(Guid id) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = Permissions.Users.Read, RoleId = id }, TestContext.Current.CancellationToken));
+    private Task<Result<Success>> Remove(Guid id) => Remove(id, Permissions.Users.Read);
+    private Task<Result<Success>> Remove(Guid id, string permission) => Run(x => x.Send(new RemoveRolePermissionRequest { Permission = permission, RoleId = id }, TestContext.Current.CancellationToken));
     private Task<Result<CreateRoleResult>> SendCreate(string name) => Run(x => x.Send(new CreateRoleRequest { Model = new CreateRole { Name = name } }, TestContext.Current.CancellationToken));
 
     private Task<Result<RoleModel>> Update(Guid id, string name, Guid version) => Run(x => x.Send(new UpdateRoleRequest { CurrentUser = _administrator, Id = id, Model = new UpdateRole { Name = name }, Version = version }, TestContext.Current.CancellationToken));

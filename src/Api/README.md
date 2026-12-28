@@ -100,7 +100,7 @@ Roles and their permissions are managed with `/v1/roles`, and the roles and dire
 - Nobody can give out a permission they don't have themselves, whether directly, by adding it to a role or by giving someone a role.
 - `PUT /v1/roles/{id}` renames a role, see [below](#preventing-lost-updates) for the required `If-Match` header. It needs `roles.manage` and `roles.read`, because the response has the permissions of the role, and the caller needs to have all of these permissions as well. Otherwise someone could exchange the names of a harmless and a powerful role, so that others give out the powerful one by mistake. The old and the new name are in the log, with who changed it.
 - Renaming only checks the permissions that a role has at that moment, and permissions can be taken away from a role without having them. So before giving a role more permissions, or back what it lost, check who has it, with the filter `RoleId` of `/v1/users`: its name can be the one that another role had before (the log says who renamed a role).
-- A role can only be deleted while no user has it. When someone renames it at the same moment, that is a 409 too: try again.
+- A role can only be deleted while no user has it. When someone renames it or changes its permissions at the same moment, that is a 409 too: try again.
 - `system.manage-mode` is for making the system read-only or taking it down. Someone who has it can keep the site closed for everyone, see [Maintenance](#maintenance).
 - The `Administrator` role can't be renamed, changed or deleted. Only administrators can give it to someone or take it away, and the last administrator who can sign in can't be removed, disabled or deleted.
 
@@ -231,7 +231,7 @@ A date with a time in an address, such as the filter `CreatedOnMin`, can have an
 Lists can be filtered by when an item was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `ModifiedOnMin` and `ModifiedOnMax`), and those with deleted items by when one was deleted (`DeletedOnMin` and `DeletedOnMax`). All of them include the moment itself. What counts as a modification of an item:
 
 - A user: not a change of their roles, permissions or name (`displayName`, which belongs to their person).
-- A role: not a change of its permissions.
+- A role: also when it gets or loses a permission, but not when a user gets or loses the role.
 - A person: also a change of their email addresses and phone numbers, and a request with a token whose profile claims changed (see Profile Claims), even if no value of the person changes.
 
 To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people, roles, processes, labels and countries):
@@ -258,7 +258,9 @@ If two people edit the same item, the second one to save should not unknowingly 
 | missing                                     | 428                                                                          |
 | anything else, including `*` (any version)  | 400                                                                          |
 
-The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change may be in the model, and a change to it elsewhere doesn't change the `ETag`: the `displayName` of a user, which belongs to the user's person, and the permissions of a role, which have their own requests (these can't undo each other's changes, so they need no `If-Match`).
+The version covers the item's own record and what its updates save with it. A value shown from another record that the endpoint can't change may be in the model, and a change to it elsewhere doesn't change the `ETag`: the `displayName` of a user, which belongs to the user's person.
+
+The version of a role also covers its permissions. So renaming it with an `ETag` from before one was added or removed is a 412, and nobody renames a role without knowing what it allows now. The requests that add or remove a single permission can't undo each other's changes, so they need no `If-Match`. When the role is changed at the same moment, the API tries them again, up to 10 times in all, before it answers with a 409.
 
 The preferences of a user (see [Own Details](#own-details)) have no `ETag` and need no `If-Match`: only the user changes them, and the last request counts. A request always has everything for one list, or the theme with the main color. So a window that has been open for longer can also put back its older page size when only a column is changed there. Two requests that save the first choice for the same thing at the same moment, or a change during a reset, can give a 409: try again.
 

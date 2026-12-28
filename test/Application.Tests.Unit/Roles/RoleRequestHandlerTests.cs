@@ -300,6 +300,34 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         (await RemovePermission(SystemRoles.Administrator.Id, Permissions.Users.Read)).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
     }
 
+    // the order of the checks decides which answer someone gets when two of them fail
+    [Fact]
+    public async Task AddPermission_TwoErrorsAtOnce_UnknownPermissionThenMissingPermissionThenUnknownOrSystemRole()
+    {
+        await AddAdministratorRole();
+        foreach (var id in new[] { _unknownId, SystemRoles.Administrator.Id })
+        {
+            (await AddPermission(id, "unknown", callerPermissions: [])).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Permission);
+            (await AddPermission(id, Permissions.Users.Read, callerPermissions: [])).Error.Should().BeOfType<PermissionRequiredError>();
+        }
+    }
+
+    [Fact]
+    public async Task AddPermission_AlreadyThereButCallerDoesNotHaveIt_PermissionRequiredError()
+    {
+        var role = await AddRole("role", Permissions.Users.Create);
+        (await AddPermission(role.Id, Permissions.Users.Create, callerPermissions: [Permissions.Roles.Manage])).Error.Should().BeOfType<PermissionRequiredError>();
+    }
+
+    [Fact]
+    public async Task RemovePermission_UnknownPermission_NotFoundOrConflictOnlyBecauseOfRole()
+    {
+        await AddAdministratorRole();
+        (await RemovePermission(_unknownId, "unknown")).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
+        (await RemovePermission(SystemRoles.Administrator.Id, "unknown")).Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.SystemRole);
+        (await RemovePermission((await AddRole("role")).Id, "unknown")).IsSuccess.Should().BeTrue();
+    }
+
     // simulates a concurrent request changing the role after it was loaded but before saving
     [Fact]
     public async Task DeleteAndUpdate_ChangedByConcurrentRequestBeforeSaving_ConflictErrorAndVersionMismatchError()
@@ -320,6 +348,35 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
         // assert
         delete.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
         update.Error.Should().BeOfType<VersionMismatchError>();
+    }
+
+    [Theory]
+    [InlineData(9, true)]
+    [InlineData(10, false)]
+    public async Task AddAndRemovePermission_RoleChangedByConcurrentRequestsBeforeSaving_TriedAgainUntilTenthTime(int failures, bool succeeds)
+    {
+        // arrange
+        var role = new Role { Id = Guid.CreateVersion7(), Name = "role" };
+        var dbContext = new Mock<IApplicationDbContext>();
+        dbContext.Setup(x => x.Roles).ReturnsDbSet([role]);
+        dbContext.Setup(x => x.RolePermissions).ReturnsDbSet([new RolePermission { Id = Guid.CreateVersion7(), Permission = Permissions.Users.Create, RoleId = role.Id }]);
+        var saves = 0;
+        dbContext.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() => ++saves <= failures ? throw new DbUpdateConcurrencyException() : Task.FromResult(1));
+
+        foreach (var change in new[] { () => AddPermission(role.Id, Permissions.Users.Read, [Permissions.Users.Read], dbContext.Object), () => RemovePermission(role.Id, Permissions.Users.Create, dbContext.Object) })
+        {
+            saves = 0;
+            dbContext.Invocations.Clear();
+
+            // act
+            var result = await change();
+
+            // assert
+            result.IsSuccess.Should().Be(succeeds);
+            if (!succeeds) result.Error.Should().BeOfType<ConflictError>().Which.Reason.Should().Be(ConflictReason.ChangedConcurrently);
+            saves.Should().Be(10);
+            dbContext.Verify(x => x.ClearChangeTracker(), Times.Exactly(failures)); // otherwise the next attempt saves the records of the previous one too
+        }
     }
 
     // simulates a concurrent request making the same change after the check but before saving
@@ -377,8 +434,8 @@ public class RoleRequestHandlerTests : InMemoryEfCoreDependencyTests<TestApplica
     private Task<Result<Application.Roles.RoleModel>> Get(Guid id)
         => new GetRoleByIdRequestHandler(NullLogger<GetRoleByIdRequestHandler>.Instance, DbContext).Handle(new GetRoleByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken);
 
-    private Task<Result<Success>> RemovePermission(Guid roleId, string permission)
-        => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, DbContext).Handle(new RemoveRolePermissionRequest { Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);
+    private Task<Result<Success>> RemovePermission(Guid roleId, string permission, IApplicationDbContext? dbContext = null)
+        => new RemoveRolePermissionRequestHandler(NullLogger<RemoveRolePermissionRequestHandler>.Instance, dbContext ?? DbContext).Handle(new RemoveRolePermissionRequest { Permission = permission, RoleId = roleId }, TestContext.Current.CancellationToken);
 
     private Task<Result<Application.Roles.RoleModel>> Update(Guid id, string name, string[]? callerPermissions = null, Guid version = default, ILogger<UpdateRoleRequestHandler>? logger = null, IApplicationDbContext? dbContext = null)
         => new UpdateRoleRequestHandler(logger ?? NullLogger<UpdateRoleRequestHandler>.Instance, dbContext ?? DbContext).Handle(NewUpdateRequest(id, name, callerPermissions, version), TestContext.Current.CancellationToken);

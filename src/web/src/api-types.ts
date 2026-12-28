@@ -563,7 +563,7 @@ export interface paths {
          * Get a role
          * @description The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
          *
-         *     To rename the role, you need the `ETag` of this answer. The `ETag` and `modified` don't change when a permission is added or removed.
+         *     To rename the role, you need the `ETag` of this answer. The `ETag` and `modified` also change when a permission is added or removed.
          *
          *     `Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.
          *
@@ -4310,7 +4310,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This is a system role. */
+            /** @description This is a system role, or others changed the role at the same moment. `type` says which of the two it is. In the last case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -4395,7 +4395,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This is a system role. */
+            /** @description This is a system role, or others changed the role at the same moment. `type` says which of the two it is. In the last case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

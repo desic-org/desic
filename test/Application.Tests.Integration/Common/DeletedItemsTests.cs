@@ -331,7 +331,11 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     {
         // arrange: one permission is removed before the role is deleted
         var id = await AddRole("role-permissions", Permissions.Users.Read, Permissions.People.Read, Permissions.Countries.Read);
-        await Change(async x => x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct)));
+        await Change(async x =>
+        {
+            x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct));
+            (await x.Roles.AsTracking().SingleAsync(r => r.Id == id, Ct)).Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
+        });
         (await Send(new DeleteRoleRequest { Id = id })).IsSuccess.Should().BeTrue();
 
         // act

@@ -88,6 +88,7 @@ public class GetCurrentUserRequestHandlerTests(SeededAppDatabase testDatabase) :
         // act
         var entity = new SoftDeletableEntity[] { role, rolePermission, userRole, userPermission }.Single(x => x.GetType().Name == deleted);
         entity.SetDeletedAndModifiedBy(SystemLabels.System, on: DateTime.UtcNow);
+        if (entity == rolePermission) role.Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // assert

@@ -14,21 +14,24 @@ public sealed class RemoveRolePermissionRequestHandler(ILogger<RemoveRolePermiss
 
     private const int LogEventId = LogEvents.RemoveRolePermission;
 
-    public async Task<Result<Success>> Handle(RemoveRolePermissionRequest request, CancellationToken cancellationToken)
+    public Task<Result<Success>> Handle(RemoveRolePermissionRequest request, CancellationToken cancellationToken)
+        => _dbContext.TryAgainWhenRoleChangedAsync(() => RemoveAsync(request, cancellationToken));
+
+    private async Task<Result<Success>> RemoveAsync(RemoveRolePermissionRequest request, CancellationToken cancellationToken)
     {
-        var role = await _dbContext.Roles.GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
+        // tracked, because it gets a new version
+        var role = await _dbContext.Roles.AsTracking().GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
         if (role == null) return RoleErrors.NotFound(request.RoleId);
 
         var cantChange = role.CheckCanChange();
         if (cantChange != null) return cantChange;
 
-        var rolePermission = await _dbContext.RolePermissions.SingleOrDefaultAsync(x => x.RoleId == role.Id && x.Permission == request.Permission, cancellationToken);
-        if (rolePermission == null) return new Success();
+        var removed = await _dbContext.RemoveRolePermissionsAsync(role, [request.Permission], cancellationToken);
+        if (removed.Count == 0) return new Success();
 
-        _dbContext.RolePermissions.Remove(rolePermission); // soft deleted (see AuditingInterceptor in Infrastructure)
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} removed from role {RoleId}", rolePermission.Permission, role.Id);
+        _logger.LogInformation(LogEventId, "Permission {Permission} removed from role {RoleId}", removed.Single(), role.Id);
 
         return new Success();
     }

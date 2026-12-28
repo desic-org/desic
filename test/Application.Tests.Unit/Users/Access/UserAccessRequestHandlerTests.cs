@@ -215,6 +215,68 @@ public class UserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests<TestA
         (await GetDirectPermissions(userId)).Should().Equal(Permissions.Users.Create);
     }
 
+    // the order of the checks decides which answer someone gets when two of them fail
+    [Fact]
+    public async Task AddPermission_TwoErrorsAtOnce_UnknownPermissionThenMissingPermissionThenUnknownUser()
+    {
+        var unknownUserId = Guid.CreateVersion7();
+        (await GivePermission(NewCaller(), unknownUserId, "unknown")).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Permission);
+        (await GivePermission(NewCaller(), unknownUserId, Permissions.Users.Read)).Error.Should().BeOfType<PermissionRequiredError>();
+    }
+
+    [Fact]
+    public async Task AddRole_TwoErrorsAtOnce_UnknownUserThenUnknownRoleThenMissingPermission()
+    {
+        // arrange
+        var roleId = await AddRole("role", Permissions.Users.Read);
+        var unknownId = Guid.CreateVersion7();
+
+        // act and assert
+        foreach (var id in new[] { unknownId, roleId, _administratorRoleId })
+            (await GiveRole(NewCaller(), unknownId, id)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await GiveRole(NewCaller(), await AddUser(), unknownId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.Role);
+    }
+
+    [Fact]
+    public async Task RemoveRole_TwoErrorsAtOnce_UnknownUserThenNotAnAdministratorThenLastAdministrator()
+    {
+        var administratorId = await AddUser(roleIds: [_administratorRoleId]); // the only one
+        (await TakeRole(_everyPermissionButNotAdministrator, Guid.CreateVersion7(), _administratorRoleId)).Error.Should().BeOfType<NotFoundError>().Which.Item.Should().Be(NotFoundItem.User);
+        (await TakeRole(_everyPermissionButNotAdministrator, administratorId, _administratorRoleId)).Error.Should().BeOfType<PermissionRequiredError>();
+        (await GetRoleIds(administratorId)).Should().Equal(_administratorRoleId);
+    }
+
+    // otherwise a success would tell someone who may not see the access of users what a user has
+    [Fact]
+    public async Task AddRoleAndPermission_AlreadyThereButCallerMayNotGiveIt_PermissionRequiredError()
+    {
+        // arrange
+        var roleId = await AddRole("role", Permissions.Users.Create);
+        var userId = await AddUser(roleIds: [roleId, _administratorRoleId], permissions: [Permissions.Users.Create]);
+        var caller = NewCaller(Permissions.Users.ManageAccess);
+
+        // act and assert
+        (await GivePermission(caller, userId, Permissions.Users.Create)).Error.Should().BeOfType<PermissionRequiredError>();
+        (await GiveRole(caller, userId, roleId)).Error.Should().BeOfType<PermissionRequiredError>();
+        (await GiveRole(_everyPermissionButNotAdministrator, userId, _administratorRoleId)).Error.Should().BeOfType<PermissionRequiredError>();
+    }
+
+    [Fact]
+    public async Task RemoveRole_AdministratorFromUserWithoutIt_OnlyAdministratorGetsSuccess()
+    {
+        var userId = await AddUser(); // there is no administrator who can sign in, which doesn't matter here
+        (await TakeRole(_everyPermissionButNotAdministrator, userId, _administratorRoleId)).Error.Should().BeOfType<PermissionRequiredError>();
+        (await TakeRole(_administrator, userId, _administratorRoleId)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RemoveRoleAndPermission_UnknownOnes_Success()
+    {
+        var userId = await AddUser();
+        (await TakeRole(NewCaller(), userId, Guid.CreateVersion7())).IsSuccess.Should().BeTrue();
+        (await TakePermission(userId, "unknown")).IsSuccess.Should().BeTrue();
+    }
+
     // simulates a concurrent request making the same change after the check but before saving
     [Fact]
     public async Task AddRoleAndPermission_UniqueConstraintViolatedOnSave_Success()

@@ -12,7 +12,7 @@ public class Role : SoftDeletableEntity, IStaticEntityType, IReadOnlyNameable, I
     public override SystemEntityType SystemEntityType => ClassEntityType;
 
     public required string Name { get; set; }
-    public Guid Version { get; set; } // of the name, not of its permissions, which are records of their own
+    public Guid Version { get; set; } // also covers its permissions (see IRoleDetail)
 
     public const int MaxLengthName = 100;
 }

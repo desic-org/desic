@@ -37,7 +37,7 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
         }
         catch (DbUpdateConcurrencyException)
         {
-            return RoleErrors.ChangedConcurrently(); // renamed or deleted after it was loaded above
+            return RoleErrors.ChangedConcurrently(); // it or its permissions were changed, or it was deleted, after it was loaded above
         }
         // its permissions (and a user given the role by a concurrent request) remain linked to it, which is harmless because deleted roles don't grant anything
 

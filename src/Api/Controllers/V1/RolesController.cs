@@ -63,7 +63,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// <remarks>
     /// The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
     ///
-    /// To rename the role, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> don't change when a permission is added or removed.
+    /// To rename the role, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> also change when a permission is added or removed.
     ///
     /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>roles.read-deleted</c>.
     /// </remarks>
@@ -110,7 +110,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     }
 
     // replaces the name; the calling user needs to have all permissions of the role as well
-    // the permissions have their own endpoints and aren't covered by the version, but they are in the response, so reading roles is needed too
+    // the permissions have their own endpoints, but they are in the response, so reading roles is needed too; the version also covers them, so nobody renames a role without knowing what it allows now
     /// <summary>Rename a role</summary>
     /// <remarks>
     /// You can only rename a role if you have all of its permissions yourself. Otherwise the answer is a 403. The permissions of the role stay the same.
@@ -164,7 +164,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// <param name="id">The id of the role.</param>
     /// <param name="permission">The key of the permission, e.g. <c>users.read</c>. Use <c>GET /v1/permissions</c> to see all keys.</param>
     /// <response code="404">There is no role with this id, it is deleted, or there is no permission with this key. <c>type</c> says whether it is the role or the permission.</response>
-    /// <response code="409">This is a system role.</response>
+    /// <response code="409">This is a system role, or others changed the role at the same moment. <c>type</c> says which of the two it is. In the last case you can try again.</response>
     [HttpPut("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -182,7 +182,7 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     /// <param name="id">The id of the role.</param>
     /// <param name="permission">The key of the permission, e.g. <c>users.read</c>.</param>
     /// <response code="404">There is no role with this id, or it is deleted.</response>
-    /// <response code="409">This is a system role.</response>
+    /// <response code="409">This is a system role, or others changed the role at the same moment. <c>type</c> says which of the two it is. In the last case you can try again.</response>
     [HttpDelete("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

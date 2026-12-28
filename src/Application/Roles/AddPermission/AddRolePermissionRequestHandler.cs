@@ -3,7 +3,6 @@ using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
-using Desic.Domain.RolePermissions;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
@@ -25,15 +24,21 @@ public sealed class AddRolePermissionRequestHandler(ILogger<AddRolePermissionReq
         var cantGrant = request.CurrentUser.CheckCanGrant(request.Permission);
         if (cantGrant != null) return cantGrant;
 
-        var role = await _dbContext.Roles.GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
+        return await _dbContext.TryAgainWhenRoleChangedAsync(() => AddAsync(request, cancellationToken));
+    }
+
+    private async Task<Result<Success>> AddAsync(AddRolePermissionRequest request, CancellationToken cancellationToken)
+    {
+        // tracked, because it gets a new version
+        var role = await _dbContext.Roles.AsTracking().GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
         if (role == null) return RoleErrors.NotFound(request.RoleId);
 
         var cantChange = role.CheckCanChange();
         if (cantChange != null) return cantChange;
 
-        if (await _dbContext.RolePermissions.AnyAsync(x => x.RoleId == role.Id && x.Permission == request.Permission, cancellationToken)) return new Success();
+        var added = await _dbContext.AddRolePermissionsAsync(role, [request.Permission], cancellationToken);
+        if (added.Count == 0) return new Success();
 
-        _dbContext.RolePermissions.Add(new RolePermission { Id = _dbContext.CreateSequentialGuid(), Permission = request.Permission, RoleId = role.Id });
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);

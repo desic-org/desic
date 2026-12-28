@@ -24,5 +24,5 @@ public class RoleModel : SoftDeletableModel
     /// <summary>The keys of the permissions of this role, in alphabetical order.</summary>
     public required IReadOnlyList<string> Permissions { get; set; }
     [JsonIgnore] // returned by the Api in the ETag header instead
-    public Guid Version { get; set; } // doesn't cover the permissions
+    public Guid Version { get; set; } // also covers the permissions
 }

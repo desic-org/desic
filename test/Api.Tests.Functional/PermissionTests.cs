@@ -269,6 +269,10 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
             var grant = grants.Single(x => x.GetType().Name == deleted);
             dbContext.Attach(grant);
             grant.SetDeletedAndModifiedBy(SystemLabels.System, on: DateTime.UtcNow);
+            if (grant is not RolePermission) return;
+            var role = grants.OfType<Role>().Single();
+            dbContext.Attach(role);
+            role.Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
         });
 
         // assert

@@ -7,6 +7,7 @@ using Desic.Domain.EmailAddresses;
 using Desic.Domain.Labels;
 using Desic.Domain.People;
 using Desic.Domain.PhoneNumbers;
+using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
 using Desic.Domain.Tags;
 using Desic.Domain.UserIdentities;
@@ -314,6 +315,48 @@ public class AuditingInterceptorTests
         (await context.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
     }
 
+    [Theory]
+    [InlineData(EntityState.Added)]
+    [InlineData(EntityState.Modified)]
+    [InlineData(EntityState.Deleted)]
+    public async Task SaveChanges_RolePermissionOfUnchangedRole_ThrowsAlsoWhenAnotherRoleChanges(EntityState change)
+    {
+        // arrange
+        await using var context = NewContext();
+        var (role, permission) = await AddRoleWithPermission(context);
+        if (change == EntityState.Added) context.RolePermissions.Add(new RolePermission { Id = 3.ToGuid(), Permission = "other", RoleId = role.Id });
+        else if (change == EntityState.Modified) permission.Permission = "other";
+        else context.RolePermissions.Remove(permission);
+        context.Roles.Add(new Role { Id = 4.ToGuid(), Name = "other" });
+
+        // act
+        var act = () => context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        (await act.Should().ThrowAsync<InvalidOperationException>()).WithMessage($"*can only be saved together with a change to its role {role.Id}*");
+    }
+
+    [Fact]
+    public async Task SaveChanges_RemovedRolePermissionWithNewVersionOfRole_SavedAndRoleModified()
+    {
+        // arrange
+        await using var context = NewContext();
+        var (role, permission) = await AddRoleWithPermission(context);
+        var version = role.Version;
+        context.RolePermissions.Remove(permission);
+        role.Version = Guid.NewGuid();
+
+        // act
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // assert
+        role = await GetRole(context);
+        role.Version.Should().NotBe(version);
+        AssertCreated(role, ExplicitBy, ExplicitOn);
+        AssertModified(role, CurrentActor, Now);
+        AssertDeleted(await context.RolePermissions.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken), CurrentActor, Now);
+    }
+
     #region helpers
     // returns the person, email address and phone number tracked (unchanged) after they have been saved together
     private static async Task<(Person Person, EmailAddress Email, PhoneNumber Phone)> AddPersonWithDetails(ApplicationDbContext context)
@@ -338,6 +381,14 @@ public class AuditingInterceptorTests
         context.Roles.Add(role);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         return role;
+    }
+
+    // returns both tracked (unchanged) after they have been saved together
+    private static async Task<(Role Role, RolePermission Permission)> AddRoleWithPermission(ApplicationDbContext context)
+    {
+        context.RolePermissions.Add(new RolePermission { Id = 2.ToGuid(), Permission = "permission", RoleId = 1.ToGuid() });
+        var role = await AddRole(context);
+        return (role, await context.RolePermissions.AsTracking().SingleAsync(TestContext.Current.CancellationToken));
     }
 
     // as stored

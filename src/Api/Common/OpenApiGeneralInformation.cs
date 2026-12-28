@@ -78,7 +78,7 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
         3. Use `Deleted=Include` to also get deleted items. You need an extra permission for this, and the lists of processes, labels and countries don't have it. Without deleted items, an item that is deleted while you get the pages moves the others, so you can miss one. So get the complete list now and then.
         4. Don't use other filters whose outcome can change, such as a name. Check these values in the answer instead.
 
-        You don't see it when a role gets or loses a permission, when a user gets or loses a role or permission, or when the name of a user's person changes (the list of people does show that one).
+        You don't see it when a user gets or loses a role or permission, or when the name of a user's person changes (the list of people does show that one). You do see it when a role gets or loses a permission.
         """;
 
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)

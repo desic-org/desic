@@ -109,11 +109,13 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         // act
         dbContext.Roles.Remove(oldRole); // soft deleted by the AuditingInterceptor
         dbContext.RolePermissions.Remove(oldRolePermission);
+        role.Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
         dbContext.UserRoles.Remove(oldUserRole);
         dbContext.UserPermissions.Remove(oldUserPermission);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         dbContext.Roles.Add(newRole);
         dbContext.RolePermissions.Add(newRolePermission);
+        role.Version = Guid.NewGuid();
         dbContext.UserRoles.Add(newUserRole);
         dbContext.UserPermissions.Add(newUserPermission);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
