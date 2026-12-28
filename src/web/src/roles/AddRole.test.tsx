@@ -1,8 +1,10 @@
-import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import App from '../app/App'
+import { createdAndModified, userWithPermission } from '../test/data'
 import { renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { AddRole } from './AddRole'
@@ -38,7 +40,7 @@ describe('AddRole', () => {
     answer()
 
     await vi.waitFor(() => expect(window.location.pathname).toBe('/roles/r7'))
-    expect(bodies).toEqual([{ name: 'Support' }])
+    expect(bodies).toEqual([{ name: 'Support', permissions: [] }])
   })
 
   it('goes back to the list when it is cancelled', async () => {
@@ -95,5 +97,101 @@ describe('AddRole', () => {
 
     expect(name).toHaveAccessibleDescription('Name has a hidden character, probably copied with the text. Type it again')
     expect(name).toHaveFocus()
+  })
+
+  const leaveText = "You have changes that aren't saved. Leave this page?"
+
+  // from the list, as a user does
+  async function openForm(user: UserEvent) {
+    server.use(
+      http.get('/api/v1/roles', () => HttpResponse.json({ items: [], startIndex: 0, totalCount: 0 })),
+      http.get('/api/v1/roles/r7', () => HttpResponse.json({ ...createdAndModified('2026-01-01T10:00:00Z'), id: 'r7', isSystem: false, name: 'Support', permissions: ['people.read', 'users.read'] })),
+      http.get('/api/v1/me', () => HttpResponse.json({ ...userWithPermission, permissions: ['roles.manage', 'roles.read'] })),
+      http.get('/api/v1/permissions', () => HttpResponse.json({ items: ['people.read', 'users.read', 'users.update'].map((key) => ({ description: `About ${key}`, key })) })),
+    )
+    renderPage(<App />, '/roles')
+    await user.click(await screen.findByRole('link', { name: 'Add' }))
+  }
+
+  async function mark(user: UserEvent, permission: string) {
+    if (!screen.queryByRole('combobox')) await user.click(screen.getByRole('button', { name: 'Add permission' }))
+    await user.click(screen.getByRole('combobox', { name: 'Permission' }))
+    await user.click(await screen.findByRole('option', { name: new RegExp(`^${permission}`) }))
+  }
+
+  it('saves the name and the permissions in one request, and does not ask before it opens the new role', async () => {
+    const user = userEvent.setup()
+    const bodies: unknown[] = []
+    server.use(http.post('/api/v1/roles', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'r7' }, { status: 201 }) }))
+    await openForm(user)
+    expect(screen.getByText('None')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Support')
+
+    await mark(user, 'users.update')
+    await mark(user, 'people.read')
+    await mark(user, 'users.read')
+    expect(screen.getByRole('status')).toHaveTextContent('3 permissions to add')
+    await user.click(screen.getByRole('button', { name: 'Undo permission users.update' }))
+    expect(screen.getByRole('heading', { name: 'Permissions' })).toHaveFocus()
+    expect(screen.getAllByRole('row').map((x) => x.textContent)).toEqual(['PermissionChange', 'people.readUndoWill be added', 'users.readUndoWill be added'])
+    expect(bodies).toEqual([]) // no button of the permissions saves the form
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('heading', { name: 'Support', level: 1 })).toBeInTheDocument()
+    expect(bodies).toEqual([{ name: 'Support', permissions: ['people.read', 'users.read'] }])
+    expect(screen.queryByText(leaveText)).not.toBeInTheDocument()
+  })
+
+  it('keeps the permissions when the api refuses one, and says why', async () => {
+    const user = userEvent.setup()
+    server.use(http.post('/api/v1/roles', () => HttpResponse.json({ detail: 'missing: users.update' }, { status: 403 })))
+    await openForm(user)
+    await mark(user, 'users.update')
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Support')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('missing: users.update')
+    expect(screen.getByRole('button', { name: 'Undo permission users.update' })).toBeEnabled()
+  })
+
+  it('can not change the permissions while it is saving', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => (answer = resolve))
+    server.use(http.post('/api/v1/roles', async () => { await waiting; return HttpResponse.json({ id: 'r7' }, { status: 201 }) }))
+    await openForm(user)
+    await mark(user, 'users.update')
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Support')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(within(screen.getByRole('form', { name: 'Add role' })).getAllByRole('button').filter((x) => !x.matches(':disabled'))).toEqual([])
+    expect(screen.getByRole('combobox', { name: 'Permission' })).toBeDisabled()
+    answer()
+    expect(await screen.findByRole('heading', { name: 'Support', level: 1 })).toBeInTheDocument()
+  })
+
+  it.each(['a name', 'a permission'])('asks before it is left with %s, except with "Cancel"', async (what) => {
+    const user = userEvent.setup()
+    await openForm(user)
+    if (what === 'a name') await user.type(screen.getByRole('textbox', { name: 'Name' }), 'S')
+    else await mark(user, 'users.update')
+
+    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Roles' }))
+    const question = screen.getByText(leaveText)
+    expect(question).toHaveFocus()
+    expect(question.compareDocumentPosition(screen.getByRole('button', { name: 'Save' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // above the buttons
+    await user.click(screen.getByRole('button', { name: 'Stay' }))
+    expect(window.location.pathname).toBe('/roles/new')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/roles'))
+    expect(screen.queryByText(leaveText)).not.toBeInTheDocument()
+  })
+
+  it('does not ask when nothing was entered, or when it is empty again', async () => {
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'S{Backspace}')
+    await user.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Roles' }))
+    expect(window.location.pathname).toBe('/roles')
   })
 })

@@ -111,6 +111,34 @@ describe('UserDetails, changing the user', () => {
     expect(field).toHaveFocus()
   })
 
+  it('asks one question at a time, and none while the api still answers one', async () => {
+    const user = userEvent.setup()
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => (answer = resolve))
+    start()
+    server.use(
+      http.delete('/api/v1/users/1', async () => {
+        await waiting
+        return HttpResponse.json({ detail: 'Try later' }, { status: 409 })
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Disable' }))
+    await user.click(screen.getByRole('button', { name: 'Delete user' }))
+    expect(screen.queryByText(/^Disable ada/)).not.toBeInTheDocument()
+    expect(screen.getByText(/^Delete ada/)).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Disable' }))
+    expect(screen.queryByText(/^Disable ada/)).not.toBeInTheDocument()
+    answer()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try later')
+    expect(screen.getByText(/^Delete ada/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Disable' })) // now it is possible, without the error of the other one
+    expect(screen.getByText(/^Disable ada/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('goes to the list after deleting the user, with a question that says what is lost', async () => {
     const user = userEvent.setup()
     const requests = start()

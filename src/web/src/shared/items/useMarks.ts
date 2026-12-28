@@ -42,7 +42,7 @@ export function countMarks(name: string, { added, removed }: Marks): string[] {
 
 export const countOf = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'}`
 
-const maxNames = 5
+export const maxNames = 5
 
 // e.g. “Support” and “Editors”; a name is always between quotes, because it can contain anything, e.g. a comma
 export function quote(names: readonly string[]): string {

@@ -1,22 +1,27 @@
-import { useEffect, useRef, useState, type ComponentProps, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type SubmitEvent } from 'react'
 import { ApiError } from '../../api'
 import { ErrorMessage } from '../ErrorMessage'
 import { RequiredNote } from './RequiredNote'
 import { TextField } from './TextField'
 
 // the form of an item that has only one value to enter, e.g. the name of a role
+// children: what else belongs to the form, between the field and the buttons, e.g. the permissions of a new role; nothing in it may change while it is saving
 export function SingleFieldForm({
+  children,
   initialValue = '',
   name,
   onCancel,
+  onChange,
   onReload,
   onSave,
   property,
   ...field
 }: Pick<ComponentProps<typeof TextField>, 'description' | 'label' | 'patternText' | 'rules'> & {
+  children?: (saving: boolean) => ReactNode
   initialValue?: string
   name: string // of the form, for screen readers
   onCancel: () => void
+  onChange?: (value: string) => void // while typing
   onReload?: () => void // loads the item again, shown after someone else changed it
   onSave: (value: string) => Promise<void>
   property: string // what the api calls the value in its validation errors
@@ -53,7 +58,17 @@ export function SingleFieldForm({
   return (
     <form ref={form} aria-label={name} onInvalidCapture={() => setIsRefused(true)} onSubmit={save}>
       <RequiredNote />
-      <TextField {...field} error={fieldError} value={value} onChange={setValue} required />
+      <TextField
+        {...field}
+        error={fieldError}
+        value={value}
+        onChange={(value) => {
+          setValue(value)
+          onChange?.(value)
+        }}
+        required
+      />
+      {children?.(saving)}
       <div className="actions">
         <button className="primary" disabled={saving} ref={saveButton}>Save</button>
         <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>

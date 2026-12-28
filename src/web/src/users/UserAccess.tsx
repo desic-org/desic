@@ -1,9 +1,9 @@
-import { useRef, useState, type ComponentProps } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, getApi, getUrl, postChanges, type UserAccess as Access } from '../api'
 import type { PageProps } from '../app/pages'
+import { AddPermission } from '../roles/AddPermission'
 import { roleSearch } from '../roles/roleSearch'
-import { usePermissionChoices } from '../roles/usePermissionChoices'
 import { Breadcrumb } from '../shared/Breadcrumb'
 import { ErrorMessage } from '../shared/ErrorMessage'
 import { focusOrHeading } from '../shared/focusOrHeading'
@@ -198,7 +198,3 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
   )
 }
 
-// a component of its own, so that the permissions to choose from are only loaded when the field is opened
-function AddPermission(props: Pick<ComponentProps<typeof MarkChoice>, 'disabled' | 'given' | 'onChoose' | 'onClose'>) {
-  return <MarkChoice {...usePermissionChoices()} label="Permission" {...props} />
-}

@@ -56,7 +56,7 @@ beforeEach(async () => {
     http.get('/api/v1/roles/r2', () => answer({ ...role, id: 'r2', name: 'Editors' }, withETag)),
     http.get('/api/v1/permissions', () => answer({ items: [{ description: 'x', key: 'users.read' }] })),
     http.post('/api/v1/users/1/access/changes', saveWithoutContent),
-    http.put('/api/v1/roles/r1/permissions/:id', saveWithoutContent),
+    http.post('/api/v1/roles/r1/permissions/changes', saveWithoutContent),
     http.delete('/api/v1/users/2/disabled', saveWithoutContent),
     http.delete('/api/v1/roles/r1', saveWithoutContent),
     http.put('/api/v1/me/preferences/appearance', saveWithoutContent),
@@ -220,43 +220,13 @@ describe('while the system is read-only', () => {
   })
 
   it.each([
-    ['/roles/r1', 'Add permission', 'Permission', 'users.read', '/api/v1/roles/r1/permissions/users.read'],
-  ])('keeps the open form at %s to "%s" with what was chosen, until it is closed', async (address, button, label, text, path) => {
-    const user = userEvent.setup()
-    renderPage(<App />, address)
-    await user.click(await screen.findByRole('button', { name: button }))
-    await user.type(screen.getByRole('combobox', { name: label }), text)
-    await screen.findByRole('option', { name: new RegExp(text) })
-    await user.keyboard('{Enter}')
-    const chosen = screen.getByRole<HTMLInputElement>('combobox', { name: label }).value
-    expect(chosen).toContain(text)
-    status.mode = 'ReadOnly'
-
-    await user.click(screen.getByRole('button', { name: 'Add' }))
-
-    expect((await screen.findByRole('alert')).textContent.trim()).toBe(notSaved)
-    expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: label })).toHaveValue(chosen)
-
-    status.mode = 'Normal'
-    await user.click(screen.getByRole('button', { name: 'Add' }))
-    expect(await screen.findByText(/ added$/)).toBeInTheDocument()
-    expect(saved).toEqual([path])
-
-    await switchTo('ReadOnly')
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('combobox', { name: label })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus() // the button that opened it is gone
-  })
-
-  it.each([
+    ['/roles/r1', 'Add permission', 'Permission', 'users.read', 'permission', { addPermissions: ['users.read'], removePermissions: ['people.read'] }],
     ['/users/1/access', 'Add permission', 'Permission', 'users.read', 'direct permission', { addPermissions: ['users.read'], addRoleIds: [], removePermissions: ['countries.read'], removeRoleIds: [] }],
     ['/users/1/access', 'Add role', 'Role', 'Editors', 'role', { addPermissions: [], addRoleIds: ['r2'], removePermissions: ['countries.read'], removeRoleIds: [] }],
   ])('keeps what is marked at %s with "%s", which can only be undone then, and saved afterwards', async (address, button, label, text, name, expected) => {
     const user = userEvent.setup()
     renderPage(<App />, address)
-    await user.click(await screen.findByRole('button', { name: 'Remove direct permission countries.read' }))
+    await user.click((await screen.findAllByRole('button', { name: /^Remove (direct )?permission/ }))[0])
     await user.click(screen.getByRole('button', { name: button }))
     await user.type(screen.getByRole('combobox', { name: label }), text)
     await screen.findByRole('option', { name: new RegExp(text) })
@@ -410,33 +380,12 @@ describe('while the system is down', () => {
     await waitFor(() => expect(saved).toMatchObject([{ displayName: 'Grace' }]))
   })
 
-  it('keeps the form to add a permission, first read-only and then down, and says what happened', async () => {
-    const user = userEvent.setup()
-    renderPage(<App />, '/roles/r1')
-    await user.click(await screen.findByRole('button', { name: 'Add permission' }))
-    await user.type(screen.getByRole('combobox', { name: 'Permission' }), 'users.read')
-    await screen.findByRole('option', { name: /users.read/ })
-    await user.keyboard('{Enter}')
-    const field = screen.getByRole<HTMLInputElement>('combobox', { name: 'Permission' })
-    const chosen = field.value
-    await switchTo('ReadOnly')
-    status.mode = 'Down'
-
-    await user.click(screen.getByRole('button', { name: 'Add' }))
-    await screen.findByText(heading)
-    status.mode = 'Normal'
-    await user.click(tryAgain())
-
-    expect((await screen.findByRole('alert')).textContent.trim()).toBe('The site was down for maintenance.')
-    expect(screen.getByRole('combobox', { name: 'Permission' })).toBe(field)
-    expect(field).toHaveValue(chosen)
-  })
-
-  it('keeps what is marked while it is down, without a question when going back, and says what happened', async () => {
+  it('keeps what is marked, first read-only and then down, without a question when going back, and says what happened', async () => {
     const user = userEvent.setup()
     renderPage(<App />, '/users/1')
     await user.click(await screen.findByRole('link', { name: 'Access' }))
     await user.click(await screen.findByRole('button', { name: 'Remove role Support' }))
+    await switchTo('ReadOnly')
     status.mode = 'Down'
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText(heading)
@@ -458,17 +407,14 @@ describe('while the system is down', () => {
     let send = () => {}
     const waiting = new Promise<void>((resolve) => (send = resolve))
     renderPage(<App />, '/roles/r1')
-    await user.click(await screen.findByRole('button', { name: 'Add permission' }))
-    await user.type(screen.getByRole('combobox', { name: 'Permission' }), 'users.read')
-    await screen.findByRole('option', { name: /users.read/ })
-    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Remove permission people.read' }))
     server.use(
       http.get('/api/v1/me', async () => {
         await waiting
         return undefined // so refused by then
       }),
     )
-    await user.click(screen.getByRole('button', { name: 'Add' })) // the user can have this role, so it loads the user again
+    await user.click(screen.getByRole('button', { name: 'Save' })) // the user can have this role, so it loads the user again
     await waitFor(() => expect(saved).toHaveLength(1))
     await user.click(screen.getByRole('link', { name: 'People' }))
     await user.click(await screen.findByRole('link', { name: 'Add' }))
