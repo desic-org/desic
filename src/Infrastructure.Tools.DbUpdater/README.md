@@ -46,7 +46,7 @@ An environment variable without a value here is copied from the one with the sam
 In development the connection strings are in [appsettings.Development.json](appsettings.Development.json), for LocalDB, and the passwords in the [user secrets](../../development.md#secrets).
 
 ## Database Initialization
-As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings, and it is made the owner (`db_owner`) again when it no longer is. In a database that isn't [contained](#users) the administrator also creates `api` or changes its password. Nothing else in an existing database changes, so this can run every time.
+As the administrator of the server, this creates the database if it doesn't exist, and the user `migrations`, who does everything else. If that user exists with another password, it gets the one of the settings, and it is made the owner (`db_owner`) again when it no longer is. In a database that isn't [contained](#users) the administrator also creates `api` or changes its password, and connects both users to their logins again when they no longer are, e.g. after restoring a backup of another server. Nothing else in an existing database changes, so this can run every time.
 
 When `migrations` signs in in another way than with a password, or is an administrator of the server, it is never created or changed.
 
