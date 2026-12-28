@@ -2,7 +2,16 @@
 
 This is a template for a new .net api following recommended/best practices. The entity types included are fairly basic and not particularly interesting. The main purpose of this repository is to provide a solid starting point (or reference) for new projects with a bunch of the initial setup and boilerplate code already implemented. It also includes some example implementations and a robust testing framework to help ensure that all code is well tested and follows the established patterns and practices.
 
-- [Quickstart - Development](docs/development.md)
+## Documentation
+- [Quickstart - Development](docs/development.md): what to install, running the application, and working in several checkouts
+- [Adding a new entity](docs/new-entity.md), and [its pages](docs/new-entity-frontend.md) in the frontend
+- [Migrations](docs/migrations.md): creating, applying and reverting them
+- [Authentication](docs/authentication.md): the identity provider, access tokens and their claims
+- [Users and permissions](docs/users-and-permissions.md): what each permission allows, and reading deleted items
+- [Maintenance](docs/maintenance.md): making the system read-only, taking it down, restoring the database and undoing a release
+- [Tests](test/README.md)
+
+Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/AppHost/README.md), [Application](src/Application/README.md), [Bff](src/Bff/README.md), [Domain](src/Domain/README.md), [Infrastructure](src/Infrastructure/README.md), [Infrastructure.Data.Sqlite](src/Infrastructure.Data.Sqlite/README.md), [Infrastructure.Data.SqlServer](src/Infrastructure.Data.SqlServer/README.md), [Infrastructure.Tools.DbUpdater](src/Infrastructure.Tools.DbUpdater/README.md), [ServiceDefaults](src/ServiceDefaults/README.md), [web](src/web/README.md) and [Testing.Integration](test/Testing.Integration/README.md).
 
 ## Design
 - Aspire support for simplifying setup and development process
