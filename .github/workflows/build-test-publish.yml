@@ -126,6 +126,13 @@ jobs:
       with:
         name: test-results
         path: TestResults
+    - name: Upload openapi document
+      # the tests check that this file is the same as the document of the api, so it isn't stored without them
+      if: ${{ !inputs.skip_tests }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: openapi
+        path: src/web/openapi.json
     - name: Upload published api
       if: ${{ !inputs.skip_publish_api }}
       uses: actions/upload-artifact@v7

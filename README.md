@@ -41,7 +41,7 @@ This is a template for a new .net api following recommended/best practices. The 
   - executes all tests
   - generates a test code coverage report
   - optionally publishes the api, bff (including the built frontend) and dbupdater projects
-  - uploads the test results, code coverage report, and optionally published project files as workflow artifacts
+  - uploads the test results, code coverage report, [OpenAPI document](src/Api/README.md#openapi-document), and optionally published project files as workflow artifacts
   - verifies that the container images of the api, bff and dbupdater can be built (they are not stored)
   - runs the [end-to-end tests](src/web/README.md#end-to-end-tests) of the complete application and uploads their report
 - Multiple [health checks](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks) implemented with [test coverage](test/Api.Tests.Functional/HealthCheckTests.cs)
@@ -63,7 +63,9 @@ This is a template for a new .net api following recommended/best practices. The 
   - For all other databases [Guid.CreateVersion7](https://learn.microsoft.com/en-us/dotnet/api/system.guid.createversion7) is used which adheres with [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-7)
     - Note: Sql Server does not currently support sorting UUIDv7 correctly
   - The ids that are fixed in the code (e.g. [SystemEntityTypes](src/Domain/EntityTypes/SystemEntityTypes.cs)) and those of the test data are [UUIDv8](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-8)
-- Development environment [OpenAPI generation](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi) and Swagger UI included with various documented response types and component schemas
+- An [OpenAPI document](src/web/openapi.json) for developers of other systems, [generated](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi) from the code, with Swagger UI in development
+  - It has a general text, and says for each operation what it does, which permission it needs and what its errors mean, see [where to find it](src/Api/README.md#openapi-document)
+  - Tests check that every operation, parameter and error has a text, and that the answers of the api agree with the document
 - Extensive common infrastructure for promoting consistency and simplifying implementation ([DRY principle](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself))
   - [Domain.Common](src/Domain/Common)
   - [Application.Common](src/Application/Common)

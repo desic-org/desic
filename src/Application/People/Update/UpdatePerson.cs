@@ -6,7 +6,7 @@ namespace Desic.Application.People.Update;
 // replaces all of these values (null clears one, except the display name, which is required); the contact details have their own endpoints, and the sources of the values can't be changed
 public sealed record UpdatePerson
 {
-    /// <summary>The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters.</summary>
+    /// <summary>The complete name, as you want to show it. You have to send it, even if the person has none yet. It doesn't change by itself when you change the other names. It can't start or end with a space, and can't contain line breaks and most invisible characters.</summary>
     /// <example>Jane Doe</example>
     public required string DisplayName { get; init; }
     /// <summary>The first name. The rules are the same as for <c>displayName</c>.</summary>

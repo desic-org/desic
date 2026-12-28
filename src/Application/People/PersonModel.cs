@@ -25,9 +25,9 @@ public class PersonModel : SoftDeletableModel
     public required ValueSource TimeZoneSource { get; set; }
     /// <summary>The id of the user of this person. Only there if the person has a user.</summary>
     public Guid? UserId { get; set; }
-    /// <summary>The primary one is the first. Only there if you have the permission <c>people.read-contact-details</c>, or if this is your own person. The answer to creating a person never has them.</summary>
+    /// <summary>The primary one is the first. An empty list means that the person has none. Only there if you have the permission <c>people.read-contact-details</c>, or if this is your own person. The answer to creating a person never has them.</summary>
     public IReadOnlyList<EmailAddressModel>? EmailAddresses { get; set; }
-    /// <summary>The primary one is the first. Only there if you have the permission <c>people.read-contact-details</c>, or if this is your own person. The answer to creating a person never has them.</summary>
+    /// <summary>The primary one is the first. An empty list means that the person has none. Only there if you have the permission <c>people.read-contact-details</c>, or if this is your own person. The answer to creating a person never has them.</summary>
     public IReadOnlyList<PhoneNumberModel>? PhoneNumbers { get; set; }
     [JsonIgnore] // returned by the Api in the ETag header instead
     public Guid Version { get; set; }

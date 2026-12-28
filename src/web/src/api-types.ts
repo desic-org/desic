@@ -1011,9 +1011,9 @@ export interface components {
              * @description The id of the user of this person. Only there if the person has a user.
              */
             userId?: null | string;
-            /** @description The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
+            /** @description The primary one is the first. An empty list means that the person has none. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
             emailAddresses?: null | components["schemas"]["EmailAddress"][];
-            /** @description The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
+            /** @description The primary one is the first. An empty list means that the person has none. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
             phoneNumbers?: null | components["schemas"]["PhoneNumber"][];
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -1168,7 +1168,7 @@ export interface components {
         };
         UpdatePerson: {
             /**
-             * @description The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters.
+             * @description The complete name, as you want to show it. You have to send it, even if the person has none yet. It doesn't change by itself when you change the other names. It can't start or end with a space, and can't contain line breaks and most invisible characters.
              * @example Jane Doe
              */
             displayName: string;

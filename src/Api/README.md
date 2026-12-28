@@ -20,6 +20,16 @@ The Api also references ServiceDefaults (telemetry, health checks, resilience), 
 
 This API is designed not to have any dependencies on a specific entity framework provider project (e.g. Infrastructure.Data.SqlServer). Those are currently only used by the database updater and integration test projects to apply migrations to a database and/or create it. The `DbProvider` configuration element can be used to control the desired provider.
 
+## OpenAPI Document
+
+The OpenAPI document describes the API for developers of other systems, who don't know this code. It is in three places:
+
+- [src/web/openapi.json](../web/openapi.json), in source control. The types of the frontend are generated from it, and a test fails when it isn't the same as what the API generates.
+- The download `openapi` of the workflow, for people who don't use the repository. The workflow only stores it when it ran the tests.
+- `/openapi/v1.json` of the API itself, and Swagger UI at `/swagger`, only in development.
+
+Everyone who gets the document can read all permissions and rules in it. So for an API that isn't public, decide who can get it. The rules for its texts are in [new-entity.md](../../new-entity.md#openapi-texts).
+
 ## Authentication
 
 Access tokens (JWT) are issued by an external identity provider (e.g. Entra, Okta, Auth0, Keycloak) and only validated by this API. Every endpoint requires a valid token of a registered user, and most also a permission (see below). The exceptions are registering itself, which only requires a valid token, and endpoints that explicitly allow anonymous access (e.g. the health checks). The provider is configured under `Authentication:Schemes:Bearer`, and outside of development the API will not start without it:

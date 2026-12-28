@@ -2,7 +2,11 @@
 
 - [ ] Add some entity types requiring joins / navigation properties to determine if there are any significant gaps with the existing infrastructure
   - [ ] Then also let the list of users be sorted by the name of their person
-- [ ] Verify and enhance openapi documentation
+- [ ] Add the permissions of each operation to the OpenAPI document as data that programs can read, next to the text
+  - [ ] First decide how conditional permissions work, e.g. a user who can only change the people of their own organization: a list of names can't say that. Is it another permission, a condition on the permission, or a rule in the use case?
+  - [ ] The same for what already exists: `Deleted=Include` needs a second permission, and renaming a role needs all permissions of that role
+- [ ] Don't show the name of a C# class when a required property is missing in a body (`Desic.Application.Roles.Create.CreateRole`). The message comes from .NET, and its setting to hide it (`AllowInputFormatterExceptionMessages`) also hides which property is missing
+- [ ] Decide whether a deployed api also has the OpenAPI document, for callers with a valid token or for everyone. Now it is only there in development
 - [ ] Decide whether the ids that are [generated](src/Shared/Extensions/GuidExtensions.cs) for SQL Server should conform to [UUIDv8](https://www.rfc-editor.org/rfc/rfc9562#name-uuid-version-8) too, as the fixed ids already do. Strict clients refuse about 75% of them now
   - [ ] It can only change new ids: the ones that are stored by then stay as they are
 - [ ] Implement some basic github workflows for the repository
