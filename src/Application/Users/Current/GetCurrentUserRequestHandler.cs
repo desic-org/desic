@@ -1,8 +1,6 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
-using Desic.Domain.Authorization;
-using Desic.Domain.Roles;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -39,7 +37,7 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
             return new UserNotActiveError();
         }
 
-        var (permissions, isAdministrator) = await GetPermissions(user.Id, cancellationToken);
+        var (permissions, isAdministrator) = await _dbContext.GetPermissionsAsync(user.Id, cancellationToken);
         return new CurrentUser(Id: user.Id, Username: user.Username, Permissions: permissions)
         {
             IsAdministrator = isAdministrator,
@@ -48,26 +46,5 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
             LoginProfileHash = user.ProfileHash,
             LoginProfileTokenIssuedOn = user.ProfileTokenIssuedOn,
         };
-    }
-
-    // never use IgnoreSoftDeleteFilter here, and keep it apart from the query above, which does: soft deleted records must not grant anything
-    private async Task<(IReadOnlySet<string> Permissions, bool IsAdministrator)> GetPermissions(Guid userId, CancellationToken cancellationToken)
-    {
-        // Roles is joined to exclude soft deleted roles
-        var fromRoles =
-            from userRole in _dbContext.UserRoles
-            join role in _dbContext.Roles on userRole.RoleId equals role.Id
-            join rolePermission in _dbContext.RolePermissions on role.Id equals rolePermission.RoleId into rolePermissions
-            from rolePermission in rolePermissions.DefaultIfEmpty() // the administrator role has no permission records
-            where userRole.UserId == userId
-            select new { RoleId = (Guid?)role.Id, Permission = rolePermission == null ? null : rolePermission.Permission };
-        var direct =
-            from userPermission in _dbContext.UserPermissions
-            where userPermission.UserId == userId
-            select new { RoleId = (Guid?)null, Permission = (string?)userPermission.Permission };
-        var granted = await fromRoles.Concat(direct).ToListAsync(cancellationToken);
-
-        if (granted.Any(x => x.RoleId == SystemRoles.Administrator.Id)) return (Permissions.All, true);
-        return (granted.Select(x => x.Permission).OfType<string>().Where(Permissions.All.Contains).ToHashSet(StringComparer.Ordinal), false); // ignores permissions that no longer exist
     }
 }

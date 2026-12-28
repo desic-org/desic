@@ -17,7 +17,7 @@ internal static class AdministratorRules
         return isAdministrator ? new PermissionRequiredError("Only administrators can change an administrator") : null;
     }
 
-    // for changes that prevent the user from signing in; two administrators doing this to each other at the same moment is not prevented (see RemoveUserRoleRequestHandler)
+    // for changes that prevent the user from signing in; two administrators doing this to each other at the same moment is not prevented (see UserAccessChanges)
     internal static async Task<ConflictError?> CheckNotLastAdministratorAsync(this IApplicationDbContext dbContext, Guid userId, CancellationToken cancellationToken)
     {
         var administratorIds = dbContext.QueryAdministratorUserIds();

@@ -2,7 +2,6 @@ using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
-using Desic.Domain.UserPermissions;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
@@ -26,9 +25,9 @@ public sealed class AddUserPermissionRequestHandler(ILogger<AddUserPermissionReq
 
         if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
 
-        if (await _dbContext.UserPermissions.AnyAsync(x => x.UserId == request.UserId && x.Permission == request.Permission, cancellationToken)) return new Success();
+        var added = await _dbContext.AddUserPermissionsAsync(request.UserId, [request.Permission], cancellationToken);
+        if (added.Count == 0) return new Success();
 
-        _dbContext.UserPermissions.Add(new UserPermission { Id = _dbContext.CreateSequentialGuid(), Permission = request.Permission, UserId = request.UserId });
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);

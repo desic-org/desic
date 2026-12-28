@@ -1,10 +1,6 @@
-using Desic.Application.Authorization;
 using Desic.Application.Common;
-using Desic.Application.Common.Extensions;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
-using Desic.Domain.Roles;
-using Desic.Domain.UserRoles;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
@@ -22,17 +18,14 @@ public sealed class AddUserRoleRequestHandler(ILogger<AddUserRoleRequestHandler>
     public async Task<Result<Success>> Handle(AddUserRoleRequest request, CancellationToken cancellationToken)
     {
         if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
-        var role = await _dbContext.Roles.GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
-        if (role == null) return RoleErrors.NotFound(request.RoleId);
+        if (!await _dbContext.Roles.AnyAsync(x => x.Id == request.RoleId, cancellationToken)) return RoleErrors.NotFound(request.RoleId);
 
-        var cantGrant = role.Id == SystemRoles.Administrator.Id
-            ? request.CurrentUser.CheckCanChangeAdministrators()
-            : request.CurrentUser.CheckCanGrant((await _dbContext.GetRolePermissionsAsync([role.Id], cancellationToken))[role.Id]);
-        if (cantGrant != null) return cantGrant;
+        var cantGive = await _dbContext.CheckCanGiveRolesAsync(request.CurrentUser, [request.RoleId], cancellationToken);
+        if (cantGive != null) return cantGive;
 
-        if (await _dbContext.UserRoles.AnyAsync(x => x.UserId == request.UserId && x.RoleId == role.Id, cancellationToken)) return new Success();
+        var added = await _dbContext.AddUserRolesAsync(request.UserId, [request.RoleId], cancellationToken);
+        if (added.Count == 0) return new Success();
 
-        _dbContext.UserRoles.Add(new UserRole { Id = _dbContext.CreateSequentialGuid(), RoleId = role.Id, UserId = request.UserId });
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -42,7 +35,7 @@ public sealed class AddUserRoleRequestHandler(ILogger<AddUserRoleRequestHandler>
             return new Success(); // added by a concurrent request after the check above
         }
 
-        _logger.LogInformation(LogEventId, "Role {RoleId} given to user {UserId}", role.Id, request.UserId);
+        _logger.LogInformation(LogEventId, "Role {RoleId} given to user {UserId}", request.RoleId, request.UserId);
 
         return new Success();
     }

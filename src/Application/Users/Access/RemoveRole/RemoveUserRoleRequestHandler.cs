@@ -1,7 +1,5 @@
-using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
-using Desic.Domain.Roles;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,23 +17,15 @@ public sealed class RemoveUserRoleRequestHandler(ILogger<RemoveUserRoleRequestHa
     {
         if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
 
-        var isAdministratorRole = request.RoleId == SystemRoles.Administrator.Id;
-        if (isAdministratorRole)
-        {
-            var cantChange = request.CurrentUser.CheckCanChangeAdministrators();
-            if (cantChange != null) return cantChange;
-        }
+        var cantTake = request.CurrentUser.CheckCanTakeRoles([request.RoleId]);
+        if (cantTake != null) return cantTake;
 
-        var userRole = await _dbContext.UserRoles.SingleOrDefaultAsync(x => x.UserId == request.UserId && x.RoleId == request.RoleId, cancellationToken);
-        if (userRole == null) return new Success();
+        var isLast = await _dbContext.CheckNotTakenFromLastAdministratorAsync(request.UserId, [request.RoleId], cancellationToken);
+        if (isLast != null) return isLast;
 
-        // two administrators removing each other at the same moment is not prevented, the first administrator setting of the DbUpdater can be used to recover
-        if (isAdministratorRole && !await _dbContext.QueryAdministratorUserIds().AnyAsync(x => x != request.UserId, cancellationToken))
-        {
-            return new ConflictError(ConflictReason.LastAdministrator, "The last administrator can't be removed");
-        }
+        var removed = await _dbContext.RemoveUserRolesAsync(request.UserId, [request.RoleId], cancellationToken);
+        if (removed.Count == 0) return new Success();
 
-        _dbContext.UserRoles.Remove(userRole); // soft deleted (see AuditingInterceptor in Infrastructure)
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(LogEventId, "Role {RoleId} taken away from user {UserId}", request.RoleId, request.UserId);

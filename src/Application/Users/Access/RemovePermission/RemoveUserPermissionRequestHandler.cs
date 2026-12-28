@@ -17,13 +17,12 @@ public sealed class RemoveUserPermissionRequestHandler(ILogger<RemoveUserPermiss
     {
         if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
 
-        var userPermission = await _dbContext.UserPermissions.SingleOrDefaultAsync(x => x.UserId == request.UserId && x.Permission == request.Permission, cancellationToken);
-        if (userPermission == null) return new Success();
+        var removed = await _dbContext.RemoveUserPermissionsAsync(request.UserId, [request.Permission], cancellationToken);
+        if (removed.Count == 0) return new Success();
 
-        _dbContext.UserPermissions.Remove(userPermission); // soft deleted (see AuditingInterceptor in Infrastructure)
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(LogEventId, "Permission {Permission} taken away from user {UserId}", userPermission.Permission, request.UserId);
+        _logger.LogInformation(LogEventId, "Permission {Permission} taken away from user {UserId}", removed.Single(), request.UserId);
 
         return new Success();
     }
