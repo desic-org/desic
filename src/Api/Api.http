@@ -194,6 +194,27 @@ GET {{HostAddressApi}}/v1/labels/00000003-0000-8000-8000-000000000001
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
+### Processes
+
+// the newest first
+# @name listProcesses
+GET {{HostAddressApi}}/v1/processes?orderBy=StartedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+GET {{HostAddressApi}}/v1/processes?status=Completed&startedOnMin=2026-01-01T00:00:00Z&nameContains=seed
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
+// send listProcesses first
+GET {{HostAddressApi}}/v1/processes/{{listProcesses.response.body.$.items[0].id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
 ### CLDR locales
 
 // every registered user can use this

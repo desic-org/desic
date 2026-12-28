@@ -472,6 +472,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List processes
+         * @description The list is in order of name, unless you choose another order with `OrderBy`. For the newest processes first, use `OrderBy=StartedOn` with `Asc=false`. The maximum `Count` is 100.
+         *
+         *     `status` comes from the dates. A process that stopped unexpectedly, e.g. because of a crash, can keep the status `Started`.
+         *
+         *     **Permission:** `processes.read`.
+         */
+        get: operations["Processes_List"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/processes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a process
+         * @description The answer has the same values as the list. A process that stopped unexpectedly, e.g. because of a crash, can keep the status `Started`.
+         *
+         *     **Permission:** `processes.read`.
+         */
+        get: operations["Processes_Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roles": {
         parameters: {
             query?: never;
@@ -1045,6 +1091,20 @@ export interface components {
             /** @description The items of this page. */
             items: components["schemas"]["Permission"][];
         };
+        ListProcessesResult: {
+            /**
+             * Format: int32
+             * @description How many items were skipped, as in the request.
+             */
+            startIndex: number;
+            /**
+             * Format: int32
+             * @description How many items match the filters, on all pages together. Only there if you asked for it with `IncludeTotalCount=true`.
+             */
+            totalCount?: null | number;
+            /** @description The items of this page. */
+            items: components["schemas"]["Process"][];
+        };
         ListRolesResult: {
             /**
              * Format: int32
@@ -1160,6 +1220,48 @@ export interface components {
             /** @description Identifies this request. Mention it when you report a problem. */
             traceId?: string;
         };
+        Process: {
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. `2026-12-09T15:05:00Z`.
+             */
+            completedOn?: null | string;
+            /**
+             * Format: date-time
+             * @description When the process ended: `failedOn` if it has a value, otherwise `completedOn`.
+             */
+            endedOn?: null | string;
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. `2026-12-09T15:05:00Z`.
+             */
+            failedOn?: null | string;
+            /** @description What went wrong, only for a process that failed. This is a technical error, and a long one is cut off. */
+            message?: null | string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description In UTC, e.g. `2026-12-09T15:05:00Z`.
+             */
+            startedOn?: null | string;
+            status: components["schemas"]["ProcessStatus"];
+            /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
+            modified: components["schemas"]["RequiredOnByType"];
+            /** @description When and by whom the item was created. */
+            created: components["schemas"]["RequiredOnByType"];
+            /** Format: uuid */
+            id: string;
+        };
+        /**
+         * @description `Name` is the default. With `StartedOn` the processes without a start come first, and with `EndedOn` the ones without an end. With `Asc=false` they come last.
+         * @enum {unknown}
+         */
+        ProcessesOrderingProperty: "Name" | "CreatedOn" | "EndedOn" | "Id" | "ModifiedOn" | "StartedOn";
+        /**
+         * @description `NotStarted`: the process has no `startedOn`. `Started`: it started, but didn't end. It can still be busy, or it stopped unexpectedly, e.g. because of a crash. `Failed`: it ended with an error, see `message`. `Completed`: it ended without an error.
+         * @enum {unknown}
+         */
+        ProcessStatus: "NotStarted" | "Started" | "Failed" | "Completed";
         RegisterUser: {
             /**
              * @description Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same.
@@ -3442,6 +3544,182 @@ export interface operations {
             };
             /** @description This is not allowed. `type` and `detail` say why, see Errors. */
             403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Processes_List: {
+        parameters: {
+            query?: {
+                /** @description How many items you want. Each list has its own maximum. If you ask for more, you get the maximum, without an error. */
+                Count?: number;
+                /** @description Whether you also want `totalCount`: how many items match the filters, on all pages together. */
+                IncludeTotalCount?: boolean;
+                /** @description How many items to skip. For the next page, increase this by the number of items that you got. */
+                StartIndex?: number;
+                /** @description Only processes with exactly this name. Capitals make a difference. */
+                Name?: string;
+                /** @description Only processes with this text in their name, at most 250 characters. Capitals don't make a difference. */
+                NameContains?: string;
+                /** @description Only processes that started at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
+                StartedOnMax?: string;
+                /** @description Only processes that started at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
+                StartedOnMin?: string;
+                /** @description Only processes with this status. You can only give one. */
+                Status?: components["schemas"]["ProcessStatus"];
+                /** @description Only items that were last changed by the user, or the part of the system, with this id. It is the `modified.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
+                ModifiedById?: string[];
+                /** @description Only items that were last changed by something of this entity type, e.g. `user`. It is the `modified.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
+                ModifiedByTypeKey?: string[];
+                /** @description Only items that were last changed at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
+                ModifiedOnMax?: string;
+                /** @description Only items that were last changed at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. To get what changed since the last time, see Getting only what changed. */
+                ModifiedOnMin?: string;
+                /** @description Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. */
+                CreatedById?: string[];
+                /** @description Only items that were created by something of this entity type, e.g. `user`. It is the `created.by.type.key` of an item. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An unknown key is an error. Use `GET /v1/entity-types` to see all keys. */
+                CreatedByTypeKey?: string[];
+                /** @description Only items that were created at this moment or earlier. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
+                CreatedOnMax?: string;
+                /** @description Only items that were created at this moment or later. Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`. */
+                CreatedOnMin?: string;
+                /** @description Only items with this id. Repeat the parameter for more than one value (at most 50). You then get the items that match any of them. An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for. */
+                Id?: string[];
+                /** @description What to order the list by. Repeat the parameter for more than one value, at most 3. Each value can be used only once. */
+                OrderBy?: components["schemas"]["ProcessesOrderingProperty"][];
+                /** @description The direction of each `OrderBy` value, in the same order: `true` is ascending (the default), `false` is descending. There can't be more `Asc` values than `OrderBy` values. */
+                Asc?: boolean[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListProcessesResult"];
+                };
+            };
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Processes_Get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the process. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Process"];
+                };
+            };
+            /** @description Something in the request is not valid. `errors` has the messages for each value. If it is missing, `detail` says what is wrong. */
+            400: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblemDetails"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description There is no process with this id. */
+            404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;

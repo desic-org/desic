@@ -34,6 +34,11 @@ public static class Permissions
         public const string Update = "people.update"; // change a person and its contact details
     }
 
+    public static class Processes
+    {
+        public const string Read = "processes.read"; // also the message of one that failed
+    }
+
     public static class Roles
     {
         public const string Manage = "roles.manage"; // create, rename and delete roles, and change their permissions
@@ -70,6 +75,7 @@ public static class Permissions
         [People.ReadContactDetails] = "See the email addresses and phone numbers of people; also needed to change them",
         [People.ReadDeleted] = "See deleted people, in addition to people.read",
         [People.Update] = "Change people and their contact details",
+        [Processes.Read] = "See processes, such as filling the database, and the technical error of one that failed. That can contain names of tables, servers or files, or a value that was being saved",
         [Roles.Manage] = "Add, rename and delete roles, and change their permissions. Everyone who has a role can see its name, so that isn't the place for a remark about people",
         [Roles.Read] = "See roles and their permissions; also needed to choose one for a user, and to filter the users by a role on this site",
         [Roles.ReadDeleted] = "See deleted roles, in addition to roles.read",

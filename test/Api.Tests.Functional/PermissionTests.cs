@@ -59,6 +59,8 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [InlineData("GET", "/v1/people?Deleted=include", Permissions.People.Read, HttpStatusCode.OK)] // both are needed
     [InlineData("GET", $"{DeletedPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.OK)]
     [InlineData("GET", $"{UnknownPersonUri}?Deleted=include", Permissions.People.ReadDeleted, HttpStatusCode.NotFound)]
+    [InlineData("GET", "/v1/processes", Permissions.Processes.Read, HttpStatusCode.OK)]
+    [InlineData("GET", "/v1/processes/a0000000-0000-0000-0000-000000000003", Permissions.Processes.Read, HttpStatusCode.NotFound)] // the ids of processes aren't fixed
     [InlineData("PUT", "/v1/system-status", Permissions.System.ManageMode, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users", Permissions.Users.Read, HttpStatusCode.OK)]
     [InlineData("GET", "/v1/users?Deleted=include", Permissions.Users.ReadDeleted, HttpStatusCode.OK)]

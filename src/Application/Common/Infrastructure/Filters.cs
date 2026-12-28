@@ -8,7 +8,7 @@ internal static class Filters
     // the texts below are for people who call the api, see new-entity.md (OpenAPI Texts)
     public const string SeveralValues = "Repeat the parameter for more than one value (at most 50). You then get the items that match any of them.";
     private const string UnknownKey = "An unknown key is an error. Use `GET /v1/entity-types` to see all keys.";
-    private const string DateFormat = "Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.";
+    public const string DateFormat = "Use a date and time with its offset, e.g. `2026-12-09T15:05:00Z` or `2026-12-09T15:05:00-05:00`. Write the `+` of a positive offset as `%2B`.";
 
     public const string DescriptionId = $"Only items with this id. {SeveralValues} An id that doesn't exist is not an error, so check which items you got. Without an id you get all items, so don't send the request if you have no ids to look for.";
     public const string DescriptionCreatedById = $"Only items that were created by the user, or the part of the system, with this id. It is the `created.by.id` of an item. {SeveralValues}";

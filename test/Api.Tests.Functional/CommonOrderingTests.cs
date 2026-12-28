@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Domain.Labels;
+using Desic.Domain.Processes;
 using Desic.Infrastructure.Data;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
@@ -24,7 +25,7 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
             .Where(x => x.Parameters?.Any(x => x.Name == "OrderBy") == true)
             .Select(x => (x.Uri, OrderBy: x.Parameters!.Single(x => x.Name == "OrderBy").Schema!.Items!.Enum!.Select(x => x.GetValue<string>()).ToList(), HasDeleted: x.Parameters!.Any(x => x.Name == "Deleted")))
             .ToList();
-        lists.Select(x => x.Uri).Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/labels", "/v1/people", "/v1/roles", "/v1/users"]); // so that one that disappears is noticed
+        lists.Select(x => x.Uri).Should().Contain(["/v1/entity-types", "/v1/iso3166-countries", "/v1/labels", "/v1/people", "/v1/processes", "/v1/roles", "/v1/users"]); // so that one that disappears is noticed
         await AddItems();
 
         foreach (var (uri, orderBy, hasDeleted) in lists)
@@ -95,6 +96,10 @@ public class CommonOrderingTests(SeededAppDatabase testDatabase, ITestOutputHelp
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             dbContext.Labels.Add(new Label { Id = dbContext.CreateSequentialGuid(), Name = "another-label" });
+            // with other dates than the seeded one, which completed, so that the order of missing ones is checked too
+            var startedOn = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            dbContext.Processes.Add(new Process { Id = dbContext.CreateSequentialGuid(), Name = "process that didn't start" });
+            dbContext.Processes.Add(new Process { Id = dbContext.CreateSequentialGuid(), FailedOn = startedOn.AddHours(1), Message = "error", Name = "process that failed", StartedOn = startedOn });
             await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 

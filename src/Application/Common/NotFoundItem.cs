@@ -7,6 +7,7 @@ public enum NotFoundItem
     Label,
     Permission,
     Person,
+    Process,
     Role,
     User,
 }

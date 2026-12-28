@@ -17,6 +17,7 @@ internal static class ProblemTypes
     internal const string PermissionRequired = "urn:problem-type:permission-required";
     internal const string PersonHasUser = "urn:problem-type:person-has-user";
     internal const string PersonNotFound = "urn:problem-type:person-not-found";
+    internal const string ProcessNotFound = "urn:problem-type:process-not-found";
     internal const string ReadOnly = "urn:problem-type:read-only";
     internal const string RoleInUse = "urn:problem-type:role-in-use";
     internal const string RoleNameExists = "urn:problem-type:role-name-exists";
@@ -55,6 +56,7 @@ internal static class ProblemTypes
         NotFoundItem.Label => LabelNotFound,
         NotFoundItem.Permission => PermissionNotFound,
         NotFoundItem.Person => PersonNotFound,
+        NotFoundItem.Process => ProcessNotFound,
         NotFoundItem.Role => RoleNotFound,
         NotFoundItem.User => UserNotFound,
         _ => throw new ArgumentOutOfRangeException(nameof(item), item, "This item has no problem type"),

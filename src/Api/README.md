@@ -53,7 +53,7 @@ Requests with a valid token but without access get a 403 response with one of th
 | `urn:problem-type:user-not-active`     | the linked user is disabled or deleted                          |
 | `urn:problem-type:permission-required` | the user does not have the permission described in `detail`      |
 
-The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both. A 404 of an entity type, label, user, person, role or permission and every 409 also have their own type for each reason, which are only listed there and in [ProblemTypes](Common/ProblemTypes.cs).
+The general text of the OpenAPI document ([OpenApiGeneralInformation](Common/OpenApiGeneralInformation.cs)) explains the same types to callers, so change both. A 404 of an entity type, label, process, user, person, role or permission and every 409 also have their own type for each reason, which are only listed there and in [ProblemTypes](Common/ProblemTypes.cs).
 
 #### Changing Users
 
@@ -133,14 +133,17 @@ Every valid request with `Include` or `Only` from someone who may read the items
 
 ### Items That Are Only To Look At
 
-The api can't add or change these items. The records of labels say when and by whom they were created and last modified, those of entity types don't.
+The api can't add or change these items. The records of processes and labels say when and by whom they were created and last modified, those of entity types don't.
 
 | Permission          | Allows                                                                                                                   |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------|
 | `entity-types.read` | `GET /v1/entity-types` and `GET /v1/entity-types/{id}`                                                                   |
 | `labels.read`       | `GET /v1/labels` and `GET /v1/labels/{id}`: names that can be shown as who did something when it wasn't a user, e.g. "System" |
+| `processes.read`    | `GET /v1/processes` and `GET /v1/processes/{id}`: what the system did by itself, e.g. filling the database, with the error of one that failed |
 
-Someone without the permission still sees the name of a label in the `by` of other items, only not the label itself.
+Someone without the permission still sees the name of a label or process in the `by` of other items, only not the label or process itself.
+
+The `message` of a process that failed is the text of the error that stopped it, at most 250 characters. It can contain names of tables, servers or files, or a value that was being saved, so be careful to whom you give `processes.read`. The status `Started` can also be a process that crashed, because then nothing records its end.
 
 ### People
 
@@ -211,7 +214,7 @@ Items for which all these values are the same also have a fixed order, so each i
 
 ## Filters of Lists
 
-The lists of users, people, roles, labels and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, and filter those by when and by whom they were deleted, see [Deleted Items](#deleted-items).
+The lists of users, people, roles, processes, labels and countries have the same filters for the id of an item (`Id`), and for when and by whom it was created and last modified (`CreatedOnMin`, `CreatedOnMax`, `CreatedById`, `CreatedByTypeKey`, and the same for `Modified`). An item has to match all filters of a request. The lists of users, people and roles can also return deleted items, and filter those by when and by whom they were deleted, see [Deleted Items](#deleted-items).
 
 The list of users can also be filtered by a role that they have: by its id (`RoleId`, 1 to 50 values, for the users who have at least one of these roles) or by its exact name, ignoring capitals (`Role`). Use the id for anything that is kept, e.g. a link: it still finds the same role after it is renamed, and never another one that got its name. Together, a user has to match both. This shows who has which role, so both need the permission `users.read-access` as well as `users.read`, otherwise it is a 403. An id or name that no role has is an empty list, also that of a deleted role. Together with `Deleted` they also find the users who had the role when they were deleted, but not by a role that was deleted itself.
 
@@ -231,14 +234,14 @@ Lists can be filtered by when an item was created and last modified (`CreatedOnM
 - A role: not a change of its permissions.
 - A person: also a change of their email addresses and phone numbers, and a request with a token whose profile claims changed (see Profile Claims), even if no value of the person changes.
 
-To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people, roles, labels and countries):
+To get what changed since the last time, from a list that can be ordered by `ModifiedOn` (users, people, roles, processes, labels and countries):
 
 - Order by it with the newest first (`OrderBy=ModifiedOn&Asc=false`), and keep `ModifiedOnMin` the same for all pages. Increase `StartIndex` by the number of items that were received, because a page has at most 100 of them (300 for countries), also when `Count` is higher. Stop at an empty page. With the oldest first, items can be missed: an item that changes moves to the end, and all items after it move up.
 - After all pages were received, let the next `ModifiedOnMin` be a few minutes before the newest `modified.on` of this time, because a change can become visible slightly after its date, and the clocks of servers can differ a little. Expect some items twice. If a page failed or nothing was received, use the same `ModifiedOnMin` again.
-- Use `Deleted=Include`, which needs a permission (see [Deleted Items](#deleted-items)). Deleting an item also changes its `modified.on`, to the same moment as `deleted.on`, so the item is in the list again and its `deleted` object says that it was deleted. The lists of countries and labels don't have this option: a country that the seeding deletes disappears from the list, and nothing deletes labels.
+- Use `Deleted=Include`, which needs a permission (see [Deleted Items](#deleted-items)). Deleting an item also changes its `modified.on`, to the same moment as `deleted.on`, so the item is in the list again and its `deleted` object says that it was deleted. The lists of countries, labels and processes don't have this option: a country that the seeding deletes disappears from the list, and nothing deletes labels and processes.
 - Leave out other filters whose outcome can change, e.g. `IsActive`, `Role`, `RoleId`, `Username` or `NameContains`, and check those values in the answer instead. An item that no longer matches such a filter disappears from the list without being noticed, and when that happens between two pages, another one can be missed, also the next time. Filters for when and by whom an item was created are fine, because those never change.
 
-Without the permission, and for countries and labels, deleted items are not in the list, and when one is deleted between two pages, another one can be missed, also the next time. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
+Without the permission, and for countries, labels and processes, deleted items are not in the list, and when one is deleted between two pages, another one can be missed, also the next time. So get the complete list now and then, and look up an id that isn't in it with the filter `Id` before treating it as deleted.
 
 ## Request Size
 

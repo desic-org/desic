@@ -56,6 +56,8 @@ public static class LogEvents
 
     #region Processes
     internal const int StartProcesses                      = StartIso3166Countries + OffsetEntity;
+    public const int GetProcess                            = StartProcesses + OffsetGet;
+    public const int ListProcesses                         = StartProcesses + OffsetList;
     #endregion
 
     #region UserIdentities

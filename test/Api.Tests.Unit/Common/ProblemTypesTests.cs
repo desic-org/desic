@@ -29,6 +29,7 @@ public class ProblemTypesTests
             [NotFoundItem.Label] = "urn:problem-type:label-not-found",
             [NotFoundItem.Permission] = "urn:problem-type:permission-not-found",
             [NotFoundItem.Person] = "urn:problem-type:person-not-found",
+            [NotFoundItem.Process] = "urn:problem-type:process-not-found",
             [NotFoundItem.Role] = "urn:problem-type:role-not-found",
             [NotFoundItem.User] = "urn:problem-type:user-not-found",
         });

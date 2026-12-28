@@ -4,6 +4,7 @@ using Desic.Application.Users;
 using Desic.Domain.Common.Entities;
 using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
+using Desic.Domain.Processes;
 using Desic.Shared.Extensions;
 
 namespace Desic.Application.Tests.Unit.Common.Models;
@@ -15,6 +16,7 @@ public class CommonFilterTests
     {
         [typeof(Iso3166Country)] = "only the seeding deletes them",
         [typeof(Label)] = "nothing deletes them",
+        [typeof(Process)] = "nothing deletes them",
     };
 
     // a list that has filters gets the ones that fit the base class of its entity (the folders of both have the same name)

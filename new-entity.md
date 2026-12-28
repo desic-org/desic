@@ -264,6 +264,17 @@ The endpoint for a single invoice has the same option, which a test verifies. It
 - Other tables in that query still leave out their deleted records. A record that can't be deleted without the item, like the person of a user, needs its own `IgnoreSoftDeleteFilter()`, otherwise it is missing for a deleted item (see [GetUserByIdRequestHandler](src/Application/Users/Get/GetUserByIdRequestHandler.cs)). Don't use it for anything that can also be removed earlier, e.g. the lines of an invoice: the removed ones would show up again, also for an invoice that isn't deleted. `CommonFiltersTests` only notices this if it also adds and removes such a record of the newest invoice and checks that it is gone, so let it do that (like the contact details of a person there). To show the ones that were deleted together with the item, use `IgnoreSoftDeleteFilter()` in their own query and only take those with the same deleted date as the item, like the contact details in [GetPersonByIdRequestHandler](src/Application/People/Get/GetPersonByIdRequestHandler.cs).
 - The tests of every list, [CommonFiltersTests](test/Api.Tests.Functional/CommonFiltersTests.cs) and [CommonOrderingTests](test/Api.Tests.Functional/CommonOrderingTests.cs), need at least one deleted invoice. `CommonOrderingTests` also needs an invoice that isn't deleted and was created after the other one was deleted, and fails without it, because an order by another date than `DeletedOn` wouldn't be noticed. Each has its own database, so put both invoices in the seeded data, or add them in `AddItems` of both tests (like the roles).
 
+### Enums
+An enum of Domain that the api returns or filters by needs `[JsonConverter(typeof(JsonStringEnumConverter<InvoiceStatus>))]`, so that the api uses the names of its values and not their numbers. Then never rename a value. Add it to the list of these enums in `CLAUDE.md` (Domain), and explain its values in one `/// <summary>` above the enum, see [ProcessStatus](src/Domain/Processes/ProcessStatus.cs).
+
+A value in a body needs `IsInEnum` in the validator, because the api also accepts a number there, which can be one that doesn't exist. A value in an address doesn't need it: the framework already refuses such a number with a 400.
+
+### Calculated Values
+A value that is calculated from others, such as `EndedOn` of [ProcessModel](src/Application/Processes/ProcessModel.cs):
+- Calculate it in the constructor of the model, which gets the entity, and not in the query: a date that is calculated in a query isn't marked as UTC.
+- The database doesn't know it. To filter or sort by it, write the same rule once more as an expression, e.g. in `ApplyFilter` or in the orderer, and add an integration test that compares both for every combination of the values that it uses, see [ProcessRequestHandlerTests](test/Application.Tests.Integration/Processes/ProcessRequestHandlerTests.cs).
+- An order with the name of a property of the entity has to sort by that property itself, otherwise `CommonOrdererTests` fails. So only add an order for a calculated value when the entity has no property with that name.
+
 ### Without Deleted Items
 Nearly every entity is a `SoftDeletableEntity`, but the option `Deleted` is useless when nothing in the api or on the site can delete the items. Then leave it out:
 - Use the class for a `ModifiableEntity` for the model, the filter, its validator and the orderer (`ModifiableModel`, `ModifiableFilter`, `ModifiableFilterValidator` and `ModifiableOrderer`), without `DeletedOn` in the orders.
@@ -271,7 +282,7 @@ Nearly every entity is a `SoftDeletableEntity`, but the option `Deleted` is usel
 - Add the entity to `_withoutDeletedItems` in [CommonFilterTests](test/Application.Tests.Unit/Common/Models/CommonFilterTests.cs), with the reason. Otherwise that test fails.
 - Name the list in "Getting only what changed" in [OpenApiGeneralInformation](src/Api/Common/OpenApiGeneralInformation.cs), which says for which lists you can't get deleted items.
 
-Add all of this as soon as something can delete the items. The examples are countries, which only the seeding deletes, and [labels](src/Application/Labels), which nothing deletes. The handler for a single label only has:
+Add all of this as soon as something can delete the items. The examples are countries, which only the seeding deletes, and [labels](src/Application/Labels) and [processes](src/Application/Processes), which nothing deletes. The handler for a single label only has:
 
 ```c#
         var label = await _dbContext.Labels.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
@@ -307,6 +318,7 @@ The OpenAPI document has to be enough for a developer of another system, who doe
 - Check each text against the handler and the validator, also for a caller who isn't an administrator, and for a request that changes nothing. Look twice at words such as every, always, never and only.
 - Put names of parameters, properties and values in code: `<c>` in a `///`, and backticks in a `[Description]`.
 - Never use `<param>` for a header: its text ends up at the request body. `If-Match` and `Prefer` get their texts automatically, and so do the permission of the endpoint and the other errors.
+- Don't write a `&` in a `///`: it has to be `&amp;` there, and is published like that. Write `OrderBy=StartedOn` with `Asc=false` instead.
 - For a list, say what the default order is and what the maximum `Count` is.
 
 ## Frontend
