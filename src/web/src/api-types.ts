@@ -719,6 +719,8 @@ export interface paths {
          *
          *     If the user already has something that you add, or doesn't have something that you remove, that part changes nothing.
          *
+         *     The `ETag` covers what the user has, but not a role that you add. If the permissions of that role changed after you looked at them, the user gets the new ones.
+         *
          *     **Permission:** `users.manage-access` and `users.read-access`.
          */
         post: operations["UserAccess_Change"];

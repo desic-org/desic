@@ -54,6 +54,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
   function clear() {
     loadingController.current?.abort()
     setLoadingRoles([])
+    setRoleError(undefined)
     roles.clear()
     permissions.clear()
   }
@@ -130,8 +131,14 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
     setLoadingRoles((x) => x.filter((other) => other !== roleId))
   }
 
+  // opens one of the fields, or closes the one that is open; what went wrong there is no longer about something that the user is doing
+  function open(field?: typeof adding) {
+    setAdding(field)
+    setRoleError(undefined)
+  }
+
   function close(button: HTMLButtonElement | null) {
-    setAdding(undefined)
+    open(undefined)
     focusOrHeading(button)
   }
 
@@ -164,7 +171,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
                 {loadingRoles.length > 0 && <p>Loading...</p>}
               </>
             ),
-            button: canAdd && <button ref={addRoleButton} aria-expanded={adding === 'role'} disabled={isBusy} onClick={() => setAdding(adding === 'role' ? undefined : 'role')}>Add role</button>,
+            button: canAdd && <button ref={addRoleButton} aria-expanded={adding === 'role'} disabled={isBusy} onClick={() => open(adding === 'role' ? undefined : 'role')}>Add role</button>,
             getButton: hasButtons ? (role) => <MarkButton {...buttonProps} item={role} listId="roles" marks={roles} name={`role ${role.name}`} /> : undefined,
             marks: roles,
           }}
@@ -180,7 +187,7 @@ export function UserAccess({ user: currentUser, onOwnAccessChanged }: PageProps)
                 onClose={() => close(addPermissionButton.current)}
               />
             ),
-            button: canAdd && <button ref={addPermissionButton} aria-expanded={adding === 'permission'} disabled={isBusy} onClick={() => setAdding(adding === 'permission' ? undefined : 'permission')}>Add permission</button>,
+            button: canAdd && <button ref={addPermissionButton} aria-expanded={adding === 'permission'} disabled={isBusy} onClick={() => open(adding === 'permission' ? undefined : 'permission')}>Add permission</button>,
             getButton: hasButtons ? (permission) => <MarkButton {...buttonProps} item={permission} listId="permissions" marks={permissions} name={`direct permission ${permission.id}`} /> : undefined,
             marks: permissions,
           }}

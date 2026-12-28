@@ -51,8 +51,8 @@ public sealed class ChangeRolePermissionsRequestHandler(ILogger<ChangeRolePermis
             return new VersionMismatchError();
         }
 
-        foreach (var permission in added) _logger.LogInformation(LogEvents.AddRolePermission, "Permission {Permission} added to role {RoleId}", permission, role.Id);
-        foreach (var permission in removed) _logger.LogInformation(LogEvents.RemoveRolePermission, "Permission {Permission} removed from role {RoleId}", permission, role.Id);
+        foreach (var permission in added) _logger.LogInformation(LogEvents.AddRolePermission, "Permission {Permission} added to role {RoleId} by user {CurrentUserId}", permission, role.Id, caller.Value.Id);
+        foreach (var permission in removed) _logger.LogInformation(LogEvents.RemoveRolePermission, "Permission {Permission} removed from role {RoleId} by user {CurrentUserId}", permission, role.Id, caller.Value.Id);
 
         return new Success();
     }

@@ -64,10 +64,10 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
             return new VersionMismatchError();
         }
 
-        foreach (var roleId in addedRoles) _logger.LogInformation(LogEvents.AddUserRole, "Role {RoleId} given to user {UserId}", roleId, userId);
-        foreach (var permission in addedPermissions) _logger.LogInformation(LogEvents.AddUserPermission, "Permission {Permission} given to user {UserId}", permission, userId);
-        foreach (var roleId in removedRoles) _logger.LogInformation(LogEvents.RemoveUserRole, "Role {RoleId} taken away from user {UserId}", roleId, userId);
-        foreach (var permission in removedPermissions) _logger.LogInformation(LogEvents.RemoveUserPermission, "Permission {Permission} taken away from user {UserId}", permission, userId);
+        foreach (var roleId in addedRoles) _logger.LogInformation(LogEvents.AddUserRole, "Role {RoleId} given to user {UserId} by user {CurrentUserId}", roleId, userId, currentUser.Id);
+        foreach (var permission in addedPermissions) _logger.LogInformation(LogEvents.AddUserPermission, "Permission {Permission} given to user {UserId} by user {CurrentUserId}", permission, userId, currentUser.Id);
+        foreach (var roleId in removedRoles) _logger.LogInformation(LogEvents.RemoveUserRole, "Role {RoleId} taken away from user {UserId} by user {CurrentUserId}", roleId, userId, currentUser.Id);
+        foreach (var permission in removedPermissions) _logger.LogInformation(LogEvents.RemoveUserPermission, "Permission {Permission} taken away from user {UserId} by user {CurrentUserId}", permission, userId, currentUser.Id);
 
         return new Success();
     }

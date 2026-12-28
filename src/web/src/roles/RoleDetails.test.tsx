@@ -312,6 +312,8 @@ describe('RoleDetails', () => {
 
   it.each([
     ['the total went up', who('ada'), undefined, 101, '100 users have this role now too.'],
+    ['the total went up by one', who('ada'), undefined, 2, '1 user has this role now too.'],
+    ['the total went up by more than the new one that the api returns', who('ada', 'grace'), undefined, 3, '2 users have this role now too.'],
     ['another one has it of more users than the api returns', who('grace'), 101, 101, 'The users with this role have changed.'],
   ])('also saves nothing when %s', async (_, after, before, total, message) => {
     const user = userEvent.setup()

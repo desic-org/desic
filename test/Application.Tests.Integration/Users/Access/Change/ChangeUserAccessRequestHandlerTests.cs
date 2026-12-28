@@ -167,8 +167,9 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
     }
 
     // the same change with the same version: a unique index refuses all but one when they are saved at the same moment
+    // another one can succeed too, without saving anything: when it compared the version just before the first one was saved, and then finds that the user has everything already
     [Fact]
-    public async Task Send_SameChangeAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError()
+    public async Task Send_SameChangeAtTheSameMoment_SavedOnceAndOthersNothingToSaveOrVersionMismatchError()
     {
         // arrange
         var caller = await AddUser("concurrent-caller", isAdministrator: true);
@@ -181,7 +182,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Change(caller, userId, changes, version)));
 
         // assert
-        results.Count(x => x.IsSuccess).Should().Be(1);
+        results.Should().Contain(x => x.IsSuccess);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
         (await Load(x => x.UserRoles.IgnoreSoftDeleteFilter().CountAsync(r => r.UserId == userId, Ct))).Should().Be(1);
         (await Load(x => x.UserPermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.UserId == userId, Ct))).Should().Be(1);
@@ -231,7 +232,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
 
     // they can still change access because of another role, so only what they can give out has become less
     [Fact]
-    public async Task Send_OnlyAdministratorTakenAwaySinceTheRequestStarted_CantGiveAdministratorOrItsPermissions()
+    public async Task Send_OnlyAdministratorTakenAwaySinceTheRequestStarted_CantGiveOrTakeAdministratorOrGiveItsPermissions()
     {
         // arrange
         var roleId = await AddRole("slow-managers", _required);
@@ -242,8 +243,11 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         await Save(async x => x.UserRoles.Remove(await x.UserRoles.SingleAsync(r => r.UserId == caller.Id && r.RoleId == SystemRoles.Administrator.Id, Ct)));
         var administrator = await Change(caller, userId, new ChangeUserAccess { AddRoleIds = [SystemRoles.Administrator.Id] });
         var permission = await Change(caller, userId, new ChangeUserAccess { AddPermissions = [Permissions.Users.Create] });
+        var otherId = (await AddUser("slow-administrator-other", isAdministrator: true)).Id;
+        var taken = await Change(caller, otherId, new ChangeUserAccess { RemoveRoleIds = [SystemRoles.Administrator.Id] });
 
         // assert
+        taken.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().StartWith("Only administrators");
         administrator.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().StartWith("Only administrators");
         permission.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().EndWith($"missing: {Permissions.Users.Create}");
         (await GetAccess(userId)).Permissions.Should().Equal(Permissions.Countries.Read);

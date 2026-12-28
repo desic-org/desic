@@ -52,7 +52,7 @@ public sealed class CreateRoleRequestHandler(ILogger<CreateRoleRequestHandler> l
         }
 
         _logger.LogInformation(LogEventId, "Role {RoleId} created", role.Id);
-        foreach (var permission in permissions) _logger.LogInformation(LogEvents.AddRolePermission, "Permission {Permission} added to role {RoleId}", permission, role.Id);
+        foreach (var permission in permissions) _logger.LogInformation(LogEvents.AddRolePermission, "Permission {Permission} added to role {RoleId} by user {CurrentUserId}", permission, role.Id, request.CurrentUser.Id);
 
         return new CreateRoleResult { Id = role.Id, Model = request.ReturnRepresentation ? new RoleModel(role, permissions) : null, Version = role.Version };
     }

@@ -13,7 +13,16 @@ export function MarkChoice({ disabled, label, onChoose, onClose, ...props }: Pic
   useEffect(() => element.current?.querySelector('input')?.focus(), [])
 
   return (
-    <fieldset ref={element} className="mark-choice" aria-label={`Add ${label.toLowerCase()}`} disabled={disabled}>
+    <fieldset
+      ref={element}
+      className="mark-choice"
+      aria-label={`Add ${label.toLowerCase()}`}
+      disabled={disabled}
+      onKeyDown={(event) => {
+        // the focus stays in the field after Enter has chosen something, so another Enter would save the form that this is in, e.g. of a new role
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
+      }}
+    >
       <ChoiceField {...props} emptyText="Choose..." label={label} value="" onChange={(value, text) => value !== '' && onChoose(value, text)} />
       <div className="actions">
         <button type="button" onClick={onClose}>Close</button>

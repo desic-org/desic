@@ -54,10 +54,10 @@ public class ChangeRolePermissionsRequestHandlerTests : InMemoryEfCoreDependency
         saves().Should().Be(1);
         _logger.Collector.GetSnapshot().Select(x => (x.Id.Id, x.Message)).Should().BeEquivalentTo(
         [
-            (LogEvents.AddRolePermission, $"Permission {Permissions.Users.Read} added to role {role.Id}"),
-            (LogEvents.AddRolePermission, $"Permission {Permissions.People.Read} added to role {role.Id}"),
-            (LogEvents.RemoveRolePermission, $"Permission {Permissions.Countries.Read} removed from role {role.Id}"),
-            (LogEvents.RemoveRolePermission, $"Permission {FormerPermission} removed from role {role.Id}"),
+            (LogEvents.AddRolePermission, $"Permission {Permissions.Users.Read} added to role {role.Id} by user {caller.Id}"),
+            (LogEvents.AddRolePermission, $"Permission {Permissions.People.Read} added to role {role.Id} by user {caller.Id}"),
+            (LogEvents.RemoveRolePermission, $"Permission {Permissions.Countries.Read} removed from role {role.Id} by user {caller.Id}"),
+            (LogEvents.RemoveRolePermission, $"Permission {FormerPermission} removed from role {role.Id} by user {caller.Id}"),
         ]);
     }
 
@@ -175,8 +175,8 @@ public class ChangeRolePermissionsRequestHandlerTests : InMemoryEfCoreDependency
         saves().Should().Be(1);
         _createLogger.Collector.GetSnapshot().Select(x => (x.Id.Id, x.Message)).Should().Equal(
             (LogEvents.CreateRole, $"Role {id} created"),
-            (LogEvents.AddRolePermission, $"Permission {Permissions.Users.Read} added to role {id}"),
-            (LogEvents.AddRolePermission, $"Permission {Permissions.People.Read} added to role {id}"));
+            (LogEvents.AddRolePermission, $"Permission {Permissions.Users.Read} added to role {id} by user {caller.Id}"),
+            (LogEvents.AddRolePermission, $"Permission {Permissions.People.Read} added to role {id} by user {caller.Id}"));
     }
 
     [Fact]

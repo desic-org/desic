@@ -101,7 +101,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Send_ChangesAtTheSameMoment_OneSucceedsAndOthersVersionMismatchError(bool sameChange)
+    public async Task Send_ChangesAtTheSameMoment_OneSavedAndOthersVersionMismatchError(bool sameChange)
     {
         // arrange
         var caller = await AddUser($"role-concurrent-{sameChange}", isAdministrator: true);
@@ -112,9 +112,11 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         var results = await Task.WhenAll(Permissions.All.Order().Take(5).Select(x => Change(caller, roleId, new ChangeRolePermissions { AddPermissions = [sameChange ? Permissions.Users.Read : x] }, version)));
 
         // assert
-        results.Count(x => x.IsSuccess).Should().Be(1);
+        if (sameChange) results.Should().Contain(x => x.IsSuccess); // another one can succeed too, without saving anything: when it read the role just before the first one was saved, and then finds that the role has the permission already
+        else results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
         (await Get(roleId)).Permissions.Should().ContainSingle();
+        (await Load(x => x.RolePermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.RoleId == roleId, Ct))).Should().Be(1);
     }
 
     [Fact]

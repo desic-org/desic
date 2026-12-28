@@ -287,6 +287,22 @@ describe('UserAccess', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it.each(['Close', 'Add role', 'Add permission', 'Undo all', 'Save'])('no longer says why a role could not be marked after "%s"', async (name) => {
+    const user = userEvent.setup()
+    const { saves } = start()
+    server.use(http.get('/api/v1/roles/r2', () => HttpResponse.json({ detail: 'Try later' }, { status: 500 })))
+    await click(user, 'Remove role Support')
+    await click(user, 'Add role')
+    await user.click(screen.getByRole('combobox', { name: 'Role' }))
+    await user.click(await screen.findByRole('option', { name: 'Editors' }))
+    await findMessage("“Editors” isn't marked. Try later")
+
+    await click(user, name)
+
+    if (name === 'Save') await vi.waitFor(() => expect(saves()).toHaveLength(1))
+    await vi.waitFor(() => expect(screen.queryByText(/isn't marked/)).not.toBeInTheDocument())
+  })
+
   it('waits with saving for a role that is still loading, and "Undo all" cancels it', async () => {
     const user = userEvent.setup()
     let answer = () => {}

@@ -60,12 +60,12 @@ public class ChangeUserAccessRequestHandlerTests : InMemoryEfCoreDependencyTests
         saves().Should().Be(1);
         _logger.Collector.GetSnapshot().Select(x => (x.Id.Id, x.Message)).Should().BeEquivalentTo(
         [
-            (LogEvents.AddUserRole, $"Role {added} given to user {userId}"),
-            (LogEvents.AddUserPermission, $"Permission {Permissions.Users.Read} given to user {userId}"),
-            (LogEvents.AddUserPermission, $"Permission {Permissions.People.Read} given to user {userId}"),
-            (LogEvents.RemoveUserRole, $"Role {removed} taken away from user {userId}"),
-            (LogEvents.RemoveUserPermission, $"Permission {Permissions.Countries.Read} taken away from user {userId}"),
-            (LogEvents.RemoveUserPermission, $"Permission {FormerPermission} taken away from user {userId}"),
+            (LogEvents.AddUserRole, $"Role {added} given to user {userId} by user {caller.Id}"),
+            (LogEvents.AddUserPermission, $"Permission {Permissions.Users.Read} given to user {userId} by user {caller.Id}"),
+            (LogEvents.AddUserPermission, $"Permission {Permissions.People.Read} given to user {userId} by user {caller.Id}"),
+            (LogEvents.RemoveUserRole, $"Role {removed} taken away from user {userId} by user {caller.Id}"),
+            (LogEvents.RemoveUserPermission, $"Permission {Permissions.Countries.Read} taken away from user {userId} by user {caller.Id}"),
+            (LogEvents.RemoveUserPermission, $"Permission {FormerPermission} taken away from user {userId} by user {caller.Id}"),
         ]);
     }
 

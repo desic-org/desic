@@ -142,6 +142,29 @@ describe('AddRole', () => {
     expect(screen.queryByText(leaveText)).not.toBeInTheDocument()
   })
 
+  it('does not save the form with Enter in the field to choose a permission', async () => {
+    const user = userEvent.setup()
+    const bodies: unknown[] = []
+    server.use(http.post('/api/v1/roles', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'r7' }, { status: 201 }) }))
+    await openForm(user)
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Support')
+    await user.click(screen.getByRole('button', { name: 'Add permission' }))
+    await screen.findByRole('combobox', { name: 'Permission' })
+
+    await user.keyboard('people.read')
+    await screen.findByRole('option', { name: /^people.read/ })
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('status')).toHaveTextContent('1 permission to add')
+    expect(screen.getByRole('combobox', { name: 'Permission' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(bodies).toEqual([])
+    await user.click(screen.getByRole('textbox', { name: 'Name' }))
+    await user.keyboard('{Enter}') // still saves in the other fields
+    await vi.waitFor(() => expect(bodies).toEqual([{ name: 'Support', permissions: ['people.read'] }]))
+  })
+
   it('keeps the permissions when the api refuses one, and says why', async () => {
     const user = userEvent.setup()
     server.use(http.post('/api/v1/roles', () => HttpResponse.json({ detail: 'missing: users.update' }, { status: 403 })))

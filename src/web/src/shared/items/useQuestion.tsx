@@ -6,7 +6,6 @@ interface Question {
   buttonId: string // the id of the button that asks, which gets the focus back when the question is cancelled
   confirmLabel: string
   onConfirm: () => Promise<void> // an ApiError is shown below the question, which then stays
-
   text: string
 }
 

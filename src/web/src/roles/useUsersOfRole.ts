@@ -43,6 +43,7 @@ function describeNewUsers(before: Users, after: Users) {
   const more = countUsers(after) - countUsers(before)
   if (added.length === 0 && more <= 0) return undefined
   if (countUsers(before) > before.items.length) return 'The users with this role have changed.' // the api didn't return all of them, so nobody knows who is new
-  if (added.length > maxNames || more > added.length) return `${countOf(Math.max(added.length, more), 'user')} ${added.length === 1 ? 'has' : 'have'} this role now too.`
-  return `${quote(added.map((x) => x.username))} ${added.length === 1 ? 'has' : 'have'} this role now too.`
+  const count = Math.max(added.length, more)
+  const who = count > maxNames || count > added.length ? countOf(count, 'user') : quote(added.map((x) => x.username)) // more than added: the api didn't return all of the new ones
+  return `${who} ${count === 1 ? 'has' : 'have'} this role now too.`
 }

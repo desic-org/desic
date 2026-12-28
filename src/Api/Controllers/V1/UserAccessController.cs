@@ -54,6 +54,8 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
     /// The rules are the same as for a single role or permission. You can only give a permission that you have yourself, and a role if you have all of its permissions. You don't need to have what you take away. But only an administrator can give or take away the role Administrator. Otherwise the answer is a 403, even if the user already has it, or doesn't have it.
     ///
     /// If the user already has something that you add, or doesn't have something that you remove, that part changes nothing.
+    ///
+    /// The <c>ETag</c> covers what the user has, but not a role that you add. If the permissions of that role changed after you looked at them, the user gets the new ones.
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <response code="400">A value is not valid, a role or permission to add doesn't exist, or the header <c>If-Match</c> is not valid.</response>
