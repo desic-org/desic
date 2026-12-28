@@ -171,7 +171,9 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
     /// <remarks>
     /// The user loses access from their next request. They keep their login, roles and permissions for when you enable them again.
     ///
-    /// Only administrators can disable an administrator. Otherwise the answer is a 403. If the user is already disabled, nothing changes and the answer is also a 204.
+    /// Only administrators can disable an administrator. Otherwise the answer is a 403, even if the user is already disabled.
+    ///
+    /// If the user is already disabled, nothing changes and the answer is also a 204.
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <response code="404">There is no user with this id, or it is deleted.</response>
@@ -187,9 +189,11 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
 
     /// <summary>Enable a user</summary>
     /// <remarks>
-    /// The user can use the api again, with the roles and permissions that they have now. These can have changed while the user was disabled.
+    /// The user is active again, with the roles and permissions that they have now. These can have changed while the user was disabled.
     ///
-    /// Only administrators can enable an administrator. Otherwise the answer is a 403. If the user is already active, nothing changes and the answer is also a 204.
+    /// Only administrators can enable an administrator. Otherwise the answer is a 403, even if the user is already active.
+    ///
+    /// If the user is already active, nothing changes and the answer is also a 204.
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <response code="404">There is no user with this id, or it is deleted.</response>

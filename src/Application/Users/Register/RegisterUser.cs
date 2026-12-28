@@ -9,11 +9,11 @@ public sealed record RegisterUser
     /// <summary>Letters (<c>a</c> to <c>z</c>) and digits, with a single <c>.</c>, <c>_</c> or <c>-</c> between them. No two users can have the same username, and capitals don't make a difference: <c>Jane.Doe</c> and <c>jane.doe</c> are the same.</summary>
     /// <example>jane.doe</example>
     public required string Username { get; init; }
-    /// <summary>The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no locale.</summary>
+    /// <summary>The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no valid locale.</summary>
     /// <example>nl-NL</example>
     // the values of the browser, used where the login has none; an invalid one is ignored, because it must not stop anyone from registering
     public string? Locale { get; init; }
-    /// <summary>Your time zone, as a name of the IANA list. Only used if your access token has no time zone.</summary>
+    /// <summary>Your time zone, as a name of the IANA list. Only used if your access token has no valid time zone.</summary>
     /// <example>Europe/Amsterdam</example>
     public string? TimeZone { get; init; }
 

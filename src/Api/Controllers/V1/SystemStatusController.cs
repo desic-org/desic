@@ -33,11 +33,11 @@ public class SystemStatusController(IMediator mediator, CurrentUserAccessor curr
 
     /// <summary>Change the mode of the system</summary>
     /// <remarks>
-    /// This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow.
+    /// This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow. For that, it waits for changes that are busy. If that takes too long, it fails and the mode stays the same. You can then try again.
     ///
-    /// Look at <c>mode</c> in the answer. If <c>minimumMode</c> is stricter than the mode that you sent, yours is saved but doesn't count yet.
+    /// Look at <c>mode</c> in the answer. If <c>minimumMode</c> is stricter than the mode that you sent, your mode and message are saved but don't count yet. While <c>minimumMode</c> is <c>Down</c>, your message doesn't count, whatever mode you send.
     /// </remarks>
-    /// <response code="409">Someone else changed the mode at the same moment. You can try again.</response>
+    /// <response code="409">Someone else changed the mode at the same moment, and it was the first change ever. You can try again. After the first change, the last request counts, without this error.</response>
     [HttpPut]
     [AllowWhileDown]
     [RequirePermission(Permissions.System.ManageMode)]

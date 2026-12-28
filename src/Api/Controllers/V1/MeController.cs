@@ -142,11 +142,12 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     /// <remarks>
     /// This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
     ///
-    /// The <c>locale</c> and <c>timeZone</c> of the body are only used if the token doesn't have them. If one of them is not valid, it is ignored without an error. <c>GET /v1/me</c> shows which values were saved.
+    /// The <c>locale</c> and <c>timeZone</c> of the body are only used if the token doesn't have a valid one. They need the right notation, but don't have to be in <c>GET /v1/cldr-locales</c> and <c>GET /v1/iana-time-zones</c>. A value with another notation is ignored without an error. <c>GET /v1/me</c> shows which values were saved.
     ///
     /// The new user has no roles or permissions.
     /// </remarks>
-    /// <response code="409">This login is already registered, another user already has this username, or a deleted user had it. <c>detail</c> says which of these it is. The login of a disabled or deleted user also counts as registered.</response>
+    /// <response code="201">You are registered. The answer has your new user.</response>
+    /// <response code="409">This login is already registered, or the username is already in use. <c>detail</c> says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use.</response>
     // creates a user for the login identified by the access token
     [HttpPost]
     [Authorize(Policy = AuthenticationExtensions.ValidTokenPolicy)] // the caller isn't registered yet

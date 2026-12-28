@@ -57,9 +57,9 @@ public class UserAccessController(IMediator mediator, CurrentUserAccessor curren
 
     /// <summary>Take a role away from a user</summary>
     /// <remarks>
-    /// The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403.
+    /// The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403, even if the user doesn't have that role.
     ///
-    /// If the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.
+    /// In all other cases, if the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.
     /// </remarks>
     /// <param name="id">The id of the user.</param>
     /// <param name="roleId">The id of the role.</param>

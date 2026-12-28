@@ -10,7 +10,7 @@ using System.ComponentModel;
 namespace Desic.Api.Controllers.V1;
 
 // how the calling user wants to see the frontend; GET /v1/me returns it
-[Description("How you want to see the website that uses this api: its colors, and the columns and page size of its lists. The api only saves this, it doesn't change any answer. "
+[Description("How you want to see the website that uses this api: its colors, and the columns and page size of its lists. The api only saves this, and doesn't use it itself. "
     + "To see what you chose, use `GET /v1/me`.\n\n"
     + "You can also change your preferences while the system is read-only.")]
 [Route("v1/me/preferences")]

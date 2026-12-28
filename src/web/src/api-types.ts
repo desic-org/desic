@@ -113,7 +113,7 @@ export interface paths {
          * Register yourself
          * @description This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
          *
-         *     The `locale` and `timeZone` of the body are only used if the token doesn't have them. If one of them is not valid, it is ignored without an error. `GET /v1/me` shows which values were saved.
+         *     The `locale` and `timeZone` of the body are only used if the token doesn't have a valid one. They need the right notation, but don't have to be in `GET /v1/cldr-locales` and `GET /v1/iana-time-zones`. A value with another notation is ignored without an error. `GET /v1/me` shows which values were saved.
          *
          *     The new user has no roles or permissions.
          *
@@ -526,9 +526,9 @@ export interface paths {
         get: operations["SystemStatus_Get"];
         /**
          * Change the mode of the system
-         * @description This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow.
+         * @description This changes the mode and the message for everyone. It applies right away: after this answer, nothing is saved that the new mode doesn't allow. For that, it waits for changes that are busy. If that takes too long, it fails and the mode stays the same. You can then try again.
          *
-         *     Look at `mode` in the answer. If `minimumMode` is stricter than the mode that you sent, yours is saved but doesn't count yet.
+         *     Look at `mode` in the answer. If `minimumMode` is stricter than the mode that you sent, your mode and message are saved but don't count yet. While `minimumMode` is `Down`, your message doesn't count, whatever mode you send.
          *
          *     **Permission:** `system.manage-mode`.
          */
@@ -582,9 +582,9 @@ export interface paths {
         post?: never;
         /**
          * Take a role away from a user
-         * @description The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403.
+         * @description The user keeps a permission of this role if they also have it directly or from another role. You don't need to have the permissions of the role yourself. But only an administrator can take away the role Administrator. Otherwise the answer is a 403, even if the user doesn't have that role.
          *
-         *     If the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.
+         *     In all other cases, if the user doesn't have the role, or there is no role with this id, nothing changes and the answer is also a 204.
          *
          *     **Permission:** `users.manage-access`.
          */
@@ -716,7 +716,9 @@ export interface paths {
          * Disable a user
          * @description The user loses access from their next request. They keep their login, roles and permissions for when you enable them again.
          *
-         *     Only administrators can disable an administrator. Otherwise the answer is a 403. If the user is already disabled, nothing changes and the answer is also a 204.
+         *     Only administrators can disable an administrator. Otherwise the answer is a 403, even if the user is already disabled.
+         *
+         *     If the user is already disabled, nothing changes and the answer is also a 204.
          *
          *     **Permission:** `users.disable`.
          */
@@ -724,9 +726,11 @@ export interface paths {
         post?: never;
         /**
          * Enable a user
-         * @description The user can use the api again, with the roles and permissions that they have now. These can have changed while the user was disabled.
+         * @description The user is active again, with the roles and permissions that they have now. These can have changed while the user was disabled.
          *
-         *     Only administrators can enable an administrator. Otherwise the answer is a 403. If the user is already active, nothing changes and the answer is also a 204.
+         *     Only administrators can enable an administrator. Otherwise the answer is a 403, even if the user is already active.
+         *
+         *     If the user is already active, nothing changes and the answer is also a 204.
          *
          *     **Permission:** `users.disable`.
          */
@@ -1070,12 +1074,12 @@ export interface components {
              */
             username: string;
             /**
-             * @description The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no locale.
+             * @description The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no valid locale.
              * @example nl-NL
              */
             locale?: null | string;
             /**
-             * @description Your time zone, as a name of the IANA list. Only used if your access token has no time zone.
+             * @description Your time zone, as a name of the IANA list. Only used if your access token has no valid time zone.
              * @example Europe/Amsterdam
              */
             timeZone?: null | string;
@@ -1212,7 +1216,7 @@ export interface components {
         UpdateSystemStatus: {
             mode: components["schemas"]["SystemMode"];
             /**
-             * @description Explains the mode to people, in one line. Every user can see it, and while the system is down also everyone else with a valid access token. An empty message, or one with only spaces, is the same as none.
+             * @description Explains the mode to people, in one line. Every active user can see it, and while the system is down also everyone else with a valid access token. An empty message, or one with only spaces, is the same as none.
              * @example We are updating the system. It works again at 18:00 UTC.
              */
             message?: null | string;
@@ -1747,7 +1751,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description You are registered. The answer has your new user. */
             201: {
                 headers: {
                     /** @description The path of the created item, without the name of the server. */
@@ -1792,7 +1796,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description This login is already registered, another user already has this username, or a deleted user had it. `detail` says which of these it is. The login of a disabled or deleted user also counts as registered. */
+            /** @description This login is already registered, or the username is already in use. `detail` says which of the two it is. The login of a disabled or deleted user also counts as registered, and the username of a deleted user stays in use. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3889,7 +3893,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Someone else changed the mode at the same moment. You can try again. */
+            /** @description Someone else changed the mode at the same moment, and it was the first change ever. You can try again. After the first change, the last request counts, without this error. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
