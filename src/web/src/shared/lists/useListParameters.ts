@@ -20,13 +20,17 @@ interface ListParameters<Property extends string> {
 
 // the filters, order, page size and page of a list, kept in the address so that they are still there after going back, reloading or sharing a link
 // e.g. ?nameContains=ada&hasUser=true&sort=-CreatedOn,DisplayName&pageSize=25&page=2 (- is descending); whatever is not valid, e.g. in an old link, is ignored
+// defaultOrder: the order at the start, which the address leaves out; without it that is the first column, ascending
 // savedPageSize: the one that the user chose for this list before, which is used when the address has no page size, but only for the first page:
 // a page number says nothing without the size of a page, so then it is the default for everyone, and a link to a page shows everyone the same items
+const toSort = (order: readonly Order<string>[]) => order.map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
+
 export function useListParameters<Property extends string>(
   columns: readonly { isShown?: (values: FilterValues) => boolean; property: Property }[],
   maxOrderCount = 1,
   filters: readonly Filter[] = [],
   savedPageSize?: number | null,
+  defaultOrder: Order<Property> = { ascending: true, property: columns[0].property },
 ) {
   const [parameters, setParameters] = useSearchParams()
   const filterValues = syncDeleted(Object.fromEntries(filters.map((filter) => [filter.property, parse(filter, parameters.get(parameterOf(filter)))])))
@@ -38,7 +42,7 @@ export function useListParameters<Property extends string>(
     const property = columns.find((column) => column.property === (ascending ? item : item.slice(1)))?.property
     if (property && isShown(property, filterValues) && order.length < maxOrderCount && !order.some((x) => x.property === property)) order.push({ ascending, property })
   }
-  if (order.length === 0) order.push({ ascending: true, property: columns[0].property })
+  if (order.length === 0) order.push(defaultOrder)
 
   const page = /^[1-9]\d{0,5}$/.test(parameters.get('page') ?? '') ? Number(parameters.get('page')) : 1
   const ownPageSize = findPageSize(String(savedPageSize)) ?? pageSizes[0]
@@ -53,8 +57,8 @@ export function useListParameters<Property extends string>(
       const value = filterValues[filter.property]
       if (value !== undefined) query.set(parameterOf(filter), String(value))
     }
-    const sort = order.filter((x) => isShown(x.property, filterValues)).map((x) => `${x.ascending ? '' : '-'}${x.property}`).join(',')
-    if (sort && sort !== columns[0].property) query.set('sort', sort)
+    const sort = toSort(order.filter((x) => isShown(x.property, filterValues)))
+    if (sort && sort !== toSort([defaultOrder])) query.set('sort', sort)
     if (pageSize !== (startIndex > 0 ? pageSizes[0] : ownPageSize)) query.set('pageSize', String(pageSize))
     if (startIndex > 0) query.set('page', String(startIndex / pageSize + 1))
     return query.toString()

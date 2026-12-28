@@ -15,6 +15,8 @@ import { MyPreferences } from '../profile/MyPreferences'
 import { Profile } from '../profile/Profile'
 import { AddRole } from '../roles/AddRole'
 import { EditRole } from '../roles/EditRole'
+import { ProcessDetails } from '../processes/ProcessDetails'
+import { Processes } from '../processes/Processes'
 import { RoleDetails } from '../roles/RoleDetails'
 import { Roles } from '../roles/Roles'
 import { System } from '../system/System'
@@ -58,6 +60,8 @@ export const pages: Page[] = [
   { path: '/people/:id', Component: PersonDetails, entityType: 'pers', permissions: ['people.read'] },
   { path: '/people/:id/edit', Component: EditPerson, permissions: ['people.read', 'people.update'] },
   { path: '/people/:id/contact-details/edit', Component: EditPersonContactDetails, permissions: ['people.read', 'people.update', 'people.read-contact-details'] },
+  { path: '/processes', Component: Processes, menuLabel: 'Processes', permissions: ['processes.read'] },
+  { path: '/processes/:id', Component: ProcessDetails, entityType: 'proc', permissions: ['processes.read'] },
   { path: '/roles', Component: Roles, menuLabel: 'Roles', permissions: ['roles.read'] },
   { path: '/roles/new', Component: AddRole, permissions: ['roles.read', 'roles.manage'] },
   { path: '/roles/:id', Component: RoleDetails, entityType: 'role', permissions: ['roles.read'] },

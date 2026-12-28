@@ -41,6 +41,7 @@ export function ListPage<P extends ListPath>({
   canReadDeleted,
   cards = false,
   columns: ownColumns,
+  defaultOrder,
   filters: ownFilters = [],
   heading,
   maxOrderCount = 1,
@@ -51,6 +52,7 @@ export function ListPage<P extends ListPath>({
   canReadDeleted?: boolean // adds the filters and the column for deleted items
   cards?: boolean // for a list whose columns don't fit on a phone: a card per row, and "Sort by" instead of the headers, when the list has little room
   columns: readonly Column<ListItem<P>, ListOrderingProperty<P>>[]
+  defaultOrder?: NoInfer<Order<ListOrderingProperty<P>>> // the order at the start, if it isn't the first column that can be sorted, ascending
   filters?: readonly NoInfer<FilterOf<P>>[] // only the path decides P
   heading: string
   maxOrderCount?: number
@@ -61,7 +63,7 @@ export function ListPage<P extends ListPath>({
   const lastColumn = deletedColumn as unknown as Column<ListItem<P>, ListOrderingProperty<P>> & typeof deletedColumn
   const filters = [...ownFilters, ...(canReadDeleted ? deletedFilters : [])] as readonly Filter[] // what isn't here is ignored in the address
   const { change: changePreference, preference } = useListPreference(path)
-  const { change, filterValues, order, pageSize, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], maxOrderCount, filters, preference.pageSize)
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters([...getSortable(ownColumns), lastColumn], maxOrderCount, filters, preference.pageSize, defaultOrder)
   const { timeZone } = use(DateFormats) // the one of the dates in the list
   const { data, error, isCurrent, reload } = useApi(
     getListUrl(path, { Asc: order.map((x) => x.ascending), Count: pageSize, IncludeTotalCount: true, OrderBy: order.map((x) => x.property), StartIndex: startIndex, ...toApiValues(filters, filterValues, timeZone) }),

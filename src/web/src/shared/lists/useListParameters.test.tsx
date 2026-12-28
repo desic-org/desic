@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { go, renderPage } from '../../test/renderPage'
 import type { Filter, FilterValues } from './filters'
-import { useListParameters } from './useListParameters'
+import { useListParameters, type Order } from './useListParameters'
 
 const columns = [{ property: 'Name' }, { property: 'Code' }, { property: 'Size' }]
 const filters: Filter[] = [
@@ -16,8 +16,8 @@ const filters: Filter[] = [
 ]
 
 // shows what the hook reads from the address, and changes it with buttons
-function List({ savedPageSize }: { savedPageSize?: number }) {
-  const { change, filterValues, order, pageSize, startIndex } = useListParameters(columns, 2, filters, savedPageSize)
+function List({ defaultOrder, savedPageSize }: { defaultOrder?: Order<string>; savedPageSize?: number }) {
+  const { change, filterValues, order, pageSize, startIndex } = useListParameters(columns, 2, filters, savedPageSize, defaultOrder)
   return (
     <>
       <output>{JSON.stringify({ order: order.map((x) => `${x.ascending ? '' : '-'}${x.property}`), filterValues, pageSize, startIndex })}</output>
@@ -60,6 +60,32 @@ describe('useListParameters', () => {
     renderPage(<List />, `/list?sort=${sort}`)
 
     expect(read().order).toEqual(expected)
+  })
+
+  it.each([
+    ['', ['-Code']],
+    ['?sort=', ['-Code']],
+    ['?sort=Unknown', ['-Code']],
+    ['?sort=Name', ['Name']],
+    ['?sort=Code', ['Code']],
+    ['?sort=-Code', ['-Code']],
+  ])('reads the order of "%s" as %j in a list that starts with -Code', (query, expected) => {
+    renderPage(<List defaultOrder={{ ascending: false, property: 'Code' }} />, `/list${query}`)
+
+    expect(read().order).toEqual(expected)
+  })
+
+  it('leaves only the order at the start of this list out of the address', async () => {
+    const user = userEvent.setup()
+    renderPage(<List defaultOrder={{ ascending: false, property: 'Code' }} />, '/list')
+
+    await user.click(screen.getByRole('button', { name: 'Sort by Name' }))
+    expect(window.location.search).toBe('?sort=Name')
+    expect(read().order).toEqual(['Name'])
+
+    await user.click(screen.getByRole('button', { name: 'Sort by Code descending' }))
+    expect(window.location.search).toBe('')
+    expect(read().order).toEqual(['-Code'])
   })
 
   it.each([

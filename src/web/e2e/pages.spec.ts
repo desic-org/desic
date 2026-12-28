@@ -10,7 +10,7 @@ test('an administrator can open every page from the menu, a person and the profi
   await expect(menu).toBeVisible()
   await expectAccessible(page)
 
-  for (const name of ['Countries', 'Entity types', 'Labels', 'People', 'Users']) {
+  for (const name of ['Countries', 'Entity types', 'Labels', 'People', 'Processes', 'Users']) {
     await menu.getByRole('link', { name }).click()
     await expect(page.getByRole('heading', { name, level: 1 })).toBeFocused()
     await expect(menu.getByRole('link', { name })).toHaveAttribute('aria-current', 'page')
@@ -29,6 +29,21 @@ test('an administrator can open every page from the menu, a person and the profi
   await page.getByRole('table').getByRole('link', { name: 'System', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'System', level: 1 })).toBeFocused()
   await expect(page).toHaveURL(/\/labels\/[0-9a-f-]+$/)
+  await expectAccessible(page)
+
+  // the page of a role leads to the process that created it, and the list starts with the newest one
+  await menu.getByRole('link', { name: 'Roles' }).click()
+  await page.getByRole('link', { name: 'Administrator', exact: true }).click()
+  await page.getByRole('link', { name: /^Process Seed Application Database/ }).first().click()
+  const heading = page.getByRole('heading', { name: /^Seed Application Database/, level: 1 })
+  await expect(heading).toBeFocused()
+  await expect(page).toHaveURL(/\/processes\/[0-9a-f-]+$/)
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+  await expectAccessible(page)
+  const processName = (await heading.textContent())!
+  await menu.getByRole('link', { name: 'Processes' }).click()
+  await expect(page.getByRole('table', { name: 'Sorted by Started (descending)' }).getByRole('link', { name: processName })).toBeVisible()
+  await expect(page).toHaveURL(/\/processes$/)
   await expectAccessible(page)
 
   await menu.getByRole('link', { name: 'System' }).click()

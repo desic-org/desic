@@ -295,6 +295,16 @@ test('no page of what is only to look at is wider than a phone, also with long n
   await page.getByRole('link', { name: label.name }).click()
   await expectFits(page, page.getByRole('heading', { name: label.name, level: 1 }))
   await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
+
+  const ended = '2026-12-31T23:59:59Z'
+  const process = { ...label, endedOn: ended, failedOn: ended, message: 'M'.repeat(250), startedOn: by.on, status: 'Failed' } // Process.MaxLengthMessage
+  await page.route(`**/api/v1/processes/${id}`, (route) => route.fulfill({ json: process }))
+  await page.route('**/api/v1/processes?*', (route) => route.fulfill({ json: { items: [process], startIndex: 0, totalCount: 1 } }))
+  await page.goto('/processes')
+  await expectFits(page, page.getByRole('link', { name: process.name }))
+  await page.getByRole('link', { name: process.name }).click()
+  await expectFits(page, page.getByText(process.message))
+  await expect(page.getByRole('button', { name: 'Copy id' })).toBeVisible()
 })
 
 test('no list is wider than a phone with every column, and in a narrow window only the list scrolls', async ({ page }) => {
@@ -302,15 +312,15 @@ test('no list is wider than a phone with every column, and in a narrow window on
   await signIn(page, administrator)
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() // signed in
   // as if the user chose them; nothing is saved, because the tests share the administrator
-  const addedColumns = ['Created', 'Created by', 'Modified', 'Modified by', 'Id'] // the first and third one are only extra for the countries
+  const addedColumns = ['Message', 'Created', 'Created by', 'Modified', 'Modified by', 'Id'] // each list ignores the ones that it doesn't have as an extra column
   await page.route('**/api/v1/me', async (route) => {
     const response = await route.fetch()
-    const lists = ['entity-types', 'iso3166-countries', 'labels', 'people', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
+    const lists = ['entity-types', 'iso3166-countries', 'labels', 'people', 'processes', 'roles', 'users'].map((list) => ({ addedColumns, hiddenColumns: [], list }))
     await route.fulfill({ json: { ...((await response.json()) as object), preferences: { lists } }, response })
   })
 
   const addressesThatFit = ['/entity-types', '/labels', '/roles?deleted=Include'] // also with every column
-  for (const address of ['/countries', '/entity-types', '/labels', '/people?deleted=Include', '/roles?deleted=Include', '/users?deleted=Include']) {
+  for (const address of ['/countries', '/entity-types', '/labels', '/people?deleted=Include', '/processes', '/roles?deleted=Include', '/users?deleted=Include']) {
     await page.setViewportSize({ width: 360, height: 720 })
     await page.goto(address)
     await expectFits(page, page.getByRole('table'))

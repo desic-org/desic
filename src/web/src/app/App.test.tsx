@@ -152,10 +152,11 @@ describe('App', () => {
     [['entity-types.read'], ['Entity types']],
     [['labels.read'], ['Labels']],
     [['people.read'], ['People']],
+    [['processes.read'], ['Processes']],
     [['users.read'], ['Users']],
     [['roles.read'], ['Roles']],
     [['system.manage-mode'], ['System']],
-    [[...all, 'entity-types.read', 'labels.read', 'system.manage-mode'], ['Countries', 'Entity types', 'Labels', 'People', 'Roles', 'System', 'Users']],
+    [[...all, 'entity-types.read', 'labels.read', 'processes.read', 'system.manage-mode'], ['Countries', 'Entity types', 'Labels', 'People', 'Processes', 'Roles', 'System', 'Users']],
   ])('has the pages of the permissions %j in the menu', async (permissions, expected) => {
     signedInAs(permissions)
 
@@ -202,6 +203,8 @@ describe('App', () => {
     ['/labels', [], 'permission labels.read'],
     ['/labels/l1', [], 'permission labels.read'],
     ['/people', [], 'permission people.read'],
+    ['/processes', [], 'permission processes.read'],
+    ['/processes/p1', [], 'permission processes.read'],
     ['/people/2', [], 'permission people.read'],
     ['/people/new', [], 'permissions people.read and people.create'],
     ['/people/new', ['people.read'], 'permission people.create'],
@@ -237,13 +240,16 @@ describe('App', () => {
   })
 
   // the key of the type is the one that the api returns (SystemEntityTypes.cs)
-  it.each([['Label', 'labl', 'System', '/labels/9', '/api/v1/labels/9', 'labels.read']])('leads from what a %s (%s) created to its page, but not without the permission', async (type, key, name, address, path, permission) => {
+  it.each([
+    ['Label', 'labl', 'System', '/labels/9', '/api/v1/labels/9', 'labels.read'],
+    ['Process', 'proc', 'Seed Application Database', '/processes/9', '/api/v1/processes/9', 'processes.read'],
+  ])('leads from what a %s (%s) created to its page, but not without the permission', async (type, key, name, address, path, permission) => {
     const user = userEvent.setup()
     const by = { id: '9', name, type: { key, name: type } }
     const createdBy = { ...createdAndModified('2026-01-01T10:00:00Z'), created: { by, on: '2026-01-01T10:00:00Z' } }
     server.use(
       http.get('/api/v1/roles/r1', () => HttpResponse.json({ ...createdBy, id: 'r1', isSystem: true, name: 'Support', permissions: [] })),
-      http.get(path, () => HttpResponse.json({ ...createdAndModified('2026-01-01T10:00:00Z'), id: '9', name })),
+      http.get(path, () => HttpResponse.json({ ...createdAndModified('2026-01-01T10:00:00Z'), id: '9', name, status: 'Completed' })),
     )
     signedInAs(['roles.read'])
     const { unmount } = renderPage(<App />, '/roles/r1')
