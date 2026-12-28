@@ -11,10 +11,12 @@ using Desic.Application.Users.Register;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
 // the calling user
+[Description("Your own user and person. The api takes them from your access token, so these operations have no id, and you don't need a permission for them.")]
 [Route("v1/[controller]")]
 public class MeController(IMediator mediator, IExternalIdentityReader externalIdentityReader, CurrentUserAccessor currentUserAccessor) : ApiControllerBase
 {
@@ -24,6 +26,13 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
 
     private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions that use it require a registered user
 
+    /// <summary>Get your own user</summary>
+    /// <remarks>
+    /// The answer also has your permissions, and what you chose for how you see the website.
+    ///
+    /// If you aren't registered yet, the answer is a 403 with the <c>type</c> <c>urn:problem-type:user-not-registered</c>.
+    /// </remarks>
+    /// <response code="404">Your user was deleted during this request.</response>
     [HttpGet]
     [AnyRegisteredUser]
     [ProducesResponseType(typeof(CurrentUserModel), StatusCodes.Status200OK)]
@@ -35,6 +44,11 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Get your own access</summary>
+    /// <remarks>
+    /// The answer has your roles and permissions, and shows where each permission comes from.
+    /// </remarks>
+    /// <response code="404">Your user was deleted during this request.</response>
     // the caller's own roles and permissions, which take a permission to see of someone else; the id only comes from the token's user
     [HttpGet("access")]
     [AnyRegisteredUser]
@@ -47,6 +61,11 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Get your own person</summary>
+    /// <remarks>
+    /// The answer has your names, locale and time zone, and also your email addresses and phone numbers. To change any of these, you need the <c>ETag</c> of this answer.
+    /// </remarks>
+    /// <response code="404">Your user was deleted during this request.</response>
     // the caller's own person, with the email addresses and phone numbers; the id only comes from the token's user
     [HttpGet("person")]
     [AnyRegisteredUser]
@@ -61,6 +80,15 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Change your own person</summary>
+    /// <remarks>
+    /// You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with <c>Source</c> show which values these are.
+    ///
+    /// A new <c>locale</c> has to be in <c>GET /v1/cldr-locales</c>, and a new <c>timeZone</c> in <c>GET /v1/iana-time-zones</c>, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.
+    ///
+    /// The person also changes when your access token has other values than before. So your own request can be the reason for a 412. Get your person again, and try again with the new <c>ETag</c>.
+    /// </remarks>
+    /// <response code="404">Your user was deleted during this request.</response>
     // same rules as PUT /v1/people/{id}: replaces the values that can be edited, the ones from the identity provider can't be changed
     [HttpPut("person")]
     [AnyRegisteredUser]
@@ -80,6 +108,17 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Change your own contact details</summary>
+    /// <remarks>
+    /// This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.
+    ///
+    /// Each list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has <c>isPrimary</c> with <c>true</c>.
+    ///
+    /// An email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is <c>isPrimary</c>. If something is not allowed, the answer is a 400 and nothing is saved.
+    ///
+    /// Use the <c>ETag</c> of your person, which also covers the contact details. The person also changes when your access token has other values than before, so your own request can be the reason for a 412.
+    /// </remarks>
+    /// <response code="404">Your user was deleted during this request.</response>
     // same rules as PUT /v1/people/{id}/contact-details
     [HttpPut("person/contact-details")]
     [AnyRegisteredUser]
@@ -99,6 +138,15 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Register yourself</summary>
+    /// <remarks>
+    /// This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
+    ///
+    /// The <c>locale</c> and <c>timeZone</c> of the body are only used if the token doesn't have them. If one of them is not valid, it is ignored without an error. <c>GET /v1/me</c> shows which values were saved.
+    ///
+    /// The new user has no roles or permissions.
+    /// </remarks>
+    /// <response code="409">This login is already registered, another user already has this username, or a deleted user had it. <c>detail</c> says which of these it is. The login of a disabled or deleted user also counts as registered.</response>
     // creates a user for the login identified by the access token
     [HttpPost]
     [Authorize(Policy = AuthenticationExtensions.ValidTokenPolicy)] // the caller isn't registered yet

@@ -79,10 +79,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Get your own user
+         * @description The answer also has your permissions, and what you chose for how you see the website.
+         *
+         *     If you aren't registered yet, the answer is a 403 with the `type` `urn:problem-type:user-not-registered`.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["Me_Get"];
         put?: never;
-        /** @description **Permission:** none, and the caller doesn't have to be registered. */
+        /**
+         * Register yourself
+         * @description This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
+         *
+         *     The `locale` and `timeZone` of the body are only used if the token doesn't have them. If one of them is not valid, it is ignored without an error. `GET /v1/me` shows which values were saved.
+         *
+         *     The new user has no roles or permissions.
+         *
+         *     **Permission:** none, and the caller doesn't have to be registered.
+         */
         post: operations["Me_Register"];
         delete?: never;
         options?: never;
@@ -97,7 +113,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Get your own access
+         * @description The answer has your roles and permissions, and shows where each permission comes from.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["Me_GetAccess"];
         put?: never;
         post?: never;
@@ -114,9 +135,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Get your own person
+         * @description The answer has your names, locale and time zone, and also your email addresses and phone numbers. To change any of these, you need the `ETag` of this answer.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         get: operations["Me_GetPerson"];
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Change your own person
+         * @description You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with `Source` show which values these are.
+         *
+         *     A new `locale` has to be in `GET /v1/cldr-locales`, and a new `timeZone` in `GET /v1/iana-time-zones`, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.
+         *
+         *     The person also changes when your access token has other values than before. So your own request can be the reason for a 412. Get your person again, and try again with the new `ETag`.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         put: operations["Me_UpdatePerson"];
         post?: never;
         delete?: never;
@@ -133,7 +168,18 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** none, every registered user can call this. */
+        /**
+         * Change your own contact details
+         * @description This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.
+         *
+         *     Each list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has `isPrimary` with `true`.
+         *
+         *     An email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is `isPrimary`. If something is not allowed, the answer is a 400 and nothing is saved.
+         *
+         *     Use the `ETag` of your person, which also covers the contact details. The person also changes when your access token has other values than before, so your own request can be the reason for a 412.
+         *
+         *     **Permission:** none, every registered user can call this.
+         */
         put: operations["Me_UpdateContactDetails"];
         post?: never;
         delete?: never;
@@ -200,10 +246,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `people.read`. */
+        /**
+         * List people
+         * @description The people in the list only show their names. Use `GET /v1/people/{id}` to see the other values.
+         *
+         *     The list is in order of display name, unless you choose another order with `OrderBy`. People without a display name come first. The maximum `Count` is 100.
+         *
+         *     `Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.
+         *
+         *     **Permission:** `people.read`.
+         */
         get: operations["People_List"];
         put?: never;
-        /** @description **Permission:** `people.create`. */
+        /**
+         * Create a person
+         * @description This creates a person without a user, and you can't add a user later. Add email addresses and phone numbers with `PUT /v1/people/{id}/contact-details`.
+         *
+         *     If you send a `locale`, it has to be in `GET /v1/cldr-locales`, and a `timeZone` has to be in `GET /v1/iana-time-zones`, with the same capitals. Otherwise the answer is a 400.
+         *
+         *     **Permission:** `people.create`.
+         */
         post: operations["People_Create"];
         delete?: never;
         options?: never;
@@ -218,12 +280,37 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `people.read`. */
+        /**
+         * Get a person
+         * @description The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that were deleted together with the person.
+         *
+         *     To change the person or the contact details, you need the `ETag` of this answer. The `ETag` and `modified` cover both.
+         *
+         *     `Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.
+         *
+         *     **Permission:** `people.read`.
+         */
         get: operations["People_Get"];
-        /** @description **Permission:** `people.update`. */
+        /**
+         * Change a person
+         * @description You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with `Source` show which values these are.
+         *
+         *     A new `locale` has to be in `GET /v1/cldr-locales`, and a new `timeZone` in `GET /v1/iana-time-zones`, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.
+         *
+         *     Only administrators can change the person of an administrator. Otherwise the answer is a 403. To change your own person without a permission, use `PUT /v1/me/person`.
+         *
+         *     **Permission:** `people.update`.
+         */
         put: operations["People_Update"];
         post?: never;
-        /** @description **Permission:** `people.delete`. */
+        /**
+         * Delete a person
+         * @description This also deletes the contact details of the person. You can't undo this.
+         *
+         *     You can't delete a person who has a user. Delete the user instead, with `DELETE /v1/users/{id}`. That also deletes the person.
+         *
+         *     **Permission:** `people.delete`.
+         */
         delete: operations["People_Delete"];
         options?: never;
         head?: never;
@@ -238,7 +325,18 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** `people.read-contact-details` and `people.update`. */
+        /**
+         * Change the contact details of a person
+         * @description This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.
+         *
+         *     Each list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has `isPrimary` with `true`.
+         *
+         *     An email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is `isPrimary`. If something is not allowed, the answer is a 400 and nothing is saved.
+         *
+         *     Use the `ETag` of the person, which also covers the contact details. Only administrators can change the contact details of an administrator. Otherwise the answer is a 403.
+         *
+         *     **Permission:** `people.read-contact-details` and `people.update`.
+         */
         put: operations["People_UpdateContactDetails"];
         post?: never;
         delete?: never;
@@ -595,10 +693,30 @@ export interface components {
             tag: string;
         };
         CreatePerson: {
+            /**
+             * @description The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters.
+             * @example Jane Doe
+             */
             displayName: string;
+            /**
+             * @description The first name. The rules are the same as for `displayName`.
+             * @example Jane
+             */
             givenName?: null | string;
+            /**
+             * @description The last name. The rules are the same as for `displayName`.
+             * @example Doe
+             */
             familyName?: null | string;
+            /**
+             * @description The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`.
+             * @example nl-NL
+             */
             locale?: null | string;
+            /**
+             * @description The time zone of the person, see `GET /v1/iana-time-zones`.
+             * @example Europe/Amsterdam
+             */
             timeZone?: null | string;
         };
         CreateRole: {
@@ -615,10 +733,15 @@ export interface components {
              */
             username: string;
         };
+        /** @description Your own user. */
         CurrentUser: {
+            /** @description The language and region of your person, e.g. for how a site shows dates. */
             locale?: null | string;
+            /** @description The time zone of your person. */
             timeZone?: null | string;
+            /** @description The keys of all your permissions, in alphabetical order. `GET /v1/me/access` shows where each one comes from. */
             permissions: string[];
+            /** @description What you chose for how you see the website. Change it with the operations of MyPreferences. */
             preferences: components["schemas"]["UserPreferences"];
             /** @description `false` means that the user is disabled, and can't use the api until someone enables them. */
             isActive: boolean;
@@ -643,7 +766,9 @@ export interface components {
         DeletedItems: "Exclude" | "Include" | "Only";
         EmailAddress: {
             address: string;
+            /** @description Whether this is the address that the person prefers. */
             isPrimary: boolean;
+            /** @description Whether the identity provider says that this address belongs to the person. This is `false` for each address with the source `User`. */
             isVerified: boolean;
             source: components["schemas"]["ValueSource"];
             /** Format: uuid */
@@ -790,7 +915,10 @@ export interface components {
         };
         /** @enum {unknown} */
         MainColor: "Blue" | "Purple" | "Teal" | "Green";
-        /** @enum {unknown} */
+        /**
+         * @description `DisplayName` is the default. `DeletedOn` puts people who aren't deleted first. With `Asc=false` it is the other way around.
+         * @enum {unknown}
+         */
         PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "DeletedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
         Permission: {
             /** @description What the permission allows, in English. */
@@ -799,19 +927,27 @@ export interface components {
             key: string;
         };
         Person: {
+            /** @description The name to show for this person. Some people have none, e.g. if their access token has no name. */
             displayName?: null | string;
             displayNameSource: components["schemas"]["ValueSource"];
             givenName?: null | string;
             givenNameSource: components["schemas"]["ValueSource"];
             familyName?: null | string;
             familyNameSource: components["schemas"]["ValueSource"];
+            /** @description The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`. */
             locale?: null | string;
             localeSource: components["schemas"]["ValueSource"];
+            /** @description The time zone of the person, see `GET /v1/iana-time-zones`. */
             timeZone?: null | string;
             timeZoneSource: components["schemas"]["ValueSource"];
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id of the user of this person. Only there if the person has a user.
+             */
             userId?: null | string;
+            /** @description The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
             emailAddresses?: null | components["schemas"]["EmailAddress"][];
+            /** @description The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them. */
             phoneNumbers?: null | components["schemas"]["PhoneNumber"][];
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -821,11 +957,15 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @description A person in a list, with only the names. */
         PersonView: {
             displayName?: null | string;
             familyName?: null | string;
             givenName?: null | string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The id of the user of this person. Only there if the person has a user.
+             */
             userId?: null | string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -836,8 +976,11 @@ export interface components {
             id: string;
         };
         PhoneNumber: {
+            /** @description The complete number, e.g. `+442079460958`. */
             number: string;
+            /** @description Whether this is the number that the person prefers. */
             isPrimary: boolean;
+            /** @description Whether the identity provider says that this number belongs to the person. This is `false` for each number with the source `User`. */
             isVerified: boolean;
             source: components["schemas"]["ValueSource"];
             /** Format: uuid */
@@ -855,8 +998,20 @@ export interface components {
             traceId?: string;
         };
         RegisterUser: {
+            /**
+             * @description Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same.
+             * @example jane.doe
+             */
             username: string;
+            /**
+             * @description The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no locale.
+             * @example nl-NL
+             */
             locale?: null | string;
+            /**
+             * @description Your time zone, as a name of the IANA list. Only used if your access token has no time zone.
+             * @example Europe/Amsterdam
+             */
             timeZone?: null | string;
         };
         /** @description Who did it: a user, or a part of the system, such as a process. */
@@ -927,18 +1082,48 @@ export interface components {
             phoneNumbers: components["schemas"]["UpdatePhoneNumber"][];
         };
         UpdateEmailAddress: {
+            /**
+             * @description Only the address, without a name. It can't contain spaces.
+             * @example jane.doe@example.com
+             */
             address: string;
+            /** @description Whether this is the address that the person prefers. Without it, the value is `false`. */
             isPrimary?: boolean;
         };
         UpdatePerson: {
+            /**
+             * @description The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters.
+             * @example Jane Doe
+             */
             displayName: string;
+            /**
+             * @description The first name. The rules are the same as for `displayName`.
+             * @example Jane
+             */
             givenName?: null | string;
+            /**
+             * @description The last name. The rules are the same as for `displayName`.
+             * @example Doe
+             */
             familyName?: null | string;
+            /**
+             * @description The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`.
+             * @example nl-NL
+             */
             locale?: null | string;
+            /**
+             * @description The time zone of the person, see `GET /v1/iana-time-zones`.
+             * @example Europe/Amsterdam
+             */
             timeZone?: null | string;
         };
         UpdatePhoneNumber: {
+            /**
+             * @description The complete number: a `+`, the country code and the rest of the number, with only digits. So no spaces, and no `0` after the `+`.
+             * @example +442079460958
+             */
             number: string;
+            /** @description Whether this is the number that the person prefers. Without it, the value is `false`. */
             isPrimary?: boolean;
         };
         UpdateRole: {
@@ -1062,7 +1247,10 @@ export interface components {
             /** @description Identifies this request. Mention it when you report a problem. */
             traceId?: string;
         };
-        /** @enum {unknown} */
+        /**
+         * @description Where a value comes from. `User`: you can change the value with this api. A value that is missing also has this source. `IdentityProvider`: the value comes from the access token of the user, and you can't change it with this api.
+         * @enum {unknown}
+         */
         ValueSource: "User" | "IdentityProvider";
     };
     responses: never;
@@ -1432,7 +1620,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description Your user was deleted during this request. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1512,7 +1700,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description This login is already registered, another user already has this username, or a deleted user had it. `detail` says which of these it is. The login of a disabled or deleted user also counts as registered. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1594,7 +1782,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description Your user was deleted during this request. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1658,7 +1846,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description Your user was deleted during this request. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1739,7 +1927,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description Your user was deleted during this request. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -1860,7 +2048,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description Your user was deleted during this request. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2380,6 +2568,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                /** @description The id of the person. */
                 id: string;
             };
             cookie?: never;
@@ -2429,7 +2618,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no person with this id, or `Deleted` leaves it out. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2459,6 +2648,7 @@ export interface operations {
                 "If-Match": string;
             };
             path: {
+                /** @description The id of the person. */
                 id: string;
             };
             cookie?: never;
@@ -2512,7 +2702,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no person with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2579,6 +2769,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the person. */
                 id: string;
             };
             cookie?: never;
@@ -2624,7 +2815,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no person with this id, or it is already deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2634,7 +2825,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description The person has a user, or someone changed the person at the same moment. `detail` says which of these it is. In the second case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2664,6 +2855,7 @@ export interface operations {
                 "If-Match": string;
             };
             path: {
+                /** @description The id of the person. */
                 id: string;
             };
             cookie?: never;
@@ -2717,7 +2909,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no person with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

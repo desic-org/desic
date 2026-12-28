@@ -17,6 +17,9 @@ using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
+[Description("A person has names, a locale, a time zone, email addresses and phone numbers. Every user has a person, but there are also people without a user.\n\n"
+    + "Some values of a person who has a user come from the identity provider: the api takes them from the access token of the user. This happens when they register, and when a newer token has other values. You can't change these values with this api. If a newer token doesn't have a value anymore, the person keeps it, and you can change it from then on.\n\n"
+    + "Only administrators can change the person of an administrator. For everyone else the answer is a 403. For your own person, see Me.")]
 [Route("v1/[controller]")]
 public class PeopleController(ILogger<PeopleController> logger, IMediator mediator, CurrentUserAccessor currentUserAccessor) : ApiControllerBase
 {
@@ -26,6 +29,14 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
 
     private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions require a registered user
 
+    /// <summary>List people</summary>
+    /// <remarks>
+    /// The people in the list only show their names. Use <c>GET /v1/people/{id}</c> to see the other values.
+    ///
+    /// The list is in order of display name, unless you choose another order with <c>OrderBy</c>. People without a display name come first. The maximum <c>Count</c> is 100.
+    ///
+    /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>people.read-deleted</c>.
+    /// </remarks>
     // without ETags, since those are for a single person: retrieve the person before changing it
     [HttpGet]
     [RequirePermission(Permissions.People.Read)]
@@ -48,6 +59,16 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return ToActionResult(result);
     }
 
+    /// <summary>Get a person</summary>
+    /// <remarks>
+    /// The answer only has <c>emailAddresses</c> and <c>phoneNumbers</c> if you have the permission <c>people.read-contact-details</c>, or if this is your own person. A deleted person has the ones that were deleted together with the person.
+    ///
+    /// To change the person or the contact details, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> cover both.
+    ///
+    /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>people.read-deleted</c>.
+    /// </remarks>
+    /// <param name="id">The id of the person.</param>
+    /// <response code="404">There is no person with this id, or <c>Deleted</c> leaves it out.</response>
     // the email addresses and phone numbers are only in the response with people.read-contact-details
     [HttpGet("{id}")]
     [RequirePermission(Permissions.People.Read)]
@@ -66,6 +87,12 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return ToActionResult(result);
     }
 
+    /// <summary>Create a person</summary>
+    /// <remarks>
+    /// This creates a person without a user, and you can't add a user later. Add email addresses and phone numbers with <c>PUT /v1/people/{id}/contact-details</c>.
+    ///
+    /// If you send a <c>locale</c>, it has to be in <c>GET /v1/cldr-locales</c>, and a <c>timeZone</c> has to be in <c>GET /v1/iana-time-zones</c>, with the same capitals. Otherwise the answer is a 400.
+    /// </remarks>
     // creates a person without a user (a contact); the values are always the user's own, whatever sources or user id the body has
     [HttpPost]
     [RequirePermission(Permissions.People.Create)]
@@ -86,6 +113,16 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return Created(location, value.Model);
     }
 
+    /// <summary>Change a person</summary>
+    /// <remarks>
+    /// You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with <c>Source</c> show which values these are.
+    ///
+    /// A new <c>locale</c> has to be in <c>GET /v1/cldr-locales</c>, and a new <c>timeZone</c> in <c>GET /v1/iana-time-zones</c>, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.
+    ///
+    /// Only administrators can change the person of an administrator. Otherwise the answer is a 403. To change your own person without a permission, use <c>PUT /v1/me/person</c>.
+    /// </remarks>
+    /// <param name="id">The id of the person.</param>
+    /// <response code="404">There is no person with this id, or it is deleted.</response>
     // replaces the values that can be edited (null clears one, except the display name, which is required); the values that come from the identity provider can't be changed, the same value is accepted
     [HttpPut("{id}")]
     [RequirePermission(Permissions.People.Update)]
@@ -107,6 +144,18 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return ToActionResult(result);
     }
 
+    /// <summary>Change the contact details of a person</summary>
+    /// <remarks>
+    /// This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.
+    ///
+    /// Each list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has <c>isPrimary</c> with <c>true</c>.
+    ///
+    /// An email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is <c>isPrimary</c>. If something is not allowed, the answer is a 400 and nothing is saved.
+    ///
+    /// Use the <c>ETag</c> of the person, which also covers the contact details. Only administrators can change the contact details of an administrator. Otherwise the answer is a 403.
+    /// </remarks>
+    /// <param name="id">The id of the person.</param>
+    /// <response code="404">There is no person with this id, or it is deleted.</response>
     // replaces all email addresses and phone numbers of the person; both people.update and people.read-contact-details are needed
     // the ones that come from the identity provider must be in the lists (they can't be removed), and an address is the same ignoring case only for those
     [HttpPut("{id}/contact-details")]
@@ -130,6 +179,15 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
         return ToActionResult(result);
     }
 
+    /// <summary>Delete a person</summary>
+    /// <remarks>
+    /// This also deletes the contact details of the person. You can't undo this.
+    ///
+    /// You can't delete a person who has a user. Delete the user instead, with <c>DELETE /v1/users/{id}</c>. That also deletes the person.
+    /// </remarks>
+    /// <param name="id">The id of the person.</param>
+    /// <response code="404">There is no person with this id, or it is already deleted.</response>
+    /// <response code="409">The person has a user, or someone changed the person at the same moment. <c>detail</c> says which of these it is. In the second case you can try again.</response>
     // permanent, together with the person's contact details; a person who belongs to a user can only be deleted by deleting the user
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.People.Delete)]

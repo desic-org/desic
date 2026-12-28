@@ -706,7 +706,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Get your own user",
+        "description": "The answer also has your permissions, and what you chose for how you see the website.\n\nIf you aren't registered yet, the answer is a 403 with the `type` `urn:problem-type:user-not-registered`.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "Me_Get",
         "responses": {
           "200": {
@@ -759,7 +760,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "Your user was deleted during this request.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -794,7 +795,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, and the caller doesn't have to be registered.",
+        "summary": "Register yourself",
+        "description": "This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.\n\nThe `locale` and `timeZone` of the body are only used if the token doesn't have them. If one of them is not valid, it is ignored without an error. `GET /v1/me` shows which values were saved.\n\nThe new user has no roles or permissions.\n\n**Permission:** none, and the caller doesn't have to be registered.",
         "operationId": "Me_Register",
         "requestBody": {
           "content": {
@@ -888,7 +890,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "This login is already registered, another user already has this username, or a deleted user had it. `detail` says which of these it is. The login of a disabled or deleted user also counts as registered.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -955,7 +957,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Get your own access",
+        "description": "The answer has your roles and permissions, and shows where each permission comes from.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "Me_GetAccess",
         "responses": {
           "200": {
@@ -1008,7 +1011,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "Your user was deleted during this request.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1045,7 +1048,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Get your own person",
+        "description": "The answer has your names, locale and time zone, and also your email addresses and phone numbers. To change any of these, you need the `ETag` of this answer.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "Me_GetPerson",
         "responses": {
           "200": {
@@ -1105,7 +1109,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "Your user was deleted during this request.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1140,7 +1144,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Change your own person",
+        "description": "You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with `Source` show which values these are.\n\nA new `locale` has to be in `GET /v1/cldr-locales`, and a new `timeZone` in `GET /v1/iana-time-zones`, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.\n\nThe person also changes when your access token has other values than before. So your own request can be the reason for a 412. Get your person again, and try again with the new `ETag`.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "Me_UpdatePerson",
         "parameters": [
           {
@@ -1236,7 +1241,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "Your user was deleted during this request.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1333,7 +1338,8 @@
         "tags": [
           "Me"
         ],
-        "description": "**Permission:** none, every registered user can call this.",
+        "summary": "Change your own contact details",
+        "description": "This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.\n\nEach list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has `isPrimary` with `true`.\n\nAn email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is `isPrimary`. If something is not allowed, the answer is a 400 and nothing is saved.\n\nUse the `ETag` of your person, which also covers the contact details. The person also changes when your access token has other values than before, so your own request can be the reason for a 412.\n\n**Permission:** none, every registered user can call this.",
         "operationId": "Me_UpdateContactDetails",
         "parameters": [
           {
@@ -1429,7 +1435,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "Your user was deleted during this request.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -1895,7 +1901,8 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.read`.",
+        "summary": "List people",
+        "description": "The people in the list only show their names. Use `GET /v1/people/{id}` to see the other values.\n\nThe list is in order of display name, unless you choose another order with `OrderBy`. People without a display name come first. The maximum `Count` is 100.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.\n\n**Permission:** `people.read`.",
         "operationId": "People_List",
         "parameters": [
           {
@@ -2200,7 +2207,8 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.create`.",
+        "summary": "Create a person",
+        "description": "This creates a person without a user, and you can't add a user later. Add email addresses and phone numbers with `PUT /v1/people/{id}/contact-details`.\n\nIf you send a `locale`, it has to be in `GET /v1/cldr-locales`, and a `timeZone` has to be in `GET /v1/iana-time-zones`, with the same capitals. Otherwise the answer is a 400.\n\n**Permission:** `people.create`.",
         "operationId": "People_Create",
         "parameters": [
           {
@@ -2363,12 +2371,14 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.read`.",
+        "summary": "Get a person",
+        "description": "The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that were deleted together with the person.\n\nTo change the person or the contact details, you need the `ETag` of this answer. The `ETag` and `modified` cover both.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.\n\n**Permission:** `people.read`.",
         "operationId": "People_Get",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the person.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2458,7 +2468,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no person with this id, or `Deleted` leaves it out.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2493,12 +2503,14 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.update`.",
+        "summary": "Change a person",
+        "description": "You can't change a value that comes from the identity provider: send the same value again. The properties of the person that end with `Source` show which values these are.\n\nA new `locale` has to be in `GET /v1/cldr-locales`, and a new `timeZone` in `GET /v1/iana-time-zones`, with the same capitals. You can keep the current value, even if it isn't there. If a value is not allowed, the answer is a 400.\n\nOnly administrators can change the person of an administrator. Otherwise the answer is a 403. To change your own person without a permission, use `PUT /v1/me/person`.\n\n**Permission:** `people.update`.",
         "operationId": "People_Update",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the person.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2598,7 +2610,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no person with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2693,12 +2705,14 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.delete`.",
+        "summary": "Delete a person",
+        "description": "This also deletes the contact details of the person. You can't undo this.\n\nYou can't delete a person who has a user. Delete the user instead, with `DELETE /v1/users/{id}`. That also deletes the person.\n\n**Permission:** `people.delete`.",
         "operationId": "People_Delete",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the person.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2765,7 +2779,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no person with this id, or it is already deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2780,7 +2794,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "The person has a user, or someone changed the person at the same moment. `detail` says which of these it is. In the second case you can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -2817,12 +2831,14 @@
         "tags": [
           "People"
         ],
-        "description": "**Permission:** `people.read-contact-details` and `people.update`.",
+        "summary": "Change the contact details of a person",
+        "description": "This replaces all email addresses and phone numbers of the person. An item that you leave out is removed, and an empty list removes all of them.\n\nEach list can have at most 10 items, and the same address or number only once. For email addresses, capitals don't make a difference. If a list isn't empty, exactly one of its items has `isPrimary` with `true`.\n\nAn email address or phone number that comes from the identity provider has to stay in its list. The only thing that you can change is `isPrimary`. If something is not allowed, the answer is a 400 and nothing is saved.\n\nUse the `ETag` of the person, which also covers the contact details. Only administrators can change the contact details of an administrator. Otherwise the answer is a 403.\n\n**Permission:** `people.read-contact-details` and `people.update`.",
         "operationId": "People_UpdateContactDetails",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the person.",
             "required": true,
             "schema": {
               "type": "string",
@@ -2922,7 +2938,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no person with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6376,46 +6392,66 @@
         "type": "object",
         "properties": {
           "displayName": {
+            "examples": [
+              "Jane Doe"
+            ],
             "maxLength": 200,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters."
           },
           "givenName": {
+            "examples": [
+              "Jane"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The first name. The rules are the same as for `displayName`."
           },
           "familyName": {
+            "examples": [
+              "Doe"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The last name. The rules are the same as for `displayName`."
           },
           "locale": {
+            "examples": [
+              "nl-NL"
+            ],
             "maxLength": 35,
             "minLength": 1,
             "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`."
           },
           "timeZone": {
+            "examples": [
+              "Europe/Amsterdam"
+            ],
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The time zone of the person, see `GET /v1/iana-time-zones`."
           }
         }
       },
@@ -6472,21 +6508,25 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The language and region of your person, e.g. for how a site shows dates."
           },
           "timeZone": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The time zone of your person."
           },
           "permissions": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The keys of all your permissions, in alphabetical order. `GET /v1/me/access` shows where each one comes from."
           },
           "preferences": {
+            "description": "What you chose for how you see the website. Change it with the operations of MyPreferences.",
             "$ref": "#/components/schemas/UserPreferences"
           },
           "isActive": {
@@ -6532,7 +6572,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "description": "Your own user."
       },
       "DeletedItems": {
         "enum": [
@@ -6555,10 +6596,12 @@
             "type": "string"
           },
           "isPrimary": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this is the address that the person prefers."
           },
           "isVerified": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the identity provider says that this address belongs to the person. This is `false` for each address with the source `User`."
           },
           "source": {
             "$ref": "#/components/schemas/ValueSource"
@@ -6918,7 +6961,8 @@
           "GivenName",
           "Id",
           "ModifiedOn"
-        ]
+        ],
+        "description": "`DisplayName` is the default. `DeletedOn` puts people who aren't deleted first. With `Asc=false` it is the other way around."
       },
       "Permission": {
         "required": [
@@ -6954,7 +6998,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The name to show for this person. Some people have none, e.g. if their access token has no name."
           },
           "displayNameSource": {
             "$ref": "#/components/schemas/ValueSource"
@@ -6981,7 +7026,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`."
           },
           "localeSource": {
             "$ref": "#/components/schemas/ValueSource"
@@ -6990,7 +7036,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The time zone of the person, see `GET /v1/iana-time-zones`."
           },
           "timeZoneSource": {
             "$ref": "#/components/schemas/ValueSource"
@@ -7000,6 +7047,7 @@
               "null",
               "string"
             ],
+            "description": "The id of the user of this person. Only there if the person has a user.",
             "format": "uuid"
           },
           "emailAddresses": {
@@ -7009,7 +7057,8 @@
             ],
             "items": {
               "$ref": "#/components/schemas/EmailAddress"
-            }
+            },
+            "description": "The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them."
           },
           "phoneNumbers": {
             "type": [
@@ -7018,7 +7067,8 @@
             ],
             "items": {
               "$ref": "#/components/schemas/PhoneNumber"
-            }
+            },
+            "description": "The primary one is the first. Only there if you have the permission `people.read-contact-details`, or if this is your own person. The answer to creating a person never has them."
           },
           "deleted": {
             "oneOf": [
@@ -7076,6 +7126,7 @@
               "null",
               "string"
             ],
+            "description": "The id of the user of this person. Only there if the person has a user.",
             "format": "uuid"
           },
           "deleted": {
@@ -7101,7 +7152,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "description": "A person in a list, with only the names."
       },
       "PhoneNumber": {
         "required": [
@@ -7114,13 +7166,16 @@
         "type": "object",
         "properties": {
           "number": {
-            "type": "string"
+            "type": "string",
+            "description": "The complete number, e.g. `+442079460958`."
           },
           "isPrimary": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this is the number that the person prefers."
           },
           "isVerified": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the identity provider says that this number belongs to the person. This is `false` for each number with the source `User`."
           },
           "source": {
             "$ref": "#/components/schemas/ValueSource"
@@ -7179,22 +7234,34 @@
         "type": "object",
         "properties": {
           "username": {
+            "examples": [
+              "jane.doe"
+            ],
             "maxLength": 100,
             "minLength": 5,
             "pattern": "^[a-zA-Z0-9]+([._-][a-zA-Z0-9]+)*$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "Letters (`a` to `z`) and digits, with a single `.`, `_` or `-` between them. No two users can have the same username, and capitals don't make a difference: `Jane.Doe` and `jane.doe` are the same."
           },
           "locale": {
+            "examples": [
+              "nl-NL"
+            ],
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The language and region that you want, e.g. for how a site shows dates. Only used if your access token has no locale."
           },
           "timeZone": {
+            "examples": [
+              "Europe/Amsterdam"
+            ],
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Your time zone, as a name of the IANA list. Only used if your access token has no time zone."
           }
         }
       },
@@ -7432,13 +7499,18 @@
         "type": "object",
         "properties": {
           "address": {
+            "examples": [
+              "jane.doe@example.com"
+            ],
             "maxLength": 254,
             "minLength": 1,
             "pattern": "^[^@\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]+@[^@\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]+$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "Only the address, without a name. It can't contain spaces."
           },
           "isPrimary": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this is the address that the person prefers. Without it, the value is `false`."
           }
         }
       },
@@ -7449,46 +7521,66 @@
         "type": "object",
         "properties": {
           "displayName": {
+            "examples": [
+              "Jane Doe"
+            ],
             "maxLength": 200,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "The complete name, as you want to show it. It can't start or end with a space, and can't contain line breaks and most invisible characters."
           },
           "givenName": {
+            "examples": [
+              "Jane"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The first name. The rules are the same as for `displayName`."
           },
           "familyName": {
+            "examples": [
+              "Doe"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The last name. The rules are the same as for `displayName`."
           },
           "locale": {
+            "examples": [
+              "nl-NL"
+            ],
             "maxLength": 35,
             "minLength": 1,
             "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The language and region that the person wants, e.g. for how a site shows dates. See `GET /v1/cldr-locales`."
           },
           "timeZone": {
+            "examples": [
+              "Europe/Amsterdam"
+            ],
             "maxLength": 64,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$(?!\\n)",
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "The time zone of the person, see `GET /v1/iana-time-zones`."
           }
         }
       },
@@ -7499,13 +7591,18 @@
         "type": "object",
         "properties": {
           "number": {
+            "examples": [
+              "+442079460958"
+            ],
             "maxLength": 16,
             "minLength": 1,
             "pattern": "^\\+[1-9][0-9]{1,14}$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "The complete number: a `+`, the country code and the rest of the number, with only digits. So no spaces, and no `0` after the `+`."
           },
           "isPrimary": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this is the number that the person prefers. Without it, the value is `false`."
           }
         }
       },
@@ -7917,7 +8014,8 @@
         "enum": [
           "User",
           "IdentityProvider"
-        ]
+        ],
+        "description": "Where a value comes from. `User`: you can change the value with this api. A value that is missing also has this source. `IdentityProvider`: the value comes from the access token of the user, and you can't change it with this api."
       }
     },
     "headers": {
@@ -7957,13 +8055,15 @@
       "name": "Iso3166Countries"
     },
     {
-      "name": "Me"
+      "name": "Me",
+      "description": "Your own user and person. The api takes them from your access token, so these operations have no id, and you don't need a permission for them."
     },
     {
       "name": "MyPreferences"
     },
     {
-      "name": "People"
+      "name": "People",
+      "description": "A person has names, a locale, a time zone, email addresses and phone numbers. Every user has a person, but there are also people without a user.\n\nSome values of a person who has a user come from the identity provider: the api takes them from the access token of the user. This happens when they register, and when a newer token has other values. You can't change these values with this api. If a newer token doesn't have a value anymore, the person keeps it, and you can change it from then on.\n\nOnly administrators can change the person of an administrator. For everyone else the answer is a 403. For your own person, see Me."
     },
     {
       "name": "Permissions",
