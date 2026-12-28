@@ -18,6 +18,9 @@ using System.ComponentModel;
 
 namespace Desic.Api.Controllers.V1;
 
+[Description("A role is a group of permissions with a name. A user can have more than one role, and gets the permissions of all of them. "
+    + "To give a role to a user, use `PUT /v1/users/{id}/roles/{roleId}`.\n\n"
+    + "The role Administrator is a system role: it always has all permissions, also new ones, and nobody can change or delete it.")]
 [Route("v1/[controller]")]
 public class RolesController(ILogger<RolesController> logger, IMediator mediator, CurrentUserAccessor currentUserAccessor) : ApiControllerBase
 {
@@ -27,6 +30,14 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
 
     private CurrentUser CurrentUser => _currentUserAccessor.User!; // set because the actions require a registered user
 
+    /// <summary>List roles</summary>
+    /// <remarks>
+    /// The roles in the list don't show their permissions. Use <c>GET /v1/roles/{id}</c> to see them.
+    ///
+    /// The list is in order of name, unless you choose another order with <c>OrderBy</c>. The maximum <c>Count</c> is 100.
+    ///
+    /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>roles.read-deleted</c>.
+    /// </remarks>
     [HttpGet]
     [RequirePermission(Permissions.Roles.Read)]
     [ProducesResponseType(typeof(ListRolesResult), StatusCodes.Status200OK)]
@@ -48,6 +59,16 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
         return ToActionResult(result);
     }
 
+    /// <summary>Get a role</summary>
+    /// <remarks>
+    /// The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
+    ///
+    /// To rename the role, you need the <c>ETag</c> of this answer. It doesn't change when a permission is added or removed.
+    ///
+    /// <c>Deleted=Include</c> and <c>Deleted=Only</c> also need the permission <c>roles.read-deleted</c>.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <response code="404">There is no role with this id, or <c>Deleted</c> leaves it out.</response>
     [HttpGet("{id}")]
     [RequirePermission(Permissions.Roles.Read)]
     [ReturnsETag]
@@ -61,6 +82,13 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
         return ToActionResult(result);
     }
 
+    /// <summary>Create a role</summary>
+    /// <remarks>
+    /// A new role has no permissions. Add them one at a time with <c>PUT /v1/roles/{id}/permissions/{permission}</c>.
+    ///
+    /// Two roles can't have the same name, and capitals don't make a difference: <c>Support</c> and <c>support</c> are the same. You can use the name of a deleted role again.
+    /// </remarks>
+    /// <response code="409">Another role already has this name.</response>
     [HttpPost]
     [RequirePermission(Permissions.Roles.Manage)]
     [ReturnsETag]
@@ -83,6 +111,13 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
 
     // replaces the name; the calling user needs to have all permissions of the role as well
     // the permissions have their own endpoints and aren't covered by the version, but they are in the response, so reading roles is needed too
+    /// <summary>Rename a role</summary>
+    /// <remarks>
+    /// You can only rename a role if you have all of its permissions yourself. Otherwise the answer is a 403. The permissions of the role stay the same.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <response code="404">There is no role with this id, or it is deleted.</response>
+    /// <response code="409">Another role already has this name, or this is a system role.</response>
     [HttpPut("{id}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [RequirePermission(Permissions.Roles.Read)]
@@ -104,6 +139,13 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     }
 
     // only possible while no user has the role
+    /// <summary>Delete a role</summary>
+    /// <remarks>
+    /// You can only delete a role that no user has. Deleted users don't count. You can't undo this, but you can create a new role with the same name.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <response code="404">There is no role with this id, or it is already deleted.</response>
+    /// <response code="409">A user has this role, it is a system role, or someone changed it at the same moment. <c>detail</c> says which of these it is. In the last case you can try again.</response>
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -113,6 +155,16 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
         => ToNoContentResult(await _mediator.Send(new DeleteRoleRequest { Id = id }, cancellationToken));
 
     // the calling user needs to have the permission as well
+    /// <summary>Add a permission to a role</summary>
+    /// <remarks>
+    /// Every user with this role can use the permission from their next request. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it.
+    ///
+    /// If the role already has the permission, nothing changes and the answer is also a 204.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <param name="permission">The key of the permission, e.g. <c>users.read</c>. Use <c>GET /v1/permissions</c> to see all keys.</param>
+    /// <response code="404">There is no role with this id, it is deleted, or there is no permission with this key.</response>
+    /// <response code="409">This is a system role.</response>
     [HttpPut("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -121,6 +173,16 @@ public class RolesController(ILogger<RolesController> logger, IMediator mediator
     public async Task<ActionResult> AddPermission([FromRoute] Guid id, [FromRoute] string permission, CancellationToken cancellationToken)
         => ToNoContentResult(await _mediator.Send(new AddRolePermissionRequest { CurrentUser = CurrentUser, Permission = permission, RoleId = id }, cancellationToken));
 
+    /// <summary>Remove a permission from a role</summary>
+    /// <remarks>
+    /// Users with this role lose the permission from their next request, unless they also have it directly or from another role. You don't need to have the permission yourself.
+    ///
+    /// If the role doesn't have the permission, or there is no permission with this key, nothing changes and the answer is also a 204.
+    /// </remarks>
+    /// <param name="id">The id of the role.</param>
+    /// <param name="permission">The key of the permission, e.g. <c>users.read</c>.</param>
+    /// <response code="404">There is no role with this id, or it is deleted.</response>
+    /// <response code="409">This is a system role.</response>
     [HttpDelete("{id}/permissions/{permission}")]
     [RequirePermission(Permissions.Roles.Manage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

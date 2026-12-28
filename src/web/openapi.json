@@ -3019,7 +3019,8 @@
         "tags": [
           "Permissions"
         ],
-        "description": "**Permission:** `roles.read`.",
+        "summary": "Get all permissions",
+        "description": "The answer always has all permissions, in order of their key, so there are no pages and no `totalCount`.\n\n**Permission:** `roles.read`.",
         "operationId": "Permissions_List",
         "responses": {
           "200": {
@@ -3094,7 +3095,8 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.read`.",
+        "summary": "List roles",
+        "description": "The roles in the list don't show their permissions. Use `GET /v1/roles/{id}` to see them.\n\nThe list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 100.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.\n\n**Permission:** `roles.read`.",
         "operationId": "Roles_List",
         "parameters": [
           {
@@ -3399,7 +3401,8 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.manage`.",
+        "summary": "Create a role",
+        "description": "A new role has no permissions. Add them one at a time with `PUT /v1/roles/{id}/permissions/{permission}`.\n\nTwo roles can't have the same name, and capitals don't make a difference: `Support` and `support` are the same. You can use the name of a deleted role again.\n\n**Permission:** `roles.manage`.",
         "operationId": "Roles_Create",
         "parameters": [
           {
@@ -3510,7 +3513,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another role already has this name.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3577,12 +3580,14 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.read`.",
+        "summary": "Get a role",
+        "description": "The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.\n\nTo rename the role, you need the `ETag` of this answer. It doesn't change when a permission is added or removed.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.\n\n**Permission:** `roles.read`.",
         "operationId": "Roles_Get",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3672,7 +3677,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no role with this id, or `Deleted` leaves it out.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3707,12 +3712,14 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.manage` and `roles.read`.",
+        "summary": "Rename a role",
+        "description": "You can only rename a role if you have all of its permissions yourself. Otherwise the answer is a 403. The permissions of the role stay the same.\n\n**Permission:** `roles.manage` and `roles.read`.",
         "operationId": "Roles_Update",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3812,7 +3819,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no role with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3827,7 +3834,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "Another role already has this name, or this is a system role.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -3922,12 +3929,14 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.manage`.",
+        "summary": "Delete a role",
+        "description": "You can only delete a role that no user has. Deleted users don't count. You can't undo this, but you can create a new role with the same name.\n\n**Permission:** `roles.manage`.",
         "operationId": "Roles_Delete",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3994,7 +4003,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no role with this id, or it is already deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4009,7 +4018,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "A user has this role, it is a system role, or someone changed it at the same moment. `detail` says which of these it is. In the last case you can try again.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4046,12 +4055,14 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.manage`.",
+        "summary": "Add a permission to a role",
+        "description": "Every user with this role can use the permission from their next request. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it.\n\nIf the role already has the permission, nothing changes and the answer is also a 204.\n\n**Permission:** `roles.manage`.",
         "operationId": "Roles_AddPermission",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4061,6 +4072,7 @@
           {
             "name": "permission",
             "in": "path",
+            "description": "The key of the permission, e.g. `users.read`. Use `GET /v1/permissions` to see all keys.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4126,7 +4138,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no role with this id, it is deleted, or there is no permission with this key.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4141,7 +4153,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "This is a system role.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4176,12 +4188,14 @@
         "tags": [
           "Roles"
         ],
-        "description": "**Permission:** `roles.manage`.",
+        "summary": "Remove a permission from a role",
+        "description": "Users with this role lose the permission from their next request, unless they also have it directly or from another role. You don't need to have the permission yourself.\n\nIf the role doesn't have the permission, or there is no permission with this key, nothing changes and the answer is also a 204.\n\n**Permission:** `roles.manage`.",
         "operationId": "Roles_RemovePermission",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "The id of the role.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4191,6 +4205,7 @@
           {
             "name": "permission",
             "in": "path",
+            "description": "The key of the permission, e.g. `users.read`.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4256,7 +4271,7 @@
             }
           },
           "404": {
-            "description": "Not Found",
+            "description": "There is no role with this id, or it is deleted.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -4271,7 +4286,7 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "This is a system role.",
             "headers": {
               "System-Mode": {
                 "$ref": "#/components/headers/System-Mode"
@@ -6385,10 +6400,14 @@
         "type": "object",
         "properties": {
           "name": {
+            "examples": [
+              "Support"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "The name can't start or end with a space, and can't contain line breaks and most invisible characters."
           }
         }
       },
@@ -6875,10 +6894,12 @@
         "type": "object",
         "properties": {
           "description": {
-            "type": "string"
+            "type": "string",
+            "description": "What the permission allows, in English."
           },
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifies the permission, e.g. `users.read`. Use this value in other requests."
           }
         }
       },
@@ -7213,7 +7234,8 @@
         "type": "object",
         "properties": {
           "isSystem": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether this is a system role, which nobody can change or delete."
           },
           "name": {
             "type": "string"
@@ -7222,7 +7244,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The keys of the permissions of this role, in alphabetical order."
           },
           "deleted": {
             "oneOf": [
@@ -7258,7 +7281,7 @@
           "ModifiedOn",
           "NameMatch"
         ],
-        "description": "NameMatch puts the best matches for NameContains first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others, ignoring case. Add Name to order the names within these groups. Without NameContains it is the same as Name"
+        "description": "`Name` is the default. `NameMatch` puts the best matches for `NameContains` first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others. Add `Name` as the next value to order the names within these groups. Without `NameContains`, `NameMatch` is the same as `Name`."
       },
       "RoleView": {
         "required": [
@@ -7295,7 +7318,8 @@
             "type": "string",
             "format": "uuid"
           }
-        }
+        },
+        "description": "A role in a list, without its permissions."
       },
       "SystemMode": {
         "enum": [
@@ -7458,10 +7482,14 @@
         "type": "object",
         "properties": {
           "name": {
+            "examples": [
+              "Support"
+            ],
             "maxLength": 100,
             "minLength": 1,
             "pattern": "^(?=[\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF]*[^\\s\\u200C\\u200D\\u180B-\\u180D\\u180F\\uFE00-\\uFE0F\\uDB40-\\uDB43\\uDC00-\\uDFFF])[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]([^\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB]*[^\\s\\x00-\\x1F\\x7F-\\x9F\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\uFFF0-\\uFFFB])?$(?!\\n)",
-            "type": "string"
+            "type": "string",
+            "description": "The name can't start or end with a space, and can't contain line breaks and most invisible characters."
           }
         }
       },
@@ -7884,10 +7912,12 @@
       "name": "People"
     },
     {
-      "name": "Permissions"
+      "name": "Permissions",
+      "description": "Everything that a user can be allowed to do. Users get permissions from their roles, and can also get them directly."
     },
     {
-      "name": "Roles"
+      "name": "Roles",
+      "description": "A role is a group of permissions with a name. A user can have more than one role, and gets the permissions of all of them. To give a role to a user, use `PUT /v1/users/{id}/roles/{roleId}`.\n\nThe role Administrator is a system role: it always has all permissions, also new ones, and nobody can change or delete it."
     },
     {
       "name": "SystemStatus"

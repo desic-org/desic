@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Desic.Api.Tests.Functional.TestSupport;
@@ -67,15 +68,17 @@ internal static partial class OpenApiTexts
 
     private static IEnumerable<string> CheckExample(IOpenApiSchema property, string path)
     {
-#pragma warning disable CS0618 // ASP.NET Core still writes an <example> as "example" instead of "examples"
-        var value = property.Example;
-#pragma warning restore CS0618
-        if (value?.GetValueKind() != JsonValueKind.String) return [$"{path} has no example"];
+        if (property.Examples is not { Count: > 0 } examples) return [$"{path} has no example"];
+        return examples.Where(x => !IsValid(x, property)).Select(x => $"{path} has an example that isn't valid: {x}");
+    }
+
+    private static bool IsValid(JsonNode? value, IOpenApiSchema property)
+    {
+        if (value?.GetValueKind() != JsonValueKind.String) return false;
 
         var example = value.GetValue<string>();
-        var isValid = example.Length >= (property.MinLength ?? 0) && example.Length <= (property.MaxLength ?? int.MaxValue)
+        return example.Length >= (property.MinLength ?? 0) && example.Length <= (property.MaxLength ?? int.MaxValue)
             && (property.Pattern is null || Regex.IsMatch(example, property.Pattern, RegexOptions.None, TimeSpan.FromSeconds(1)));
-        return isValid ? [] : [$"{path} has an example that isn't valid: {example}"];
     }
 
     private static IEnumerable<string> GetTexts(JsonElement element) => element.ValueKind switch

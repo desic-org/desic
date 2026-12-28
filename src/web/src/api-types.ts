@@ -254,7 +254,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `roles.read`. */
+        /**
+         * Get all permissions
+         * @description The answer always has all permissions, in order of their key, so there are no pages and no `totalCount`.
+         *
+         *     **Permission:** `roles.read`.
+         */
         get: operations["Permissions_List"];
         put?: never;
         post?: never;
@@ -271,10 +276,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `roles.read`. */
+        /**
+         * List roles
+         * @description The roles in the list don't show their permissions. Use `GET /v1/roles/{id}` to see them.
+         *
+         *     The list is in order of name, unless you choose another order with `OrderBy`. The maximum `Count` is 100.
+         *
+         *     `Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.
+         *
+         *     **Permission:** `roles.read`.
+         */
         get: operations["Roles_List"];
         put?: never;
-        /** @description **Permission:** `roles.manage`. */
+        /**
+         * Create a role
+         * @description A new role has no permissions. Add them one at a time with `PUT /v1/roles/{id}/permissions/{permission}`.
+         *
+         *     Two roles can't have the same name, and capitals don't make a difference: `Support` and `support` are the same. You can use the name of a deleted role again.
+         *
+         *     **Permission:** `roles.manage`.
+         */
         post: operations["Roles_Create"];
         delete?: never;
         options?: never;
@@ -289,12 +310,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description **Permission:** `roles.read`. */
+        /**
+         * Get a role
+         * @description The answer has the role and its permissions. A deleted role shows the permissions that it had, but users no longer get these from it.
+         *
+         *     To rename the role, you need the `ETag` of this answer. It doesn't change when a permission is added or removed.
+         *
+         *     `Deleted=Include` and `Deleted=Only` also need the permission `roles.read-deleted`.
+         *
+         *     **Permission:** `roles.read`.
+         */
         get: operations["Roles_Get"];
-        /** @description **Permission:** `roles.manage` and `roles.read`. */
+        /**
+         * Rename a role
+         * @description You can only rename a role if you have all of its permissions yourself. Otherwise the answer is a 403. The permissions of the role stay the same.
+         *
+         *     **Permission:** `roles.manage` and `roles.read`.
+         */
         put: operations["Roles_Update"];
         post?: never;
-        /** @description **Permission:** `roles.manage`. */
+        /**
+         * Delete a role
+         * @description You can only delete a role that no user has. Deleted users don't count. You can't undo this, but you can create a new role with the same name.
+         *
+         *     **Permission:** `roles.manage`.
+         */
         delete: operations["Roles_Delete"];
         options?: never;
         head?: never;
@@ -309,10 +349,24 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description **Permission:** `roles.manage`. */
+        /**
+         * Add a permission to a role
+         * @description Every user with this role can use the permission from their next request. You can only add a permission that you have yourself. Otherwise the answer is a 403, even if the role already has it.
+         *
+         *     If the role already has the permission, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `roles.manage`.
+         */
         put: operations["Roles_AddPermission"];
         post?: never;
-        /** @description **Permission:** `roles.manage`. */
+        /**
+         * Remove a permission from a role
+         * @description Users with this role lose the permission from their next request, unless they also have it directly or from another role. You don't need to have the permission yourself.
+         *
+         *     If the role doesn't have the permission, or there is no permission with this key, nothing changes and the answer is also a 204.
+         *
+         *     **Permission:** `roles.manage`.
+         */
         delete: operations["Roles_RemovePermission"];
         options?: never;
         head?: never;
@@ -460,6 +514,10 @@ export interface components {
             timeZone?: null | string;
         };
         CreateRole: {
+            /**
+             * @description The name can't start or end with a space, and can't contain line breaks and most invisible characters.
+             * @example Support
+             */
             name: string;
         };
         CreateUser: {
@@ -637,7 +695,9 @@ export interface components {
         /** @enum {unknown} */
         PeopleOrderingProperty: "DisplayName" | "CreatedOn" | "DeletedOn" | "FamilyName" | "GivenName" | "Id" | "ModifiedOn";
         Permission: {
+            /** @description What the permission allows, in English. */
             description: string;
+            /** @description Identifies the permission, e.g. `users.read`. Use this value in other requests. */
             key: string;
         };
         Person: {
@@ -724,8 +784,10 @@ export interface components {
             on: string;
         };
         Role: {
+            /** @description Whether this is a system role, which nobody can change or delete. */
             isSystem: boolean;
             name: string;
+            /** @description The keys of the permissions of this role, in alphabetical order. */
             permissions: string[];
             deleted?: null | components["schemas"]["RequiredOnByType"];
             /** @description When and by whom the item was last changed. Creating and deleting it also count as a change. */
@@ -736,10 +798,11 @@ export interface components {
             id: string;
         };
         /**
-         * @description NameMatch puts the best matches for NameContains first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others, ignoring case. Add Name to order the names within these groups. Without NameContains it is the same as Name
+         * @description `Name` is the default. `NameMatch` puts the best matches for `NameContains` first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others. Add `Name` as the next value to order the names within these groups. Without `NameContains`, `NameMatch` is the same as `Name`.
          * @enum {unknown}
          */
         RolesOrderingProperty: "Name" | "CreatedOn" | "DeletedOn" | "Id" | "ModifiedOn" | "NameMatch";
+        /** @description A role in a list, without its permissions. */
         RoleView: {
             name: string;
             deleted?: null | components["schemas"]["RequiredOnByType"];
@@ -781,6 +844,10 @@ export interface components {
             isPrimary?: boolean;
         };
         UpdateRole: {
+            /**
+             * @description The name can't start or end with a space, and can't contain line breaks and most invisible characters.
+             * @example Support
+             */
             name: string;
         };
         UpdateSystemStatus: {
@@ -2808,7 +2875,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another role already has this name. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2858,6 +2925,7 @@ export interface operations {
             };
             header?: never;
             path: {
+                /** @description The id of the role. */
                 id: string;
             };
             cookie?: never;
@@ -2907,7 +2975,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no role with this id, or `Deleted` leaves it out. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -2937,6 +3005,7 @@ export interface operations {
                 "If-Match": string;
             };
             path: {
+                /** @description The id of the role. */
                 id: string;
             };
             cookie?: never;
@@ -2990,7 +3059,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no role with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3000,7 +3069,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Another role already has this name, or this is a system role. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3067,6 +3136,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the role. */
                 id: string;
             };
             cookie?: never;
@@ -3112,7 +3182,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no role with this id, or it is already deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3122,7 +3192,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description A user has this role, it is a system role, or someone changed it at the same moment. `detail` says which of these it is. In the last case you can try again. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3149,7 +3219,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the role. */
                 id: string;
+                /** @description The key of the permission, e.g. `users.read`. Use `GET /v1/permissions` to see all keys. */
                 permission: string;
             };
             cookie?: never;
@@ -3195,7 +3267,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no role with this id, it is deleted, or there is no permission with this key. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3205,7 +3277,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description This is a system role. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3232,7 +3304,9 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The id of the role. */
                 id: string;
+                /** @description The key of the permission, e.g. `users.read`. */
                 permission: string;
             };
             cookie?: never;
@@ -3278,7 +3352,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Not Found */
+            /** @description There is no role with this id, or it is deleted. */
             404: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
@@ -3288,7 +3362,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description This is a system role. */
             409: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];

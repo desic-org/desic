@@ -1,11 +1,12 @@
-using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace Desic.Application.Roles;
 
 // entries alphabetized except potentially the first which should be the desired default value
 // recommended: each entry name exactly matches the corresponding property name in the domain entity
-[Description("NameMatch puts the best matches for NameContains first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others, ignoring case. Add Name to order the names within these groups. Without NameContains it is the same as Name")]
+/// <summary>
+/// <c>Name</c> is the default. <c>NameMatch</c> puts the best matches for <c>NameContains</c> first: names that are exactly the text, then names that start with it, then names with a later word that starts with it, then all others. Add <c>Name</c> as the next value to order the names within these groups. Without <c>NameContains</c>, <c>NameMatch</c> is the same as <c>Name</c>.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RolesOrderingProperty>))]
 public enum RolesOrderingProperty
 {

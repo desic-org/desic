@@ -132,7 +132,7 @@ public sealed class OpenApiTests : IDisposable
     {
         // arrange
         // these don't have all of their texts yet: remove them once they do
-        string[] unfinishedTags = ["CldrLocales", "EntityTypes", "IanaTimeZones", "Iso3166Countries", "Me", "MyPreferences", "People", "Permissions", "Roles", "SystemStatus", "UserAccess", "Users"];
+        string[] unfinishedTags = ["CldrLocales", "EntityTypes", "IanaTimeZones", "Iso3166Countries", "Me", "MyPreferences", "People", "SystemStatus", "UserAccess", "Users"];
         using var httpClient = CreateClient("Development");
 
         // act
