@@ -42,7 +42,7 @@ type KindOf<K, T> = [T] extends [boolean]
             : never
         : never
 
-// the filters that lists share: a list adds those of the dates that it shows, [...ownFilters, ...createdFilters, ...modifiedFilters]
+// the filters that lists share: a list adds those of the dates that it shows by default, [...ownFilters, ...createdFilters, ...modifiedFilters]
 export const createdFilters = [
   { kind: 'dateTime', label: 'Created from', property: 'CreatedOnMin' },
   { kind: 'dateTime', label: 'Created until', property: 'CreatedOnMax' },

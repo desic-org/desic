@@ -147,7 +147,7 @@ The template models three distinct DB principals with different privileges, with
 
 A name or password only gets into a statement through `Name` or `Text` of that class, because these statements can't have parameters.
 
-The Api and the DbUpdater each have their own `ConnectionStrings:SqlServer`, and only the DbUpdater has `ConnectionStrings:SqlServerInitialization`. A connection string is used as it is; only when it has a user and no password, `GetSqlServerConnectionString` adds the password setting of that user. No error or log may contain a value of a connection string or password, only the name of the setting.
+The Api and the DbUpdater each have their own `ConnectionStrings:SqlServer`, and only the DbUpdater has `ConnectionStrings:SqlServerInitialization`. A connection string is used as it is; only when it has a user and no password, `GetSqlServerConnectionString` adds the password setting of that user. No error or log may contain a password or a complete connection string, only the name of the setting. When a connection string or argument isn't valid, don't show any part of it either, because that can be the password. The names of the server, the database and the users are allowed.
 
 Functional tests authenticate as these restricted users, so privilege regressions surface quickly. Sqlite does not support users/schemas, so this does not apply there.
 
