@@ -35,7 +35,10 @@
   - [ ] All of the changes are saved or none of them, with the same rules as now (e.g. nobody can give what they don't have)
   - [ ] Decide what the request contains: what to add and remove, or the complete new list. A complete list can undo a change that someone else just made, so that one also needs a version (`If-Match`)
   - [ ] Decide whether the permissions of a role get the same
-- [ ] Add pages to the frontend for more entities, e.g. processes and labels, which also have no endpoints in the api yet
+- [ ] Add pages to the frontend for [tags](src/Domain/Tags/Tag.cs). Nothing uses them now, so first decide what a tag can be put on, together with the item about entity types with joins
+- [ ] Find a better menu for small screens. It wraps over several lines above the page now
+- [ ] Remove old processes at some point, when jobs create them every day. Then also look at an index for the order by "Ended", which is calculated from two columns
+- [ ] Make the name of a process required in the database too (`IsRequired(false)` in [ProcessConfiguration](src/Infrastructure/Data/Configurations/ProcessConfiguration.cs)). Nothing writes an empty one, because the code requires it. Do it when the `Initial` migrations are recreated for another reason, before the first deployment
 - [ ] Upgrade to Aspire 17.0.3 when it is available, and then remove the pin of `YamlDotNet` in [Directory.Packages.props](Directory.Packages.props)
 - [ ] Give [StartupBackgroundService](src/Api/BackgroundServices/StartupBackgroundService.cs) its logger with the constructor, instead of creating a scope only for that
 - [ ] Let other systems call the api with a token of their own, without a user (service-to-service). They need permissions too, so this needs a design first
@@ -43,4 +46,6 @@
 - [ ] Archive or remove old soft deleted records, for every entity type
 - [ ] Give clearer validation messages in the api: "is not in the correct format" doesn't say what is wrong. Only phone numbers have a clear one now
 - [ ] Consider a search for the whole site, in the bar at the top. The api can't search several entity types at once yet
+  - [ ] Consider ids with a prefix that says the type then, such as `proc_…`, as [TypeID](https://github.com/jetify-com/typeid/tree/main/spec) or as the key with the normal id. It can be made from the key and the id, so nothing has to be stored for it
+  - [ ] Before the first deployment, check that the keys in [SystemEntityTypes](src/Domain/EntityTypes/SystemEntityTypes.cs) are good enough to show to people (e.g. `usid` and `uslp`), because they can't change afterward
 - [ ] Tell the user when something fails after they opened another page, e.g. "Reset all preferences" or "Delete person" ([useQuestion](src/web/src/shared/items/useQuestion.tsx)). Nothing is shown now

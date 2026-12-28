@@ -3,6 +3,19 @@ This guide will cover some important steps but it is not necessarily comprehensi
 
 Nonexistent example entity used for this guide: `Invoice` with pluralization `Invoices`
 
+Which parts you need depends on the entity:
+
+| Part                                                                      | When                                                              | If it is only to look at (the api and the site can't change it)                      |
+|---------------------------------------------------------------------------|-------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| From [Domain Project](#domain-project) to [Execute Tests](#execute-tests) | A new entity. One that already has a table only needs new [log events](#log-events) | No difference                                                      |
+| [Permissions](#permissions)                                               | Always                                                            | Only `Read`, and `ReadDeleted` if something can delete the items                     |
+| [Updates](#updates)                                                       | If it can be edited                                               | Skip it                                                                              |
+| [Entity Use Cases](#entity-use-cases)                                     | Always                                                            | Only the list and the single item, see also [Without Deleted Items](#without-deleted-items) |
+| [OpenAPI Texts](#openapi-texts)                                           | Always                                                            | Say in the text of the controller that nothing can be changed                        |
+| [Frontend](#frontend)                                                     | If it gets pages                                                  | Skip [Form](#form), [Add Page](#add-page), [Edit Page](#edit-page) and [Buttons](#buttons) |
+
+[Labels](src/Application/Labels) are the example of an entity that is only to look at, with their [pages](src/web/src/labels).
+
 ## Domain Project
 
 ### System Entity Type
@@ -214,6 +227,8 @@ If the entity can be edited, implement `IVersioned` (a `Guid Version` property) 
 ## Entity Use Cases
 In the Application project can add use cases for the entity, e.g. `CreateInvoice`, `GetInvoice`, `ListInvoices`, `UpdateInvoice`, `DeleteInvoice` (with an Application model named `InvoiceModel`, so it doesn't clash with the domain entity `Invoice`) and any related api endpoints in the Api project. Make sure any such code added is covered under all applicable types of testing (e.g. Unit, Integration, Functional). After adding or changing endpoints, also update the frontend's [api types](src/web/README.md#api-types).
 
+Also add an example of each endpoint to [Api.http](src/Api/Api.http), and check the [api's readme](src/Api/README.md): what each permission allows ([Permissions](src/Api/README.md#permissions) and the parts below it), and the lists that [Filters of Lists](src/Api/README.md#filters-of-lists) and [Dates](src/Api/README.md#dates) name.
+
 The view of a list (`InvoiceView`) derives from the model that fits the base class of the entity (`SoftDeletableModel` for a `SoftDeletableEntity`, `ModifiableModel` for a `ModifiableEntity`, `CreatableModel` for a `CreatableEntity`, `BaseModel` for a `BaseEntity`), with a constructor that takes the entity (see [UserView](src/Application/Users/UserView.cs)). If a single item returns the same values as the list, use one model for both and no view, see [LabelModel](src/Application/Labels/LabelModel.cs). The list then returns `created`, `modified` and `deleted`, if the entity has them, in the same form as a single item.
 
 Every list whose items have an id can also be sorted by it, and by when an item was created, modified and deleted, if the entity has those. A new list gets these orders like this:
@@ -334,7 +349,7 @@ export type InvoiceOrderingProperty = components['schemas']['InvoicesOrderingPro
 ```
 
 ### List
-A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, keeping the filters, order, page size and page in the address, and remembering the columns and the page size that the user chose for this list. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
+A list is its columns, its filters and a [ListPage](src/web/src/shared/lists/ListPage.tsx), which does the rest: loading, errors, sorting, pages, the filter button, what an empty list says, keeping the filters, order, page size and page in the address, and remembering the columns and the page size that the user chose for this list. Examples: [Countries.tsx](src/web/src/countries/Countries.tsx) (the simplest), [Labels.tsx](src/web/src/labels/Labels.tsx) (only to look at, with links), [Users.tsx](src/web/src/users/Users.tsx) (sorted by several columns) and [People.tsx](src/web/src/people/People.tsx) (with links and "Add").
 
 ```tsx
 // invoices/Invoices.tsx
