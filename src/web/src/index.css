@@ -6,6 +6,7 @@
   --accent: light-dark(#0f6cbd, #6cb8f6);
   --accent-text: light-dark(#fff, #16171d);
   --error: light-dark(#b3261e, #ffb4ab);
+  --added: light-dark(#2e6b30, #81c784);
   --surface: light-dark(#f6f5f8, #22232c);
   --badge: color-mix(in srgb, var(--accent) 12%, var(--background));
   --badge-border: color-mix(in srgb, var(--accent) 40%, var(--background));
@@ -675,6 +676,127 @@ td a:not(:hover, :focus-visible) {
   overflow-wrap: normal;
 }
 
+/* the button of a row and what will happen with it, in a column that keeps its width */
+.change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 14.5rem;
+}
+
+.change button {
+  flex-shrink: 0;
+}
+
+/* what happens to a row when the changes are saved */
+.mark {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: normal;
+  white-space: nowrap;
+  background: var(--background);
+}
+
+.mark.added {
+  border-color: var(--added);
+  color: var(--added);
+}
+
+.mark.removed {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* the color only repeats what the mark says */
+tr:has(.mark.added),
+tr:has(.mark.added):hover {
+  background: color-mix(in srgb, var(--added) 12%, var(--background));
+}
+
+tr:has(.mark.removed),
+tr:has(.mark.removed):hover {
+  background: color-mix(in srgb, var(--error) 10%, var(--background));
+}
+
+/* where a permission will also come from; not underlined, because it would look like a link */
+ins {
+  color: var(--added);
+  text-decoration: none;
+}
+
+ins::before {
+  content: '+ ';
+}
+
+/* a permission that is given directly, since a role can have any name */
+.direct {
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+/* a field to mark something, without the look of a group of fields */
+.mark-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* what isn't saved yet, with the buttons for it: it stays visible while scrolling, but below the list of a field */
+.changes {
+  position: sticky;
+  z-index: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  max-height: 60vh;
+  margin-top: 24px;
+  overflow-y: auto;
+  background: var(--background);
+}
+
+.changes-bar {
+  padding: 12px 16px;
+  border: 1px solid var(--badge-border);
+  border-left: 4px solid var(--accent);
+  color: var(--text-strong);
+  background: var(--badge);
+}
+
+.changes-bar p {
+  margin: 0 0 4px;
+}
+
+.changes-bar .actions {
+  margin: 8px 0 0;
+}
+
+/* a message or a question about them */
+.changes-message {
+  margin: 16px 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--error);
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+}
+
+.changes-message p {
+  margin: 0 0 8px;
+}
+
+/* what gets the focus isn't behind it */
+html:has(.changes) {
+  scroll-padding-bottom: 14rem;
+}
+
+html:has(.changes > .changes-message) {
+  scroll-padding-bottom: 22rem;
+}
+
 .error {
   color: var(--error);
 }
@@ -821,6 +943,16 @@ td a:not(:hover, :focus-visible) {
 
   .cards td.action:has(> span:empty) {
     display: none;
+  }
+
+  /* a cell with a button has no label, so it gets the whole width */
+  .cards td.action > span {
+    grid-column: 1 / -1;
+  }
+
+  .cards .change {
+    flex-wrap: wrap;
+    min-width: 0;
   }
 }
 

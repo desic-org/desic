@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getApi, getUrl, problemTypes } from '../api'
 import { choiceLists, createdAndModified, getCountries, getPeople, person, personWithContactDetails, userItem, userWithPermission } from '../test/data'
-import { renderPage } from '../test/renderPage'
+import { go, renderPage } from '../test/renderPage'
 import { server } from '../test/server'
 import { answer, askApi, noContent, startSystem, status } from '../test/systemMode'
 import App from './App'
@@ -50,11 +50,12 @@ beforeEach(async () => {
     http.get('/api/v1/users', () => answer({ items: [userItem], startIndex: 0, totalCount: 1 })),
     http.get('/api/v1/users/1', () => answer(userItem, withETag)),
     http.get('/api/v1/users/2', () => answer({ ...userItem, id: '2', isActive: false }, withETag)),
-    http.get('/api/v1/users/1/access', () => answer(access)),
+    http.get('/api/v1/users/1/access', () => answer(access, withETag)),
     http.get('/api/v1/roles', () => answer({ items: [{ ...role, id: 'r2', name: 'Editors' }], startIndex: 0, totalCount: 1 })),
     http.get('/api/v1/roles/r1', () => answer(role, withETag)),
+    http.get('/api/v1/roles/r2', () => answer({ ...role, id: 'r2', name: 'Editors' }, withETag)),
     http.get('/api/v1/permissions', () => answer({ items: [{ description: 'x', key: 'users.read' }] })),
-    http.put('/api/v1/users/1/:kind/:id', saveWithoutContent),
+    http.post('/api/v1/users/1/access/changes', saveWithoutContent),
     http.put('/api/v1/roles/r1/permissions/:id', saveWithoutContent),
     http.delete('/api/v1/users/2/disabled', saveWithoutContent),
     http.delete('/api/v1/roles/r1', saveWithoutContent),
@@ -220,8 +221,6 @@ describe('while the system is read-only', () => {
 
   it.each([
     ['/roles/r1', 'Add permission', 'Permission', 'users.read', '/api/v1/roles/r1/permissions/users.read'],
-    ['/users/1/access', 'Add permission', 'Permission', 'users.read', '/api/v1/users/1/permissions/users.read'],
-    ['/users/1/access', 'Add role', 'Role', 'Editors', '/api/v1/users/1/roles/r2'],
   ])('keeps the open form at %s to "%s" with what was chosen, until it is closed', async (address, button, label, text, path) => {
     const user = userEvent.setup()
     renderPage(<App />, address)
@@ -249,6 +248,36 @@ describe('while the system is read-only', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('combobox', { name: label })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus() // the button that opened it is gone
+  })
+
+  it.each([
+    ['/users/1/access', 'Add permission', 'Permission', 'users.read', 'direct permission', { addPermissions: ['users.read'], addRoleIds: [], removePermissions: ['countries.read'], removeRoleIds: [] }],
+    ['/users/1/access', 'Add role', 'Role', 'Editors', 'role', { addPermissions: [], addRoleIds: ['r2'], removePermissions: ['countries.read'], removeRoleIds: [] }],
+  ])('keeps what is marked at %s with "%s", which can only be undone then, and saved afterwards', async (address, button, label, text, name, expected) => {
+    const user = userEvent.setup()
+    renderPage(<App />, address)
+    await user.click(await screen.findByRole('button', { name: 'Remove direct permission countries.read' }))
+    await user.click(screen.getByRole('button', { name: button }))
+    await user.type(screen.getByRole('combobox', { name: label }), text)
+    await screen.findByRole('option', { name: new RegExp(text) })
+    await user.keyboard('{Enter}')
+    const undo = await screen.findByRole('button', { name: `Undo ${name} ${text}` })
+    status.mode = 'ReadOnly'
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect((await screen.findByRole('alert')).textContent.trim()).toBe(`${notSaved} Your changes stay here, so you can save them later.`)
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: label })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    expect(undo).toBeEnabled()
+    expect(saved).toEqual([])
+
+    status.mode = 'Normal'
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toEqual([expected]))
+    await waitFor(() => expect(undo).not.toBeInTheDocument())
   })
 
   it('says that nothing was deleted, and moves the focus to the heading when the question is cancelled', async () => {
@@ -339,7 +368,7 @@ describe('while the system is read-only', () => {
 
 describe('while the system is down', () => {
   const heading = 'Down for maintenance'
-  const stillThere = 'What you were typing is still there when the site works again, as long as you keep this page open.'
+  const stillThere = "What you didn't save yet is still there when the site works again, as long as you keep this page open."
   const tryAgain = () => screen.getByRole('button', { name: 'Try again' }) // the one of the page that was open is hidden
 
   it('keeps an open form behind the page for down, also after "Try again" while it is still down', async () => {
@@ -401,6 +430,27 @@ describe('while the system is down', () => {
     expect((await screen.findByRole('alert')).textContent.trim()).toBe('The site was down for maintenance.')
     expect(screen.getByRole('combobox', { name: 'Permission' })).toBe(field)
     expect(field).toHaveValue(chosen)
+  })
+
+  it('keeps what is marked while it is down, without a question when going back, and says what happened', async () => {
+    const user = userEvent.setup()
+    renderPage(<App />, '/users/1')
+    await user.click(await screen.findByRole('link', { name: 'Access' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove role Support' }))
+    status.mode = 'Down'
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText(heading)
+    expect(screen.getByText(stillThere)).toBeInTheDocument()
+
+    await go('back')
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    expect((await screen.findByRole('alert')).textContent.trim()).toBe('Not saved: the site was down for maintenance. Your changes are still here.')
+    expect(screen.queryByText(/^You have changes/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo role Support' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saved).toEqual([{ addPermissions: [], addRoleIds: [], removePermissions: [], removeRoleIds: ['r1'] }]))
   })
 
   it('keeps a form that was opened while the user was still loaded again, which is then refused', async () => {

@@ -389,17 +389,24 @@ test('an administrator can give a user a role and a permission, find the user by
   await page.getByRole('button', { name: 'Add permission' }).click()
   await page.getByRole('combobox', { name: 'Permission' }).fill('countries.read')
   await page.getByRole('option', { name: /^countries.read/ }).click()
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
   const row = page.getByRole('table', { name: 'Permissions' }).getByRole('row', { name: /^countries.read/ })
-  await expect(row.getByRole('cell', { name: '[Direct]', exact: true })).toBeVisible()
+  await expect(row).toContainText('Will be added')
   await page.getByRole('button', { name: 'Add role' }).click()
   await expect(page.getByRole('combobox', { name: 'Role' })).toBeFocused()
   await page.keyboard.type('administrator')
   await expect(page.getByRole('option', { name: 'Administrator', exact: true })).toBeVisible()
   await expectAccessible(page)
   await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(row.getByRole('cell', { name: '[Direct], Administrator' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Not saved yet: 1 role to add, 1 direct permission to add')
+  await expect(page.getByRole('row', { name: /^users.manage-access/ })).toContainText('Will be added')
+  await expectAccessible(page)
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await expect(page.getByText("You have changes that aren't saved. Leave this page?")).toBeFocused()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Stay' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(row.getByRole('cell', { name: '[Direct], Administrator', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await expectAccessible(page)
 
   // the page of the role leads to exactly the users who have it, also with a name that an address can't have as it is
@@ -413,7 +420,8 @@ test('an administrator can give a user a role and a permission, find the user by
   await page.getByRole('button', { name: 'Add role' }).click()
   await page.getByRole('combobox', { name: 'Role' }).fill(roleName)
   await page.getByRole('option', { name: roleName }).click()
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: `Remove role ${roleName}` })).toBeVisible()
   await page.getByRole('table', { name: 'Roles' }).getByRole('link', { name: roleName }).click()
   await page.getByRole('link', { name: 'Users with this role' }).click()
   await expect(page.getByRole('button', { name: `Remove filter Role: ${roleName}` })).toBeVisible()
@@ -422,19 +430,24 @@ test('an administrator can give a user a role and a permission, find the user by
   await page.getByRole('link', { name: username }).click()
   await page.getByRole('link', { name: 'Access', exact: true }).click()
   await page.getByRole('button', { name: `Remove role ${roleName}` }).click()
-  await page.getByRole('button', { name: 'Remove', exact: true }).click()
-  await expect(page.getByRole('button', { name: `Remove role ${roleName}` })).toHaveCount(0) // the page asks one question at a time
-
   await page.getByRole('button', { name: 'Remove role Administrator' }).click()
-  await expect(page.getByText(`Remove the role Administrator from ${username}?`)).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Undo role Administrator' })).toBeFocused()
+
+  // someone else gives and takes away the same in the meantime, which the page only notices when saving
+  const statuses = await page.evaluate(async (id) => {
+    const send = async (method: string) => (await fetch(`/api/v1/users/${id}/permissions/labels.read`, { method })).status
+    return [await send('PUT'), await send('DELETE')]
+  }, id)
+  expect(statuses).toEqual([204, 204])
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Something was changed and changed back since you opened this page. Check your changes and save again.')
+  await expect(page.getByRole('alert')).toBeFocused()
   await expectAccessible(page)
-  await page.getByRole('button', { name: 'Remove', exact: true }).click()
-  await expect(row.getByRole('cell', { name: '[Direct]', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'Remove direct permission countries.read' }).click()
-  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText('Not saved yet: 2 roles to remove, 1 direct permission to remove')
+  await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('None', { exact: true })).toHaveCount(2)
-  await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
 test('users are filtered by a role with only the keyboard, and the link still works after the role is renamed', async ({ page }) => {
@@ -518,9 +531,8 @@ test('typing the name of a role and pressing Enter at once never gives another r
   await page.keyboard.press('Enter')
   await expect(page.getByRole('option')).toHaveText([text, `${text} managers`, `Assistant ${text}`])
   await page.keyboard.press('Enter')
-  await expect(field).toHaveValue(text)
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveText([/^Role/, text])
+  const rows = page.getByRole('table', { name: 'Roles' }).getByRole('row')
+  await expect(rows).toHaveText([/^Role/, `${text}UndoWill be added`])
 
   // the same again doesn't give the next one
   await expect(field).toBeFocused()
@@ -528,21 +540,30 @@ test('typing the name of a role and pressing Enter at once never gives another r
   await expect(page.getByRole('option').first()).toHaveText(`${text}Already given`)
   await expectAccessible(page)
   await page.keyboard.press('Enter')
-  await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(field).toHaveAccessibleDescription('Choose a role')
-  await expect(field).toBeFocused()
-  await expectAccessible(page)
-  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveCount(2)
+  await expect(rows).toHaveCount(2)
 
-  // the first entry is above "Add", which doesn't get the second click of a double click
+  // the first entry is above "Close", which doesn't get the second click of a double click
   await field.fill(`${text} managers`)
   await page.getByRole('option', { name: `${text} managers` }).dblclick({ position: { x: 25, y: 14 } })
-  await expect(field).toHaveValue(`${text} managers`)
-  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(rows).toHaveText([/^Role/, `${text}UndoWill be added`, `${text} managersUndoWill be added`])
+  await expect(field).toBeFocused()
+
+  // the rest with only the keyboard: undo the second one, and save the first one
+  await page.keyboard.press('Tab') // from the field to "Close"
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+  for (const name of [text, `Undo role ${text}`, `${text} managers`, `Undo role ${text} managers`]) {
+    await page.keyboard.press('Tab')
+    await expect(rows.getByRole('link', { name, exact: true }).or(page.getByRole('button', { name, exact: true }))).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeFocused()
+  await expect(rows).toHaveCount(2)
+  for (let i = 0; i < 30 && !(await page.evaluate(() => document.activeElement?.textContent === 'Save')); i++) await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(rows).toHaveText([/^Role/, text])
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await page.reload()
-  await expect(page.getByRole('table', { name: 'Roles' }).getByRole('row')).toHaveCount(2)
+  await expect(rows).toHaveText([/^Role/, text])
 })
 
 test('someone who may only see access finds it from the list of users, and has nothing to change it', async ({ browser, page, request }) => {

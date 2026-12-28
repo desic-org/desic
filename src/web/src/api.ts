@@ -36,6 +36,9 @@ type GetResult<P extends keyof paths> = paths[P] extends { get: { responses: { 2
 type PostBody<P extends keyof paths> = paths[P] extends { post: { requestBody: { content: { 'application/json': infer T } } } } ? T : never
 type PostResult<P extends keyof paths> = paths[P] extends { post: { responses: { 201: { content: { 'application/json': infer T } } } } } ? T : never
 
+// the paths that change several things of an item together
+type PathWithChanges = Extract<PathsWith<'post'>, `${string}/changes`>
+
 type PutBody<P extends keyof paths> = paths[P] extends { put: { requestBody: { content: { 'application/json': infer T } } } } ? T : never
 type PutResult<P extends keyof paths> = paths[P] extends { put: { responses: { 200: { content: { 'application/json': infer T } } } } } ? T : never
 // the paths whose put has no body, because the address says everything, e.g. a permission of a role
@@ -160,6 +163,11 @@ export function postApi<P extends PathsWith<'post'>>(path: P, body: PostBody<P>)
     headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, // some responses are empty without prefer
     method: 'POST',
   }).then((response) => response.data)
+}
+
+// what to add to and to remove from an item: the api saves everything, or nothing when the item isn't the one of the etag anymore (412)
+export async function postChanges<P extends PathWithChanges>(path: P, parameters: PathOf<paths[P]['post']>, body: PostBody<P>, etag: string): Promise<void> {
+  await send(fillPath(path, parameters), { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'If-Match': etag }, method: 'POST' })
 }
 
 // the etag is the one the changes are based on, as received (with its quotes); the result has the new one

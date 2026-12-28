@@ -27,7 +27,7 @@ export function Down({ hasPage }: { hasPage: boolean }) {
     <section>
       <PageHeading ref={heading}>Down for maintenance</PageHeading>
       <p>{message ?? "This site can't be used at the moment. Please come back later."}</p>
-      {hasPage && <p>What you were typing is still there when the site works again, as long as you keep this page open.</p>}
+      {hasPage && <p>What you didn't save yet is still there when the site works again, as long as you keep this page open.</p>}
       <div className="actions">
         {/* only the status, whose answer has the mode of now: loading the user again can remove the page that was open, e.g. when the session ended */}
         <button className="primary" onClick={reload}>Try again</button>

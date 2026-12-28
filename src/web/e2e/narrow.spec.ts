@@ -12,6 +12,10 @@ async function expectFits(page: Page, content: Locator) {
   await expect(content).toBeVisible()
   await expect(page.getByText('Loading...')).toBeHidden()
   await expect(page.getByRole('alert')).toBeHidden()
+  await expectNotTooWide(page)
+}
+
+async function expectNotTooWide(page: Page) {
   const { clientWidth, scrollWidth } = await page.evaluate(() => ({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }))
   expect(scrollWidth, page.url()).toBeLessThanOrEqual(clientWidth)
   expect(await getListOverflow(page), page.url()).toBeLessThanOrEqual(0) // a list that is too wide scrolls inside the page
@@ -162,7 +166,16 @@ test('no page about a user is wider than a phone, also with a long username', as
   expect(await label(cells('countries.read').nth(1))).toContain('From')
   expect(await label(cells('countries.read').last())).toBe('none')
   await page.getByRole('button', { name: `Remove role ${roleName}` }).click()
-  await expectFits(page, page.getByText(`Remove the role ${roleName} from ${username}?`))
+  await expectFits(page, page.getByText('Not saved yet: 1 role to remove'))
+  await expect(page.getByRole('button', { name: `Undo role ${roleName}` })).toBeInViewport() // not behind the bar
+  await page.getByRole('link', { name: 'Profile' }).click()
+  await expectFits(page, page.getByText("You have changes that aren't saved. Leave this page?"))
+  await page.getByRole('button', { name: 'Stay' }).click()
+  await page.evaluate(async (id) => fetch(`/api/v1/users/${id}/roles/${(await (await fetch(`/api/v1/users/${id}/access`)).json() as { roles: { id: string }[] }).roles[0].id}`, { method: 'DELETE' }), id)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('alert')).toHaveText(`Someone else already did this. Changed in the meantime: “${roleName}” was removed.`)
+  await expectNotTooWide(page)
+  await page.reload()
   await page.getByRole('button', { name: 'Add role' }).click()
   await page.getByRole('combobox', { name: 'Role' }).click()
   await expectFits(page, page.getByRole('listbox', { name: 'Role choices' }))

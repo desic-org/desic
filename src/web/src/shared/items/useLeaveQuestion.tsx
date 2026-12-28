@@ -47,7 +47,7 @@ export function useLeaveQuestion(hasChanges: boolean) {
       isAllowed.current = true
     },
     element: isAsking && (
-      <div>
+      <div className="changes-message">
         <p ref={text} tabIndex={-1}>You have changes that aren't saved. Leave this page?</p>
         <div className="actions">
           <button type="button" className="danger" onClick={() => blocker.proceed?.()}>Leave</button>

@@ -140,7 +140,7 @@ test('an open form is still there after the site was down, and who may change th
   const newTab = await administratorPage.context().newPage()
   await newTab.goto('/countries')
   await expect(newTab.getByRole('heading', { name: 'Down for maintenance' })).toBeVisible()
-  await expect(newTab.getByText(/^What you were typing/)).toHaveCount(0)
+  await expect(newTab.getByText(/^What you didn't save yet/)).toHaveCount(0)
   await newTab.getByRole('button', { name: 'Change the mode' }).click()
   await expectAccessible(newTab)
   await newTab.getByRole('combobox', { name: 'Mode' }).selectOption('Normal')

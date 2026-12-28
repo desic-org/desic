@@ -8,15 +8,16 @@ function keepFocus(button: HTMLButtonElement) {
   }
 }
 
-function getMessage(error: ApiError, isForm?: boolean) {
-  if (error.type === problemTypes.down) return isForm ? 'Not saved: the site was down for maintenance. What you typed is still here.' : 'The site was down for maintenance.' // it is only visible afterwards
-  if (error.type === problemTypes.readOnly) return `Not saved: the site is read-only at the moment.${isForm ? ' What you typed stays here, so you can save it later.' : ''}`
+function getMessage(error: ApiError, isForm?: boolean, hasMarks?: boolean) {
+  if (error.type === problemTypes.down) return isForm || hasMarks ? `Not saved: the site was down for maintenance. ${isForm ? 'What you typed is' : 'Your changes are'} still here.` : 'The site was down for maintenance.' // it is only visible afterwards
+  if (error.type === problemTypes.readOnly) return `Not saved: the site is read-only at the moment.${isForm ? ' What you typed stays here, so you can save it later.' : hasMarks ? ' Your changes stay here, so you can save them later.' : ''}`
   return error.status === 412 ? 'Someone else changed this in the meantime. Reload to see their changes.' : error.message
 }
 
 // isForm: for a form with text, which has to say that what was typed isn't lost when the system refuses every change
+// hasMarks: the same for a page with changes that are only marked (useSaveMarks)
 // text: what went wrong, in front of the reason, when the page itself doesn't say it
-export function ErrorMessage({ error, isForm, onRetry, text }: { error: ApiError; isForm?: boolean; onRetry?: () => void; text?: string }) {
+export function ErrorMessage({ error, hasMarks, isForm, onRetry, text }: { error: ApiError; hasMarks?: boolean; isForm?: boolean; onRetry?: () => void; text?: string }) {
   const start = text && `${text} `
   if (error.status === 401) {
     return (
@@ -27,7 +28,7 @@ export function ErrorMessage({ error, isForm, onRetry, text }: { error: ApiError
   }
   return (
     <p role="alert" className="error">
-      {start}{getMessage(error, isForm)} {onRetry && (
+      {start}{getMessage(error, isForm, hasMarks)} {onRetry && (
         <button type="button" ref={keepFocus} onClick={onRetry}>
           {error.status === 412 ? 'Reload' : 'Try again'}
         </button>
