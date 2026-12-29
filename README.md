@@ -102,3 +102,12 @@ Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/App
   - [Infrastructure.Data.Common](src/Infrastructure/Data/Common)
   - [Api.Common](src/Api/Common)
   - [Testing.Integration](test/Testing.Integration) - used by all integration/functional test projects except the one of the BFF, which needs no database
+
+## License
+[MIT](LICENSE): use it for anything, as long as the copyright notice and the license text stay with it. These data files come from others and have their own terms:
+
+| Data | License |
+|---|---|
+| [Countries](src/Infrastructure/Data/Iso3166Countries/README.md#license) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Locales](src/Infrastructure/Data/CldrLocales/README.md) | [Unicode-3.0](src/Infrastructure/Data/CldrLocales/LICENSE.txt) |
+| [Time zones](src/Infrastructure/Data/IanaTimeZones/README.md#source) | public domain |

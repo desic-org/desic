@@ -9,6 +9,10 @@
 - Originally taken from commit [`b5e7098`](https://github.com/stefangabos/world_countries/blob/b5e709843d7a26eda25ece4e4cb8192dcb31b3d3/data/countries/en/world.csv) (2026-02-10)
 - Last verified identical to upstream commit [`7edbb1e`](https://github.com/stefangabos/world_countries/blob/7edbb1e30ddc9b616ee07f76a3cad3af2416b618/data/countries/en/world.csv) (2026-12-05)
 
+## License
+
+The list has a license of its own, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and not the one of this repository. It was made by [Stefan Gabos](https://github.com/stefangabos) with data from [Wikipedia](https://en.wikipedia.org/wiki/ISO_3166-1), and is unchanged here. Who shares it, also as a part of an application, has to name its source and license, and a changed version of the list has to keep this license.
+
 ## Updating
 
 1. Download the latest `data/countries/en/world.csv` from the source repository.

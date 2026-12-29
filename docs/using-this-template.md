@@ -21,13 +21,13 @@ The commit makes the next step easy to look at, and to undo.
 
 ## 2. Replace the Name
 
-"Desic" is in about 900 files, mostly in namespaces. Run this in the folder of the copy, in PowerShell. It replaces the name in every file that git knows, also in lowercase and in capitals, and renames the two files that have it in their name. It also gives your solution an id of its own for the [user secrets](development.md#secrets), otherwise it shares its passwords with the template.
+"Desic" is in about 900 files, mostly in namespaces. Run this in the folder of the copy, in PowerShell. It replaces the name in every file that git knows except `LICENSE`, also in lowercase and in capitals, and renames the two files that have it in their name. It also gives your solution an id of its own for the [user secrets](development.md#secrets), otherwise it shares its passwords with the template.
 
 ```powershell
 $name = "Acme"
 
 $bytesAsText = [Text.Encoding]::GetEncoding(28591) # keeps every other byte of a file the same
-foreach ($file in git grep -lIi desic) {
+foreach ($file in git grep -lIi desic -- ":!LICENSE") {
     $path = Join-Path $PWD $file
     $text = $bytesAsText.GetString([IO.File]::ReadAllBytes($path))
     $text = $text -creplace "Desic", $name -creplace "desic", $name.ToLowerInvariant() -creplace "DESIC", $name.ToUpperInvariant()
@@ -41,7 +41,7 @@ $props = Join-Path $PWD "Directory.Build.props"
 [IO.File]::WriteAllText($props, ([IO.File]::ReadAllText($props) -replace "(?<=<SharedUserSecretsId>)[^<]+", (New-Guid)))
 ```
 
-`git grep -i desic` should now find nothing. Then put the `using` lines in alphabetical order again, because the new name can have another place in it, and the workflow checks that order:
+`git grep -i desic` should now only find `LICENSE`. Then put the `using` lines in alphabetical order again, because the new name can have another place in it, and the workflow checks that order:
 
 ```powershell
 dotnet format Acme.slnx
@@ -71,6 +71,7 @@ Only one AppHost can run at a time on a computer, also when they are of differen
 
 | Topic | What to do |
 |---|---|
+| License | You may use this template for anything, also for something that isn't open source, but its copyright notice and license text have to stay with your copy. So rename `LICENSE`, e.g. to `LICENSE-TEMPLATE`, and choose your own license, or none. Then change the chapter License in `README.md`, but keep what it says about the data files. |
 | Database | Choose SQL Server or Sqlite with the setting `DbProvider`, or [add another provider](architecture.md#adding-a-database-provider). Every migration has to be added for each provider that you keep. |
 | Signing in | Nothing for development. For everything else choose an identity provider, see [Authentication](authentication.md). |
 | Registering | Everyone with a valid token of the identity provider can register, and has no permissions then. Decide there who can get a token. |
