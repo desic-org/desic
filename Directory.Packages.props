@@ -13,7 +13,6 @@
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.2" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Sqlite" Version="17.0.0" />
-    <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="DispatchR.Mediator" Version="2.3.1" />
     <PackageVersion Include="DispatchR.Mediator.Abstractions" Version="2.3.1" />
     <PackageVersion Include="EntityFrameworkCore.Exceptions.Common" Version="10.0.2" />

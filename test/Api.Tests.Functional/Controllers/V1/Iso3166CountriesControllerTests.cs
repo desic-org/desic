@@ -26,8 +26,7 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
         var expectedStatusCode = System.Net.HttpStatusCode.OK;
         var expectedItems = new List<Iso3166CountryView>
         {
-            // these should exist by seeding; see Infrastructure/Data/Iso3166Countries/iso-3166-countries.csv
-            // note the file isn't currently sorted by alpha2, so can't simply trust records at the end of the file
+            // these should exist by seeding; see Infrastructure/Data/Iso3166Countries/README.md
             // since startIndex == 1 the first will be skipped: Zimbabwe
             new() { Alpha2 = "zm", Alpha3 = "zmb", IsoId = 894, Name = "Zambia" },
             new() { Alpha2 = "za", Alpha3 = "zaf", IsoId = 710, Name = "South Africa" },
@@ -64,7 +63,7 @@ public class Iso3166CountriesControllerTests(SeededAppDatabase testDatabase, ITe
     {
         // arrange
         var expectedStatusCode = System.Net.HttpStatusCode.OK;
-        var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States of America" };
+        var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States" };
         var expected = new ListIso3166CountriesResult
         {
             StartIndex = 0,

@@ -12,9 +12,11 @@ Only the ones with a region are used: `nl-NL`, but not `nl`.
 
 ## Source
 
-[unicode-org/cldr-json](https://github.com/unicode-org/cldr-json), version [49.0.0](https://github.com/unicode-org/cldr-json/tree/49.0.0) (downloaded 2026-12-13), unchanged: `cldr-json/cldr-core/availableLocales.json`, `cldr-json/cldr-core/defaultContent.json` and `LICENSE`.
+[unicode-org/cldr-json](https://github.com/unicode-org/cldr-json), version [49.1.0](https://github.com/unicode-org/cldr-json/tree/49.1.0) (downloaded 2026-12-28), unchanged: `cldr-json/cldr-core/availableLocales.json`, `cldr-json/cldr-core/defaultContent.json` and `LICENSE`.
 
 ## Updating
+
+Update the [countries](../Iso3166Countries/README.md#updating) at the same time, from the same version, because they use the license in this folder.
 
 1. Replace the two json files with the ones of the [latest release](https://github.com/unicode-org/cldr-json/releases), without changing them. Replace `LICENSE.txt` if the license changed.
 2. Update the version above.

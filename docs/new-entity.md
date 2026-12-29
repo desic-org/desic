@@ -170,7 +170,7 @@ In [ApplicationDbContext.cs](../src/Infrastructure/Data/ApplicationDbContext.cs)
 ```
 
 ### Seedability
-For records that come from a file in the repository, and that nobody edits. `IanaTimeZones` is the example, also for referring to another seeded table. `Iso3166Countries` is the one for a csv file with a header row.
+For records that come from a file in the repository, and that nobody edits. `IanaTimeZones` is the example, also for referring to another seeded table. `Iso3166Countries` is the one for json files.
 
 - Entity: inherit from `SeedableSoftDeletableEntity`.
 - Configuration ([example](../src/Infrastructure/Data/Configurations/IanaTimeZoneConfiguration.cs)): use `RefSchema`, where the database user of the api can only read, `ConfigureSeedableSoftDeletableEntity`, and a unique index on the value that identifies a record in the file.

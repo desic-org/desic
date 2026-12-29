@@ -1,11 +1,8 @@
 using AwesomeAssertions;
 using Desic.Domain.IanaTimeZones;
-using Desic.Domain.Iso3166Countries;
 using Desic.Domain.People;
 using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Iso3166Countries;
-using Desic.Infrastructure.Data.Resources;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Desic.Infrastructure.Tests.Unit.Data.IanaTimeZones;
 
@@ -39,14 +36,9 @@ public class IanaTimeZonesReaderTests
     }
 
     [Fact]
-    public async Task Read_EmbeddedResource_EveryCountryIsSeeded()
+    public void Read_EmbeddedResource_EveryCountryIsSeeded()
     {
-        // arrange
-        var csvReader = new CsvResourceReader(NullLogger<CsvResourceReader>.Instance);
-        var countries = await csvReader.ReadAsync<Iso3166Country>(typeof(Infrastructure.IAssemblyReference).Assembly, Iso3166CountriesSeeder.CsvResourceName, cancellationToken: TestContext.Current.CancellationToken)
-            .Select(x => x.Alpha2).ToListAsync(TestContext.Current.CancellationToken);
-
-        // assert
+        var countries = Iso3166CountriesReader.Read().Select(x => x.Alpha2);
         _records.Where(x => x.Name != "UTC").Select(x => x.CountryAlpha2).Should().NotContainNulls().And.BeSubsetOf(countries);
     }
 }

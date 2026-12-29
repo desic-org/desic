@@ -45,8 +45,7 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
         var startIndex = 1;
         var expectedItems = new List<Iso3166CountryView>
         {
-            // these should exist by seeding; see Infrastructure/Data/Iso3166Countries/iso-3166-countries.csv
-            // note the file isn't currently sorted by alpha2, so can't simply trust records at the end of the file
+            // these should exist by seeding; see Infrastructure/Data/Iso3166Countries/README.md
             // since startIndex == 1 the first will be skipped: Zimbabwe
             new() { Alpha2 = "zm", Alpha3 = "zmb", IsoId = 894, Name = "Zambia" },
             new() { Alpha2 = "za", Alpha3 = "zaf", IsoId = 710, Name = "South Africa" },
@@ -91,7 +90,7 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
     public async Task ListIso3166CountriesRequestSend_ValidRequestWithFilter_ExpectedResult(string? alpha2, string? alpha3)
     {
         // arrange
-        var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States of America" };
+        var expectedItem = new Iso3166CountryView { Alpha2 = "us", Alpha3 = "usa", IsoId = 840, Name = "United States" };
         var expected = new ListIso3166CountriesResult
         {
             StartIndex = 0,
@@ -130,6 +129,10 @@ public class ListIso3166CountriesRequestHandlerTests(SeededAppDatabase testDatab
     [InlineData("ÅLAND", "Åland Islands")]
     public async Task ListIso3166CountriesRequestSend_NameContainsOtherCapitals_CountryFound(string text, string expectedName)
         => (await GetNames(new Iso3166CountriesFilter { NameContains = text })).Should().Equal(expectedName);
+
+    [Fact]
+    public async Task ListIso3166CountriesRequestSend_NameContainsWithApostropheOfKeyboard_CountryFound()
+        => (await GetNames(new Iso3166CountriesFilter { NameContains = "d'Ivoire" })).Should().Equal("Côte d'Ivoire");
 
     [Fact]
     public async Task ListIso3166CountriesRequestSend_NameContainsTooLong_ValidationError()

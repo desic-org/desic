@@ -17,7 +17,7 @@ paths:
 
 ## Mediator (DispatchR)
 
-DispatchR, not MediatR (which was removed, don't bring it back). Only for use cases, registered once by `AddApplication`: seeding, reading csv resources and creating the database use plain injected services.
+DispatchR, not MediatR (which was removed, don't bring it back). Only for use cases, registered once by `AddApplication`: seeding and creating the database use plain injected services.
 
 - Requests implement `IRequest<TRequest, TResponse>`, where `TResponse` is the **full** return type: `IRequest<CreateUserRequest, Task<Result<CreateUserResult>>>`.
 - Handlers implement `IRequestHandler<TRequest, Task<Result<...>>>` with `Handle(TRequest request, CancellationToken ct)`.

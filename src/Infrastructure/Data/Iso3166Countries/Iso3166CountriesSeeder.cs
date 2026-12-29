@@ -4,30 +4,26 @@ using Desic.Domain.Common.Extensions;
 using Desic.Domain.Common.Interfaces;
 using Desic.Domain.Iso3166Countries;
 using Desic.Infrastructure.Data.Common.Models;
-using Desic.Infrastructure.Data.Resources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Desic.Infrastructure.Data.Iso3166Countries;
 
-public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, CsvResourceReader csvResourceReader, ILogger<Iso3166CountriesSeeder> logger, TimeProvider timeProvider)
+public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, ILogger<Iso3166CountriesSeeder> logger, TimeProvider timeProvider)
 {
     private int _batchNumber;
     private readonly ApplicationDbContext _context = context;
-    private readonly CsvResourceReader _csvResourceReader = csvResourceReader;
     private readonly ILogger<Iso3166CountriesSeeder> _logger = logger;
     private readonly TimeProvider _timeProvider = timeProvider;
 
     private const int DefaultBatchSize = 50;
     private const int LogEventId = LogEvents.SeedIso3166Countries;
-    internal static readonly string CsvResourceName = $"{typeof(Iso3166CountriesSeeder).Namespace}.iso-3166-countries.csv";
 
-    // the reference data is the embedded csv resource
     public Task<SeedResult> SeedAsync(IReadOnlyMinimalEntity by, SeedApplicationDatabaseMethod method, int? batchSize = null, CancellationToken cancellationToken = default)
-        => SeedAsync(referenceData: _csvResourceReader.ReadAsync<Iso3166Country>(typeof(IAssemblyReference).Assembly, CsvResourceName, cancellationToken: cancellationToken), by: by, method: method, batchSize: batchSize, cancellationToken: cancellationToken);
+        => SeedAsync(referenceData: Iso3166CountriesReader.Read(), by: by, method: method, batchSize: batchSize, cancellationToken: cancellationToken);
 
     // internal so tests can supply the reference data
-    internal async Task<SeedResult> SeedAsync(IAsyncEnumerable<Iso3166Country> referenceData, IReadOnlyMinimalEntity by, SeedApplicationDatabaseMethod method, int? batchSize = null, CancellationToken cancellationToken = default)
+    internal async Task<SeedResult> SeedAsync(IEnumerable<Iso3166Country> referenceData, IReadOnlyMinimalEntity by, SeedApplicationDatabaseMethod method, int? batchSize = null, CancellationToken cancellationToken = default)
     {
         var result = new SeedResult();
         _batchNumber = 0;
@@ -49,7 +45,7 @@ public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, CsvReso
         // the reference data is streamed and processed in batches so memory use and the number of database round trips stay bounded
         var batch = new List<Iso3166Country>(batchSize.Value);
         _logger.LogDebug(LogEventId, "Starting comparison of data to determine if any records need to be inserted or updated");
-        await foreach (var item in referenceData.WithCancellation(cancellationToken))
+        foreach (var item in referenceData)
         {
             ++result.ReferenceCount;
             batch.Add(item);

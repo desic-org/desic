@@ -9,7 +9,6 @@ using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Interceptors;
 using Desic.Infrastructure.Data.Iso3166Countries;
 using Desic.Infrastructure.Data.Labels;
-using Desic.Infrastructure.Data.Resources;
 using Desic.Infrastructure.Data.Roles;
 using Desic.Infrastructure.Data.UserRoles;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,7 +35,6 @@ public static class DependencyInjection
     // only used by the DbUpdater and the databases of the tests; scoped like the ApplicationDbContext they use
     private static IServiceCollection AddApplicationDatabaseUpdater(this IServiceCollection services)
         => services
-            .AddSingleton<CsvResourceReader>()
             .AddScoped<AdministratorSeeder>()
             .AddScoped<ApplicationDatabaseSeeder>()
             .AddScoped<ApplicationDatabaseUpdater>()

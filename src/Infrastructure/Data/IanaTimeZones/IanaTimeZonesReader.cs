@@ -2,7 +2,7 @@ namespace Desic.Infrastructure.Data.IanaTimeZones;
 
 internal sealed record IanaTimeZoneRecord(string Name, string? CountryAlpha2, string? Comments);
 
-// reads the embedded zone.tab; CsvResourceReader can't, because the file has no header row and one of its comments has a quotation mark
+// reads the embedded zone.tab: every line is a time zone, with tabs between the columns, or a comment that starts with #
 internal static class IanaTimeZonesReader
 {
     internal static readonly string ResourceName = $"{typeof(IanaTimeZonesReader).Namespace}.zone.tab";

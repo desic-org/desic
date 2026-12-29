@@ -7,10 +7,8 @@ using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.Iso3166Countries;
-using Desic.Infrastructure.Data.Resources;
 using Desic.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 namespace Desic.Infrastructure.Tests.Unit.Data.Iso3166Countries;
@@ -44,8 +42,8 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
     {
         // arrange
         await Setup();
-        var expected = await ExpectedEntities(count: TotalReferencedEntities).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var expected = ExpectedEntities(count: TotalReferencedEntities).ToList();
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: method, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -65,7 +63,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // arrange
         // seed one so fast method should skip seeding altogether
         await Setup(seededEntity: _seededEntity);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Fast, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -84,8 +82,8 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // arrange
         // seed one that is already correct (i.e. does not need to be updated or deleted)
         await Setup(seededEntity: _seededEntity);
-        var expected = await ExpectedEntities(count: TotalReferencedEntities).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var expected = ExpectedEntities(count: TotalReferencedEntities).ToList();
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -106,8 +104,8 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // seed one that needs to be updated
         _seededEntity.Name = "NeedsToBeUpdated";
         await Setup(seededEntity: _seededEntity);
-        var expected = await ExpectedEntities(count: TotalReferencedEntities).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var expected = ExpectedEntities(count: TotalReferencedEntities).ToList();
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -129,8 +127,8 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         var seededEntity = new Iso3166Country { Id = Guid.AllBitsSet, IsoId = -1, Alpha2 = "zz", Alpha3 = $"zzz", Name = "NeedsToBeDeleted" }; // nonexistent in expected entities: IsoId = -1
         seededEntity.SetCreatedAndModifiedBy(_by, on: DateTime.UtcNow);
         await Setup(seededEntity: seededEntity);
-        var expected = await ExpectedEntities(count: TotalReferencedEntities).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var expected = ExpectedEntities(count: TotalReferencedEntities).ToList();
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -154,7 +152,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         seededEntity.SetCreatedAndModifiedBy(_by, on: deletedOn);
         seededEntity.SetDeletedAndModifiedBy(_by, on: deletedOn);
         await Setup(seededEntity: seededEntity);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -173,8 +171,8 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // seed one that is soft deleted but otherwise equivalent to a referenced entity
         _seededEntity.SetDeletedAndModifiedBy(_by, on: DateTime.UtcNow);
         await Setup(seededEntity: _seededEntity);
-        var expected = await ExpectedEntities(count: TotalReferencedEntities).ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var expected = ExpectedEntities(count: TotalReferencedEntities).ToList();
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Full, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -194,7 +192,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // arrange
         _seededEntity.SetDeletedAndModifiedBy(_by, on: DateTime.UtcNow);
         await Setup(seededEntity: _seededEntity);
-        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, csvResourceReader: new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), timeProvider: TimeProvider.System);
+        var seeder = new Iso3166CountriesSeeder(context: DbContext, logger: _logger, timeProvider: TimeProvider.System);
 
         // act
         var result = await seeder.SeedAsync(referenceData: ExpectedEntities(count: TotalReferencedEntities), by: _by, method: SeedApplicationDatabaseMethod.Fast, batchSize: BatchSize, cancellationToken: TestContext.Current.CancellationToken);
@@ -205,7 +203,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().ContainSingle();
     }
 
-    private async IAsyncEnumerable<Iso3166Country> ExpectedEntities(int count)
+    private IEnumerable<Iso3166Country> ExpectedEntities(int count)
     {
         for (var i = 1; i <= count; ++i)
         {

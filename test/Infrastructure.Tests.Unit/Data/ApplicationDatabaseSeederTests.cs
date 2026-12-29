@@ -9,7 +9,6 @@ using Desic.Infrastructure.Data.EntityTypes;
 using Desic.Infrastructure.Data.IanaTimeZones;
 using Desic.Infrastructure.Data.Iso3166Countries;
 using Desic.Infrastructure.Data.Labels;
-using Desic.Infrastructure.Data.Resources;
 using Desic.Infrastructure.Data.Roles;
 using Desic.Infrastructure.Data.TestData;
 using Desic.Infrastructure.Data.TestData.People;
@@ -26,7 +25,7 @@ namespace Desic.Infrastructure.Tests.Unit.Data;
 public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDependencyTests
 {
     private const int IanaTimeZonesCount = 419;
-    private const int Iso3166CountriesCsvRecordCount = 249;
+    private const int Iso3166CountriesCount = 249;
     private const int TestUsersCount = 7;
 
     [Theory]
@@ -43,7 +42,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         // assert
         (await DbContext.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
         (await DbContext.Labels.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
-        (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCsvRecordCount);
+        (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCount);
         (await DbContext.IanaTimeZones.CountAsync(TestContext.Current.CancellationToken)).Should().Be(IanaTimeZonesCount);
         (await DbContext.IanaTimeZones.CountAsync(x => x.CountryId == null, TestContext.Current.CancellationToken)).Should().Be(1); // UTC
         (await DbContext.Roles.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemRoles.All().Count());
@@ -258,7 +257,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         await seeder.SeedAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCsvRecordCount);
+        (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCount);
         (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
@@ -271,7 +270,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
             context: DbContext,
             entityTypesSeeder: new EntityTypesSeeder(DbContext, NullLogger<EntityTypesSeeder>.Instance),
             ianaTimeZonesSeeder: new IanaTimeZonesSeeder(DbContext, NullLogger<IanaTimeZonesSeeder>.Instance, timeProvider),
-            iso3166CountriesSeeder: new Iso3166CountriesSeeder(DbContext, new CsvResourceReader(NullLogger<CsvResourceReader>.Instance), NullLogger<Iso3166CountriesSeeder>.Instance, timeProvider),
+            iso3166CountriesSeeder: new Iso3166CountriesSeeder(DbContext, NullLogger<Iso3166CountriesSeeder>.Instance, timeProvider),
             labelsSeeder: new LabelsSeeder(DbContext, NullLogger<LabelsSeeder>.Instance, timeProvider),
             logger: NullLogger<ApplicationDatabaseSeeder>.Instance,
             rolesSeeder: new RolesSeeder(DbContext, NullLogger<RolesSeeder>.Instance, timeProvider),

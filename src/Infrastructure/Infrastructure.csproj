@@ -10,11 +10,11 @@
     <EmbeddedResource Include="Data\CldrLocales\defaultContent.json" />
     <EmbeddedResource Include="Data\CldrLocales\LICENSE.txt" />
     <EmbeddedResource Include="Data\IanaTimeZones\zone.tab" />
-    <EmbeddedResource Include="Data\Iso3166Countries\iso-3166-countries.csv" />
+    <EmbeddedResource Include="Data\Iso3166Countries\codeMappings.json" />
+    <EmbeddedResource Include="Data\Iso3166Countries\territories.json" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CsvHelper" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
