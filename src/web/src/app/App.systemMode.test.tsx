@@ -217,7 +217,7 @@ describe('while the system is read-only', () => {
     expect(screen.getByLabelText(label)).toBe(field)
     expect(field).toHaveValue(typed)
     expect(field).toBeValid()
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()) // just after the message
     expect(saved).toEqual([])
 
     status.mode = 'Normal'
@@ -283,7 +283,7 @@ describe('while the system is read-only', () => {
 
     expect((await screen.findByRole('alert')).textContent.trim()).toBe(notSaved)
     expect(screen.queryByRole('button', { name: 'Enable' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()) // just after the message
   })
 
   it('still saves preferences', async () => {
