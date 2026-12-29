@@ -245,7 +245,7 @@ describe('while the system is read-only', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect((await screen.findByRole('alert')).textContent.trim()).toBe(`${notSaved} Your changes stay here, so you can save them later.`)
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toHaveFocus()) // just after the message
     expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: label })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
