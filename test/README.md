@@ -36,5 +36,12 @@ The functional tests of the BFF need no database or Docker. They go through the 
 ## Frontend Tests
 The tests of the [frontend](../src/web/README.md#tests) are not part of `dotnet test`. Run them with `npm test` in `src/web`, and the [end-to-end tests](../src/web/e2e/README.md) of the complete application with `npm run test:e2e`.
 
+## When A Use Case Changes
+A use case is usually tested in three places, each for something else. After changing one, check all three, because the other two can still pass while they no longer test what matters:
+
+- **Unit** (`Application.Tests.Unit`): every outcome of the handler and its validator, also the ones that are hard to get with a real database, such as someone else saving at the same moment.
+- **Integration** (`Application.Tests.Integration`): the same handler with a real database, for what a mock can't show: queries, unique indexes, collations and transactions. Run these with Sqlite and with SQL Server (`DbProvider`, see [Testing.Integration](Testing.Integration/README.md)).
+- **Functional** (`Api.Tests.Functional`): the endpoint, with its status codes, headers, permission and problem types.
+
 ## Test Database
 During unit tests the database is either mocked or an in memory provider is used. For integration tests (including functional) an actual database is used. See the Testing.Integration project [readme](Testing.Integration/README.md) for more information on this.

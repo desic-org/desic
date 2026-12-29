@@ -113,5 +113,32 @@ All checkouts share these:
 - The development databases that are kept: `desic.db` in your temp folder (`Sqlite`), and `Desic` on LocalDB. When the migrations of two checkouts differ, the database of one doesn't fit the other.
 - LocalDB itself. [clean-localdb.cmd](../tools/localdb/clean-localdb.cmd) drops all of its databases, also those of tests that are running in another checkout.
 
+## Updating Packages
+The versions of all NuGet packages are in [Directory.Packages.props](../Directory.Packages.props), and those of the npm packages in `src/web`. Only use versions with long-term support (LTS): the packages of Microsoft that belong to .NET stay on 10.x, and Node.js on an even version.
+
+To see what can be updated within the same major version, and which packages have a known vulnerability, also those that other packages bring along:
+
+```powershell
+foreach ($project in git ls-files "*.csproj") {
+    dotnet list $project package --outdated --highest-minor
+    dotnet list $project package --vulnerable --include-transitive
+}
+```
+
+Do this for each project as above, and not for `Desic.slnx`: that stops with an error at the frontend, and never gets to the tests. Without `--highest-minor` it shows the newest version of all, which for many packages is one for .NET 11. `Aspire.Hosting.Keycloak` only exists as a preview, so it is always listed ("Not found at the sources"): give it the version that belongs to the other Aspire packages.
+
+For the frontend use `npm outdated` and `npm audit` in `src/web`. New versions can only be installed after 7 days, see its [readme](../src/web/README.md#packages).
+
+These stay behind on purpose:
+
+| Package | Stays on | Until |
+|---|---|---|
+| `Microsoft.*` that belong to .NET (ASP.NET Core, EF Core, Extensions), `EntityFrameworkCore.Exceptions.*`, `Moq.EntityFrameworkCore` | 10.x | .NET 12, the next version with long-term support |
+| `typescript` | 6.0.x | `typescript-eslint` supports version 7 |
+
+Two packages have a version in `Directory.Packages.props` although no project uses them directly, because the version that other packages ask for has a vulnerability. The comment above each one says when it can go.
+
+Update a few packages that belong together at a time, and run all tests after each group. Then it is easy to see which one caused a problem.
+
 ## Adding A New Entity
 See the dedicated guide [here](new-entity.md).
