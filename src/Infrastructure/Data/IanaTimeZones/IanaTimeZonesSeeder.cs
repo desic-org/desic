@@ -84,7 +84,6 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
                 continue;
             }
 
-            existing.IsBeingSeeded = false;
             if (existing.CountryId == countryId && existing.Comments == item.Comments && !existing.IsDeleted) continue;
             existing.CountryId = countryId;
             existing.Comments = item.Comments;
@@ -92,6 +91,7 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
             ++result.Updates;
         }
         await _context.SaveChangesAsync(cancellationToken);
+        await query.Where(x => names.Contains(x.Name)).ExecuteUpdateAsync(c => c.SetProperty(p => p.IsBeingSeeded, p => false), cancellationToken); // not with SaveChanges, which would also set who modified the records that stay the same, and when
         _context.ChangeTracker.Clear(); // no reason to track any inserted/updated items once they are saved
     }
 

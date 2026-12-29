@@ -21,8 +21,8 @@ public class UncheckedChangesTests
             ["Infrastructure/Data/DatabaseFacadeExtensions.cs"] = 1, // only a lock
             // seeding
             ["Infrastructure/Data/EntityTypes/EntityTypesSeeder.cs"] = 1,
-            ["Infrastructure/Data/IanaTimeZones/IanaTimeZonesSeeder.cs"] = 3,
-            ["Infrastructure/Data/Iso3166Countries/Iso3166CountriesSeeder.cs"] = 3,
+            ["Infrastructure/Data/IanaTimeZones/IanaTimeZonesSeeder.cs"] = 4,
+            ["Infrastructure/Data/Iso3166Countries/Iso3166CountriesSeeder.cs"] = 4,
         });
     }
 }

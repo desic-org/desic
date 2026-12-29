@@ -1,5 +1,8 @@
 ﻿using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.EntityTypes;
+using Desic.Domain.IanaTimeZones;
+using Desic.Domain.Iso3166Countries;
 using Desic.Domain.Labels;
 using Desic.Testing.Integration;
 using Desic.Testing.Integration.Db;
@@ -124,6 +127,42 @@ public class MigrationAndSeedingTests
         countries.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
         var roles = await context.Roles.Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
         roles.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MethodFullAgain_OnlyModifiesRecordsThatDiffer() // not in the tests of the seeders, because their database doesn't fill in the audit values
+    {
+        // arrange
+        using var factory = new ApplicationDbContextFactory();
+        await using var database = new EmptyDatabaseSqlite();
+        await database.InitializeAsync();
+        var args = NewArgs(database);
+        await Update(args);
+        await using var context = factory.CreateDbContext(args);
+        await context.Iso3166Countries.Where(x => x.Alpha2 == "nl").ExecuteUpdateAsync(x => x.SetProperty(y => y.Name, "Other"), TestContext.Current.CancellationToken);
+        await context.IanaTimeZones.Where(x => x.Name == "America/New_York").ExecuteUpdateAsync(x => x.SetProperty(y => y.Comments, "Other"), TestContext.Current.CancellationToken);
+        var countriesBefore = await GetCountries();
+        var timeZonesBefore = await GetTimeZones();
+
+        // act
+        await Update([.. args, $"--{ApplicationDatabaseConfigKeys.SectionSeeding}:Method", "Full"]);
+
+        // assert
+        var countries = await GetCountries();
+        var timeZones = await GetTimeZones();
+        countries.Where(x => x.Alpha2 != "nl").Should().BeEquivalentTo(countriesBefore.Where(x => x.Alpha2 != "nl"));
+        timeZones.Where(x => x.Name != "America/New_York").Should().BeEquivalentTo(timeZonesBefore.Where(x => x.Name != "America/New_York"));
+        var country = countries.Single(x => x.Alpha2 == "nl");
+        country.Name.Should().Be("Netherlands");
+        country.ModifiedOn.Should().BeAfter(countriesBefore.Single(x => x.Alpha2 == "nl").ModifiedOn);
+        var timeZone = timeZones.Single(x => x.Name == "America/New_York");
+        timeZone.Comments.Should().Be("Eastern (most areas)");
+        timeZone.ModifiedOn.Should().BeAfter(timeZonesBefore.Single(x => x.Name == "America/New_York").ModifiedOn);
+        countries.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
+        timeZones.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
+
+        Task<List<Iso3166Country>> GetCountries() => context.Iso3166Countries.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        Task<List<IanaTimeZone>> GetTimeZones() => context.IanaTimeZones.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

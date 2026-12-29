@@ -93,19 +93,16 @@ public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, ILogger
                 _context.Iso3166Countries.Add(item);
                 ++result.Inserts;
             }
-            else
+            else if (!countryExisting.IsEquivalentTo(item) || countryExisting.IsDeleted) // referenced items that were previously soft deleted are restored
             {
-                countryExisting.IsBeingSeeded = false;
-                if (!countryExisting.IsEquivalentTo(item) || countryExisting.IsDeleted) // referenced items that were previously soft deleted are restored
-                {
-                    countryExisting.UpdateFrom(item);
-                    countryExisting.SetNotDeletedAndModifiedBy(by, on: now);
-                    ++result.Updates;
-                }
+                countryExisting.UpdateFrom(item);
+                countryExisting.SetNotDeletedAndModifiedBy(by, on: now);
+                ++result.Updates;
             }
         }
         _logger.LogDebug(LogEventId, "Saving changes for batch {BatchNumber}", _batchNumber);
         await _context.SaveChangesAsync(cancellationToken);
+        await query.Where(x => isoIds.Contains(x.IsoId)).ExecuteUpdateAsync(c => c.SetProperty(p => p.IsBeingSeeded, p => false), cancellationToken); // not with SaveChanges, which would also set who modified the records that stay the same, and when
         _context.ChangeTracker.Clear(); // no reason to track any inserted/updated items once they are saved
         batch.Clear();
     }
