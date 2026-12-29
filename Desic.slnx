@@ -17,6 +17,7 @@
     <File Path="docs/new-entity-frontend.md" />
     <File Path="docs/new-entity.md" />
     <File Path="docs/users-and-permissions.md" />
+    <File Path="docs/using-this-template.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Api/Api.csproj" Id="2d0b624e-4fcc-4ab0-a3f3-7f91db2352d9" />

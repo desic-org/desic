@@ -3,6 +3,7 @@
 This is a template for a new .net api following recommended/best practices. The entity types included are fairly basic and not particularly interesting. The main purpose of this repository is to provide a solid starting point (or reference) for new projects with a bunch of the initial setup and boilerplate code already implemented. It also includes some example implementations and a robust testing framework to help ensure that all code is well tested and follows the established patterns and practices.
 
 ## Documentation
+- [Starting a new solution with this template](docs/using-this-template.md): copying it, replacing the name, and what to decide
 - [Quickstart - Development](docs/development.md): what to install, running the application, working in several checkouts, and updating packages
 - [Architecture](docs/architecture.md): the projects, what happens to a request, and adding a database provider
 - [Adding a new entity](docs/new-entity.md), and [its pages](docs/new-entity-frontend.md) in the frontend
