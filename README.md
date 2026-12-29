@@ -10,6 +10,7 @@ This is a template for a new .net api following recommended/best practices. The 
 - [Authentication](docs/authentication.md): the identity provider, access tokens and their claims
 - [Users and permissions](docs/users-and-permissions.md): what each permission allows, and reading deleted items
 - [Maintenance](docs/maintenance.md): making the system read-only, taking it down, restoring the database and undoing a release
+- [Deployment](docs/deployment.md): the order, the settings and the network
 - [Tests](test/README.md)
 
 Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/AppHost/README.md), [Application](src/Application/README.md), [Bff](src/Bff/README.md), [Domain](src/Domain/README.md), [Infrastructure](src/Infrastructure/README.md), [Infrastructure.Data.Sqlite](src/Infrastructure.Data.Sqlite/README.md), [Infrastructure.Data.SqlServer](src/Infrastructure.Data.SqlServer/README.md), [Infrastructure.Tools.DbUpdater](src/Infrastructure.Tools.DbUpdater/README.md), [ServiceDefaults](src/ServiceDefaults/README.md), [web](src/web/README.md) and [Testing.Integration](test/Testing.Integration/README.md).
