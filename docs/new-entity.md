@@ -61,7 +61,7 @@ public class Invoice : SoftDeletableEntity, IStaticEntityType
 ```
 
 ### Read-only
-While the system is read-only (see [CLAUDE.md](../CLAUDE.md), Read-only and down) nothing of an entity can be saved, and it needs nothing for that. Almost no entity should be an exception: apart from the mode itself (`SystemStatus`), only what a user chose for themselves and nothing else depends on, such as `UserAppearance`. Implement `ISavedWhileReadOnly` for such an entity, and add it to the list in `SavedWhileReadOnlyTests`.
+While the system is read-only (see [Maintenance](maintenance.md)) nothing of an entity can be saved, and it needs nothing for that. Almost no entity should be an exception: apart from the mode itself (`SystemStatus`), only what a user chose for themselves and nothing else depends on, such as `UserAppearance`. Implement `ISavedWhileReadOnly` for such an entity, and add it to the list in `SavedWhileReadOnlyTests`.
 
 ### Dates
 A date with a time (`DateTime`, e.g. when something was paid) is always in UTC, in the database and in the api, also for integrations. The exception is a date in an address, such as a filter: it can have any offset, and the api converts it to UTC (see [Dates](../src/Api/README.md#dates)). For people, only the frontend converts a date, to the time zone of the user. It also converts a day and time that someone chooses, e.g. in a filter, to a moment in UTC (`toMoment` in [moments.ts](../src/web/src/shared/dates/moments.ts)). A date without a time (`DateOnly`, e.g. a date of birth) is never converted, not even in the frontend.

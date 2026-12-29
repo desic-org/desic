@@ -8,6 +8,7 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/docs/">
+    <File Path="docs/architecture.md" />
     <File Path="docs/authentication.md" />
     <File Path="docs/development.md" />
     <File Path="docs/maintenance.md" />

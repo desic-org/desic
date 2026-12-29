@@ -4,6 +4,7 @@ This is a template for a new .net api following recommended/best practices. The 
 
 ## Documentation
 - [Quickstart - Development](docs/development.md): what to install, running the application, and working in several checkouts
+- [Architecture](docs/architecture.md): the projects, what happens to a request, and adding a database provider
 - [Adding a new entity](docs/new-entity.md), and [its pages](docs/new-entity-frontend.md) in the frontend
 - [Migrations](docs/migrations.md): creating, applying and reverting them
 - [Authentication](docs/authentication.md): the identity provider, access tokens and their claims
@@ -16,7 +17,7 @@ Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/App
 ## Design
 - Aspire support for simplifying setup and development process
 - Follows domain driven design (DDD) and clean architecture principles similar to: [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture), [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/cleanarchitecture), [microsoft-next-level-boilerplate](https://devblogs.microsoft.com/microsoft-frontier-company-engineering/next-level-clean-architecture-boilerplate/)
-- Independent of a specific database provider. Can be customized to work with any major database provider with minimal changes. Two examples, `Sqlite` and `SqlServer`, are currently included. For other providers a dedicated class library similar to [Infrastructure.Data.SqlServer](src/Infrastructure.Data.SqlServer) could be created.
+- Independent of a specific database provider. Can be customized to work with any major database provider with minimal changes. Two examples, `Sqlite` and `SqlServer`, are currently included. For another one, see [Adding a Database Provider](docs/architecture.md#adding-a-database-provider).
 - Robust [testing framework](test/README.md) with a high degree of code coverage and multiple types: Unit, Integration, and Functional
 - Designed with vertical slicing in mind, e.g.
   - [Domain/EntityTypes](src/Domain/EntityTypes)

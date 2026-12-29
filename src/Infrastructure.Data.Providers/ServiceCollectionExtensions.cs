@@ -8,7 +8,7 @@ using SqlServerExceptionProcessor = EntityFramework.Exceptions.SqlServer.Excepti
 namespace Desic.Infrastructure.Data.Providers;
 
 // the single place where the ApplicationDbContext is bound to a database provider; when adding a new provider add a case here
-// (plus its collations and lock in DatabaseFacadeExtensions, and a parallel Infrastructure.Data.<Provider> library holding its migrations; see CLAUDE.md)
+// (plus its collations and lock in DatabaseFacadeExtensions, and a parallel Infrastructure.Data.<Provider> library holding its migrations; see docs/architecture.md)
 public static class ServiceCollectionExtensions
 {
     // checkSystemMode: false is only for what has to work in every mode of the system, i.e. migrating and seeding; a new tool or job is checked

@@ -98,4 +98,4 @@ COMMIT;
 - The API itself has to be running. While it is stopped or replaced, clients get the error of the gateway, and while the identity provider is unavailable nobody can sign in.
 - Requests that were already reading when the system went down finish.
 - While the system isn't normal nobody's access can be taken away. Switch to normal for a moment, switch to down, or block the login at the identity provider.
-- Code that changes the database without `SaveChanges`, see [CLAUDE.md](../CLAUDE.md) (Read-only and down).
+- Code that changes the database without `SaveChanges`, see [Who and When](architecture.md#who-and-when).
