@@ -10,6 +10,7 @@
   <Folder Name="/docs/">
     <File Path="docs/architecture.md" />
     <File Path="docs/authentication.md" />
+    <File Path="docs/decisions.md" />
     <File Path="docs/deployment.md" />
     <File Path="docs/development.md" />
     <File Path="docs/maintenance.md" />

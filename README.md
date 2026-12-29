@@ -6,6 +6,7 @@ This is a template for a new .net api following recommended/best practices. The 
 - [Starting a new solution with this template](docs/using-this-template.md): copying it, replacing the name, and what to decide
 - [Quickstart - Development](docs/development.md): what to install, running the application, working in several checkouts, and updating packages
 - [Architecture](docs/architecture.md): the projects, what happens to a request, and adding a database provider
+- [Decisions](docs/decisions.md): why the solution is made like this, and what that costs
 - [Adding a new entity](docs/new-entity.md), and [its pages](docs/new-entity-frontend.md) in the frontend
 - [Migrations](docs/migrations.md): creating, applying and reverting them
 - [Authentication](docs/authentication.md): the identity provider, access tokens and their claims
