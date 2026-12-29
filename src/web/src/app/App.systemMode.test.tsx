@@ -103,10 +103,18 @@ describe('while the system is read-only', () => {
     '/users/1/access': ['Add role', 'Remove role Support', 'Add permission', 'Remove direct permission countries.read'],
   }
 
+  // what shows that a page is loaded, when nothing on it disappears and it has no "Loading..."
+  const loaded: Record<string, string> = {
+    '/entity-types/e1': 'Copy id',
+    '/labels/l1': 'Copy id',
+    '/processes/p1': 'Copy id',
+    '/profile/access': 'Support',
+  }
+
   it.each(Object.entries(hidden))('has no button or link that can not work at %s, and has them again afterwards', async (address, expected) => {
     renderPage(<App />, address)
     await screen.findByRole('navigation', { name: 'Main' })
-    await waitFor(() => expect(getControls()).toEqual(expect.arrayContaining(expected)))
+    await waitFor(() => expect(getControls()).toEqual(expect.arrayContaining(address in loaded ? [loaded[address]] : expected)))
     await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument())
     const before = getControls()
 
