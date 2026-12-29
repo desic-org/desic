@@ -1,0 +1,55 @@
+---
+paths:
+  - "src/Api/**/*.cs"
+  - "src/Application/**/*.cs"
+  - "src/Domain/{Authorization,Roles,RolePermissions,UserRoles,UserPermissions}/**/*.cs"
+  - "src/Infrastructure/Data/{Roles,UserRoles}/**/*.cs"
+  - "test/{Api,Application,Domain}.Tests.*/**/*.cs"
+---
+
+# Authorization
+
+What each permission allows is in `docs/users-and-permissions.md`.
+
+## Permissions
+
+- Permissions are string constants in `Domain/Authorization/Permissions.cs`. Also add a new one to `Descriptions`, with a short text for the people who give it. Never rename or reuse a value.
+- **Only a permission to look at something may have an action that starts with `read`**: while the system is read-only the frontend only keeps those, and `system.manage-mode`.
+- Users get them from roles (`UserRole` → `Role` → `RolePermission`) and directly (`UserPermission`). They only add up, there are no denials.
+- Seeing the access of users (`users.read-access`, also for anything else that shows who has which role) and changing it (`users.manage-access`) are two permissions, and neither includes the other. Every registered user can see their own access (`GET /v1/me/access`).
+
+## Endpoints
+
+- Endpoints check permissions, never roles.
+- Every endpoint states who can call it in exactly one way (`Api/Common/AccessAttributes.cs`): `[RequirePermission(Permissions.X.Y)]`, `[AnyRegisteredUser]`, the `ValidTokenPolicy`, or `AllowAnonymous`. `EndpointAccessTests` fails otherwise.
+- Registration is open, so `[AnyRegisteredUser]` means almost anyone.
+- Add new endpoints to the functional `PermissionTests`.
+
+## Checks in Use Cases
+
+- `GetCurrentUserRequest` loads the permissions for every request (not cached). All checks go through `CurrentUser.HasPermission`.
+- A use case that needs the caller gets `CurrentUser` in its request. A failed check returns a `PermissionRequiredError` (403). Rules that depend on the record belong in the handler.
+- Contact values (`EmailAddress`, `PhoneNumber`) never identify a login, link accounts or grant anything. Anything that matters for security only uses rows with `IsVerified`.
+
+## Administrators
+
+- The system role `Administrator` has every permission in code, without `RolePermission` records, and can't be changed or deleted. `CurrentUser.IsAdministrator` is only for rules about administrators themselves.
+- Only administrators can add or remove administrators, and only they can change a user who is one (`AdministratorRules.CheckCanChangeUserAsync`).
+- The last administrator who can sign in (`QueryAdministratorUserIds`) can't be removed (`UserAccessChanges.CheckNotTakenFromLastAdministratorAsync`), disabled or deleted (`AdministratorRules.CheckNotLastAdministratorAsync`).
+- The first administrator comes from the configuration (`Databases:Application:Seeding:Administrator`), and `AdministratorSeeder` applies it while no administrator can sign in. In development that is the default login of `create-dev-token.ps1`, plus `developer` of Keycloak (`AdditionalLogins`). Seed it after the test data, because the fast method skips the test users once any user exists.
+
+## Giving and Taking Access
+
+- **Nobody can give what they don't have** (`PermissionGrants`): a direct permission, a permission of a role, or a role.
+- For the same reason only someone who has all permissions of a role can rename it (`CheckCanRenameRole`): people choose a role by its name, so exchanging two names could make others give more than they think.
+- The rules for changing the access of a user are only in `UserAccessChanges` and `PermissionGrants`, for one change and for several at once (`Users/Access/Change/`).
+- Check what the caller may do before leaving out what the user already has or doesn't have. Otherwise the answer tells that to someone who may not see it.
+- A request with a body that gives access (`Users/Access/Change/`, `Roles/ChangePermissions/`, and creating a role with permissions) first calls `ReadAgainAsync` (`GrantedPermissionsQueries`) and only uses its result: the current user is loaded before the body is read, and someone can send a body slowly.
+
+## Deleted Records
+
+- Roles and grants are soft deleted, so the records are also the history. **A soft deleted record must never grant access**: join `Roles` to leave out deleted roles, and never use `IgnoreSoftDeleteFilter` in a query that decides access, unless it refuses deleted records itself (like the one that finds the current user).
+- `IgnoreSoftDeleteFilter` only applies to the table that it is called on, but everywhere in the query. When that reads the same table twice, both show deleted records, unless the other one has `DeletedOn == null`.
+- Use cases return deleted items only through `WithDeleted` (`DeletedItemsQueries.cs`), which checks the `...ReadDeleted` permission and logs who asked. The one exception is the contact details of a deleted person: `GetPersonByIdRequestHandler` reads them in their own query with `IgnoreSoftDeleteFilter`, and only takes the ones with the same deleted date as the person.
+- Other tables in the query of `WithDeleted` still leave out deleted records. Only use `IgnoreSoftDeleteFilter` there for a record that can't be deleted without the item (the person of a user, and the other way around). Don't use it for what can also be removed earlier (e.g. the roles of a user), otherwise removed ones show up.
+- `DeletedItemsQueriesTests` has a list of every use of `WithDeleted` and `IgnoreSoftDeleteFilter`. Check what its comment says before adding one.

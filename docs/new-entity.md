@@ -280,7 +280,7 @@ The endpoint for a single invoice has the same option, which a test verifies. It
 - The tests of every list, [CommonFiltersTests](../test/Api.Tests.Functional/CommonFiltersTests.cs) and [CommonOrderingTests](../test/Api.Tests.Functional/CommonOrderingTests.cs), need at least one deleted invoice. `CommonOrderingTests` also needs an invoice that isn't deleted and was created after the other one was deleted, and fails without it, because an order by another date than `DeletedOn` wouldn't be noticed. Each has its own database, so put both invoices in the seeded data, or add them in `AddItems` of both tests (like the roles).
 
 ### Enums
-An enum of Domain that the api returns or filters by needs `[JsonConverter(typeof(JsonStringEnumConverter<InvoiceStatus>))]`, so that the api uses the names of its values and not their numbers. Then never rename a value. Add it to the list of these enums in `CLAUDE.md` (Domain), and explain its values in one `/// <summary>` above the enum, see [ProcessStatus](../src/Domain/Processes/ProcessStatus.cs).
+An enum of Domain that the api returns or filters by needs `[JsonConverter(typeof(JsonStringEnumConverter<InvoiceStatus>))]`, so that the api uses the names of its values and not their numbers. Then never rename a value. Explain its values in one `/// <summary>` above the enum, see [ProcessStatus](../src/Domain/Processes/ProcessStatus.cs).
 
 A value in a body needs `IsInEnum` in the validator, because the api also accepts a number there, which can be one that doesn't exist. A value in an address doesn't need it: the framework already refuses such a number with a 400.
 
