@@ -643,7 +643,7 @@ test('an administrator can add a role, change its permissions, rename it and del
   await page.keyboard.press('Enter')
   await expect(page.getByRole('combobox', { name: 'Permission' })).toBeFocused()
   await page.keyboard.type('labels.read')
-  await expect(page.getByRole('option')).toHaveCount(1)
+  await expect(page.getByRole('option')).toHaveText([/^labels\.read/]) // not only one option, because 'Loading...' is one too
   await page.keyboard.press('Enter')
   await expect(rows).toHaveText([/^Permission/, 'labels.readUndoWill be added', 'countries.readUndoWill be removed'])
   await expectAccessible(page)
