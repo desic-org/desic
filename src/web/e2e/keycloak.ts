@@ -19,7 +19,7 @@ export async function createLogin(request: APIRequestContext): Promise<string> {
   const userResponse = await request.post(`${address}/admin/realms/desic/users`, {
     data: {
       credentials: [{ temporary: false, type: 'password', value: password }],
-      email: `${username}@desic.test`,
+      email: `mail-${randomUUID()}@desic.test`, // another name than the username, so that a test can tell which of the two the site suggests
       emailVerified: true,
       enabled: true,
       firstName: 'End',

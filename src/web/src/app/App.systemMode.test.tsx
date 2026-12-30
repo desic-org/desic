@@ -566,6 +566,41 @@ describe('while the system is down', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Not saved: the site was down for maintenance. What you typed is still here.')
   })
 
+  it.each([
+    ['the heading with a suggestion', 'jane.doe', 'heading'],
+    ['the empty field without one', undefined, 'textbox'],
+  ] as const)('gives the title and the focus to the page to register after "Try again": %s', async (_, username, role) => {
+    const user = userEvent.setup()
+    const refuseNew = () => answer({ status: 403, title: 'Not registered', type: problemTypes.userNotRegistered }, { status: 403 })
+    let respond = () => {}
+    const waiting = new Promise<void>((resolve) => (respond = resolve))
+    server.use(
+      http.get('/api/v1/system-status', refuseNew),
+      http.get('/api/v1/me', () => (status.mode === 'Down' ? undefined : refuseNew())),
+      http.get('/api/v1/me/username-suggestion', async () => {
+        await waiting
+        return answer({ username })
+      }),
+    )
+    status.mode = 'Down'
+    renderPage(<App />)
+    await screen.findByRole('button', { name: 'Try again' })
+
+    status.mode = 'Normal'
+    await user.click(tryAgain())
+
+    // already while the suggestion is loading
+    const heading = await screen.findByRole('heading', { name: 'Register' })
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(document.title).toBe('Register - Desic')
+    expect(heading).toHaveFocus()
+
+    respond()
+    expect(await screen.findByRole('textbox', { name: 'Username' })).toHaveValue(username ?? '')
+    expect(screen.getByRole(role, { name: role === 'heading' ? 'Register' : 'Username' })).toHaveFocus()
+    expect(document.title).toBe('Register - Desic')
+  })
+
   it('shows the form again when the session ended in the meantime, which says so when it is saved', async () => {
     const user = userEvent.setup()
     renderPage(<App />, '/people/new')

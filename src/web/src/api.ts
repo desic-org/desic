@@ -88,6 +88,7 @@ export class ApiError extends Error {
 export const problemTypes = {
   down: 'urn:problem-type:down',
   readOnly: 'urn:problem-type:read-only',
+  usernameExists: 'urn:problem-type:username-exists',
   userNotRegistered: 'urn:problem-type:user-not-registered',
 }
 

@@ -1,12 +1,6 @@
 import { problemTypes, type ApiError } from '../api'
+import { keepFocus } from './focusOrHeading'
 import { loginUrl } from './loginUrl'
-
-// the retry button is removed when it works; the focus then moves to the heading of the page, unless the user has moved on to something else
-function keepFocus(button: HTMLButtonElement) {
-  return () => {
-    if (document.activeElement === button) document.querySelector('h1')?.focus()
-  }
-}
 
 function getMessage(error: ApiError, isForm?: boolean, hasMarks?: boolean) {
   if (error.type === problemTypes.down) return isForm || hasMarks ? `Not saved: the site was down for maintenance. ${isForm ? 'What you typed is' : 'Your changes are'} still here.` : 'The site was down for maintenance.' // it is only visible afterwards

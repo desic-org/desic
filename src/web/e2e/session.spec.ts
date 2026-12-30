@@ -6,11 +6,12 @@ test('someone new can sign in and register', async ({ page, request }) => {
 
   await signIn(page, username)
   await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible()
+  await expect(page.getByLabel('Username')).toHaveValue(username) // the suggestion, from the preferred_username of the token
   await expectAccessible(page)
 
-  await page.getByLabel('Username').fill(username)
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByRole('heading', { name: 'Hello End To End' })).toBeVisible()
+  expect(await page.evaluate(async () => ((await (await fetch('/api/v1/me')).json()) as { username: string }).username)).toBe(username)
   await expect(page.getByText("You don't have access to any pages yet. Ask an administrator.")).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
   await expectAccessible(page)
