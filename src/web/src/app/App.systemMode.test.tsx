@@ -302,6 +302,7 @@ describe('while the system is read-only', () => {
     let isRegistered = false
     server.use(
       http.get('/api/v1/me', () => (isRegistered ? answer(me) : answer({ type: problemTypes.userNotRegistered }, { status: 403 }))),
+      http.get('/api/v1/me/username-suggestion', () => answer({})),
       http.post('/api/v1/me', async (info) => {
         if (status.mode === 'ReadOnly') return undefined
         isRegistered = true
@@ -543,6 +544,7 @@ describe('while the system is down', () => {
     server.use(
       http.get('/api/v1/system-status', refuseNew),
       http.get('/api/v1/me', () => (status.mode === 'Down' ? undefined : refuseNew())),
+      http.get('/api/v1/me/username-suggestion', () => answer({})),
     )
     Object.assign(status, { message: 'Until 15:00 UTC.', mode: 'Down' })
     renderPage(<App />)

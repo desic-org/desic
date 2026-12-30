@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -236,6 +236,21 @@ describe('Register', () => {
     expect(screen.queryByText(suggestionText)).not.toBeInTheDocument()
   })
 
+  // a browser takes the focus from a button that gets disabled; jsdom doesn't, so this starts in the field
+  it('gives the focus to Register when the answer is not about the username', async () => {
+    const user = userEvent.setup()
+    server.use(
+      suggest('jane.doe'),
+      http.post('/api/v1/me', () => HttpResponse.json({ title: 'Something is wrong.' }, { status: 500 })),
+    )
+    await renderForm()
+
+    await user.type(field(), '{Enter}')
+
+    expect(await screen.findByText('Something is wrong.')).toBeInTheDocument()
+    expect(registerButton()).toHaveFocus()
+  })
+
   it('does not give the focus to a field with a suggestion, so that Enter alone never registers someone', async () => {
     const user = userEvent.setup()
     const bodies = recordRegistrations()
@@ -338,6 +353,23 @@ describe('Register', () => {
 
       await user.type(field(), '{Backspace}')
       expect(screen.getByRole('button', { name: /^Use/ })).toHaveTextContent(textContent)
+    })
+
+    it('does not register when Enter is held down on the button', async () => {
+      const user = userEvent.setup()
+      const bodies = recordRegistrations(['jane.doe'])
+      server.use(suggest('jane.doe'))
+      await renderForm()
+      await user.click(registerButton())
+      await user.click(await screen.findByRole('button', { name: /^Use/ }))
+      expect(field()).toHaveFocus()
+
+      // a prevented keydown doesn't submit the form
+      expect(fireEvent.keyDown(field(), { key: 'Enter', repeat: true })).toBe(false)
+      expect(fireEvent.keyDown(field(), { key: 'a', repeat: true })).toBe(true)
+      expect(bodies).toHaveLength(1)
+      await user.keyboard('{Enter}')
+      await vi.waitFor(() => expect(bodies).toHaveLength(2))
     })
 
     it('no longer offers it when the same name then fails for another reason', async () => {

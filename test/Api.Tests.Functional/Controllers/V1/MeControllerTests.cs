@@ -850,10 +850,11 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
     private void AssertNoSyncError()
         => Services.GetFakeLogCollector().GetSnapshot().Should().NotContain(x => x.Level >= LogLevel.Error && x.Category == typeof(RegisteredUserAuthorizationHandler).FullName);
 
-    // every test that sends profile claims registers its own subject: the seeded logins and the other tests' logins must not get profile values
+    // unlike other requests of a registered login, this one never saves the claims
     private Task<ObjectHttpResponse<SuggestUsernameResult>> SuggestUsername(string subject, IReadOnlyDictionary<string, object> claims)
         => HttpClient.SendAsyncAndReadResponseAsJson<SuggestUsernameResult>(request: new FluentHttpRequest(HttpMethod.Get, SuggestionUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: claims)), output: Output);
 
+    // every other test that sends profile claims registers its own subject: the seeded logins and the other tests' logins must not get profile values
     private static string NewSubject() => $"profile-{Guid.CreateVersion7()}";
 
     private static FluentHttpRequest NewRequest(string subject, string username, IReadOnlyDictionary<string, object>? claims = null)

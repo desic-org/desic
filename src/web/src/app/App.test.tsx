@@ -114,7 +114,10 @@ describe('App', () => {
     ['not registered', notRegistered],
     ['another error', () => HttpResponse.json({ detail: 'The user is not active', type: 'urn:test' }, { status: 403 })],
   ])('has no menu and no link to the profile when %s, at any address', async (_, answer) => {
-    server.use(http.get('/api/v1/me', answer))
+    server.use(
+      http.get('/api/v1/me', answer),
+      http.get('/api/v1/me/username-suggestion', () => HttpResponse.json({})),
+    )
 
     renderPage(<App />, '/countries')
 
@@ -1088,6 +1091,7 @@ describe('App', () => {
     let username: string | undefined
     server.use(
       http.get('/api/v1/me', () => (username ? HttpResponse.json({ id: '1', permissions: [], preferences: { lists: [] }, username }) : notRegistered())),
+      http.get('/api/v1/me/username-suggestion', () => HttpResponse.json({})),
       myPerson,
       http.post<never, { username: string }>('/api/v1/me', async ({ request }) => {
         username = (await request.json()).username

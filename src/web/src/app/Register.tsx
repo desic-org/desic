@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react'
 import { ApiError, getUrl, postApi, problemTypes } from '../api'
 import { RegisterUser } from '../api-rules'
 import { ErrorMessage } from '../shared/ErrorMessage'
@@ -39,14 +39,17 @@ function RegisterForm({ onRegistered, suggestion: currentSuggestion }: Props & {
   const [saving, setSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false) // a later Save was refused by the form, so the general message is about an earlier one
   const form = useRef<HTMLFormElement>(null)
+  const registerButton = useRef<HTMLButtonElement>(null)
 
   // a conflict (409) doesn't state the property; here it's about the username, except when the login was registered in the meantime (e.g. in another tab)
   const usernameError = error?.errors.Username?.join(' ') ?? (error?.status === 409 ? error.message : undefined)
 
-  // continue at the first field with an error
+  // continue at the field when it has the error, else at Register, which lost the focus while it was disabled
   useEffect(() => {
-    if (error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  }, [error])
+    if (!error || saving) return
+    const target = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? registerButton.current
+    target?.focus()
+  }, [error, saving])
 
   async function register(event: SubmitEvent) {
     event.preventDefault()
@@ -65,6 +68,11 @@ function RegisterForm({ onRegistered, suggestion: currentSuggestion }: Props & {
       if (error.type === problemTypes.usernameExists) setTaken({ username, withNumber: addNumber(username) })
       setSaving(false)
     }
+  }
+
+  // holding Enter down on the button with another name would also register with it, because the focus is in the field then
+  function ignoreHeldEnter(event: KeyboardEvent) {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault()
   }
 
   function chooseName(name: string) {
@@ -87,7 +95,7 @@ function RegisterForm({ onRegistered, suggestion: currentSuggestion }: Props & {
         Choose a username to finish creating your account. Other users can see it.
         {suggestion && " We filled in a name from your login. Change it if you don't want others to know it."}
       </p>
-      <form onSubmit={register} onInvalidCapture={() => setIsRefused(true)} ref={form}>
+      <form onSubmit={register} onInvalidCapture={() => setIsRefused(true)} onKeyDown={ignoreHeldEnter} ref={form}>
         <RequiredNote />
         <TextField
           label="Username"
@@ -109,7 +117,7 @@ function RegisterForm({ onRegistered, suggestion: currentSuggestion }: Props & {
             <button type="button" onClick={() => chooseName(taken.withNumber)}>Use {taken.withNumber}</button>
           </p>
         )}
-        <button className="primary" disabled={saving}>Register</button>
+        <button className="primary" disabled={saving} ref={registerButton}>Register</button>
       </form>
       {error && !isRefused && !usernameError && <ErrorMessage error={error} isForm />}
     </>
