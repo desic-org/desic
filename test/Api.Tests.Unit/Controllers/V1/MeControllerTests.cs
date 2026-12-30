@@ -12,6 +12,7 @@ using Desic.Application.Users.Access;
 using Desic.Application.Users.Access.Get;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
+using Desic.Application.Users.SuggestUsername;
 using DispatchR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ namespace Desic.Api.Tests.Unit.Controllers.V1;
 public class MeControllerTests
 {
     private const string Location = "/location";
+    private const string PreferredUsername = "Preferred@example.com";
     private static readonly ExternalIdentity _identity = new(Issuer: "issuer", Subject: "subject");
     private static readonly IdentityProviderProfile _profile = IdentityProviderProfile.Create("Display Name", null, null, null, null, "a@example.com", true, null, false, null);
     private readonly Mock<IMediator> _mediator = new();
@@ -130,6 +132,33 @@ public class MeControllerTests
     {
         // act
         var result = (await Register(NewController(identity: null))).Result as ObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.StatusCode.Should().Be(403);
+        _mediator.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SuggestUsername_TokenIdentifiesLogin_Status200WithSuggestionFromItsValues()
+    {
+        // arrange
+        var expected = new SuggestUsernameResult { Username = "preferred" };
+        _mediator.Setup(x => x.Send(It.Is<SuggestUsernameRequest>(r => r.PreferredUsername == PreferredUsername && r.Profile == _profile), It.IsAny<CancellationToken>())).ReturnsAsync(new Result<SuggestUsernameResult>(expected));
+
+        // act
+        var result = (await NewController(_identity).SuggestUsername(TestContext.Current.CancellationToken)).Result as OkObjectResult;
+
+        // assert
+        result.Should().NotBeNull();
+        result.Value.Should().BeSameAs(expected);
+    }
+
+    [Fact]
+    public async Task SuggestUsername_TokenDoesNotIdentifyLogin_Status403AndRequestNotSent()
+    {
+        // act
+        var result = (await NewController(identity: null).SuggestUsername(TestContext.Current.CancellationToken)).Result as ObjectResult;
 
         // assert
         result.Should().NotBeNull();
@@ -246,6 +275,7 @@ public class MeControllerTests
         var reader = new Mock<IExternalIdentityReader>();
         reader.Setup(x => x.Read(It.IsAny<ClaimsPrincipal>())).Returns(identity);
         reader.Setup(x => x.ReadProfile(It.IsAny<ClaimsPrincipal>())).Returns(_profile);
+        reader.Setup(x => x.ReadPreferredUsername(It.IsAny<ClaimsPrincipal>())).Returns(PreferredUsername);
         var urlHelper = new Mock<IUrlHelper>();
         urlHelper.Setup(x => x.Action(It.IsAny<UrlActionContext>())).Returns(Location);
         return new MeController(mediator: _mediator.Object, externalIdentityReader: reader.Object, currentUserAccessor: new CurrentUserAccessor { User = currentUser })

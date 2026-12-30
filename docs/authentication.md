@@ -1,6 +1,6 @@
 # Authentication
 
-Access tokens (JWT) are issued by an external identity provider (e.g. Entra, Okta, Auth0, Keycloak) and only validated by this API. Every endpoint requires a valid token of a registered user, and most also a permission (see [Permissions](users-and-permissions.md#permissions)). The exceptions are registering itself, which only requires a valid token, and endpoints that explicitly allow anonymous access (e.g. the health checks). The provider is configured under `Authentication:Schemes:Bearer`, and outside of development the API will not start without it:
+Access tokens (JWT) are issued by an external identity provider (e.g. Entra, Okta, Auth0, Keycloak) and only validated by this API. Every endpoint requires a valid token of a registered user, and most also a permission (see [Permissions](users-and-permissions.md#permissions)). The exceptions are registering itself and the suggestion of a username for it, which only require a valid token, and endpoints that explicitly allow anonymous access (e.g. the health checks). The provider is configured under `Authentication:Schemes:Bearer`, and outside of development the API will not start without it:
 
 | Setting         | Value                                                                                                    |
 |-----------------|----------------------------------------------------------------------------------------------------------|
@@ -28,8 +28,11 @@ The values about the person (name, locale, email address, ...) are read from the
 | `EmailVerified`       | `email_verified`        |
 | `PhoneNumber`         | `phone_number`          |
 | `PhoneNumberVerified` | `phone_number_verified` |
+| `PreferredUsername`   | `preferred_username`    |
 
 The token's `iat` claim (not configurable) tells which of two tokens of one login is the newer. For example, Entra sends the locale in `xms_pl`: set `Authentication:ProfileClaimTypes:Locale` to `xms_pl`.
+
+`PreferredUsername` is different from the others: it isn't a value of the person, and never saved. It is only used to suggest a username to someone who registers (see [Users](users-and-permissions.md#users)), and never to find a login or a user, because it isn't unique and can change. Without a usable one, the suggestion comes from the email address or the name. Not every identity provider adds it to its access tokens. Entra only does this in v2.0 tokens, with the scope `profile`.
 
 When registering, the `locale` and `timeZone` of the request fill in what the token doesn't have. They get the same checks as a claim: the format, but not whether they are in the lists, because a browser can report an old name such as `Asia/Calcutta`. An invalid one is ignored. They are the user's own values, so the user can change them, and a later token that has the value replaces it.
 

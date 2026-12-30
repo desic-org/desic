@@ -7,7 +7,7 @@ namespace Desic.Api.Common;
 
 internal static class AuthenticationExtensions
 {
-    // for endpoints that need a valid access token but not a registered user (i.e. registration)
+    // for endpoints that need a valid access token but not a registered user (i.e. registering, and the suggestion of a username for it)
     internal const string ValidTokenPolicy = "ValidToken";
 
     internal const string ConfigurationInvalidMessage = "Authentication is not configured: Authentication:Schemes:Bearer requires at least one audience (ValidAudience or ValidAudiences) and either Authority (the identity provider) or an issuer (ValidIssuer or ValidIssuers)";

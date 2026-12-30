@@ -5,12 +5,12 @@ paths:
   - "src/Api/Common/{AuthenticationExtensions,RegisteredUserAuthorization,CurrentUserAccessor,ProblemTypes}.cs"
   - "src/Api/Common/ExternalIdentity*.cs"
   - "src/Api/Controllers/V1/Me*.cs"
-  - "src/Application/Users/{Register,Current}/**/*.cs"
+  - "src/Application/Users/{Register,Current,SuggestUsername}/**/*.cs"
   - "src/Application/People/{IdentityProvider,SyncFromLogin}/**/*.cs"
   - "src/Domain/UserIdentities/**/*.cs"
   - "src/AppHost/**/*"
   - "tools/create-dev-token.ps1"
-  - "test/**/{Register,Current,IdentityProvider,SyncFromLogin,UserIdentities}/**/*.cs"
+  - "test/**/{Register,Current,SuggestUsername,IdentityProvider,SyncFromLogin,UserIdentities}/**/*.cs"
   - "test/**/*{Authentication,ExternalIdentity,RegisteredUser,TestTokens}*.cs"
 ---
 
@@ -32,6 +32,7 @@ Settings and behavior are described in `docs/authentication.md`, access tokens a
 
 - A login is linked to a `User` by the issuer and subject of the token (`UserIdentity`), **never by email address or username**.
 - `POST /v1/me` (`Users/Register/`) creates the user and the link. The controller gets the `ExternalIdentity` from `IExternalIdentityReader` (claim: `Authentication:SubjectClaimType`, default `sub`).
+- `GET /v1/me/username-suggestion` (`Users/SuggestUsername/`) suggests a username from the token (claim: `ProfileClaimTypes:PreferredUsername`, else the email address or the name). It uses no database, and must never tell anything about other users, so also not whether the name is taken. The claim is never saved and never identifies a login. It isn't in `IdentityProviderProfile`, because the hash of that decides when values are saved again.
 - `RegisterUser` is separate from `CreateUser` on purpose, so that nobody can give themselves a property that only administrators may set.
 - Every request looks up the linked user (`GetCurrentUserRequest`, not cached) and stores it in the scoped `CurrentUserAccessor`, the `ICurrentActor` of the Api. That class must not depend on the DbContext, which depends on it through the interceptor.
 - A 403 has a problem type (`ProblemTypes`): not registered, not active, permission required, or read-only. Only a token that doesn't say who the user is gives a 403 without one of these.

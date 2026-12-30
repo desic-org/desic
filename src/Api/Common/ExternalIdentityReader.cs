@@ -13,6 +13,10 @@ public interface IExternalIdentityReader
 
     // the values the access token carries about the person; never throws on a claim value, what can't be used is dropped
     IdentityProviderProfile ReadProfile(ClaimsPrincipal principal);
+
+    // the name of the login at the identity provider, as it is in the token; only to suggest a username from
+    // not a part of the profile, because it is never saved: the hash of the profile decides when its values are saved again
+    string? ReadPreferredUsername(ClaimsPrincipal principal);
 }
 
 internal sealed class ExternalIdentityReader(IOptions<ExternalIdentityOptions> options, TimeProvider timeProvider) : IExternalIdentityReader
@@ -48,6 +52,8 @@ internal sealed class ExternalIdentityReader(IOptions<ExternalIdentityOptions> o
             phoneNumberVerified: Verified(principal, types.PhoneNumber, types.PhoneNumberVerified),
             tokenIssuedOn: ReadIssuedAt(principal));
     }
+
+    public string? ReadPreferredUsername(ClaimsPrincipal principal) => Value(principal, _options.ProfileClaimTypes.PreferredUsername);
 
     private static string? Value(ClaimsPrincipal principal, string claimType) => string.IsNullOrWhiteSpace(claimType) ? null : principal.FindFirstValue(claimType);
 

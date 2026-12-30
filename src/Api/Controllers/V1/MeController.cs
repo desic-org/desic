@@ -8,6 +8,7 @@ using Desic.Application.Users.Access;
 using Desic.Application.Users.Access.Get;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
+using Desic.Application.Users.SuggestUsername;
 using DispatchR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -138,9 +139,29 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         return ToActionResult(result);
     }
 
+    /// <summary>Get a suggestion for your username</summary>
+    /// <remarks>
+    /// Use this before you register with <c>POST /v1/me</c>. The suggestion is made from the values of your access token: your username at the identity provider, your email address (only what is before the <c>@</c>) or your name. You can also register with another username.
+    ///
+    /// The suggestion can already be in use by someone else. You only see that when you register: the answer is then a 409.
+    ///
+    /// You can also use this when you are already registered. Your username stays the same.
+    /// </remarks>
+    // only uses the token, so it needs no registered user, and doesn't look up whether there is one
+    [HttpGet("username-suggestion")]
+    [Authorize(Policy = AuthenticationExtensions.ValidTokenPolicy)] // the caller isn't registered yet
+    [ProducesResponseType(typeof(SuggestUsernameResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SuggestUsernameResult>> SuggestUsername(CancellationToken cancellationToken)
+    {
+        if (_externalIdentityReader.Read(User) == null) return UnknownLoginProblem();
+
+        var request = new SuggestUsernameRequest { PreferredUsername = _externalIdentityReader.ReadPreferredUsername(User), Profile = _externalIdentityReader.ReadProfile(User) };
+        return ToActionResult(await _mediator.Send(request, cancellationToken));
+    }
+
     /// <summary>Register yourself</summary>
     /// <remarks>
-    /// This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
+    /// This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username, and <c>GET /v1/me/username-suggestion</c> can suggest one.
     ///
     /// The <c>locale</c> and <c>timeZone</c> of the body are only used if the token doesn't have a valid one. They need the right notation, but don't have to be in <c>GET /v1/cldr-locales</c> and <c>GET /v1/iana-time-zones</c>. A value with another notation is ignored without an error. <c>GET /v1/me</c> shows which values were saved.
     ///
@@ -157,7 +178,7 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
     public async Task<ActionResult<UserModel>> Register([FromBody] RegisterUser user, CancellationToken cancellationToken)
     {
         var identity = _externalIdentityReader.Read(User);
-        if (identity == null) return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "The access token does not identify a user");
+        if (identity == null) return UnknownLoginProblem();
 
         var result = await _mediator.Send(new RegisterUserRequest { Identity = identity, Model = user, Profile = _externalIdentityReader.ReadProfile(User) }, cancellationToken);
         if (result.IsFailure) return Problem(result.Error);
@@ -168,4 +189,6 @@ public class MeController(IMediator mediator, IExternalIdentityReader externalId
         var location = Url.Action(nameof(Get));
         return Created(location, value);
     }
+
+    private ObjectResult UnknownLoginProblem() => Problem(statusCode: StatusCodes.Status403Forbidden, detail: "The access token does not identify a user");
 }

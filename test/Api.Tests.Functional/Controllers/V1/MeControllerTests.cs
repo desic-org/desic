@@ -8,6 +8,7 @@ using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
 using Desic.Application.Users.Register;
+using Desic.Application.Users.SuggestUsername;
 using Desic.Domain.EmailAddresses;
 using Desic.Domain.People;
 using Desic.Domain.UserIdentities;
@@ -29,6 +30,7 @@ namespace Desic.Api.Tests.Functional.Controllers.V1;
 public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper output) : TestWebAppDependencyTests(testDatabase, output, authenticated: false), IClassFixture<SeededAppDatabase>
 {
     private const string RequestUri = "/v1/me";
+    private const string SuggestionUri = $"{RequestUri}/username-suggestion";
 
     [Fact]
     public async Task Register_ValidRequest_Status201WithUserCreatedByItselfAndRelativeLocation()
@@ -245,6 +247,81 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
 
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task SuggestUsername_NewLogin_Status200WithUsernameToRegisterWith()
+    {
+        // arrange
+        var subject = NewSubject();
+        var claims = new Dictionary<string, object> { ["preferred_username"] = "José.Suggested@example.com", ["email"] = "other.address@example.com" };
+
+        // act
+        var response = await SuggestUsername(subject, claims);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content!.Username.Should().Be("jose.suggested");
+        var registered = await HttpClient.SendAsyncAndReadResponseAsJson<UserModel>(request: NewRequest(subject, response.Content.Username, claims), output: Output);
+        registered.StatusCode.Should().Be(HttpStatusCode.Created);
+        registered.Content!.Username.Should().Be("jose.suggested");
+        registered.Content.DisplayName.Should().BeNull(); // the username of the login isn't saved anywhere else
+    }
+
+    // it says nothing about other users, and nothing about the login of the caller
+    [Theory]
+    [InlineData("never-registered")]
+    [InlineData(TestTokens.SubjectActiveUser)]
+    [InlineData(TestTokens.SubjectInactiveUser)]
+    [InlineData(TestTokens.SubjectDeletedUser)]
+    public async Task SuggestUsername_UsernameTakenOrFree_SameAnswerForEveryLogin(string subject)
+    {
+        // arrange: also the one of a deleted user, which stays in use
+        var taken = new[] { TestUsers.User01Active.Username, TestUsers.User03DeletedInactive.Username };
+
+        foreach (var username in new[] { "nobody.has.this", taken[0], taken[1] })
+        {
+            // act
+            var response = await SuggestUsername(subject, new Dictionary<string, object> { ["preferred_username"] = username, ["email"] = "other.address@example.com" });
+
+            // assert
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.Content!.Username.Should().Be(username.ToLowerInvariant());
+        }
+    }
+
+    public static TheoryData<object> UnusableClaims => ["", "jane", "jane.doe\uFFFE", new string('a', 10_000), 12345678, true, Array.Empty<string>(), new[] { "jane", "jane.doe" }, new Dictionary<string, object> { ["a"] = 1 }];
+
+    [Theory]
+    [InlineData(null)] // no claim
+    [MemberData(nameof(UnusableClaims), DisableDiscoveryEnumeration = true)]
+    public async Task SuggestUsername_NoUsableClaim_Status200WithoutUsername(object? value)
+    {
+        // arrange
+        var claims = value == null ? [] : new Dictionary<string, object> { ["preferred_username"] = value };
+        var request = new FluentHttpRequest(HttpMethod.Get, SuggestionUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: NewSubject(), claims: claims));
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsString(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().Be("{}");
+    }
+
+    [Fact]
+    public async Task SuggestUsername_TokenWithoutSubject_Status403()
+    {
+        // arrange
+        var request = new FluentHttpRequest(HttpMethod.Get, SuggestionUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: null, claims: new Dictionary<string, object> { ["preferred_username"] = "jane.doe" }));
+
+        // act
+        var response = await HttpClient.SendAsyncAndReadResponseAsJson<ProblemDetails>(request: request, output: Output);
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.Content!.Detail.Should().Be("The access token does not identify a user");
+        response.Content.Type.Should().NotBe(ProblemTypes.UserNotRegistered); // registering would not help
     }
 
     [Fact]
@@ -774,6 +851,9 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         => Services.GetFakeLogCollector().GetSnapshot().Should().NotContain(x => x.Level >= LogLevel.Error && x.Category == typeof(RegisteredUserAuthorizationHandler).FullName);
 
     // every test that sends profile claims registers its own subject: the seeded logins and the other tests' logins must not get profile values
+    private Task<ObjectHttpResponse<SuggestUsernameResult>> SuggestUsername(string subject, IReadOnlyDictionary<string, object> claims)
+        => HttpClient.SendAsyncAndReadResponseAsJson<SuggestUsernameResult>(request: new FluentHttpRequest(HttpMethod.Get, SuggestionUri).SetAuthorizationHeader("Bearer", TestTokens.Create(subject: subject, claims: claims)), output: Output);
+
     private static string NewSubject() => $"profile-{Guid.CreateVersion7()}";
 
     private static FluentHttpRequest NewRequest(string subject, string username, IReadOnlyDictionary<string, object>? claims = null)

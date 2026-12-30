@@ -141,6 +141,34 @@ public class ExternalIdentityReaderTests
         result.PhoneNumberVerified.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("preferred_username", "Jane.Doe@example.com")] // not changed yet
+    [InlineData("upn", "other")]
+    [InlineData("missing", null)]
+    [InlineData("", null)] // turned off
+    [InlineData(" ", null)]
+    [InlineData(null, null)]
+    public void ReadPreferredUsername_ConfiguredClaimType_ValueOfThatClaim(string? claimType, string? expected)
+    {
+        // arrange
+        var options = new ExternalIdentityOptions { ProfileClaimTypes = { PreferredUsername = claimType! } };
+
+        // act
+        var result = ReadPreferredUsername(options, new Claim("preferred_username", "Jane.Doe@example.com"), new Claim("upn", "other"), new Claim("", "x"));
+
+        // assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void ReadPreferredUsername_DefaultOptions_FirstPreferredUsernameClaim()
+        => ReadPreferredUsername(new ExternalIdentityOptions(), new Claim("preferred_username", "first"), new Claim("preferred_username", "second")).Should().Be("first");
+
+    // a new value in the profile would save the values of everyone again
+    [Fact]
+    public void ReadProfile_PreferredUsername_NotPartOfTheProfile()
+        => ReadProfile(new ExternalIdentityOptions(), new Claim("preferred_username", "jane.doe")).Hash.Should().Be(Desic.Application.People.IdentityProvider.IdentityProviderProfile.Empty.Hash);
+
     [Fact]
     public void ReadProfile_IssuedAt_UtcDate()
         => ReadProfile(new ExternalIdentityOptions(), new Claim("iat", "1765400000")).TokenIssuedOn.Should().Be(DateTimeOffset.FromUnixTimeSeconds(1765400000).UtcDateTime);
@@ -187,6 +215,9 @@ public class ExternalIdentityReaderTests
 
     private static Desic.Application.People.IdentityProvider.IdentityProviderProfile ReadProfile(ExternalIdentityOptions options, params Claim[] claims)
         => CreateReader(options).ReadProfile(new ClaimsPrincipal(new ClaimsIdentity(claims)));
+
+    private static string? ReadPreferredUsername(ExternalIdentityOptions options, params Claim[] claims)
+        => CreateReader(options).ReadPreferredUsername(new ClaimsPrincipal(new ClaimsIdentity(claims)));
 
     private static ExternalIdentityReader CreateReader(ExternalIdentityOptions options) => new(Options.Create(options), new FixedTimeProvider(Now));
 

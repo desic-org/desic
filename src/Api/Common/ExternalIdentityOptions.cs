@@ -26,4 +26,7 @@ internal sealed class ProfileClaimTypeOptions
     public string EmailVerified { get; set; } = "email_verified";
     public string PhoneNumber { get; set; } = "phone_number";
     public string PhoneNumberVerified { get; set; } = "phone_number_verified";
+
+    // only to suggest a username to someone who registers: never saved, and never used to find a login or user
+    public string PreferredUsername { get; set; } = "preferred_username";
 }

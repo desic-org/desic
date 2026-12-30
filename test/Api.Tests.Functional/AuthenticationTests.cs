@@ -17,6 +17,7 @@ public class AuthenticationTests(SeededAppDatabase testDatabase, ITestOutputHelp
 
     [Theory]
     [InlineData(RequestUri)]
+    [InlineData("/v1/me/username-suggestion")]
     [InlineData("/v1/does-not-exist")] // unknown routes are not revealed either
     public async Task Request_NoToken_Status401WithProblemDetails(string requestUri)
     {

@@ -16,7 +16,7 @@ internal sealed class OpenApiGeneralInformation : IOpenApiDocumentTransformer
 
         Send an access token of the identity provider with every request: `Authorization: Bearer <token>`.
 
-        A new user first registers with `POST /v1/me`. Until then, you can't use any other operation: the answer is a 403, or a 503 while the system is down. A new user has no permissions. Someone who is allowed to manage access can give them. `GET /v1/me/access` shows your own roles and permissions.
+        A new user first registers with `POST /v1/me`. Until then, the only other operation that you can use is `GET /v1/me/username-suggestion`, which suggests a username. The answer of all others is a 403, or a 503 while the system is down. A new user has no permissions. Someone who is allowed to manage access can give them. `GET /v1/me/access` shows your own roles and permissions.
 
         ## Errors
 

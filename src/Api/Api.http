@@ -17,6 +17,13 @@ Accept: application/json
 
 ### Me
 
+// a username to register with, made from the token; expected: no username for the default token, since it has no claims about the person
+GET {{HostAddressApi}}/v1/me/username-suggestion
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+###
+
 // Register: only needed for tokens created with another name (e.g. -Name dev2)
 // expected: 409 for the default token, since the DbUpdater already registered its user
 // the locale and time zone are optional: the ones of the browser, used where the token has none

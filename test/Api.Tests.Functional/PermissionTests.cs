@@ -302,6 +302,7 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
     [Theory]
     [InlineData("/v1/me/access")]
     [InlineData("/v1/me/person")]
+    [InlineData("/v1/me/username-suggestion")] // also open to someone who isn't registered, see MeControllerTests
     [InlineData("/v1/cldr-locales")]
     [InlineData("/v1/iana-time-zones")]
     [InlineData("/v1/system-status")]

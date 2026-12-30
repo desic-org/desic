@@ -177,7 +177,7 @@ export interface paths {
         put?: never;
         /**
          * Register yourself
-         * @description This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username.
+         * @description This creates a user for the login of your access token, and a person with the values that the token has: names, locale, time zone, email address and phone number. You only choose the username, and `GET /v1/me/username-suggestion` can suggest one.
          *
          *     The `locale` and `timeZone` of the body are only used if the token doesn't have a valid one. They need the right notation, but don't have to be in `GET /v1/cldr-locales` and `GET /v1/iana-time-zones`. A value with another notation is ignored without an error. `GET /v1/me` shows which values were saved.
          *
@@ -267,6 +267,32 @@ export interface paths {
          *     **Permission:** none, every registered user can call this.
          */
         put: operations["Me_UpdateContactDetails"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/username-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a suggestion for your username
+         * @description Use this before you register with `POST /v1/me`. The suggestion is made from the values of your access token: your username at the identity provider, your email address (only what is before the `@`) or your name. You can also register with another username.
+         *
+         *     The suggestion can already be in use by someone else. You only see that when you register: the answer is then a 409.
+         *
+         *     You can also use this when you are already registered. Your username stays the same.
+         *
+         *     **Permission:** none, and the caller doesn't have to be registered.
+         */
+        get: operations["Me_SuggestUsername"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1437,6 +1463,13 @@ export interface components {
             created: components["schemas"]["RequiredOnByType"];
             /** Format: uuid */
             id: string;
+        };
+        SuggestUsernameResult: {
+            /**
+             * @description A username that you can register with, if it isn't in use yet. It isn't there if no username can be made from your access token.
+             * @example jane.doe
+             */
+            username?: null | string;
         };
         /**
          * @description `Normal`: everything works. `ReadOnly`: you can still get everything, but the only things that can be changed are your own preferences and this mode. `Down`: only the operations of SystemStatus work, all others answer with a 503. `Down` is stricter than `ReadOnly`, and `ReadOnly` is stricter than `Normal`.
@@ -2737,6 +2770,58 @@ export interface operations {
             };
             /** @description The header `If-Match` is missing. */
             428: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The system is down for maintenance. Try again later. */
+            503: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    Me_SuggestUsername: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "System-Mode": components["headers"]["System-Mode"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestUsernameResult"];
+                };
+            };
+            /** @description The access token is missing, not valid or expired. */
+            401: {
+                headers: {
+                    /** @description Says that an access token is needed, and what is wrong with the one that was sent. */
+                    "WWW-Authenticate": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description This is not allowed. `type` and `detail` say why, see Errors. */
+            403: {
                 headers: {
                     "System-Mode": components["headers"]["System-Mode"];
                     [name: string]: unknown;
