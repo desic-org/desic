@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ public sealed class RemoveUserRoleRequestHandler(ILogger<RemoveUserRoleRequestHa
 
     public async Task<Result<Success>> Handle(RemoveUserRoleRequest request, CancellationToken cancellationToken)
     {
-        if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
+        if (!await _dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
 
         var cantTake = request.CurrentUser.CheckCanTakeRoles([request.RoleId]);
         if (cantTake != null) return cantTake;

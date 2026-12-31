@@ -1,5 +1,6 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
 
     public async Task<Result<Success>> Handle(DeleteRoleRequest request, CancellationToken cancellationToken)
     {
-        var role = await _dbContext.Roles.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var role = await _dbContext.Roles.WhereNotDeleted().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (role == null) return RoleErrors.NotFound(request.Id);
 
         var cantChange = role.CheckCanChange();
@@ -24,8 +25,8 @@ public sealed class DeleteRoleRequestHandler(ILogger<DeleteRoleRequestHandler> l
 
         // deleted users don't count, since the role can't be taken away from them anymore
         var isUsed = await (
-            from userRole in _dbContext.UserRoles
-            join user in _dbContext.Users on userRole.UserId equals user.Id
+            from userRole in _dbContext.UserRoles.WhereNotDeleted()
+            join user in _dbContext.Users.WhereNotDeleted() on userRole.UserId equals user.Id
             where userRole.RoleId == role.Id
             select user.Id).AnyAsync(cancellationToken);
         if (isUsed) return new ConflictError(ConflictReason.RoleInUse, $"The role '{role.Name}' can't be deleted because there are users who have it");

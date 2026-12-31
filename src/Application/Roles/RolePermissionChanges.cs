@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.RolePermissions;
 using Desic.Domain.Roles;
@@ -17,7 +18,7 @@ internal static class RolePermissionChanges
     {
         if (permissions.Count == 0) return [];
 
-        var existing = await dbContext.RolePermissions.Where(x => x.RoleId == role.Id && permissions.Contains(x.Permission)).Select(x => x.Permission).ToListAsync(cancellationToken);
+        var existing = await dbContext.RolePermissions.WhereNotDeleted().Where(x => x.RoleId == role.Id && permissions.Contains(x.Permission)).Select(x => x.Permission).ToListAsync(cancellationToken);
         var added = permissions.Except(existing, StringComparer.Ordinal).ToList();
         dbContext.RolePermissions.AddRange(added.Select(x => new RolePermission { Id = dbContext.CreateSequentialGuid(), Permission = x, RoleId = role.Id }));
         if (added.Count > 0) SetNewVersion(role);
@@ -29,7 +30,7 @@ internal static class RolePermissionChanges
     {
         if (permissions.Count == 0) return [];
 
-        var removed = await dbContext.RolePermissions.Where(x => x.RoleId == role.Id && permissions.Contains(x.Permission)).ToListAsync(cancellationToken);
+        var removed = await dbContext.RolePermissions.WhereNotDeleted().Where(x => x.RoleId == role.Id && permissions.Contains(x.Permission)).ToListAsync(cancellationToken);
         dbContext.RolePermissions.RemoveRange(removed); // soft deleted (see AuditingInterceptor in Infrastructure)
         if (removed.Count > 0) SetNewVersion(role);
         return [.. removed.Select(x => x.Permission)];

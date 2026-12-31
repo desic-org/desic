@@ -842,7 +842,7 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
     private async Task<List<EmailAddress>> GetEmailAddresses(Guid personId)
     {
         await using var scope = Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == personId).ToListAsync(TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EmailAddresses.IncludingDeletedUnchecked().Where(x => x.PersonId == personId).ToListAsync(TestContext.Current.CancellationToken);
     }
 
     private List<FakeLogRecord> SyncLogRecords() => [.. Services.GetFakeLogCollector().GetSnapshot().Where(x => x.Category == typeof(SyncPersonFromLoginRequestHandler).FullName)];

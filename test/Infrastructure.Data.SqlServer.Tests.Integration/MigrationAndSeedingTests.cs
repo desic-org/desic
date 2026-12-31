@@ -163,8 +163,8 @@ public class MigrationAndSeedingTests(SqlServerBasedOnConfig sqlServer)
         countries.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
         timeZones.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
 
-        Task<List<Iso3166Country>> GetCountries() => context.Iso3166Countries.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Task<List<IanaTimeZone>> GetTimeZones() => context.IanaTimeZones.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        Task<List<Iso3166Country>> GetCountries() => context.Iso3166Countries.IncludingDeletedUnchecked().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        Task<List<IanaTimeZone>> GetTimeZones() => context.IanaTimeZones.IncludingDeletedUnchecked().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class MigrationAndSeedingTests(SqlServerBasedOnConfig sqlServer)
 
         // assert
         (await context.IanaTimeZones.Where(x => x.Name == name).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken)).Should().NotBe(id);
-        (await context.IanaTimeZones.IgnoreSoftDeleteFilter().Where(x => x.Id == id).Select(x => x.DeletedOn).SingleAsync(TestContext.Current.CancellationToken)).Should().NotBeNull();
+        (await context.IanaTimeZones.IncludingDeletedUnchecked().Where(x => x.Id == id).Select(x => x.DeletedOn).SingleAsync(TestContext.Current.CancellationToken)).Should().NotBeNull();
     }
 
     [Fact]

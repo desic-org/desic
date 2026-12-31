@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Preferences;
 using DispatchR.Abstractions.Send;
@@ -18,8 +19,8 @@ public sealed class GetCurrentUserDetailsRequestHandler(ILogger<GetCurrentUserDe
     {
         var id = request.CurrentUser.Id;
         var details = await (
-            from user in _dbContext.Users
-            join person in _dbContext.People on user.PersonId equals person.Id
+            from user in _dbContext.Users.WhereNotDeleted()
+            join person in _dbContext.People.WhereNotDeleted() on user.PersonId equals person.Id
             join appearance in _dbContext.UserAppearances on user.Id equals appearance.UserId into appearances
             from appearance in appearances.DefaultIfEmpty()
             where user.Id == id

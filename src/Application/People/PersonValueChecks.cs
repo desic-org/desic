@@ -1,4 +1,5 @@
 using Desic.Application.CldrLocales;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.People;
 using FluentValidation.Results;
@@ -18,7 +19,7 @@ internal static class PersonValueChecks
     internal static async Task CheckTimeZoneAsync(this List<ValidationFailure> failures, IApplicationDbContext dbContext, string? current, string? requested, CancellationToken cancellationToken)
     {
         if (requested == null || requested == current) return;
-        if (await dbContext.IanaTimeZones.AnyAsync(x => x.Name == requested, cancellationToken)) return;
+        if (await dbContext.IanaTimeZones.WhereNotDeleted().AnyAsync(x => x.Name == requested, cancellationToken)) return;
         failures.Add(new ValidationFailure(nameof(Person.TimeZone), $"'{requested}' is not a known time zone"));
     }
 }

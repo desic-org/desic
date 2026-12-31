@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using Desic.Domain.EmailAddresses;
@@ -25,7 +26,7 @@ public sealed class UpdateContactDetailsRequestHandler(ILogger<UpdateContactDeta
         var currentUser = request.CurrentUser;
 
         // tracked, so that only the values that actually change are saved (queries don't track by default)
-        var person = await _dbContext.People.AsTracking().GetEntityByIdAsync(id: request.PersonId, cancellationToken: cancellationToken);
+        var person = await _dbContext.People.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.PersonId, cancellationToken: cancellationToken);
         if (person == null) return PersonErrors.NotFound(request.PersonId);
 
         // the endpoint requires both permissions; the use case also lets people change their own contact details
@@ -36,7 +37,7 @@ public sealed class UpdateContactDetailsRequestHandler(ILogger<UpdateContactDeta
         }
 
         // changing the contact details of an administrator is changing the administrator
-        var userId = await _dbContext.Users.Where(x => x.PersonId == person.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken);
+        var userId = await _dbContext.Users.WhereNotDeleted().Where(x => x.PersonId == person.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken);
         if (userId != null)
         {
             var cantChange = await _dbContext.CheckCanChangeUserAsync(currentUser, userId.Value, cancellationToken);
@@ -46,8 +47,8 @@ public sealed class UpdateContactDetailsRequestHandler(ILogger<UpdateContactDeta
         if (person.Version != request.Version) return new VersionMismatchError();
 
         // tracked, and only the rows that aren't deleted (the default filter); the lists are changed in place to what is returned
-        var emailAddresses = await _dbContext.EmailAddresses.AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var emailAddresses = await _dbContext.EmailAddresses.WhereNotDeleted().AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.WhereNotDeleted().AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
 
         var model = request.Model;
         var failures = new List<ValidationFailure>();

@@ -52,8 +52,8 @@ public class UserAccessRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         await Give();
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        (await dbContext.UserRoles.IgnoreSoftDeleteFilter().Where(x => x.UserId == userId).ToListAsync(TestContext.Current.CancellationToken)).Select(x => x.IsDeleted).Should().BeEquivalentTo([true, false]);
-        (await dbContext.UserPermissions.IgnoreSoftDeleteFilter().Where(x => x.UserId == userId).ToListAsync(TestContext.Current.CancellationToken)).Select(x => x.IsDeleted).Should().BeEquivalentTo([true, false]);
+        (await dbContext.UserRoles.IncludingDeletedUnchecked().Where(x => x.UserId == userId).ToListAsync(TestContext.Current.CancellationToken)).Select(x => x.IsDeleted).Should().BeEquivalentTo([true, false]);
+        (await dbContext.UserPermissions.IncludingDeletedUnchecked().Where(x => x.UserId == userId).ToListAsync(TestContext.Current.CancellationToken)).Select(x => x.IsDeleted).Should().BeEquivalentTo([true, false]);
 
         async Task Give()
         {

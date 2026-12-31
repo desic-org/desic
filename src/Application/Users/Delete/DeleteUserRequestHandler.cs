@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ public sealed class DeleteUserRequestHandler(ILogger<DeleteUserRequestHandler> l
 
     public async Task<Result<Success>> Handle(DeleteUserRequest request, CancellationToken cancellationToken)
     {
-        var user = await _dbContext.Users.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var user = await _dbContext.Users.WhereNotDeleted().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (user == null) return UserErrors.NotFound(request.Id);
 
         var cantChange = await _dbContext.CheckCanChangeUserAsync(request.CurrentUser, user.Id, cancellationToken);
@@ -31,7 +32,7 @@ public sealed class DeleteUserRequestHandler(ILogger<DeleteUserRequestHandler> l
         _dbContext.Users.Remove(user);
 
         // the person is soft deleted in the same save; its email addresses and phone numbers stay as they are, like the roles and permissions of the user
-        var person = await _dbContext.People.GetEntityByIdAsync(id: user.PersonId, cancellationToken: cancellationToken);
+        var person = await _dbContext.People.WhereNotDeleted().GetEntityByIdAsync(id: user.PersonId, cancellationToken: cancellationToken);
         if (person != null) _dbContext.People.Remove(person);
 
         try

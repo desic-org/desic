@@ -1,5 +1,6 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.Extensions.Logging;
@@ -15,7 +16,7 @@ public sealed class GetLabelByIdRequestHandler(ILogger<GetLabelByIdRequestHandle
 
     public async Task<Result<LabelModel>> Handle(GetLabelByIdRequest request, CancellationToken cancellationToken)
     {
-        var label = await _dbContext.Labels.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var label = await _dbContext.Labels.WhereNotDeleted().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (label == null)
         {
             _logger.LogDebug(LogEventId, "Label with id {LabelId} not found", request.Id);

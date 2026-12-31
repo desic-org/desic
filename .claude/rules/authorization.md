@@ -48,8 +48,9 @@ What each permission allows is in `docs/users-and-permissions.md`.
 
 ## Deleted Records
 
-- Roles and grants are soft deleted, so the records are also the history. **A soft deleted record must never grant access**: join `Roles` to leave out deleted roles, and never use `IgnoreSoftDeleteFilter` in a query that decides access, unless it refuses deleted records itself (like the one that finds the current user).
-- `IgnoreSoftDeleteFilter` only applies to the table that it is called on, but everywhere in the query. When that reads the same table twice, both show deleted records, unless the other one has `DeletedOn == null`.
+- **Every query says for each table with soft delete that it names what to do with deleted records**, directly after the table (`SoftDeleteQueries.cs`): `WhereNotDeleted()`, `WithDeleted(...)` or `IncludingDeletedUnchecked()`.
+- Roles and grants are soft deleted, so the records are also the history. **A soft deleted record must never grant access**: a query that decides access joins every table that matters (e.g. `Roles`, to leave out deleted roles) with `WhereNotDeleted()`, and never uses `IncludingDeletedUnchecked`, unless it refuses deleted records itself (like the one that finds the current user).
+- In a left join `WhereNotDeleted()` belongs on the joined table, not in the `where` at the end. Otherwise the records without a match disappear, e.g. the administrator role, which has no permission records.
 - Use cases return deleted items only through `WithDeleted` (`DeletedItemsQueries.cs`), which checks the `...ReadDeleted` permission and logs who asked. The contact details of a person aren't deleted with the person, so `GetPersonByIdRequestHandler` reads them in their own query after it found the person.
-- Other tables in the query of `WithDeleted` still leave out deleted records. Only use `IgnoreSoftDeleteFilter` there for a record that can't be deleted without the item (the person of a user, and the other way around). Don't use it for what can also be removed earlier (e.g. the roles of a user), otherwise removed ones show up.
-- `DeletedItemsQueriesTests` has a list of every use of `WithDeleted` and `IgnoreSoftDeleteFilter`. Check what its comment says before adding one.
+- Other tables in the query of `WithDeleted` need their own choice. Only use `IncludingDeletedUnchecked` there for a record that can't be deleted without the item (the person of a user, and the other way around). Don't use it for what can also be removed earlier (e.g. the roles of a user), otherwise removed ones show up.
+- `DeletedItemsQueriesTests` has a list of every use of `WithDeleted` and `IncludingDeletedUnchecked`. Check what its comment says before adding one.

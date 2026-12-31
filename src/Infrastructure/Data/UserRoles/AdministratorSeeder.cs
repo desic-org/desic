@@ -70,7 +70,7 @@ public sealed class AdministratorSeeder(ApplicationDbContext context, ILogger<Ad
     {
         var user = await (
             from userIdentity in _context.UserIdentities
-            join u in _context.Users.IgnoreSoftDeleteFilter() on userIdentity.UserId equals u.Id // to not treat the login of a deleted user as not registered
+            join u in _context.Users.IncludingDeletedUnchecked() on userIdentity.UserId equals u.Id // to not treat the login of a deleted user as not registered
             where userIdentity.Issuer == identity.Issuer && userIdentity.Subject == identity.Subject
             select new { u.Id, u.IsActive, u.DeletedOn })
             .SingleOrDefaultAsync(cancellationToken);
@@ -82,7 +82,7 @@ public sealed class AdministratorSeeder(ApplicationDbContext context, ILogger<Ad
     {
         // never use an existing user with this name: it may belong to someone else
         var username = request.Model.Username;
-        if (await _context.Users.IgnoreSoftDeleteFilter().AnyAsync(x => x.Username == username, cancellationToken))
+        if (await _context.Users.IncludingDeletedUnchecked().AnyAsync(x => x.Username == username, cancellationToken))
         {
             throw new InvalidOperationException($"The configured administrator's username is already used by a user with a different login: {username}");
         }

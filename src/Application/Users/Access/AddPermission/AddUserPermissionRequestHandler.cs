@@ -1,5 +1,6 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using DispatchR.Abstractions.Send;
@@ -23,7 +24,7 @@ public sealed class AddUserPermissionRequestHandler(ILogger<AddUserPermissionReq
         var cantGrant = request.CurrentUser.CheckCanGrant(request.Permission);
         if (cantGrant != null) return cantGrant;
 
-        if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
+        if (!await _dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
 
         var added = await _dbContext.AddUserPermissionsAsync(request.UserId, [request.Permission], cancellationToken);
         if (added.Count == 0) return new Success();

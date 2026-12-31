@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using EntityFramework.Exceptions.Common;
@@ -19,7 +20,7 @@ public sealed class UpdateRoleRequestHandler(ILogger<UpdateRoleRequestHandler> l
     public async Task<Result<RoleModel>> Handle(UpdateRoleRequest request, CancellationToken cancellationToken)
     {
         // tracked, so that only the values that actually change are saved (queries don't track by default)
-        var role = await _dbContext.Roles.AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var role = await _dbContext.Roles.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (role == null) return RoleErrors.NotFound(request.Id);
 
         var cantChange = role.CheckCanChange();
@@ -33,7 +34,7 @@ public sealed class UpdateRoleRequestHandler(ILogger<UpdateRoleRequestHandler> l
 
         // unlike usernames, the names of soft deleted roles can be used again
         var name = request.Model.Name;
-        if (await _dbContext.Roles.AnyAsync(x => x.Name == name && x.Id != role.Id, cancellationToken)) return RoleErrors.NameExists(name);
+        if (await _dbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Name == name && x.Id != role.Id, cancellationToken)) return RoleErrors.NameExists(name);
 
         var previousName = role.Name;
         role.Name = name;

@@ -221,7 +221,7 @@ public class AuditingInterceptorTests
         // assert
         versions.Should().HaveCount(4).And.OnlyHaveUniqueItems();
         context.ChangeTracker.Clear();
-        (await context.Users.IgnoreSoftDeleteFilter().SingleAsync(x => x.Id == user.Id, TestContext.Current.CancellationToken)).Version.Should().Be(versions[^1]);
+        (await context.Users.IncludingDeletedUnchecked().SingleAsync(x => x.Id == user.Id, TestContext.Current.CancellationToken)).Version.Should().Be(versions[^1]);
 
         async Task Save()
         {
@@ -292,7 +292,7 @@ public class AuditingInterceptorTests
 
         // assert
         context.ChangeTracker.Clear();
-        (await context.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.PhoneNumbers.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
     }
 
     [Fact]
@@ -310,9 +310,9 @@ public class AuditingInterceptorTests
 
         // assert
         context.ChangeTracker.Clear();
-        (await context.People.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
-        (await context.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
-        (await context.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.People.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.EmailAddresses.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
+        (await context.PhoneNumbers.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken)).DeletedOn.Should().Be(Now);
     }
 
     [Theory]
@@ -354,7 +354,7 @@ public class AuditingInterceptorTests
         role.Version.Should().NotBe(version);
         AssertCreated(role, ExplicitBy, ExplicitOn);
         AssertModified(role, CurrentActor, Now);
-        AssertDeleted(await context.RolePermissions.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken), CurrentActor, Now);
+        AssertDeleted(await context.RolePermissions.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken), CurrentActor, Now);
     }
 
     #region helpers
@@ -395,7 +395,7 @@ public class AuditingInterceptorTests
     private static async Task<Role> GetRole(ApplicationDbContext context)
     {
         context.ChangeTracker.Clear();
-        return await context.Roles.IgnoreSoftDeleteFilter().SingleAsync(TestContext.Current.CancellationToken);
+        return await context.Roles.IncludingDeletedUnchecked().SingleAsync(TestContext.Current.CancellationToken);
     }
 
     private static ApplicationDbContext NewContext()

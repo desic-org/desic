@@ -50,8 +50,8 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         access.DirectPermissions.Should().Equal(Permissions.Users.Read);
         access.Permissions.Should().Equal(Permissions.People.Read, Permissions.Users.Read);
 
-        var roles = await Load(x => x.UserRoles.IgnoreSoftDeleteFilter().Where(r => r.UserId == userId).ToListAsync(Ct));
-        var permissions = await Load(x => x.UserPermissions.IgnoreSoftDeleteFilter().Where(p => p.UserId == userId).ToListAsync(Ct));
+        var roles = await Load(x => x.UserRoles.IncludingDeletedUnchecked().Where(r => r.UserId == userId).ToListAsync(Ct));
+        var permissions = await Load(x => x.UserPermissions.IncludingDeletedUnchecked().Where(p => p.UserId == userId).ToListAsync(Ct));
         roles.Select(x => (x.RoleId, x.IsDeleted)).Should().BeEquivalentTo([(removed, true), (added, false)]);
         permissions.Select(x => (x.Permission, x.IsDeleted)).Should().BeEquivalentTo([(Permissions.Countries.Read, true), (Permissions.Users.Read, false)]);
         var records = roles.Concat<SoftDeletableEntity>(permissions).ToList();
@@ -182,8 +182,8 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         // assert
         results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
-        (await Load(x => x.UserRoles.IgnoreSoftDeleteFilter().CountAsync(r => r.UserId == userId, Ct))).Should().Be(1);
-        (await Load(x => x.UserPermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.UserId == userId, Ct))).Should().Be(1);
+        (await Load(x => x.UserRoles.IncludingDeletedUnchecked().CountAsync(r => r.UserId == userId, Ct))).Should().Be(1);
+        (await Load(x => x.UserPermissions.IncludingDeletedUnchecked().CountAsync(p => p.UserId == userId, Ct))).Should().Be(1);
     }
 
     // without a lock SQL Server ends some of these requests with an error (a deadlock), and changes that have nothing in common can all be saved

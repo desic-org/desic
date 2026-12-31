@@ -28,7 +28,7 @@ public sealed class GetPersonByIdRequestHandler(ILogger<GetPersonByIdRequestHand
 
         // a person and their user are always deleted together
         var found = await people.Value.GetEntityByIdQuery(request.Id)
-            .Select(x => new { Person = x, UserId = _dbContext.Users.IgnoreSoftDeleteFilter().Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() })
+            .Select(x => new { Person = x, UserId = _dbContext.Users.IncludingDeletedUnchecked().Where(u => u.PersonId == x.Id).Select(u => (Guid?)u.Id).FirstOrDefault() })
             .FirstOrDefaultAsync(cancellationToken);
         if (found == null)
         {
@@ -40,8 +40,8 @@ public sealed class GetPersonByIdRequestHandler(ILogger<GetPersonByIdRequestHand
         if (!isOwn && !currentUser.HasPermission(Permissions.People.ReadContactDetails)) return person.ToModel(userId: userId, emailAddresses: null, phoneNumbers: null);
 
         // also for a deleted person: these aren't deleted with the person, so this finds the ones that weren't removed before
-        var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var emailAddresses = await _dbContext.EmailAddresses.WhereNotDeleted().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.WhereNotDeleted().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
         return person.ToModel(userId: userId, emailAddresses: emailAddresses, phoneNumbers: phoneNumbers);
     }
 }

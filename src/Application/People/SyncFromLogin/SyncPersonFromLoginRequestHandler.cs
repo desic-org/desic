@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.People.IdentityProvider;
 using DispatchR.Abstractions.Send;
@@ -36,7 +37,7 @@ public sealed class SyncPersonFromLoginRequestHandler(ILogger<SyncPersonFromLogi
         // the person is read before the identity: a newer sync that commits in between is then either seen on the identity (the profile is no longer to be applied)
         // or changes the person's version, which makes this save fail (the version is also changed when nothing of the person changed, see below); read the other way round, this sync could save the older values over the newer ones
         // tracked, so that only the values that actually change are saved (queries don't track by default)
-        var person = await _dbContext.People.AsTracking().FirstOrDefaultAsync(x => x.Id == personId, cancellationToken);
+        var person = await _dbContext.People.WhereNotDeleted().AsTracking().FirstOrDefaultAsync(x => x.Id == personId, cancellationToken);
         if (person == null)
         {
             _logger.LogWarning(LogEventId, "Person {PersonId} of login {LoginId} not found, its profile was not applied", personId, request.CurrentUser.LoginId);
@@ -53,9 +54,9 @@ public sealed class SyncPersonFromLoginRequestHandler(ILogger<SyncPersonFromLogi
         // only the names of the values, never the values (personal data); here and not on every request, since a profile that is not to be applied returned above
         if (profile.DroppedValues.Count > 0) _logger.LogDebug(LogEventId, "Values of login {LoginId} were dropped as invalid: {DroppedValues}", identity.Id, string.Join(", ", profile.DroppedValues));
 
-        // the rows that aren't deleted (the soft delete filter), all tracked so that every change is saved together with the person
-        var emailAddresses = await _dbContext.EmailAddresses.AsTracking().Where(x => x.PersonId == personId).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.AsTracking().Where(x => x.PersonId == personId).ToListAsync(cancellationToken);
+        // the rows that aren't deleted, all tracked so that every change is saved together with the person
+        var emailAddresses = await _dbContext.EmailAddresses.WhereNotDeleted().AsTracking().Where(x => x.PersonId == personId).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.WhereNotDeleted().AsTracking().Where(x => x.PersonId == personId).ToListAsync(cancellationToken);
 
         var changed = _dbContext.Apply(person, emailAddresses, phoneNumbers, profile, isNew: false);
         // a new version also when no value of the person changed: the identity (hash and issue time) is saved either way, and an older sync that read the person before this one

@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Current;
 using Desic.Domain.Roles;
@@ -13,7 +14,7 @@ internal static class AdministratorRules
     internal static async Task<PermissionRequiredError?> CheckCanChangeUserAsync(this IApplicationDbContext dbContext, CurrentUser currentUser, Guid userId, CancellationToken cancellationToken)
     {
         if (currentUser.IsAdministrator) return null;
-        var isAdministrator = await dbContext.UserRoles.AnyAsync(x => x.UserId == userId && x.RoleId == SystemRoles.Administrator.Id, cancellationToken);
+        var isAdministrator = await dbContext.UserRoles.WhereNotDeleted().AnyAsync(x => x.UserId == userId && x.RoleId == SystemRoles.Administrator.Id, cancellationToken);
         return isAdministrator ? new PermissionRequiredError("Only administrators can change an administrator") : null;
     }
 

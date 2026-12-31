@@ -20,8 +20,8 @@ public sealed class ListIanaTimeZonesRequestHandler(ILogger<ListIanaTimeZonesReq
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
         var query =
-            from timeZone in _dbContext.IanaTimeZones
-            join country in _dbContext.Iso3166Countries on timeZone.CountryId equals country.Id into countries
+            from timeZone in _dbContext.IanaTimeZones.WhereNotDeleted()
+            join country in _dbContext.Iso3166Countries.WhereNotDeleted() on timeZone.CountryId equals country.Id into countries
             from country in countries.DefaultIfEmpty() // UTC has no country
             orderby timeZone.Name // unique, so no time zone is repeated or missing between pages
             select new IanaTimeZoneView

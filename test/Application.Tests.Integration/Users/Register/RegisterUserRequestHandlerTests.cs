@@ -139,15 +139,15 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
     }
 
     private static Task<int> OrphanPeopleCount(IApplicationDbContext dbContext)
-        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !TestPeople.ContactIds.Contains(p.Id) && !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
+        => dbContext.People.IncludingDeletedUnchecked().CountAsync(p => !TestPeople.ContactIds.Contains(p.Id) && !dbContext.Users.IncludingDeletedUnchecked().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
 
     private static IdentityProviderProfile ConcurrentProfile(int i)
         => IdentityProviderProfile.Create(null, null, null, null, null, $"concurrent-{i}@example.com", true, $"+1555010{i}", true, null);
 
     private static async Task<int> OrphanRowCount(IApplicationDbContext dbContext)
     {
-        var personIds = dbContext.Users.IgnoreSoftDeleteFilter().Select(u => u.PersonId);
-        return await dbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => !personIds.Contains(x.PersonId) && !TestPeople.ContactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)
-            + await dbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(x => !personIds.Contains(x.PersonId) && !TestPeople.ContactIds.Contains(x.PersonId), TestContext.Current.CancellationToken);
+        var personIds = dbContext.Users.IncludingDeletedUnchecked().Select(u => u.PersonId);
+        return await dbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(x => !personIds.Contains(x.PersonId) && !TestPeople.ContactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)
+            + await dbContext.PhoneNumbers.IncludingDeletedUnchecked().CountAsync(x => !personIds.Contains(x.PersonId) && !TestPeople.ContactIds.Contains(x.PersonId), TestContext.Current.CancellationToken);
     }
 }

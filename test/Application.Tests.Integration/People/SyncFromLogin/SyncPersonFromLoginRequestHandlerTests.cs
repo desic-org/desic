@@ -44,7 +44,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         person.Version.Should().NotBe(versionBefore);
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var emails = await dbContext.EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
+        var emails = await dbContext.EmailAddresses.IncludingDeletedUnchecked().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
         emails.Should().HaveCount(2);
         emails.Single(x => x.DeletedOn == null).Address.Should().Be("new@example.com");
         emails.Single(x => x.DeletedOn != null).Address.Should().Be("old@example.com"); // soft deleted, so the record doubles as history
@@ -118,7 +118,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         (await GetPerson(user.PersonId)).DisplayName.Should().Be("New Name");
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var emails = await dbContext.EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
+        var emails = await dbContext.EmailAddresses.IncludingDeletedUnchecked().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
         emails.Where(x => x.DeletedOn == null).Should().ContainSingle().Which.Address.Should().Be("new@example.com");
         emails.Should().HaveCount(2); // the old one, soft deleted, and one new one: no duplicate
     }
@@ -146,7 +146,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         updated.IsSuccess.Should().BeTrue(); // the loser's person and rows were not saved with it (the interceptor would throw for a row without its person)
         (await GetPerson(user.PersonId)).DisplayName.Should().Be("Winner Name");
         await using var check = ServiceProvider.CreateAsyncScope();
-        var emails = await check.ServiceProvider.GetRequiredService<IApplicationDbContext>().EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
+        var emails = await check.ServiceProvider.GetRequiredService<IApplicationDbContext>().EmailAddresses.IncludingDeletedUnchecked().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
         emails.Select(x => x.Address).Should().BeEquivalentTo("old@example.com", "winner@example.com");
     }
 
@@ -170,7 +170,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         result.IsSuccess.Should().BeTrue();
         await using var check = ServiceProvider.CreateAsyncScope();
         var db = check.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        (await db.People.IgnoreSoftDeleteFilter().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken)).DisplayName.Should().Be("Old Name");
+        (await db.People.IncludingDeletedUnchecked().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken)).DisplayName.Should().Be("Old Name");
         (await db.UserIdentities.SingleAsync(x => x.Subject == "sync-person-deleted", TestContext.Current.CancellationToken)).ProfileHash.Should().Be(profile.Hash);
     }
 

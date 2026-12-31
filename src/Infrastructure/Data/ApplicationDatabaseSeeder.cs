@@ -118,7 +118,7 @@ public sealed class ApplicationDatabaseSeeder(AdministratorSeeder administratorS
         // discard the failed unit of work (e.g. entities added by a seeder whose save failed) so it isn't retried by the save below
         _context.ChangeTracker.Clear();
         if (!await _context.EntityTypes.AnyAsync(x => x.Id == SystemEntityTypes.Process.Id, cancellationToken: cancellationToken)
-            || !await _context.Labels.IgnoreSoftDeleteFilter().AnyAsync(x => x.Id == SystemLabels.System.Id, cancellationToken: cancellationToken))
+            || !await _context.Labels.IncludingDeletedUnchecked().AnyAsync(x => x.Id == SystemLabels.System.Id, cancellationToken: cancellationToken))
         {
             _logger.LogDebug("Unable to persist failed process due to nonexistent required seed dependencies");
             return;

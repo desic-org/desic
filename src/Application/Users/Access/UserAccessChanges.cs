@@ -1,5 +1,6 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using Desic.Application.Users.Current;
@@ -37,7 +38,7 @@ internal static class UserAccessChanges
     internal static async Task<ConflictError?> CheckNotTakenFromLastAdministratorAsync(this IApplicationDbContext dbContext, Guid userId, IReadOnlyCollection<Guid> roleIds, CancellationToken cancellationToken)
     {
         if (!roleIds.Contains(SystemRoles.Administrator.Id)) return null;
-        if (!await dbContext.UserRoles.AnyAsync(x => x.UserId == userId && x.RoleId == SystemRoles.Administrator.Id, cancellationToken)) return null;
+        if (!await dbContext.UserRoles.WhereNotDeleted().AnyAsync(x => x.UserId == userId && x.RoleId == SystemRoles.Administrator.Id, cancellationToken)) return null;
 
         // two administrators removing each other at the same moment is not prevented, the first administrator setting of the DbUpdater can be used to recover
         if (await dbContext.QueryAdministratorUserIds().AnyAsync(x => x != userId, cancellationToken)) return null;
@@ -49,7 +50,7 @@ internal static class UserAccessChanges
     {
         if (permissions.Count == 0) return [];
 
-        var existing = await dbContext.UserPermissions.Where(x => x.UserId == userId && permissions.Contains(x.Permission)).Select(x => x.Permission).ToListAsync(cancellationToken);
+        var existing = await dbContext.UserPermissions.WhereNotDeleted().Where(x => x.UserId == userId && permissions.Contains(x.Permission)).Select(x => x.Permission).ToListAsync(cancellationToken);
         var added = permissions.Except(existing, StringComparer.Ordinal).ToList();
         dbContext.UserPermissions.AddRange(added.Select(x => new UserPermission { Id = dbContext.CreateSequentialGuid(), Permission = x, UserId = userId }));
         return added;
@@ -60,7 +61,7 @@ internal static class UserAccessChanges
     {
         if (roleIds.Count == 0) return [];
 
-        var existing = await dbContext.UserRoles.Where(x => x.UserId == userId && roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(cancellationToken);
+        var existing = await dbContext.UserRoles.WhereNotDeleted().Where(x => x.UserId == userId && roleIds.Contains(x.RoleId)).Select(x => x.RoleId).ToListAsync(cancellationToken);
         var added = roleIds.Except(existing).ToList();
         dbContext.UserRoles.AddRange(added.Select(x => new UserRole { Id = dbContext.CreateSequentialGuid(), RoleId = x, UserId = userId }));
         return added;
@@ -71,7 +72,7 @@ internal static class UserAccessChanges
     {
         if (permissions.Count == 0) return [];
 
-        var removed = await dbContext.UserPermissions.Where(x => x.UserId == userId && permissions.Contains(x.Permission)).ToListAsync(cancellationToken);
+        var removed = await dbContext.UserPermissions.WhereNotDeleted().Where(x => x.UserId == userId && permissions.Contains(x.Permission)).ToListAsync(cancellationToken);
         dbContext.UserPermissions.RemoveRange(removed); // soft deleted (see AuditingInterceptor in Infrastructure)
         return [.. removed.Select(x => x.Permission)];
     }
@@ -81,7 +82,7 @@ internal static class UserAccessChanges
     {
         if (roleIds.Count == 0) return [];
 
-        var removed = await dbContext.UserRoles.Where(x => x.UserId == userId && roleIds.Contains(x.RoleId)).ToListAsync(cancellationToken);
+        var removed = await dbContext.UserRoles.WhereNotDeleted().Where(x => x.UserId == userId && roleIds.Contains(x.RoleId)).ToListAsync(cancellationToken);
         dbContext.UserRoles.RemoveRange(removed); // soft deleted (see AuditingInterceptor in Infrastructure)
         return [.. removed.Select(x => x.RoleId)];
     }

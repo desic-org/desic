@@ -100,7 +100,7 @@ public sealed class RegisterUserRequestHandler(ILogger<RegisterUserRequestHandle
         }
 
         // soft deleted users are included because usernames remain reserved after deletion (and are covered by the unique index)
-        if (await _dbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(x => x.Username == request.Model.Username, cancellationToken))
+        if (await _dbContext.Users.IncludingDeletedUnchecked().AnyAsync(x => x.Username == request.Model.Username, cancellationToken))
         {
             _logger.LogDebug(LogEventId, "A user with username '{Username}' already exists", request.Model.Username);
             return UserErrors.UsernameExists(request.Model.Username);

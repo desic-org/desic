@@ -24,7 +24,7 @@ public sealed class GetUserByIdRequestHandler(ILogger<GetUserByIdRequestHandler>
 
         // a user and their person are always deleted together
         var found = await users.Value.GetEntityByIdQuery(request.Id)
-            .Select(x => new { User = x, DisplayName = _dbContext.People.IgnoreSoftDeleteFilter().Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() })
+            .Select(x => new { User = x, DisplayName = _dbContext.People.IncludingDeletedUnchecked().Where(p => p.Id == x.PersonId).Select(p => p.DisplayName).FirstOrDefault() })
             .FirstOrDefaultAsync(cancellationToken);
         if (found == null)
         {

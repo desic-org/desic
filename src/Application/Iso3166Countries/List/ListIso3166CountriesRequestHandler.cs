@@ -19,7 +19,7 @@ public sealed class ListIso3166CountriesRequestHandler(ILogger<ListIso3166Countr
     {
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.Iso3166Countries.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
+        var query = _dbContext.Iso3166Countries.WhereNotDeleted().ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToView();
         return await query.ToListResultAsync<Iso3166CountryView, ListIso3166CountriesResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

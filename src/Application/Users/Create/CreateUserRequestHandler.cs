@@ -22,7 +22,7 @@ public sealed class CreateUserRequestHandler(ILogger<CreateUserRequestHandler> l
         // the request has already been validated by CreateUserRequestValidator (run by the ValidationBehavior mediator pipeline)
 
         // soft deleted users are included because usernames remain reserved after deletion (and are covered by the unique index)
-        if (await _dbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(x => x.Username == request.Model.Username, cancellationToken))
+        if (await _dbContext.Users.IncludingDeletedUnchecked().AnyAsync(x => x.Username == request.Model.Username, cancellationToken))
         {
             return UsernameConflict(request.Model.Username);
         }

@@ -32,7 +32,7 @@ Access and secrets:
 - Every endpoint states who can call it, and checks permissions, never roles. There is no switch to turn authentication off, and there won't be one.
 - A login is found by the issuer and subject of its token, never by email address or username.
 - Nobody can give access that they don't have themselves. The rules for this are only in `PermissionGrants` and `UserAccessChanges`.
-- A soft deleted record never grants access. Read the comment in `DeletedItemsQueriesTests` before using `IgnoreSoftDeleteFilter` or `WithDeleted`.
+- A soft deleted record never grants access. Read the comment in `DeletedItemsQueriesTests` before using `IncludingDeletedUnchecked` or `WithDeleted`.
 - Only a permission to look at something may have an action that starts with `read`, because the frontend keeps those while the system is read-only.
 - `ISavedWhileReadOnly` is never for something that decides access, and `[AllowWhileDown]` only for the two actions of the status.
 - No secret in source control, also not one for development. No password or complete connection string in a log or an error, only the name of the setting.

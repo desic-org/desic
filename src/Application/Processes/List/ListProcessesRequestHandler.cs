@@ -19,7 +19,7 @@ public sealed class ListProcessesRequestHandler(ILogger<ListProcessesRequestHand
     {
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.Processes.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToModel();
+        var query = _dbContext.Processes.WhereNotDeleted().ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToModel();
         return await query.ToListResultAsync<ProcessModel, ListProcessesResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

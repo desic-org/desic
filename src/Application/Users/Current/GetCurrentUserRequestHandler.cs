@@ -20,7 +20,7 @@ public sealed class GetCurrentUserRequestHandler(ILogger<GetCurrentUserRequestHa
         // soft deleted users are included to tell them apart from logins that aren't registered
         var user = await (
             from identity in _dbContext.UserIdentities
-            join u in _dbContext.Users.IgnoreSoftDeleteFilter() on identity.UserId equals u.Id
+            join u in _dbContext.Users.IncludingDeletedUnchecked() on identity.UserId equals u.Id
             where identity.Issuer == request.Identity.Issuer && identity.Subject == request.Identity.Subject
             select new { u.Id, u.Username, u.IsActive, u.DeletedOn, u.PersonId, LoginId = identity.Id, identity.ProfileHash, identity.ProfileTokenIssuedOn })
             .SingleOrDefaultAsync(cancellationToken);

@@ -1,5 +1,6 @@
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.Extensions.Logging;
@@ -15,7 +16,7 @@ public sealed class GetProcessByIdRequestHandler(ILogger<GetProcessByIdRequestHa
 
     public async Task<Result<ProcessModel>> Handle(GetProcessByIdRequest request, CancellationToken cancellationToken)
     {
-        var process = await _dbContext.Processes.GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var process = await _dbContext.Processes.WhereNotDeleted().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (process == null)
         {
             _logger.LogDebug(LogEventId, "Process with id {ProcessId} not found", request.Id);

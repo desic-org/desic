@@ -1,5 +1,6 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using Desic.Application.Users.Current;
@@ -32,7 +33,7 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
         if (caller.IsFailure) return caller.Error;
         var currentUser = caller.Value;
 
-        if (!await _dbContext.Users.AnyAsync(x => x.Id == userId, cancellationToken)) return UserErrors.NotFound(userId);
+        if (!await _dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Id == userId, cancellationToken)) return UserErrors.NotFound(userId);
 
         var unknownRoles = await GetUnknownRolesAsync(model.AddRoleIds, cancellationToken);
         if (unknownRoles.Count > 0) return new ValidationError(unknownRoles);
@@ -82,7 +83,7 @@ public sealed class ChangeUserAccessRequestHandler(ILogger<ChangeUserAccessReque
     {
         if (roleIds.Count == 0) return [];
 
-        var existing = await _dbContext.Roles.Where(x => roleIds.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
+        var existing = await _dbContext.Roles.WhereNotDeleted().Where(x => roleIds.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken);
         return [.. roleIds.Index().Where(x => !existing.Contains(x.Item)).Select(x => new ValidationFailure($"{nameof(ChangeUserAccess.AddRoleIds)}[{x.Index}]", RoleErrors.NotFound(x.Item).Message))];
     }
 }

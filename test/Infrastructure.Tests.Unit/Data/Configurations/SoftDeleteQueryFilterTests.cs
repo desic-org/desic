@@ -31,7 +31,7 @@ public class SoftDeleteQueryFilterTests : ApplicationDbContextImSqliteDependency
 
         // act
         var filtered = await DbContext.Users.Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken);
-        var unfiltered = await DbContext.Users.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken);
+        var unfiltered = await DbContext.Users.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken);
 
         // assert
         filtered.Should().BeEquivalentTo([notDeleted.Id]);
@@ -45,9 +45,9 @@ public class SoftDeleteQueryFilterTests : ApplicationDbContextImSqliteDependency
         var (notDeleted, deleted) = await AddUsersWithPeople();
 
         // act
-        var onlyUsers = await DbContext.Users.IgnoreSoftDeleteFilter().Select(x => new { x.Id, HasPerson = DbContext.People.Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
-        var onlyPeopleInSubquery = await DbContext.Users.Select(x => new { x.Id, HasPerson = DbContext.People.IgnoreSoftDeleteFilter().Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
-        var both = await DbContext.Users.IgnoreSoftDeleteFilter().Select(x => new { x.Id, HasPerson = DbContext.People.IgnoreSoftDeleteFilter().Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
+        var onlyUsers = await DbContext.Users.IncludingDeletedUnchecked().Select(x => new { x.Id, HasPerson = DbContext.People.Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
+        var onlyPeopleInSubquery = await DbContext.Users.Select(x => new { x.Id, HasPerson = DbContext.People.IncludingDeletedUnchecked().Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
+        var both = await DbContext.Users.IncludingDeletedUnchecked().Select(x => new { x.Id, HasPerson = DbContext.People.IncludingDeletedUnchecked().Any(p => p.Id == x.PersonId) }).ToListAsync(TestContext.Current.CancellationToken);
 
         // assert
         onlyUsers.Should().BeEquivalentTo([new { notDeleted.Id, HasPerson = true }, new { deleted.Id, HasPerson = false }]);
@@ -61,7 +61,7 @@ public class SoftDeleteQueryFilterTests : ApplicationDbContextImSqliteDependency
     {
         // arrange
         var (notDeleted, deleted) = await AddUsersWithPeople();
-        var query = DbContext.Users.Where(x => DbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.Id == x.Id));
+        var query = DbContext.Users.Where(x => DbContext.Users.IncludingDeletedUnchecked().Any(u => u.Id == x.Id));
 
         // act
         var both = await query.Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken);

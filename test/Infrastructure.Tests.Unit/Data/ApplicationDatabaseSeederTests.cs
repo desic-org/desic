@@ -41,12 +41,12 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
 
         // assert
         (await DbContext.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
-        (await DbContext.Labels.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
+        (await DbContext.Labels.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
         (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCount);
         (await DbContext.IanaTimeZones.CountAsync(TestContext.Current.CancellationToken)).Should().Be(IanaTimeZonesCount);
         (await DbContext.IanaTimeZones.CountAsync(x => x.CountryId == null, TestContext.Current.CancellationToken)).Should().Be(1); // UTC
         (await DbContext.Roles.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemRoles.All().Count());
-        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestUsersCount);
+        (await DbContext.Users.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestUsersCount);
         var process = await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken);
         process.CompletedOn.Should().NotBeNull();
         process.FailedOn.Should().BeNull();
@@ -65,7 +65,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         await NewSeeder(options).SeedAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestUsersCount + 1);
+        (await DbContext.Users.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestUsersCount + 1);
         (await DbContext.UserRoles.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
@@ -88,11 +88,11 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
 
         // assert
         (await DbContext.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await DbContext.Labels.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await DbContext.Labels.IncludingDeletedUnchecked().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
         (await DbContext.Iso3166Countries.AnyAsync(TestContext.Current.CancellationToken)).Should().Be(iso3166CountriesEnabled);
         (await DbContext.IanaTimeZones.AnyAsync(TestContext.Current.CancellationToken)).Should().Be(ianaTimeZonesEnabled);
         (await DbContext.IanaTimeZones.AnyAsync(x => x.CountryId != null, TestContext.Current.CancellationToken)).Should().Be(ianaTimeZonesEnabled && iso3166CountriesEnabled);
-        (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().Be(testEnabled && testUsersEnabled);
+        (await DbContext.Users.IncludingDeletedUnchecked().AnyAsync(TestContext.Current.CancellationToken)).Should().Be(testEnabled && testUsersEnabled);
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
 
@@ -162,7 +162,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         await NewSeeder(options).SeedAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(expectFull ? TestUsersCount : 1);
+        (await DbContext.Users.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(expectFull ? TestUsersCount : 1);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         await NewSeeder(options).SeedAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await DbContext.Labels.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await DbContext.Labels.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
         (await DbContext.EntityTypes.SingleAsync(x => x.Id == SystemEntityTypes.Process.Id, TestContext.Current.CancellationToken)).Name.Should().Be(changedName);
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
@@ -244,7 +244,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
         var process = await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken);
         process.CompletedOn.Should().BeNull();
         process.FailedOn.Should().NotBeNull();
-        (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await DbContext.Users.IncludingDeletedUnchecked().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class ApplicationDatabaseSeederTests : ApplicationDbContextImSqliteDepend
 
         // assert
         (await DbContext.Iso3166Countries.CountAsync(TestContext.Current.CancellationToken)).Should().Be(Iso3166CountriesCount);
-        (await DbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await DbContext.Users.IncludingDeletedUnchecked().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
         (await DbContext.Processes.SingleAsync(TestContext.Current.CancellationToken)).CompletedOn.Should().NotBeNull();
     }
 

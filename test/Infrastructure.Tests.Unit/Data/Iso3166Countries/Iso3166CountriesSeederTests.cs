@@ -140,7 +140,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
         _dbSet.Where(x => x.DeletedOn == null).AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
-        (await _dbSet.IgnoreSoftDeleteFilter().AnyAsync(x => x.IsBeingSeeded, TestContext.Current.CancellationToken)).Should().BeFalse(); // also not the deleted one
+        (await _dbSet.IncludingDeletedUnchecked().AnyAsync(x => x.IsBeingSeeded, TestContext.Current.CancellationToken)).Should().BeFalse(); // also not the deleted one
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
 
         // assert
         result.Deletes.Should().Be(0);
-        var country = await _dbSet.IgnoreSoftDeleteFilter().SingleAsync(x => x.IsoId == -1, TestContext.Current.CancellationToken);
+        var country = await _dbSet.IncludingDeletedUnchecked().SingleAsync(x => x.IsoId == -1, TestContext.Current.CancellationToken);
         (country.DeletedOn, country.ModifiedOn).Should().Be((deletedOn, deletedOn));
         country.IsBeingSeeded.Should().BeFalse();
     }
@@ -183,7 +183,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.Inserts.Should().Be(expected.Count - 1);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(1);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         // assert
         _logger.LogMessageExists($"^Skipping {TableName}", eventId: LogEventId).Should().BeTrue();
         result.Inserts.Should().Be(0);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().ContainSingle();
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().ContainSingle();
     }
 
     private IEnumerable<Iso3166Country> ExpectedEntities(int count)

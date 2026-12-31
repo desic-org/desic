@@ -34,11 +34,11 @@ public class DeletePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         // assert
         result.IsSuccess.Should().BeTrue();
         (await Run(x => x.Send(new GetPersonByIdRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
-        (await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == id, TestContext.Current.CancellationToken))).DeletedOn.Should().NotBeNull(); // soft deleted, not erased
+        (await Load(x => x.People.IncludingDeletedUnchecked().SingleAsync(p => p.Id == id, TestContext.Current.CancellationToken))).DeletedOn.Should().NotBeNull(); // soft deleted, not erased
         (await EmailAddresses()).Should().BeEquivalentTo(emailAddresses); // every value, also when they were modified and deleted
         (await Delete(id)).Error.Should().BeOfType<NotFoundError>();
 
-        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == id).ToListAsync(TestContext.Current.CancellationToken));
+        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IncludingDeletedUnchecked().Where(e => e.PersonId == id).ToListAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

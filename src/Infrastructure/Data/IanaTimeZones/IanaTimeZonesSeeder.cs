@@ -28,7 +28,7 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
         var result = new SeedResult();
 
         _context.ChangeTracker.Clear(); // the ChangeTracker does not work properly with the ExecuteUpdateAsync calls below, so clear to make sure no existing tracked entities cause issues
-        var query = _context.IanaTimeZones.IgnoreSoftDeleteFilter(); // soft deleted rows are included so they can be restored or kept deleted as needed
+        var query = _context.IanaTimeZones.IncludingDeletedUnchecked(); // soft deleted rows are included so they can be restored or kept deleted as needed
         var tableName = nameof(_context.IanaTimeZones);
         if (method != SeedApplicationDatabaseMethod.Full && await query.AnyAsync(cancellationToken))
         {
@@ -36,7 +36,7 @@ public sealed class IanaTimeZonesSeeder(ApplicationDbContext context, ILogger<Ia
             return result;
         }
 
-        var countryIds = await _context.Iso3166Countries.ToDictionaryAsync(x => x.Alpha2, x => x.Id, cancellationToken);
+        var countryIds = await _context.Iso3166Countries.WhereNotDeleted().ToDictionaryAsync(x => x.Alpha2, x => x.Id, cancellationToken);
         if (countryIds.Count == 0) _logger.LogWarning(LogEventId, "There are no countries, so {TableName} are seeded without a country", tableName); // seeding the countries can be disabled
 
         _logger.LogDebug(LogEventId, "Updating all records with IsBeingSeeded = true");

@@ -17,11 +17,14 @@ public class DeletedItemsQueriesTests
     private readonly IQueryable<Role> _roles = new List<Role>().AsQueryable();
 
     [Fact]
-    public void WithDeleted_Exclude_SameQueryWithoutPermissionAndNothingLogged()
+    public void WithDeleted_Exclude_OnlyNotDeletedWithoutPermissionAndNothingLogged()
     {
-        var result = _roles.WithDeleted(DeletedItems.Exclude, NewUser(), Permissions.Roles.ReadDeleted, _logger, 1);
+        var present = new Role { Id = 1.ToGuid(), Name = "present" };
+        var roles = new List<Role> { present, new() { Id = 2.ToGuid(), Name = "deleted", DeletedOn = DateTime.UnixEpoch } }.AsQueryable();
 
-        result.Value.Should().BeSameAs(_roles);
+        var result = roles.WithDeleted(DeletedItems.Exclude, NewUser(), Permissions.Roles.ReadDeleted, _logger, 1);
+
+        result.Value.Should().ContainSingle().Which.Should().BeSameAs(present);
         _logger.Collector.Count.Should().Be(0);
     }
 
@@ -51,19 +54,19 @@ public class DeletedItemsQueriesTests
         AssertLogged($"User {user.Id} reads deleted Role records ({deleted}, id: (null))");
     }
 
-    // the filter must never be ignored in a query that decides access, unless that refuses deleted records itself;
+    // a query that decides access must never include deleted records, unless it refuses deleted records itself;
     // so when this test fails, first check that the new use can't return or use deleted records without the permission of this entity, and doesn't show records that were removed (see WithDeleted), and only then add it here
-    // it doesn't notice a use that moves to another query in the same file, or a query with a use here that reads the same table again, for which the filter is then ignored too
-    // GetDatabaseValues and Reload (of an entry), SqlQuery and GetDbConnection never use the filter
+    // it doesn't notice a use that moves to another query in the same file
+    // GetDatabaseValues and Reload (of an entry), SqlQuery and GetDbConnection find deleted records too
     [Fact]
-    public void SoftDeleteFilterIgnored_InSourceCode_OnlyWhereItIsKnownToBeSafe()
+    public void DeletedRecordsIncluded_InSourceCode_OnlyWhereItIsKnownToBeSafe()
     {
-        var uses = SourceCode.CountUses(@"\.(IgnoreSoftDeleteFilter|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b");
+        var uses = SourceCode.CountUses(@"\.(IncludingDeletedUnchecked|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b");
 
         uses.Should().BeEquivalentTo(new Dictionary<string, int>
         {
             ["Application/Authorization/DeletedItemsQueries.cs"] = 1, // after the check of the permission
-            ["Application/Common/Infrastructure/QueryFilters.cs"] = 1, // the method itself
+            ["Application/Common/Infrastructure/SoftDeleteQueries.cs"] = 1, // the method itself
             ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 2, // the person and their user
             ["Application/People/List/ListPeopleRequestHandler.cs"] = 2, // the person and their user
             ["Application/Roles/Get/GetRoleByIdRequestHandler.cs"] = 1, // the permissions are in their own query

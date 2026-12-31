@@ -30,7 +30,7 @@ public sealed class Iso3166CountriesSeeder(ApplicationDbContext context, ILogger
         batchSize ??= DefaultBatchSize;
 
         _context.ChangeTracker.Clear(); // the ChangeTracker does not work properly with the ExecuteUpdateAsync calls below, so clear to make sure no existing tracked entities cause issues
-        var query = _context.Iso3166Countries.IgnoreSoftDeleteFilter(); // soft deleted rows are included so they can be restored or kept deleted as needed
+        var query = _context.Iso3166Countries.IncludingDeletedUnchecked(); // soft deleted rows are included so they can be restored or kept deleted as needed
         var tableName = nameof(_context.Iso3166Countries);
         var any = await query.AnyAsync(cancellationToken);
         if (any && method != SeedApplicationDatabaseMethod.Full)

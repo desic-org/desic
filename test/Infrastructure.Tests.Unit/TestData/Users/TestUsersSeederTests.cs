@@ -55,7 +55,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(_expectedEntities.Count);
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().BeEquivalentTo(_expectedEntities, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
         await AssertEveryUserHasItsPerson();
     }
 
@@ -95,7 +95,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(_expectedEntities.Count - 1);
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
         await AssertEveryUserHasItsPerson();
     }
 
@@ -117,7 +117,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(_expectedEntities.Count - 1);
         result.ReferenceCount.Should().Be(_expectedEntities.Count);
         result.Updates.Should().Be(0);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities); // _expectedEntities[0] is the updated entity
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().BeEquivalentTo(_expectedEntities); // _expectedEntities[0] is the updated entity
         await AssertEveryUserHasItsPerson();
     }
 
@@ -143,7 +143,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(_expectedEntities.Count - 1); // since we added one extra to expected
         result.ReferenceCount.Should().Be(_expectedEntities.Count - 1); // since we added one extra to expected
         result.Updates.Should().Be(0);
-        _dbSet.IgnoreSoftDeleteFilter().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
+        _dbSet.IncludingDeletedUnchecked().AsEnumerable().Should().BeEquivalentTo(_expectedEntities);
         await AssertEveryUserHasItsPerson();
     }
 
@@ -160,7 +160,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Inserts.Should().Be(0);
-        (await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TotalReferencedEntities + TestPeople.ContactCount);
+        (await DbContext.People.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(TotalReferencedEntities + TestPeople.ContactCount);
         await AssertEveryUserHasItsPerson();
     }
 
@@ -178,11 +178,11 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         var contactIds = Enumerable.Range(TestPeople.FirstContactSequentialId, TestPeople.ContactCount).Select(TestPeople.GetId).ToList();
-        (await DbContext.People.IgnoreSoftDeleteFilter().Where(x => contactIds.Contains(x.Id)).CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestPeople.ContactCount);
-        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(x => contactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)).Should().Be(0);
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(5 + TestPeople.ContactCount); // predefined users and contacts
-        (await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.DeletedOn != null, TestContext.Current.CancellationToken)).Should().Be(0); // also not of the deleted user's person
+        (await DbContext.People.IncludingDeletedUnchecked().Where(x => contactIds.Contains(x.Id)).CountAsync(TestContext.Current.CancellationToken)).Should().Be(TestPeople.ContactCount);
+        (await DbContext.Users.IncludingDeletedUnchecked().CountAsync(x => contactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)).Should().Be(0);
+        (await DbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(5 + TestPeople.ContactCount); // predefined users and contacts
+        (await DbContext.PhoneNumbers.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
+        (await DbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(x => x.DeletedOn != null, TestContext.Current.CancellationToken)).Should().Be(0); // also not of the deleted user's person
     }
 
     [Fact]
@@ -198,9 +198,9 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Inserts.Should().Be(count);
-        (await DbContext.People.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().HaveCount(count + TestPeople.ContactCount).And.OnlyHaveUniqueItems();
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems().And.HaveCountGreaterThanOrEqualTo(TestPeople.ContactCount);
-        (await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems();
+        (await DbContext.People.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().HaveCount(count + TestPeople.ContactCount).And.OnlyHaveUniqueItems();
+        (await DbContext.EmailAddresses.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems().And.HaveCountGreaterThanOrEqualTo(TestPeople.ContactCount);
+        (await DbContext.PhoneNumbers.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -233,14 +233,14 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         await seeder.SeedAsync(by: _by, method: SeedApplicationDatabaseMethod.Full, count: TotalReferencedEntities, cancellationToken: TestContext.Current.CancellationToken);
 
         // assert
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.PersonId == _seededEntity.PersonId, TestContext.Current.CancellationToken)).Should().Be(0);
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(4 + TestPeople.ContactCount);
+        (await DbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(x => x.PersonId == _seededEntity.PersonId, TestContext.Current.CancellationToken)).Should().Be(0);
+        (await DbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(4 + TestPeople.ContactCount);
     }
 
     private async Task<(int People, int EmailAddresses, int PhoneNumbers)> Counts() => (
-        await DbContext.People.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken),
-        await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken),
-        await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken));
+        await DbContext.People.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken),
+        await DbContext.EmailAddresses.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken),
+        await DbContext.PhoneNumbers.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken));
 
     private async static Task<List<User>> ExpectedEntities(int count = TotalReferencedEntities)
     {
@@ -262,8 +262,8 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
     // every user has a person (the foreign key makes that certain), and the people are the generated ones: with names, and deleted when their user is
     private async Task AssertEveryUserHasItsPerson()
     {
-        var users = await _dbSet.IgnoreSoftDeleteFilter().ToListAsync(TestContext.Current.CancellationToken);
-        var people = await DbContext.People.IgnoreSoftDeleteFilter().ToDictionaryAsync(x => x.Id, TestContext.Current.CancellationToken);
+        var users = await _dbSet.IncludingDeletedUnchecked().ToListAsync(TestContext.Current.CancellationToken);
+        var people = await DbContext.People.IncludingDeletedUnchecked().ToDictionaryAsync(x => x.Id, TestContext.Current.CancellationToken);
         users.Should().OnlyContain(x => people.ContainsKey(x.PersonId));
         users.Select(x => x.PersonId).Should().OnlyHaveUniqueItems();
         foreach (var user in users.Where(x => x.Username != "username-extra"))

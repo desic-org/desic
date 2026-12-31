@@ -147,5 +147,5 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     }
 
     private static Task<int> OrphanPeopleCount(IApplicationDbContext dbContext)
-        => dbContext.People.IgnoreSoftDeleteFilter().CountAsync(p => !TestPeople.ContactIds.Contains(p.Id) && !dbContext.Users.IgnoreSoftDeleteFilter().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
+        => dbContext.People.IncludingDeletedUnchecked().CountAsync(p => !TestPeople.ContactIds.Contains(p.Id) && !dbContext.Users.IncludingDeletedUnchecked().Any(u => u.PersonId == p.Id), TestContext.Current.CancellationToken);
 }

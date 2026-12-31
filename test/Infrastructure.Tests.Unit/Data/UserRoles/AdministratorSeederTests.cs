@@ -216,7 +216,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
         // assert
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*different login*");
         (await AdministratorIds()).Should().BeEmpty();
-        (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await DbContext.Users.IncludingDeletedUnchecked().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     private Task<bool> Seed(SeedApplicationDatabaseAdministratorOptions? options) => _seeder.SeedAsync(options: options, by: _by, cancellationToken: TestContext.Current.CancellationToken);

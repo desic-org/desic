@@ -22,7 +22,7 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
     {
         var result = new SeedResult();
         var dbSet = _context.Users;
-        var query = dbSet.IgnoreSoftDeleteFilter(); // soft deleted rows are included since they still exist (and occupy keys)
+        var query = dbSet.IncludingDeletedUnchecked(); // soft deleted rows are included since they still exist (and occupy keys)
         var tableName = nameof(_context.Users);
 
         var any = await query.AnyAsync(cancellationToken);
@@ -59,7 +59,7 @@ public sealed class TestUsersSeeder(ApplicationDbContext context, ILogger<TestUs
             result.Inserts = itemsToAdd.Count;
             var personIds = itemsToAdd.Select(x => x.PersonId).ToHashSet();
             var contactIds = contacts.Select(x => x.Id).ToList();
-            var existingContactIds = (await _context.People.IgnoreSoftDeleteFilter().Where(x => contactIds.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
+            var existingContactIds = (await _context.People.IncludingDeletedUnchecked().Where(x => contactIds.Contains(x.Id)).Select(x => x.Id).ToListAsync(cancellationToken)).ToHashSet();
             // the contact details are only added for the people that are added, so that each is saved together with its person
             await AddPeopleAsync(people.Select((x, i) => (x, i + 1)).Where(x => personIds.Contains(x.x.Id)).Concat(contacts.Select((x, i) => (x, TestPeople.FirstContactSequentialId + i)).Where(x => !existingContactIds.Contains(x.x.Id))), cancellationToken);
             await dbSet.AddRangeAsync(itemsToAdd, cancellationToken);

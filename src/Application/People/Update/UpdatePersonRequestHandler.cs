@@ -2,6 +2,7 @@ using Desic.Application.Authorization;
 using Desic.Application.CldrLocales;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Domain.Authorization;
 using Desic.Domain.People;
@@ -26,14 +27,14 @@ public sealed class UpdatePersonRequestHandler(ILogger<UpdatePersonRequestHandle
         var currentUser = request.CurrentUser;
 
         // tracked, so that only the values that actually change are saved (queries don't track by default)
-        var person = await _dbContext.People.AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var person = await _dbContext.People.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (person == null) return PersonErrors.NotFound(request.Id);
 
         var isOwn = person.Id == currentUser.PersonId;
         if (!isOwn && !currentUser.HasPermission(Permissions.People.Update)) return new PermissionRequiredError($"Permission required: {Permissions.People.Update}");
 
         // changing the person of an administrator is changing the administrator
-        var userId = await _dbContext.Users.Where(x => x.PersonId == person.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken);
+        var userId = await _dbContext.Users.WhereNotDeleted().Where(x => x.PersonId == person.Id).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(cancellationToken);
         if (userId != null)
         {
             var cantChange = await _dbContext.CheckCanChangeUserAsync(currentUser, userId.Value, cancellationToken);
@@ -75,8 +76,8 @@ public sealed class UpdatePersonRequestHandler(ILogger<UpdatePersonRequestHandle
 
         if (!isOwn && !currentUser.HasPermission(Permissions.People.ReadContactDetails)) return person.ToModel(userId: userId, emailAddresses: null, phoneNumbers: null);
 
-        var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var emailAddresses = await _dbContext.EmailAddresses.WhereNotDeleted().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.WhereNotDeleted().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
         return person.ToModel(userId: userId, emailAddresses: emailAddresses, phoneNumbers: phoneNumbers);
     }
 

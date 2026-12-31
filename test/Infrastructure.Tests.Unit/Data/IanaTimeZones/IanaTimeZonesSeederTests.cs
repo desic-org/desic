@@ -173,7 +173,7 @@ public class IanaTimeZonesSeederTests : ApplicationDbContextImSqliteDependencyTe
     private Task<SeedResult> Seed(IEnumerable<IanaTimeZoneRecord> records, SeedApplicationDatabaseMethod method = SeedApplicationDatabaseMethod.Full)
         => new IanaTimeZonesSeeder(DbContext, NullLogger<IanaTimeZonesSeeder>.Instance, _timeProvider).SeedAsync(records, by: _by, method: method, batchSize: 2, cancellationToken: TestContext.Current.CancellationToken);
 
-    private Task<List<IanaTimeZone>> GetAll() => DbContext.IanaTimeZones.IgnoreSoftDeleteFilter().OrderBy(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
+    private Task<List<IanaTimeZone>> GetAll() => DbContext.IanaTimeZones.IncludingDeletedUnchecked().OrderBy(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
 
     private sealed class SettableTimeProvider : TimeProvider
     {

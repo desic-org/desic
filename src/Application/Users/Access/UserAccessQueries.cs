@@ -14,21 +14,21 @@ internal static class UserAccessQueries
     internal static async Task<UserAccessModel?> GetUserAccessAsync(this IApplicationDbContext dbContext, Guid userId, CancellationToken cancellationToken)
     {
         // how many the user ever had, including the ones that were removed: these records are never erased, so with this the version also changes when something is given and taken away again
-        // read first, so that a change while the rest is read can only result in a version that never matches; the soft delete filter is only ignored to count
-        var roleCount = await dbContext.UserRoles.IgnoreSoftDeleteFilter().CountAsync(x => x.UserId == userId, cancellationToken);
-        var permissionCount = await dbContext.UserPermissions.IgnoreSoftDeleteFilter().CountAsync(x => x.UserId == userId, cancellationToken);
+        // read first, so that a change while the rest is read can only result in a version that never matches; deleted ones are only included to count
+        var roleCount = await dbContext.UserRoles.IncludingDeletedUnchecked().CountAsync(x => x.UserId == userId, cancellationToken);
+        var permissionCount = await dbContext.UserPermissions.IncludingDeletedUnchecked().CountAsync(x => x.UserId == userId, cancellationToken);
 
-        var username = await dbContext.Users.Where(x => x.Id == userId).Select(x => x.Username).FirstOrDefaultAsync(cancellationToken);
+        var username = await dbContext.Users.WhereNotDeleted().Where(x => x.Id == userId).Select(x => x.Username).FirstOrDefaultAsync(cancellationToken);
         if (username == null) return null;
 
         var roles = await (
-            from userRole in dbContext.UserRoles
-            join role in dbContext.Roles on userRole.RoleId equals role.Id
+            from userRole in dbContext.UserRoles.WhereNotDeleted()
+            join role in dbContext.Roles.WhereNotDeleted() on userRole.RoleId equals role.Id
             where userRole.UserId == userId
             orderby role.Name
             select new { role.Id, role.Name, role.Version }).ToListAsync(cancellationToken);
         var rolePermissions = await dbContext.GetRolePermissionsAsync([.. roles.Select(x => x.Id)], cancellationToken);
-        var direct = await dbContext.UserPermissions.Where(x => x.UserId == userId).Select(x => x.Permission).ToListAsync(cancellationToken);
+        var direct = await dbContext.UserPermissions.WhereNotDeleted().Where(x => x.UserId == userId).Select(x => x.Permission).ToListAsync(cancellationToken);
         direct.RemoveAll(x => !Permissions.All.Contains(x)); // ignores permissions that no longer exist
 
         var result = new UserAccessModel

@@ -129,7 +129,7 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         static async Task AssertIds<T>(IQueryable<T> query, Guid deletedId, Guid currentId) where T : SoftDeletableEntity
         {
             (await query.Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(currentId);
-            (await query.IgnoreSoftDeleteFilter().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo([deletedId, currentId]);
+            (await query.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo([deletedId, currentId]);
         }
     }
 
@@ -154,8 +154,8 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await dbContext.Roles.IgnoreSoftDeleteFilter().SingleAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).IsDeleted.Should().BeTrue();
-        var storedPermission = await dbContext.RolePermissions.IgnoreSoftDeleteFilter().SingleAsync(x => x.Id == rolePermission.Id, TestContext.Current.CancellationToken);
+        (await dbContext.Roles.IncludingDeletedUnchecked().SingleAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).IsDeleted.Should().BeTrue();
+        var storedPermission = await dbContext.RolePermissions.IncludingDeletedUnchecked().SingleAsync(x => x.Id == rolePermission.Id, TestContext.Current.CancellationToken);
         storedPermission.IsDeleted.Should().BeTrue();
         storedPermission.RoleId.Should().Be(role.Id);
     }

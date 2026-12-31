@@ -1,5 +1,6 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
@@ -35,7 +36,7 @@ public sealed class CreateRoleRequestHandler(ILogger<CreateRoleRequestHandler> l
 
         // unlike usernames, the names of soft deleted roles can be used again
         var name = request.Model.Name;
-        if (await _dbContext.Roles.AnyAsync(x => x.Name == name, cancellationToken)) return RoleErrors.NameExists(name);
+        if (await _dbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Name == name, cancellationToken)) return RoleErrors.NameExists(name);
 
         var role = new Role { Id = _dbContext.CreateSequentialGuid(), Name = name };
         _dbContext.Roles.Add(role);

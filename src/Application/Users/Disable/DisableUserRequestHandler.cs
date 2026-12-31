@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using DispatchR.Abstractions.Send;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ public sealed class DisableUserRequestHandler(ILogger<DisableUserRequestHandler>
 
     public async Task<Result<Success>> Handle(DisableUserRequest request, CancellationToken cancellationToken)
     {
-        var user = await _dbContext.Users.AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var user = await _dbContext.Users.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (user == null) return UserErrors.NotFound(request.Id);
 
         var cantChange = await _dbContext.CheckCanChangeUserAsync(request.CurrentUser, user.Id, cancellationToken);

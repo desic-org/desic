@@ -22,7 +22,7 @@ public sealed class RolesSeeder(ApplicationDbContext context, ILogger<RolesSeede
     {
         var items = SystemRoles.All().Select(x => x.ToEntity()).ToList();
         var ids = items.Select(x => x.Id).ToList();
-        var existing = await _context.Roles.IgnoreSoftDeleteFilter().AsTracking().Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
+        var existing = await _context.Roles.IncludingDeletedUnchecked().AsTracking().Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
         var itemsToAdd = items.ExceptBy(existing.Select(x => x.Id), x => x.Id).ToList();
         var itemsToRestore = existing.Where(x => x.IsDeleted).ToList();
         var now = _timeProvider.GetUtcNow().UtcDateTime;

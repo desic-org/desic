@@ -32,7 +32,7 @@ public sealed class ListUsersRequestHandler(ILogger<ListUsersRequestHandler> log
 
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var people = _dbContext.People.IgnoreSoftDeleteFilter(); // a user and their person are always deleted together
+        var people = _dbContext.People.IncludingDeletedUnchecked(); // a user and their person are always deleted together
         var filtered = users.Value.ApplyFilter(filter: request.Filter);
         if (roleName != null) filtered = await WhereHasRole(filtered, x => x.Name == roleName, cancellationToken);
         if (roleIds != null) filtered = await WhereHasRole(filtered, x => roleIds.Contains(x.Id), cancellationToken);
@@ -46,8 +46,8 @@ public sealed class ListUsersRequestHandler(ILogger<ListUsersRequestHandler> log
     // Contains and not Any, because Sqlite otherwise goes through all users until it has found a page of them
     private async Task<IQueryable<User>> WhereHasRole(IQueryable<User> users, Expression<Func<Role, bool>> isRole, CancellationToken cancellationToken)
     {
-        var roleIds = await _dbContext.Roles.Where(isRole).OrderBy(x => x.Id).Select(x => x.Id).ToListAsync(cancellationToken); // in a fixed order, so that the same roles are the same query
-        return users.Where(u => _dbContext.UserRoles.Where(x => EF.Constant(roleIds).Contains(x.RoleId)).Select(x => x.UserId).Contains(u.Id));
+        var roleIds = await _dbContext.Roles.WhereNotDeleted().Where(isRole).OrderBy(x => x.Id).Select(x => x.Id).ToListAsync(cancellationToken); // in a fixed order, so that the same roles are the same query
+        return users.Where(u => _dbContext.UserRoles.WhereNotDeleted().Where(x => EF.Constant(roleIds).Contains(x.RoleId)).Select(x => x.UserId).Contains(u.Id));
     }
 
     private PaginationSanitizationSettings GetRequestSanitizationSettings() =>

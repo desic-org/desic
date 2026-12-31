@@ -1,4 +1,5 @@
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Roles;
 using DispatchR.Abstractions.Send;
@@ -17,8 +18,8 @@ public sealed class AddUserRoleRequestHandler(ILogger<AddUserRoleRequestHandler>
 
     public async Task<Result<Success>> Handle(AddUserRoleRequest request, CancellationToken cancellationToken)
     {
-        if (!await _dbContext.Users.AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
-        if (!await _dbContext.Roles.AnyAsync(x => x.Id == request.RoleId, cancellationToken)) return RoleErrors.NotFound(request.RoleId);
+        if (!await _dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Id == request.UserId, cancellationToken)) return UserErrors.NotFound(request.UserId);
+        if (!await _dbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == request.RoleId, cancellationToken)) return RoleErrors.NotFound(request.RoleId);
 
         var cantGive = await _dbContext.CheckCanGiveRolesAsync(request.CurrentUser, [request.RoleId], cancellationToken);
         if (cantGive != null) return cantGive;

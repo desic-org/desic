@@ -256,7 +256,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
 
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var records = await dbContext.RolePermissions.IgnoreSoftDeleteFilter().Where(x => x.RoleId == id).ToListAsync(TestContext.Current.CancellationToken);
+        var records = await dbContext.RolePermissions.IncludingDeletedUnchecked().Where(x => x.RoleId == id).ToListAsync(TestContext.Current.CancellationToken);
         records.Select(x => x.IsDeleted).Should().BeEquivalentTo([true, false]);
     }
 
@@ -292,7 +292,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         (await GetPermissions(id)).Should().Equal(permissions[0]);
 
         await using var scope = ServiceProvider.CreateAsyncScope();
-        var records = await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().RolePermissions.IgnoreSoftDeleteFilter().CountAsync(x => x.RoleId == id, TestContext.Current.CancellationToken);
+        var records = await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().RolePermissions.IncludingDeletedUnchecked().CountAsync(x => x.RoleId == id, TestContext.Current.CancellationToken);
         records.Should().Be(permissions.Length); // no attempt that failed left anything behind
     }
 

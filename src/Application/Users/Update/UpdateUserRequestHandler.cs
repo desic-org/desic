@@ -20,7 +20,7 @@ public sealed class UpdateUserRequestHandler(ILogger<UpdateUserRequestHandler> l
     public async Task<Result<UserModel>> Handle(UpdateUserRequest request, CancellationToken cancellationToken)
     {
         // tracked, so that only the values that actually change are saved (queries don't track by default)
-        var user = await _dbContext.Users.AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
+        var user = await _dbContext.Users.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.Id, cancellationToken: cancellationToken);
         if (user == null) return UserErrors.NotFound(request.Id);
 
         var cantChange = await _dbContext.CheckCanChangeUserAsync(request.CurrentUser, user.Id, cancellationToken);
@@ -30,7 +30,7 @@ public sealed class UpdateUserRequestHandler(ILogger<UpdateUserRequestHandler> l
 
         // soft deleted users are included because usernames remain reserved after deletion (and are covered by the unique index)
         var username = request.Model.Username;
-        if (await _dbContext.Users.IgnoreSoftDeleteFilter().AnyAsync(x => x.Username == username && x.Id != user.Id, cancellationToken)) return UserErrors.UsernameExists(username);
+        if (await _dbContext.Users.IncludingDeletedUnchecked().AnyAsync(x => x.Username == username && x.Id != user.Id, cancellationToken)) return UserErrors.UsernameExists(username);
 
         user.Username = username;
 
@@ -51,7 +51,7 @@ public sealed class UpdateUserRequestHandler(ILogger<UpdateUserRequestHandler> l
 
         _logger.LogInformation(LogEventId, "User {UserId} updated by user {CurrentUserId}", user.Id, request.CurrentUser.Id);
 
-        var displayName = await _dbContext.People.Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
+        var displayName = await _dbContext.People.WhereNotDeleted().Where(x => x.Id == user.PersonId).Select(x => x.DisplayName).FirstOrDefaultAsync(cancellationToken);
         return user.ToModel(displayName: displayName);
     }
 }

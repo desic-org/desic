@@ -21,7 +21,7 @@ public sealed class LabelsSeeder(ApplicationDbContext context, ILogger<LabelsSee
     {
         var result = new SeedResult();
         var dbSet = _context.Labels;
-        var query = dbSet.IgnoreSoftDeleteFilter(); // soft deleted rows are included since they still exist (and occupy keys)
+        var query = dbSet.IncludingDeletedUnchecked(); // soft deleted rows are included since they still exist (and occupy keys)
         var tableName = nameof(_context.Labels);
 
         var any = await query.AnyAsync(cancellationToken);

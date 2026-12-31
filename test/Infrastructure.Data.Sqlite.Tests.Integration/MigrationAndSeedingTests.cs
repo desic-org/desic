@@ -161,8 +161,8 @@ public class MigrationAndSeedingTests
         countries.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
         timeZones.Should().AllSatisfy(x => x.IsBeingSeeded.Should().BeFalse());
 
-        Task<List<Iso3166Country>> GetCountries() => context.Iso3166Countries.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
-        Task<List<IanaTimeZone>> GetTimeZones() => context.IanaTimeZones.IgnoreSoftDeleteFilter().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        Task<List<Iso3166Country>> GetCountries() => context.Iso3166Countries.IncludingDeletedUnchecked().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
+        Task<List<IanaTimeZone>> GetTimeZones() => context.IanaTimeZones.IncludingDeletedUnchecked().AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

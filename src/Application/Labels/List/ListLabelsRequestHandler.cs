@@ -19,7 +19,7 @@ public sealed class ListLabelsRequestHandler(ILogger<ListLabelsRequestHandler> l
     {
         var pagination = request.Pagination.Sanitize(settings: GetRequestSanitizationSettings());
 
-        var query = _dbContext.Labels.ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToModel();
+        var query = _dbContext.Labels.WhereNotDeleted().ApplyFilter(filter: request.Filter).OrderBy(orderingMethod: request.OrderingMethod).SelectToModel();
         return await query.ToListResultAsync<LabelModel, ListLabelsResult>(pagination: pagination, cancellationToken: cancellationToken);
     }
 

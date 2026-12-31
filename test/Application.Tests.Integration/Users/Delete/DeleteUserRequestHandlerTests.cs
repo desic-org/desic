@@ -42,7 +42,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         (await Create(username)).Error.Should().BeOfType<ConflictError>();
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var stored = await dbContext.Users.IgnoreSoftDeleteFilter().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+        var stored = await dbContext.Users.IncludingDeletedUnchecked().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
         stored.Username.Should().Be(username);
         stored.IsDeleted.Should().BeTrue();
     }
@@ -67,15 +67,15 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        var person = await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == personId, ct));
+        var person = await Load(x => x.People.IncludingDeletedUnchecked().SingleAsync(p => p.Id == personId, ct));
         person.DeletedOn.Should().NotBeNull();
         person.DeletedById.Should().Be(SystemLabels.System.Id);
         (await EmailAddresses()).Should().BeEquivalentTo(emailAddresses); // every value, also when they were modified and deleted
         (await PhoneNumbers()).Should().BeEquivalentTo(phoneNumbers);
-        (await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == otherPersonId, ct))).DeletedOn.Should().BeNull();
+        (await Load(x => x.People.IncludingDeletedUnchecked().SingleAsync(p => p.Id == otherPersonId, ct))).DeletedOn.Should().BeNull();
 
-        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == personId).ToListAsync(ct));
-        Task<List<PhoneNumber>> PhoneNumbers() => Load(x => x.PhoneNumbers.IgnoreSoftDeleteFilter().Where(p => p.PersonId == personId).ToListAsync(ct));
+        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IncludingDeletedUnchecked().Where(e => e.PersonId == personId).ToListAsync(ct));
+        Task<List<PhoneNumber>> PhoneNumbers() => Load(x => x.PhoneNumbers.IncludingDeletedUnchecked().Where(p => p.PersonId == personId).ToListAsync(ct));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        (await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == personId, TestContext.Current.CancellationToken))).DeletedOn.Should().NotBeNull();
+        (await Load(x => x.People.IncludingDeletedUnchecked().SingleAsync(p => p.Id == personId, TestContext.Current.CancellationToken))).DeletedOn.Should().NotBeNull();
     }
 
     [Fact]

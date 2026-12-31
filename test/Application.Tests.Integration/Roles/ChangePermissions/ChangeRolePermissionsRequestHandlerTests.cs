@@ -47,7 +47,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         after.Permissions.Should().Equal(Permissions.Labels.Read, Permissions.Users.Read);
         after.Version.Should().NotBe(before.Version);
         after.Modified.On.Should().BeAfter(before.Modified.On);
-        var records = await Load(x => x.RolePermissions.IgnoreSoftDeleteFilter().Where(p => p.RoleId == roleId).ToListAsync(Ct));
+        var records = await Load(x => x.RolePermissions.IncludingDeletedUnchecked().Where(p => p.RoleId == roleId).ToListAsync(Ct));
         records.Select(x => (x.Permission, x.IsDeleted)).Should().BeEquivalentTo([(Permissions.Countries.Read, true), (Permissions.Labels.Read, false), (Permissions.Users.Read, false)]);
         records.Single(x => x.Permission == Permissions.Countries.Read).DeletedOn.Should().Be(after.Modified.On);
         records.Single(x => x.Permission == Permissions.Users.Read).CreatedOn.Should().Be(after.Modified.On);
@@ -115,7 +115,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         results.Count(x => x.IsSuccess).Should().Be(1);
         results.Where(x => x.IsFailure).Should().AllSatisfy(x => x.Error.Should().BeOfType<VersionMismatchError>());
         (await Get(roleId)).Permissions.Should().ContainSingle();
-        (await Load(x => x.RolePermissions.IgnoreSoftDeleteFilter().CountAsync(p => p.RoleId == roleId, Ct))).Should().Be(1);
+        (await Load(x => x.RolePermissions.IncludingDeletedUnchecked().CountAsync(p => p.RoleId == roleId, Ct))).Should().Be(1);
     }
 
     // without a lock SQL Server ends some of these requests with an error (a deadlock)

@@ -1,6 +1,7 @@
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Extensions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
@@ -30,7 +31,7 @@ public sealed class ChangeRolePermissionsRequestHandler(ILogger<ChangeRolePermis
         if (caller.IsFailure) return caller.Error;
 
         // tracked, because it gets a new version
-        var role = await _dbContext.Roles.AsTracking().GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
+        var role = await _dbContext.Roles.WhereNotDeleted().AsTracking().GetEntityByIdAsync(id: request.RoleId, cancellationToken: cancellationToken);
         if (role == null) return RoleErrors.NotFound(request.RoleId);
 
         var cantChange = role.CheckCanChange();

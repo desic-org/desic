@@ -55,10 +55,10 @@ public class UpdateContactDetailsRequestHandlerTests(SeededAppDatabase testDatab
         second.Value.PhoneNumbers!.Should().ContainSingle().Which.Id.Should().Be(phoneKeptId);
         var stored = await Query(x => x.EmailAddresses.Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         stored.Select(x => x.Address).Should().BeEquivalentTo("keep@x.test", "Case@x.test"); // the default filter hides the removed rows
-        var storedIncludingDeleted = await Query(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
+        var storedIncludingDeleted = await Query(x => x.EmailAddresses.IncludingDeletedUnchecked().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         storedIncludingDeleted.Where(x => x.DeletedOn != null).Select(x => x.Id).Should().BeEquivalentTo([droppedId, caseId]); // soft deleted, not erased
         storedIncludingDeleted.Single(x => x.Id == keptId).DeletedOn.Should().BeNull();
-        var phonesIncludingDeleted = await Query(x => x.PhoneNumbers.IgnoreSoftDeleteFilter().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
+        var phonesIncludingDeleted = await Query(x => x.PhoneNumbers.IncludingDeletedUnchecked().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         phonesIncludingDeleted.Single(x => x.DeletedOn != null).Id.Should().Be(phoneDroppedId);
     }
 
