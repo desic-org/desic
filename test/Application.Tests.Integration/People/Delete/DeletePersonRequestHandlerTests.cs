@@ -6,6 +6,7 @@ using Desic.Application.People.Delete;
 using Desic.Application.People.Get;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
+using Desic.Domain.EmailAddresses;
 using Desic.Infrastructure.Data.TestData.People;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
@@ -20,11 +21,12 @@ public class DeletePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
     private static readonly CurrentUser _administrator = new(Id: TestUsers.User01Active.Id, Username: TestUsers.User01Active.Username, Permissions: Permissions.All) { IsAdministrator = true };
 
     [Fact]
-    public async Task Send_ContactWithContactDetails_PersonAndRowsSoftDeleted()
+    public async Task Send_ContactWithContactDetails_PersonSoftDeletedAndContactDetailsUnchanged()
     {
         // arrange
         var id = TestPeople.GetId(TestPeople.FirstContactSequentialId); // seeded with an email address
-        (await Count(x => x.EmailAddresses.Where(e => e.PersonId == id).CountAsync(TestContext.Current.CancellationToken))).Should().BePositive();
+        var emailAddresses = await EmailAddresses();
+        emailAddresses.Should().ContainSingle().Which.DeletedOn.Should().BeNull();
 
         // act
         var result = await Delete(id);
@@ -32,9 +34,11 @@ public class DeletePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         // assert
         result.IsSuccess.Should().BeTrue();
         (await Run(x => x.Send(new GetPersonByIdRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken))).Error.Should().BeOfType<NotFoundError>();
-        (await Count(x => x.EmailAddresses.Where(e => e.PersonId == id).CountAsync(TestContext.Current.CancellationToken))).Should().Be(0);
-        (await Count(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == id && e.DeletedOn != null).CountAsync(TestContext.Current.CancellationToken))).Should().BePositive(); // soft deleted, not erased
+        (await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == id, TestContext.Current.CancellationToken))).DeletedOn.Should().NotBeNull(); // soft deleted, not erased
+        (await EmailAddresses()).Should().BeEquivalentTo(emailAddresses); // every value, also when they were modified and deleted
         (await Delete(id)).Error.Should().BeOfType<NotFoundError>();
+
+        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == id).ToListAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -53,7 +57,7 @@ public class DeletePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
 
     private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeletePersonRequest { Id = id }, TestContext.Current.CancellationToken));
 
-    private async Task<int> Count(Func<IApplicationDbContext, Task<int>> query)
+    private async Task<T> Load<T>(Func<IApplicationDbContext, Task<T>> query)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
         return await query(scope.ServiceProvider.GetRequiredService<IApplicationDbContext>());

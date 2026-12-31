@@ -144,7 +144,7 @@ describe('UserDetails, changing the user', () => {
     const requests = start()
 
     await user.click(await screen.findByRole('button', { name: 'Delete user' }))
-    expect(screen.getByText("Delete ada.lovelace? This can't be undone. Their person and contact details are deleted too, and their login can't register again.")).toHaveFocus()
+    expect(screen.getByText("Delete ada.lovelace? This can't be undone. Their person is deleted too, and their login can't register again.")).toHaveFocus()
     expect(requests).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 

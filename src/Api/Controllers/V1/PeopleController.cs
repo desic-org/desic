@@ -61,7 +61,7 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
 
     /// <summary>Get a person</summary>
     /// <remarks>
-    /// The answer only has <c>emailAddresses</c> and <c>phoneNumbers</c> if you have the permission <c>people.read-contact-details</c>, or if this is your own person. A deleted person has the ones that were deleted together with the person.
+    /// The answer only has <c>emailAddresses</c> and <c>phoneNumbers</c> if you have the permission <c>people.read-contact-details</c>, or if this is your own person. A deleted person has the ones that the person had when it was deleted.
     ///
     /// To change the person or the contact details, you need the <c>ETag</c> of this answer. The <c>ETag</c> and <c>modified</c> cover both.
     ///
@@ -181,14 +181,14 @@ public class PeopleController(ILogger<PeopleController> logger, IMediator mediat
 
     /// <summary>Delete a person</summary>
     /// <remarks>
-    /// This also deletes the contact details of the person. You can't undo this.
+    /// You can't undo this. Afterwards you need the permission <c>people.read-deleted</c> to get the person.
     ///
     /// You can't delete a person who has a user. Delete the user instead, with <c>DELETE /v1/users/{id}</c>. That also deletes the person.
     /// </remarks>
     /// <param name="id">The id of the person.</param>
     /// <response code="404">There is no person with this id, or it is already deleted.</response>
     /// <response code="409">The person has a user, or someone changed the person at the same moment. <c>type</c> says which of these it is. In the second case you can try again.</response>
-    // permanent, together with the person's contact details; a person who belongs to a user can only be deleted by deleting the user
+    // permanent; the person's contact details stay as they are, and can only be read with the deleted person; a person who belongs to a user can only be deleted by deleting the user
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.People.Delete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

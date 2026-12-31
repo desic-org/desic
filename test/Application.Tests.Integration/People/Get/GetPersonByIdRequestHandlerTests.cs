@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Application.Authorization;
 using Desic.Application.Common;
 using Desic.Application.Common.Interfaces;
+using Desic.Application.Common.Models;
 using Desic.Application.People;
 using Desic.Application.People.Get;
 using Desic.Application.Users.Current;
@@ -81,7 +82,20 @@ public class GetPersonByIdRequestHandlerTests(SeededAppDatabase testDatabase) : 
 
     [Fact]
     public async Task Send_PersonSoftDeleted_NotFoundError()
-        => (await Send(_contactReader, TestUsers.User03DeletedInactive.PersonId)).Error.Should().BeOfType<NotFoundError>(); // exists (soft deleted, with a deleted email address) in seeded data
+        => (await Send(_contactReader, TestUsers.User03DeletedInactive.PersonId)).Error.Should().BeOfType<NotFoundError>(); // exists (soft deleted, with an email address) in seeded data
+
+    [Theory]
+    [InlineData(DeletedItems.Include)]
+    [InlineData(DeletedItems.Only)]
+    public async Task Send_PersonSoftDeletedAndRequested_SuccessWithContactDetails(DeletedItems deleted)
+    {
+        var caller = _contactReader with { Permissions = new HashSet<string> { Permissions.People.Read, Permissions.People.ReadContactDetails, Permissions.People.ReadDeleted } };
+
+        var result = await Send(caller, TestUsers.User03DeletedInactive.PersonId, deleted);
+
+        result.Value.Deleted.Should().NotBeNull();
+        result.Value.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("predefined-3@desic.test");
+    }
 
     [Fact]
     public async Task Send_DeletedEmailAddress_NotReturned()
@@ -109,9 +123,9 @@ public class GetPersonByIdRequestHandlerTests(SeededAppDatabase testDatabase) : 
         result.Value.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("predefined-5@desic.test");
     }
 
-    private async Task<Result<PersonModel>> Send(CurrentUser currentUser, Guid id)
+    private async Task<Result<PersonModel>> Send(CurrentUser currentUser, Guid id, DeletedItems deleted = DeletedItems.Exclude)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new GetPersonByIdRequest { CurrentUser = currentUser, Id = id }, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new GetPersonByIdRequest { CurrentUser = currentUser, Deleted = deleted, Id = id }, TestContext.Current.CancellationToken);
     }
 }

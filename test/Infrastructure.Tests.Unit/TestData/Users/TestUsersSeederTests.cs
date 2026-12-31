@@ -182,7 +182,7 @@ public class TestUsersSeederTests : ApplicationDbContextImSqliteDependencyTests
         (await DbContext.Users.IgnoreSoftDeleteFilter().CountAsync(x => contactIds.Contains(x.PersonId), TestContext.Current.CancellationToken)).Should().Be(0);
         (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(5 + TestPeople.ContactCount); // predefined users and contacts
         (await DbContext.PhoneNumbers.IgnoreSoftDeleteFilter().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
-        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.DeletedOn != null, TestContext.Current.CancellationToken)).Should().Be(1); // of the deleted user's person
+        (await DbContext.EmailAddresses.IgnoreSoftDeleteFilter().CountAsync(x => x.DeletedOn != null, TestContext.Current.CancellationToken)).Should().Be(0); // also not of the deleted user's person
     }
 
     [Fact]

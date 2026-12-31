@@ -78,7 +78,8 @@ public class TestUsersTests
         phoneNumbers.Select(x => x.Count).Should().Equal(1, 0, 0, 1, 0, 0, 0, 0);
         phoneNumbers[3].Single().Should().BeEquivalentTo(new { Id = TestPeople.GetPhoneNumberId(4), PersonId = people[3].Id, Number = "+15550100004", IsPrimary = true, IsVerified = false });
         emailAddresses.SelectMany(x => x).Select(x => x.Id).Concat(phoneNumbers.SelectMany(x => x).Select(x => x.Id)).Should().OnlyHaveUniqueItems();
-        emailAddresses[2].Single().DeletedOn.Should().NotBeNull().And.Be(people[2].DeletedOn); // the rows of a deleted person are deleted
+        people[2].DeletedOn.Should().NotBeNull();
+        emailAddresses[2].Single().DeletedOn.Should().BeNull(); // stays when its person is deleted
         emailAddresses[0].Single().CreatedOn.Should().Be(people[0].CreatedOn);
     }
 

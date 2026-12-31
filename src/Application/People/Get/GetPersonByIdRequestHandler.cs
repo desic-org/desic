@@ -39,9 +39,9 @@ public sealed class GetPersonByIdRequestHandler(ILogger<GetPersonByIdRequestHand
         var (person, userId) = (found.Person, found.UserId);
         if (!isOwn && !currentUser.HasPermission(Permissions.People.ReadContactDetails)) return person.ToModel(userId: userId, emailAddresses: null, phoneNumbers: null);
 
-        // the ones that were deleted together with the person (in the same save, so on the same date), not the ones that were removed before; for a person who isn't deleted both dates are null
-        var emailAddresses = await _dbContext.EmailAddresses.IgnoreSoftDeleteFilter().Where(x => x.PersonId == person.Id && x.DeletedOn == person.DeletedOn).ToListAsync(cancellationToken);
-        var phoneNumbers = await _dbContext.PhoneNumbers.IgnoreSoftDeleteFilter().Where(x => x.PersonId == person.Id && x.DeletedOn == person.DeletedOn).ToListAsync(cancellationToken);
+        // also for a deleted person: these aren't deleted with the person, so this finds the ones that weren't removed before
+        var emailAddresses = await _dbContext.EmailAddresses.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
+        var phoneNumbers = await _dbContext.PhoneNumbers.Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
         return person.ToModel(userId: userId, emailAddresses: emailAddresses, phoneNumbers: phoneNumbers);
     }
 }

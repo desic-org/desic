@@ -64,7 +64,7 @@ public class DeletedItemsQueriesTests
         {
             ["Application/Authorization/DeletedItemsQueries.cs"] = 1, // after the check of the permission
             ["Application/Common/Infrastructure/QueryFilters.cs"] = 1, // the method itself
-            ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 4, // the person, their user, and contact details with the same deleted date as the person
+            ["Application/People/Get/GetPersonByIdRequestHandler.cs"] = 2, // the person and their user
             ["Application/People/List/ListPeopleRequestHandler.cs"] = 2, // the person and their user
             ["Application/Roles/Get/GetRoleByIdRequestHandler.cs"] = 1, // the permissions are in their own query
             ["Application/Roles/List/ListRolesRequestHandler.cs"] = 1, // only the role

@@ -39,7 +39,11 @@ public static class TestPeople
             FamilyName = familyName,
             DisplayName = $"{givenName} {familyName}",
         };
-        CopyAuditValues(user, person);
+        CopyCreatedAndModified(user, person);
+        person.DeletedOn = user.DeletedOn;
+        person.DeletedById = user.DeletedById;
+        person.DeletedByName = user.DeletedByName;
+        person.DeletedByTypeId = user.DeletedByTypeId;
         return person;
     }
 
@@ -69,7 +73,7 @@ public static class TestPeople
     }
 
     // the predefined users and the contacts have one primary email address (unverified, entered by a user), persons 1 and 4 also a phone number
-    // each row has the audit values of its person, so a deleted person's rows are deleted too
+    // each row was created and modified when its person was; it isn't deleted, also not when its person is, as in the application
     public static IEnumerable<EmailAddress> EmailAddresses(Person person, int sequentialId)
     {
         if (!HasContactDetails(sequentialId)) yield break;
@@ -82,7 +86,7 @@ public static class TestPeople
             IsVerified = false,
             Source = ValueSource.User,
         };
-        CopyAuditValues(person, emailAddress);
+        CopyCreatedAndModified(person, emailAddress);
         yield return emailAddress;
     }
 
@@ -98,13 +102,13 @@ public static class TestPeople
             IsVerified = false,
             Source = ValueSource.User,
         };
-        CopyAuditValues(person, phoneNumber);
+        CopyCreatedAndModified(person, phoneNumber);
         yield return phoneNumber;
     }
 
     private static bool HasContactDetails(int sequentialId) => sequentialId is >= 1 and <= TestUsers.PredefinedCount or >= FirstContactSequentialId;
 
-    private static void CopyAuditValues(SoftDeletableEntity from, SoftDeletableEntity to)
+    private static void CopyCreatedAndModified(ModifiableEntity from, ModifiableEntity to)
     {
         to.CreatedOn = from.CreatedOn;
         to.CreatedById = from.CreatedById;
@@ -114,9 +118,5 @@ public static class TestPeople
         to.ModifiedById = from.ModifiedById;
         to.ModifiedByName = from.ModifiedByName;
         to.ModifiedByTypeId = from.ModifiedByTypeId;
-        to.DeletedOn = from.DeletedOn;
-        to.DeletedById = from.DeletedById;
-        to.DeletedByName = from.DeletedByName;
-        to.DeletedByTypeId = from.DeletedByTypeId;
     }
 }

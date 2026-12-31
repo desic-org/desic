@@ -2970,7 +2970,7 @@
           "People"
         ],
         "summary": "Get a person",
-        "description": "The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that were deleted together with the person.\n\nTo change the person or the contact details, you need the `ETag` of this answer. The `ETag` and `modified` cover both.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.\n\n**Permission:** `people.read`.",
+        "description": "The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that the person had when it was deleted.\n\nTo change the person or the contact details, you need the `ETag` of this answer. The `ETag` and `modified` cover both.\n\n`Deleted=Include` and `Deleted=Only` also need the permission `people.read-deleted`.\n\n**Permission:** `people.read`.",
         "operationId": "People_Get",
         "parameters": [
           {
@@ -3304,7 +3304,7 @@
           "People"
         ],
         "summary": "Delete a person",
-        "description": "This also deletes the contact details of the person. You can't undo this.\n\nYou can't delete a person who has a user. Delete the user instead, with `DELETE /v1/users/{id}`. That also deletes the person.\n\n**Permission:** `people.delete`.",
+        "description": "You can't undo this. Afterwards you need the permission `people.read-deleted` to get the person.\n\nYou can't delete a person who has a user. Delete the user instead, with `DELETE /v1/users/{id}`. That also deletes the person.\n\n**Permission:** `people.delete`.",
         "operationId": "People_Delete",
         "parameters": [
           {
@@ -7420,7 +7420,7 @@
           "Users"
         ],
         "summary": "Delete a user",
-        "description": "This also deletes the person of the user, with their contact details. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.\n\nThe user loses access from their next request, and can't register again with the same login. Nobody can use the username again.\n\nOnly administrators can delete an administrator. Otherwise the answer is a 403.\n\n**Permission:** `users.delete`.",
+        "description": "This also deletes the person of the user. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.\n\nThe user loses access from their next request, and can't register again with the same login. Nobody can use the username again.\n\nOnly administrators can delete an administrator. Otherwise the answer is a 403.\n\n**Permission:** `users.delete`.",
         "operationId": "Users_Delete",
         "parameters": [
           {

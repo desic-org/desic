@@ -29,7 +29,7 @@ What each permission allows is in `docs/users-and-permissions.md`.
 
 - `GetCurrentUserRequest` loads the permissions for every request (not cached). All checks go through `CurrentUser.HasPermission`.
 - A use case that needs the caller gets `CurrentUser` in its request. A failed check returns a `PermissionRequiredError` (403). Rules that depend on the record belong in the handler.
-- Contact values (`EmailAddress`, `PhoneNumber`) never identify a login, link accounts or grant anything. Anything that matters for security only uses rows with `IsVerified`.
+- Contact values (`EmailAddress`, `PhoneNumber`) never identify a login, link accounts or grant anything. Anything that matters for security only uses rows with `IsVerified`. They stay when their person is deleted, so a query that only reads contact values, also verified ones, has to check that the person isn't deleted.
 
 ## Administrators
 
@@ -50,6 +50,6 @@ What each permission allows is in `docs/users-and-permissions.md`.
 
 - Roles and grants are soft deleted, so the records are also the history. **A soft deleted record must never grant access**: join `Roles` to leave out deleted roles, and never use `IgnoreSoftDeleteFilter` in a query that decides access, unless it refuses deleted records itself (like the one that finds the current user).
 - `IgnoreSoftDeleteFilter` only applies to the table that it is called on, but everywhere in the query. When that reads the same table twice, both show deleted records, unless the other one has `DeletedOn == null`.
-- Use cases return deleted items only through `WithDeleted` (`DeletedItemsQueries.cs`), which checks the `...ReadDeleted` permission and logs who asked. The one exception is the contact details of a deleted person: `GetPersonByIdRequestHandler` reads them in their own query with `IgnoreSoftDeleteFilter`, and only takes the ones with the same deleted date as the person.
+- Use cases return deleted items only through `WithDeleted` (`DeletedItemsQueries.cs`), which checks the `...ReadDeleted` permission and logs who asked. The contact details of a person aren't deleted with the person, so `GetPersonByIdRequestHandler` reads them in their own query after it found the person.
 - Other tables in the query of `WithDeleted` still leave out deleted records. Only use `IgnoreSoftDeleteFilter` there for a record that can't be deleted without the item (the person of a user, and the other way around). Don't use it for what can also be removed earlier (e.g. the roles of a user), otherwise removed ones show up.
 - `DeletedItemsQueriesTests` has a list of every use of `WithDeleted` and `IgnoreSoftDeleteFilter`. Check what its comment says before adding one.

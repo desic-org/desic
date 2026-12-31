@@ -23,7 +23,7 @@ The general text of the OpenAPI document ([OpenApiGeneralInformation](../src/Api
 | `PUT /v1/users/{id}`                 | `users.update`  | changes the username, see [Preventing Lost Updates](../src/Api/README.md#preventing-lost-updates) for the required `If-Match` header                   |
 | `PUT /v1/users/{id}/disabled`        | `users.disable` | disables the user, who keeps their login, roles and permissions for when they are enabled again                  |
 | `DELETE /v1/users/{id}/disabled`     | `users.disable` | enables the user again                                                                                           |
-| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user, their person and its contact details: they can't be restored, and their username and login can't be used for another user. The records are kept, and can be read with a permission (see [Deleted Items](#deleted-items)) |
+| `DELETE /v1/users/{id}`              | `users.delete`  | deletes the user and their person: they can't be restored, and their username and login can't be used for another user. The records are kept, and can be read with a permission (see [Deleted Items](#deleted-items)) |
 
 Disabling and deleting take effect with the user's next request. Only administrators can make these changes to an administrator.
 
@@ -81,7 +81,7 @@ Deleting a user, person or role keeps its record. The lists of users, people and
 
 A single item that the option leaves out is a 404: a deleted one without the option, and one that isn't deleted with `Only`. `/v1/me` and `/v1/me/person` don't have the option.
 
-A deleted person has the contact details that were deleted together with them, not the ones that were removed before (`people.read-contact-details` is still needed). A deleted role has the permissions that it had when it was deleted.
+A deleted person has the contact details that they had when they were deleted, not the ones that were removed before (`people.read-contact-details` is still needed). A deleted role has the permissions that it had when it was deleted.
 
 The lists can filter deleted items by when and by whom they were deleted (`DeletedOnMin`, `DeletedOnMax`, `DeletedById` and `DeletedByTypeKey`). These filters can only be used with `Include` or `Only`, otherwise they are a 400, and they only find deleted items, also with `Include`. The lists can also be ordered by `DeletedOn`. Items that aren't deleted have no such date: they come first, or last with the newest first (`Asc=false`).
 
@@ -122,7 +122,7 @@ A person holds the personal values of a user (names, locale, time zone, email ad
 | `people.update`               | `PUT /v1/people/{id}` and `PUT /v1/people/{id}/contact-details`                                               |
 | `people.delete`               | `DELETE /v1/people/{id}`                                                                                      |
 
-Without `people.read-contact-details` the response has no `emailAddresses` and `phoneNumbers` at all (they are not empty lists); a person's own details are the exception. A deleted person only has the ones that were deleted together with them. Everyone with `people.read` also sees when, and by whom, a person (including its contact details) was last changed, and the `userId` of the user the person belongs to. `/v1/users` shows a user's `personId` and `displayName` only, never contact details.
+Without `people.read-contact-details` the response has no `emailAddresses` and `phoneNumbers` at all (they are not empty lists); a person's own details are the exception. A deleted person has the ones that they had when they were deleted. Everyone with `people.read` also sees when, and by whom, a person (including its contact details) was last changed, and the `userId` of the user the person belongs to. `/v1/users` shows a user's `personId` and `displayName` only, never contact details.
 
 Contact values never identify a login, link accounts or grant anything, and several people can have the same email address or phone number. Only rows that are verified (`isVerified`) may be used for anything security-relevant (notifications with links, recovery, invitations); `isPrimary` is only the person's preference, and not something to trust.
 
@@ -130,4 +130,4 @@ Contact values never identify a login, link accounts or grant anything, and seve
 
 `PUT /v1/people/{id}/contact-details` replaces all email addresses and phone numbers and needs `people.update` and `people.read-contact-details` (as for the other changes, the use case itself does not for the caller's own person), and `If-Match` for the version of the person, which also covers its contact details. A list that is not empty has exactly one primary item, and a person has at most 10 addresses and 10 numbers, none twice (a login that brings a new address can still leave a person with an 11th row, and the list can then only be sent again after the user removes one of their own). A row that comes from the identity provider (see [Profile Claims](authentication.md#profile-claims)) must be sent again and keeps its text, source and verified flag (only its `isPrimary` changes; an address is matched ignoring case, a number exactly), or it is a 400 for that list. A row of the user is matched exactly, so an address sent in another case replaces the row with a new one. A new item is the user's own and unverified, whatever source, verified flag or id the body has. Sending the same values again changes nothing and keeps the version. A phone number is "+", the country code and the rest of the number, 2 to 15 digits in total, e.g. `+442079460958`. Anything else is a 400 for that number: spaces and punctuation are only removed from a number in a token (see [Profile Claims](authentication.md#profile-claims)).
 
-`DELETE /v1/people/{id}` deletes a person and its contact details; for a person who belongs to a user it is a 409, delete the user instead.
+`DELETE /v1/people/{id}` deletes a person. Their contact details stay as they are, but can only be read together with the deleted person (see [Deleted Items](#deleted-items)). For a person who belongs to a user it is a 409, delete the user instead.

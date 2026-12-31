@@ -123,7 +123,7 @@ export function UserDetails({ user: currentUser, onOwnAccessChanged }: PageProps
                     ask({
                       buttonId: 'delete',
                       confirmLabel: 'Delete',
-                      text: `Delete ${name}? This can't be undone. Their person and contact details are deleted too, and their login can't register again.${warning}`,
+                      text: `Delete ${name}? This can't be undone. Their person is deleted too, and their login can't register again.${warning}`,
                       onConfirm: remove,
                     })
                   }

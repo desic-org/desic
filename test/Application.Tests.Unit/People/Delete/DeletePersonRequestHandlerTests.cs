@@ -29,13 +29,13 @@ public class DeletePersonRequestHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ContactWithoutUser_PersonAndRowsRemovedAndSaved()
+    public async Task Handle_ContactWithoutUser_OnlyPersonRemovedAndSaved()
     {
         (await Handle(_contact.Id)).IsSuccess.Should().BeTrue();
 
         _dbContext.Verify(x => x.People.Remove(_contact), Times.Once());
-        _dbContext.Verify(x => x.EmailAddresses.Remove(It.IsAny<EmailAddress>()), Times.Once());
-        _dbContext.Verify(x => x.PhoneNumbers.Remove(It.IsAny<PhoneNumber>()), Times.Once());
+        _dbContext.Verify(x => x.EmailAddresses.Remove(It.IsAny<EmailAddress>()), Times.Never());
+        _dbContext.Verify(x => x.PhoneNumbers.Remove(It.IsAny<PhoneNumber>()), Times.Never());
         VerifySaved(Times.Once());
     }
 

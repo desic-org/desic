@@ -49,44 +49,37 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
 
     // the audit values record the actor of the host (the System label); the Api records the calling user, see CurrentUserAccessor
     [Fact]
-    public async Task Send_UserHasPersonWithRows_PersonAndRowsSoftDeleted()
+    public async Task Send_UserHasPersonWithContactDetails_PersonSoftDeletedAndContactDetailsUnchanged()
     {
         // arrange
         var id = (await Create("delete-person")).Value.Id;
         var otherId = (await Create("delete-person-other")).Value.Id;
         var personId = await PersonIdOf(id);
         var otherPersonId = await PersonIdOf(otherId);
-        var (emailId, phoneId, deletedEmailId) = await AddContactDetails(personId, withDeletedEmail: true);
-        var (otherEmailId, otherPhoneId, _) = await AddContactDetails(otherPersonId, withDeletedEmail: false);
-        var deletedFirst = await Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(e => e.Id == deletedEmailId, TestContext.Current.CancellationToken));
-        deletedFirst.DeletedOn.Should().NotBeNull();
+        await AddContactDetailsAndRemoveOne(personId);
+        var ct = TestContext.Current.CancellationToken;
+        var (emailAddresses, phoneNumbers) = (await EmailAddresses(), await PhoneNumbers());
+        emailAddresses.Select(x => x.IsDeleted).Should().BeEquivalentTo([false, true]);
+        phoneNumbers.Should().ContainSingle().Which.IsDeleted.Should().BeFalse();
 
         // act
         var result = await Delete(id);
 
         // assert
         result.IsSuccess.Should().BeTrue();
-        var ct = TestContext.Current.CancellationToken;
         var person = await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == personId, ct));
-        var email = await Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(e => e.Id == emailId, ct));
-        var phone = await Load(x => x.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == phoneId, ct));
-        foreach (var (deletedOn, deletedById) in new[] { (person.DeletedOn, person.DeletedById), (email.DeletedOn, email.DeletedById), (phone.DeletedOn, phone.DeletedById) })
-        {
-            deletedOn.Should().NotBeNull();
-            deletedById.Should().Be(SystemLabels.System.Id);
-        }
-
-        var deletedAgain = await Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(e => e.Id == deletedEmailId, ct));
-        deletedAgain.DeletedOn.Should().Be(deletedFirst.DeletedOn);
-        deletedAgain.ModifiedOn.Should().Be(deletedFirst.ModifiedOn);
-
+        person.DeletedOn.Should().NotBeNull();
+        person.DeletedById.Should().Be(SystemLabels.System.Id);
+        (await EmailAddresses()).Should().BeEquivalentTo(emailAddresses); // every value, also when they were modified and deleted
+        (await PhoneNumbers()).Should().BeEquivalentTo(phoneNumbers);
         (await Load(x => x.People.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == otherPersonId, ct))).DeletedOn.Should().BeNull();
-        (await Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().SingleAsync(e => e.Id == otherEmailId, ct))).DeletedOn.Should().BeNull();
-        (await Load(x => x.PhoneNumbers.IgnoreSoftDeleteFilter().SingleAsync(p => p.Id == otherPhoneId, ct))).DeletedOn.Should().BeNull();
+
+        Task<List<EmailAddress>> EmailAddresses() => Load(x => x.EmailAddresses.IgnoreSoftDeleteFilter().Where(e => e.PersonId == personId).ToListAsync(ct));
+        Task<List<PhoneNumber>> PhoneNumbers() => Load(x => x.PhoneNumbers.IgnoreSoftDeleteFilter().Where(p => p.PersonId == personId).ToListAsync(ct));
     }
 
     [Fact]
-    public async Task Send_PersonWithoutRows_PersonSoftDeleted()
+    public async Task Send_PersonWithoutContactDetails_PersonSoftDeleted()
     {
         // arrange
         var id = (await Create("delete-person-no-rows")).Value.Id;
@@ -126,7 +119,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     }
 
     // rows can only be saved together with a change to their person, so its display name changes with them; the extra email address is deleted again right away
-    private async Task<(Guid EmailId, Guid PhoneId, Guid DeletedEmailId)> AddContactDetails(Guid personId, bool withDeletedEmail)
+    private async Task AddContactDetailsAndRemoveOne(Guid personId)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var scope = ServiceProvider.CreateAsyncScope();
@@ -138,16 +131,11 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         var deletedEmail = new EmailAddress { Id = dbContext.CreateSequentialGuid(), PersonId = personId, Address = $"deleted-{personId}@example.com" };
         dbContext.EmailAddresses.Add(email);
         dbContext.PhoneNumbers.Add(phone);
-        if (withDeletedEmail) dbContext.EmailAddresses.Add(deletedEmail);
+        dbContext.EmailAddresses.Add(deletedEmail);
         await dbContext.SaveChangesAsync(ct);
-        if (withDeletedEmail)
-        {
-            person.DisplayName = "Contact Details 2";
-            dbContext.EmailAddresses.Remove(deletedEmail);
-            await dbContext.SaveChangesAsync(ct);
-        }
-
-        return (email.Id, phone.Id, deletedEmail.Id);
+        person.DisplayName = "Contact Details 2";
+        dbContext.EmailAddresses.Remove(deletedEmail);
+        await dbContext.SaveChangesAsync(ct);
     }
 
     // one who can sign in

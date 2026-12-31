@@ -149,7 +149,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
 
     /// <summary>Delete a user</summary>
     /// <remarks>
-    /// This also deletes the person of the user, with their contact details. You can't undo this. If the user may need access again, disable them with <c>PUT /v1/users/{id}/disabled</c>.
+    /// This also deletes the person of the user. You can't undo this. If the user may need access again, disable them with <c>PUT /v1/users/{id}/disabled</c>.
     ///
     /// The user loses access from their next request, and can't register again with the same login. Nobody can use the username again.
     ///
@@ -158,7 +158,7 @@ public class UsersController(ILogger<UsersController> logger, IMediator mediator
     /// <param name="id">The id of the user.</param>
     /// <response code="404">There is no user with this id, or it is already deleted.</response>
     /// <response code="409">This is the last administrator who can sign in, or someone changed the user or their person at the same moment. <c>type</c> says which of these it is. In the second case you can try again.</response>
-    // permanent (disable the user instead if they may need access again): the username remains reserved and the user's login can't be registered again; the user's person and its contact details are deleted too
+    // permanent (disable the user instead if they may need access again): the username remains reserved and the user's login can't be registered again; the user's person is deleted too
     [HttpDelete("{id}")]
     [RequirePermission(Permissions.Users.Delete)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

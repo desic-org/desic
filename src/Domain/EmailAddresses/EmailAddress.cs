@@ -7,6 +7,7 @@ namespace Desic.Domain.EmailAddresses;
 
 // an email address of a person; not unique, and it never identifies a login, links accounts or grants anything
 // anything security-relevant uses only IsVerified rows; IsPrimary is a preference, not something to trust
+// an email address isn't deleted with its person, so a query that only reads these (also only verified ones) has to check that the person isn't deleted
 public class EmailAddress : SoftDeletableEntity, IStaticEntityType, IPersonDetail
 {
     public static SystemEntityType ClassEntityType => SystemEntityTypes.EmailAddress;

@@ -413,7 +413,7 @@ export interface paths {
         };
         /**
          * Get a person
-         * @description The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that were deleted together with the person.
+         * @description The answer only has `emailAddresses` and `phoneNumbers` if you have the permission `people.read-contact-details`, or if this is your own person. A deleted person has the ones that the person had when it was deleted.
          *
          *     To change the person or the contact details, you need the `ETag` of this answer. The `ETag` and `modified` cover both.
          *
@@ -436,7 +436,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a person
-         * @description This also deletes the contact details of the person. You can't undo this.
+         * @description You can't undo this. Afterwards you need the permission `people.read-deleted` to get the person.
          *
          *     You can't delete a person who has a user. Delete the user instead, with `DELETE /v1/users/{id}`. That also deletes the person.
          *
@@ -884,7 +884,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a user
-         * @description This also deletes the person of the user, with their contact details. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.
+         * @description This also deletes the person of the user. You can't undo this. If the user may need access again, disable them with `PUT /v1/users/{id}/disabled`.
          *
          *     The user loses access from their next request, and can't register again with the same login. Nobody can use the username again.
          *
