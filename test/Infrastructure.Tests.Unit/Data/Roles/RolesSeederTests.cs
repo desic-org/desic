@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Roles;
@@ -34,7 +35,7 @@ public class RolesSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Inserts.Should().Be(SystemRoles.All().Count());
-        var roles = await DbContext.Roles.ToListAsync(TestContext.Current.CancellationToken);
+        var roles = await DbContext.Roles.WhereNotDeleted().ToListAsync(TestContext.Current.CancellationToken);
         roles.Select(x => (x.Id, x.Name)).Should().BeEquivalentTo([(other.Id, other.Name), .. SystemRoles.All().Select(x => (x.Id, x.Name))]);
         roles.Should().AllSatisfy(x => x.CreatedById.Should().Be(_by.Id));
     }
@@ -50,7 +51,7 @@ public class RolesSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Inserts.Should().Be(0);
-        (await DbContext.Roles.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemRoles.All().Count());
+        (await DbContext.Roles.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemRoles.All().Count());
     }
 
     [Fact]
@@ -69,6 +70,6 @@ public class RolesSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Updates.Should().Be(1);
-        (await DbContext.Roles.AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeTrue(); // deleted roles are excluded by default
+        (await DbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeTrue(); // deleted roles are excluded by default
     }
 }

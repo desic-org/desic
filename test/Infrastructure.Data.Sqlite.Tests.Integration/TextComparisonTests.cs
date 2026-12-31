@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Iso3166Countries;
 using Desic.Domain.People;
 using Desic.Domain.Roles;
@@ -38,13 +39,13 @@ public sealed class TextComparisonTests : IAsyncLifetime
         string[] names = ["order-a", "Order-B", "order-c"];
         _context.Roles.AddRange(names.Select(NewRole));
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        (await _context.Roles.Where(x => names.Contains(x.Name)).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(names);
+        (await _context.Roles.WhereNotDeleted().Where(x => names.Contains(x.Name)).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(names);
     }
 
     [Fact]
     public async Task ApplyFilter_NameContainsOtherCapitals_CountryFound() // Sqlite's own lower() only knows A to Z
     {
-        var names = await _context.Iso3166Countries.ApplyFilter(new Iso3166CountriesFilter { NameContains = "åland" }).Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
+        var names = await _context.Iso3166Countries.WhereNotDeleted().ApplyFilter(new Iso3166CountriesFilter { NameContains = "åland" }).Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
         names.Should().Equal("Åland Islands");
     }
 

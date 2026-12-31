@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Testing.Integration.Db;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ public class ListWithoutOrderTests(SeededAppDatabase testDatabase) : TestHostDep
     public async Task ToListAsync_PageWithoutOrder_Throws()
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
-        var roles = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().Roles;
+        var roles = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().Roles.WhereNotDeleted();
 
         var act = () => roles.Select(x => x.Name).Take(1).ToListAsync(TestContext.Current.CancellationToken);
 

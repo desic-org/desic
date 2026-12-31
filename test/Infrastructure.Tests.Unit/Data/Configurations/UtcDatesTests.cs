@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Labels;
@@ -40,7 +41,7 @@ public class UtcDatesTests : ApplicationDbContextImSqliteDependencyTests
         var date = DateTime.SpecifyKind(Now, kind);
 
         // act
-        var act = () => DbContext.Processes.Where(x => x.StartedOn >= date).ToListAsync(TestContext.Current.CancellationToken);
+        var act = () => DbContext.Processes.WhereNotDeleted().Where(x => x.StartedOn >= date).ToListAsync(TestContext.Current.CancellationToken);
 
         // assert
         (await act.Should().ThrowAsync<Exception>()).Which.GetBaseException().Message.Should().Contain("must be in UTC");

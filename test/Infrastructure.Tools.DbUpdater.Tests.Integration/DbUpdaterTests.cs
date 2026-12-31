@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Labels;
 using Desic.Domain.Roles;
 using Desic.Domain.SystemStatuses;
@@ -49,18 +50,18 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         first.ExitCode.Should().Be(0, because: first.Output);
         using var factory = new Data.Sqlite.ApplicationDbContextFactory();
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
-        await context.Labels.Where(x => x.Id == SystemLabels.System.Id).ExecuteDeleteAsync(TestContext.Current.CancellationToken);
-        await context.IanaTimeZones.Where(x => x.Name == "Europe/Amsterdam").ExecuteDeleteAsync(TestContext.Current.CancellationToken); // refers to the country
-        (await context.Iso3166Countries.Where(x => x.Alpha2 == alpha2).ExecuteDeleteAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        await context.Labels.WhereNotDeleted().Where(x => x.Id == SystemLabels.System.Id).ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await context.IanaTimeZones.WhereNotDeleted().Where(x => x.Name == "Europe/Amsterdam").ExecuteDeleteAsync(TestContext.Current.CancellationToken); // refers to the country
+        (await context.Iso3166Countries.WhereNotDeleted().Where(x => x.Alpha2 == alpha2).ExecuteDeleteAsync(TestContext.Current.CancellationToken)).Should().Be(1);
 
         // act
         var second = await DbUpdaterProcess.Run(args);
 
         // assert
         second.ExitCode.Should().Be(0, because: second.Output);
-        (await context.Labels.AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
-        var country = await context.Iso3166Countries.SingleAsync(x => x.Alpha2 == alpha2, TestContext.Current.CancellationToken);
-        (await context.IanaTimeZones.AnyAsync(x => x.CountryId == country.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Labels.WhereNotDeleted().AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        var country = await context.Iso3166Countries.WhereNotDeleted().SingleAsync(x => x.Alpha2 == alpha2, TestContext.Current.CancellationToken);
+        (await context.IanaTimeZones.WhereNotDeleted().AnyAsync(x => x.CountryId == country.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         using var factory = new Data.Sqlite.ApplicationDbContextFactory();
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
         await context.Database.ExecuteSqlAsync($"INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({newerMigration}, '99.0.0')", TestContext.Current.CancellationToken);
-        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await context.Labels.WhereNotDeleted().ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         // act
         var (exitCode, output) = await DbUpdaterProcess.Run(args);
@@ -101,7 +102,7 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
         var migration = context.Database.GetMigrations().First();
         await context.Database.ExecuteSqlAsync($"UPDATE __EFMigrationsHistory SET MigrationId = {otherMigration} WHERE MigrationId = {migration}", TestContext.Current.CancellationToken);
-        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await context.Labels.WhereNotDeleted().ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         // act
         var (exitCode, output) = await DbUpdaterProcess.Run(args);
@@ -130,9 +131,9 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         second.ExitCode.Should().Be(0, because: second.Output);
         using var factory = new Data.Sqlite.ApplicationDbContextFactory();
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
-        var user = await context.Users.SingleAsync(TestContext.Current.CancellationToken);
+        var user = await context.Users.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         user.Username.Should().Be("first-admin");
-        var userRole = await context.UserRoles.SingleAsync(TestContext.Current.CancellationToken);
+        var userRole = await context.UserRoles.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         (userRole.UserId, userRole.RoleId).Should().Be((user.Id, SystemRoles.Administrator.Id));
     }
 
@@ -149,14 +150,14 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         var context = factory.CreateDbContext(["--connection", database.GetConnectionString()]);
         context.SystemStatuses.Add(new SystemStatus { Id = SystemStatus.SingleId, Mode = SystemMode.Down });
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        await context.Labels.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await context.Labels.WhereNotDeleted().ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         // act
         var second = await DbUpdaterProcess.Run(args);
 
         // assert
         second.ExitCode.Should().Be(0, because: second.Output);
-        (await context.Labels.AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Labels.WhereNotDeleted().AnyAsync(x => x.Id == SystemLabels.System.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
         (await context.SystemStatuses.SingleAsync(TestContext.Current.CancellationToken)).Mode.Should().Be(SystemMode.Down);
     }
 
@@ -293,7 +294,7 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         second.Output.Should().Contain("migrate: True").And.NotContain("Undoing");
         var context = database.NewContext();
         await AssertMigratedAndSeeded(context);
-        (await context.Processes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
+        (await context.Processes.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
     }
 
     [Fact]
@@ -331,7 +332,7 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
         // act
         var seededTooEarly = await DbUpdaterProcess.Run([.. args, MigrationsEnabledKey, "false"]);
         var migrated = await DbUpdaterProcess.Run([.. args, SeedingEnabledKey, "false"]);
-        var seededByMigrating = await context.Labels.AnyAsync(TestContext.Current.CancellationToken);
+        var seededByMigrating = await context.Labels.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken);
         var seeded = await DbUpdaterProcess.Run([.. args, MigrationsEnabledKey, "false"]);
 
         // assert
@@ -436,18 +437,18 @@ public class DbUpdaterTests(SqlServerBasedOnConfig sqlServer)
     // after a run that seeded, and then removing the labels
     private static async Task AssertNotSeededAgain(ApplicationDbContext context)
     {
-        (await context.Labels.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Processes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await context.Labels.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Processes.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     private static async Task AssertMigratedAndSeeded(ApplicationDbContext context)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         (await context.EntityTypes.AnyAsync(cancellationToken)).Should().BeTrue();
-        (await context.IanaTimeZones.AnyAsync(x => x.CountryId != null, cancellationToken)).Should().BeTrue();
-        (await context.Iso3166Countries.AnyAsync(cancellationToken)).Should().BeTrue();
-        (await context.Labels.AnyAsync(cancellationToken)).Should().BeTrue();
-        (await context.Users.IgnoreQueryFilters().AnyAsync(cancellationToken)).Should().BeFalse(because: "test data should not be seeded by default");
+        (await context.IanaTimeZones.WhereNotDeleted().AnyAsync(x => x.CountryId != null, cancellationToken)).Should().BeTrue();
+        (await context.Iso3166Countries.WhereNotDeleted().AnyAsync(cancellationToken)).Should().BeTrue();
+        (await context.Labels.WhereNotDeleted().AnyAsync(cancellationToken)).Should().BeTrue();
+        (await context.Users.IncludingDeletedUnchecked().AnyAsync(cancellationToken)).Should().BeFalse(because: "test data should not be seeded by default");
     }
 
     private static async Task DropDatabase(string connectionStringMaster, string databaseName)

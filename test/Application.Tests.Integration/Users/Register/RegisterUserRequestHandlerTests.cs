@@ -34,10 +34,10 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         var identity = await dbContext.UserIdentities.SingleAsync(x => x.Issuer == Issuer && x.Subject == "valid-subject", TestContext.Current.CancellationToken);
         identity.UserId.Should().Be(result.Value.Id);
         identity.CreatedById.Should().Be(result.Value.Id);
-        var user = await dbContext.Users.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
+        var user = await dbContext.Users.WhereNotDeleted().SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
         user.CreatedById.Should().Be(user.Id);
         user.CreatedByTypeId.Should().Be(User.ClassEntityType.Id); // not the actor from the AuditingInterceptor
-        var person = await dbContext.People.SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
+        var person = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
         person.CreatedById.Should().Be(user.Id);
         person.CreatedByTypeId.Should().Be(User.ClassEntityType.Id);
         person.ModifiedById.Should().Be(user.Id);
@@ -60,7 +60,7 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         var identity = await dbContext.UserIdentities.SingleAsync(x => x.Issuer == Issuer && x.Subject == "profile-subject", TestContext.Current.CancellationToken);
         identity.ProfileHash.Should().Be(profile.Hash).And.NotBe(IdentityProviderProfile.Empty.Hash);
         identity.ProfileTokenIssuedOn.Should().Be(profile.TokenIssuedOn);
-        var person = await dbContext.People.SingleAsync(x => x.Id == result.Value.PersonId, TestContext.Current.CancellationToken);
+        var person = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == result.Value.PersonId, TestContext.Current.CancellationToken);
         person.DisplayName.Should().Be("Ann Smith");
         person.DisplayNameSource.Should().Be(ValueSource.IdentityProvider);
         person.GivenName.Should().Be("Ann");
@@ -72,14 +72,14 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         person.TimeZone.Should().Be("Europe/London");
         person.TimeZoneSource.Should().Be(ValueSource.IdentityProvider);
         person.Version.Should().NotBeEmpty();
-        var email = await dbContext.EmailAddresses.SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
+        var email = await dbContext.EmailAddresses.WhereNotDeleted().SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
         email.Address.Should().Be("Ann@Example.com");
         email.IsPrimary.Should().BeTrue();
         email.IsVerified.Should().BeTrue();
         email.Source.Should().Be(ValueSource.IdentityProvider);
         email.CreatedById.Should().Be(result.Value.Id);
         email.ModifiedById.Should().Be(result.Value.Id);
-        var phone = await dbContext.PhoneNumbers.SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
+        var phone = await dbContext.PhoneNumbers.WhereNotDeleted().SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
         phone.Number.Should().Be("+15550100");
         phone.IsPrimary.Should().BeTrue();
         phone.IsVerified.Should().BeFalse();
@@ -104,7 +104,7 @@ public class RegisterUserRequestHandlerTests(SeededAppDatabase testDatabase) : T
         // assert
         result.IsFailure.Should().BeTrue();
         result.Error.Should().BeOfType<ConflictError>();
-        (await dbContext.Users.AnyAsync(x => x.Username == username, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Username == username, TestContext.Current.CancellationToken)).Should().BeFalse();
         (await OrphanPeopleCount(dbContext)).Should().Be(0);
     }
 

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Common.Models;
 using Desic.Application.People;
@@ -106,7 +107,7 @@ public class GetPersonByIdRequestHandlerTests(SeededAppDatabase testDatabase) : 
         {
             // rows can only be saved together with a change to their person
             var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var person = await dbContext.People.AsTracking().SingleAsync(x => x.Id == personId, TestContext.Current.CancellationToken);
+            var person = await dbContext.People.WhereNotDeleted().AsTracking().SingleAsync(x => x.Id == personId, TestContext.Current.CancellationToken);
             person.Version = Guid.CreateVersion7();
             var deleted = new EmailAddress { Id = dbContext.CreateSequentialGuid(), PersonId = personId, Address = "deleted@desic.test" };
             dbContext.EmailAddresses.Add(deleted);

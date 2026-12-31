@@ -132,7 +132,7 @@ public class IanaTimeZonesSeederTests : ApplicationDbContextImSqliteDependencyTe
         listed.Value.Items.Select(x => x.Name).Should().Equal(_utc.Name); // tested here, because the integration tests of the handler run as the database user of the api, who can't delete one
         resultRestored.Should().BeEquivalentTo(new SeedResult { ReferenceCount = 2, Updates = 1 });
         restored.IsDeleted.Should().BeFalse();
-        (await DbContext.IanaTimeZones.CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
+        (await DbContext.IanaTimeZones.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
     }
 
     // the code of a country that no longer exists can be used again
@@ -166,7 +166,7 @@ public class IanaTimeZonesSeederTests : ApplicationDbContextImSqliteDependencyTe
     public async Task SeedAsync_NoCountriesThenCountries_SeededWithoutCountryThenUpdated()
     {
         // arrange
-        await DbContext.Iso3166Countries.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+        await DbContext.Iso3166Countries.WhereNotDeleted().ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         // act
         await Seed([_amsterdam]);

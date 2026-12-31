@@ -20,6 +20,7 @@ using Desic.Domain.UserRoles;
 using Desic.Domain.Users;
 using Desic.Infrastructure.Data.Common.Extensions;
 using Desic.Infrastructure.Data.Configurations;
+using Desic.Infrastructure.Data.Interceptors;
 using Desic.Shared.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -70,6 +71,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     {
         base.OnConfiguring(optionsBuilder);
         optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking); // queries should use AsTracking() when necessary
+        optionsBuilder.AddInterceptors(SoftDeleteChoiceInterceptor.Instance); // here, so that it is also there without dependency injection
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

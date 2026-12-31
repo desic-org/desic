@@ -110,7 +110,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
     private Task<Result<CreateUserResult>> Create(string username) => Run(x => x.Send(new CreateUserRequest { Model = new CreateUser { Username = username } }, TestContext.Current.CancellationToken));
     private Task<Result<Success>> Delete(Guid id) => Run(x => x.Send(new DeleteUserRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken));
 
-    private Task<Guid> PersonIdOf(Guid userId) => Load(x => x.Users.Where(u => u.Id == userId).Select(u => u.PersonId).SingleAsync(TestContext.Current.CancellationToken));
+    private Task<Guid> PersonIdOf(Guid userId) => Load(x => x.Users.WhereNotDeleted().Where(u => u.Id == userId).Select(u => u.PersonId).SingleAsync(TestContext.Current.CancellationToken));
 
     private async Task<T> Load<T>(Func<IApplicationDbContext, Task<T>> query)
     {
@@ -124,7 +124,7 @@ public class DeleteUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         var ct = TestContext.Current.CancellationToken;
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var person = await dbContext.People.AsTracking().SingleAsync(x => x.Id == personId, ct);
+        var person = await dbContext.People.WhereNotDeleted().AsTracking().SingleAsync(x => x.Id == personId, ct);
         person.DisplayName = "Contact Details";
         var email = new EmailAddress { Id = dbContext.CreateSequentialGuid(), PersonId = personId, Address = $"{personId}@example.com" };
         var phone = new PhoneNumber { Id = dbContext.CreateSequentialGuid(), PersonId = personId, Number = "+31612345678" };

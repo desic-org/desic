@@ -84,7 +84,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         // arrange
         var caller = await AddUser("deleted-role-caller", isAdministrator: true);
         var (deleted, unknown) = (await AddRole("deleted-role"), Guid.CreateVersion7());
-        await Save(async x => x.Roles.Remove(await x.Roles.SingleAsync(r => r.Id == deleted, Ct)));
+        await Save(async x => x.Roles.Remove(await x.Roles.WhereNotDeleted().SingleAsync(r => r.Id == deleted, Ct)));
 
         // act
         var result = await Change(caller, (await AddUser("deleted-role")).Id, new ChangeUserAccess { AddRoleIds = [deleted, unknown] });
@@ -159,7 +159,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
             case "role renamed and back again": await Rename("new"); await Rename("had"); break;
             case "role got a permission": await ChangeRolePermission(add: true); break;
             case "role got a permission and lost it again": await ChangeRolePermission(add: true); await ChangeRolePermission(add: false); break;
-            case "user renamed": await Save(async x => (await x.Users.AsTracking().SingleAsync(u => u.Id == userId, Ct)).Username = $"{change}-new"); break;
+            case "user renamed": await Save(async x => (await x.Users.WhereNotDeleted().AsTracking().SingleAsync(u => u.Id == userId, Ct)).Username = $"{change}-new"); break;
             default: throw new ArgumentOutOfRangeException(nameof(change), change, null);
         }
         var before = await GetAccess(userId);
@@ -176,12 +176,12 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         async Task TakeRole(Guid roleId) => (await Run(x => x.Send(new RemoveUserRoleRequest { CurrentUser = caller, RoleId = roleId, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
         async Task GivePermission(string permission) => (await Run(x => x.Send(new AddUserPermissionRequest { CurrentUser = caller, Permission = permission, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
         async Task TakePermission(string permission) => (await Run(x => x.Send(new RemoveUserPermissionRequest { CurrentUser = TestCallers.Nobody, Permission = permission, UserId = userId }, Ct))).IsSuccess.Should().BeTrue();
-        Task Rename(string name) => Save(async x => (await x.Roles.AsTracking().SingleAsync(r => r.Id == had, Ct)).Name = $"{change}-{name}");
+        Task Rename(string name) => Save(async x => (await x.Roles.WhereNotDeleted().AsTracking().SingleAsync(r => r.Id == had, Ct)).Name = $"{change}-{name}");
         Task ChangeRolePermission(bool add) => Save(async x =>
         {
             if (add) x.RolePermissions.Add(new RolePermission { Id = x.CreateSequentialGuid(), Permission = Permissions.People.Read, RoleId = had });
-            else x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == had, Ct));
-            (await x.Roles.AsTracking().SingleAsync(r => r.Id == had, Ct)).Version = Guid.NewGuid();
+            else x.RolePermissions.Remove(await x.RolePermissions.WhereNotDeleted().SingleAsync(p => p.RoleId == had, Ct));
+            (await x.Roles.WhereNotDeleted().AsTracking().SingleAsync(r => r.Id == had, Ct)).Version = Guid.NewGuid();
         });
     }
 
@@ -242,7 +242,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         var userId = (await AddUser($"slow-{permission}-user", [Permissions.Countries.Read])).Id;
 
         // act
-        await Save(async x => x.UserPermissions.Remove(await x.UserPermissions.SingleAsync(p => p.UserId == caller.Id && p.Permission == permission, Ct)));
+        await Save(async x => x.UserPermissions.Remove(await x.UserPermissions.WhereNotDeleted().SingleAsync(p => p.UserId == caller.Id && p.Permission == permission, Ct)));
         var result = await Change(caller, userId, new ChangeUserAccess { RemovePermissions = [Permissions.Countries.Read] });
 
         // assert
@@ -262,7 +262,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         // act
         await Save(async x =>
         {
-            var user = await x.Users.AsTracking().SingleAsync(u => u.Id == caller.Id, Ct);
+            var user = await x.Users.WhereNotDeleted().AsTracking().SingleAsync(u => u.Id == caller.Id, Ct);
             if (delete) x.Users.Remove(user);
             else user.IsActive = false;
         });
@@ -283,7 +283,7 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         var userId = (await AddUser("slow-administrator-user", [Permissions.Countries.Read])).Id;
 
         // act
-        await Save(async x => x.UserRoles.Remove(await x.UserRoles.SingleAsync(r => r.UserId == caller.Id && r.RoleId == SystemRoles.Administrator.Id, Ct)));
+        await Save(async x => x.UserRoles.Remove(await x.UserRoles.WhereNotDeleted().SingleAsync(r => r.UserId == caller.Id && r.RoleId == SystemRoles.Administrator.Id, Ct)));
         var administrator = await Change(caller, userId, new ChangeUserAccess { AddRoleIds = [SystemRoles.Administrator.Id] });
         var permission = await Change(caller, userId, new ChangeUserAccess { AddPermissions = [Permissions.Users.Create] });
         var otherId = (await AddUser("slow-administrator-other", isAdministrator: true)).Id;

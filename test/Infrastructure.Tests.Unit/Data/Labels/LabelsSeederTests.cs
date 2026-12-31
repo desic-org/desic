@@ -1,5 +1,6 @@
 ﻿using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.Common.Extensions;
 using Desic.Domain.EntityTypes;
 using Desic.Domain.Labels;
@@ -48,7 +49,7 @@ public class LabelsSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(expected.Count);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public class LabelsSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(expected.Count - 1);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -111,7 +112,7 @@ public class LabelsSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(1);
         // note excluding ModifiedBy* properties because we are using a non-normal _by above (not a Label)
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn).Excluding(x => x.ModifiedById).Excluding(x => x.ModifiedByName).Excluding(x => x.ModifiedByTypeId));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn).Excluding(x => x.ModifiedById).Excluding(x => x.ModifiedByName).Excluding(x => x.ModifiedByTypeId));
     }
 
     [Fact]
@@ -135,7 +136,7 @@ public class LabelsSeederTests : ApplicationDbContextImSqliteDependencyTests
         result.Inserts.Should().Be(expected.Count - 1); // since we added one extra to expected
         result.ReferenceCount.Should().Be(expected.Count - 1); // since we added one extra to expected
         result.Updates.Should().Be(0);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     private static IEnumerable<Label> ExpectedEntities() => SystemLabels.AllAsEntities();

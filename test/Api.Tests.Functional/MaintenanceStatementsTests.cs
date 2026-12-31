@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Domain.SystemStatuses;
 using Desic.Infrastructure.Data;
 using Desic.Infrastructure.Data.TestData.Users;
@@ -35,7 +36,7 @@ public partial class MaintenanceStatementsTests(SeededAppDatabase testDatabase, 
         (await GetMe()).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
 
         // act
-        var activeBefore = await context.Users.Where(x => x.IsActive).Select(x => x.Username).ToListAsync(TestContext.Current.CancellationToken);
+        var activeBefore = await context.Users.WhereNotDeleted().Where(x => x.IsActive).Select(x => x.Username).ToListAsync(TestContext.Current.CancellationToken);
         await context.Database.ExecuteSqlRawAsync(statement, TestContext.Current.CancellationToken);
 
         // assert
@@ -43,7 +44,7 @@ public partial class MaintenanceStatementsTests(SeededAppDatabase testDatabase, 
         me.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         me.Content!.Type.Should().Be("urn:problem-type:user-not-active");
         me.Message.Headers.GetValues("System-Mode").Should().Equal("Normal");
-        (await context.Users.Where(x => x.IsActive).Select(x => x.Username).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo(activeBefore.Except([TestUsers.User01Active.Username])); // only the one in the statement
+        (await context.Users.WhereNotDeleted().Where(x => x.IsActive).Select(x => x.Username).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo(activeBefore.Except([TestUsers.User01Active.Username])); // only the one in the statement
         (await context.SystemStatuses.SingleAsync(TestContext.Current.CancellationToken)).Message.Should().BeNull();
     }
 

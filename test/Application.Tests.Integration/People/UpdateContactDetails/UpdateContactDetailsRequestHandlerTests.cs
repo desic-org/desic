@@ -53,7 +53,7 @@ public class UpdateContactDetailsRequestHandlerTests(SeededAppDatabase testDatab
         second.Value.EmailAddresses!.Single(x => x.Address == "keep@x.test").Id.Should().Be(keptId);
         second.Value.EmailAddresses!.Single(x => x.Address == "Case@x.test").Id.Should().NotBe(caseId); // another case is another row
         second.Value.PhoneNumbers!.Should().ContainSingle().Which.Id.Should().Be(phoneKeptId);
-        var stored = await Query(x => x.EmailAddresses.Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
+        var stored = await Query(x => x.EmailAddresses.WhereNotDeleted().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         stored.Select(x => x.Address).Should().BeEquivalentTo("keep@x.test", "Case@x.test"); // the default filter hides the removed rows
         var storedIncludingDeleted = await Query(x => x.EmailAddresses.IncludingDeletedUnchecked().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         storedIncludingDeleted.Where(x => x.DeletedOn != null).Select(x => x.Id).Should().BeEquivalentTo([droppedId, caseId]); // soft deleted, not erased
@@ -113,7 +113,7 @@ public class UpdateContactDetailsRequestHandlerTests(SeededAppDatabase testDatab
 
         // assert
         result.Error.Should().BeOfType<VersionMismatchError>();
-        (await Query(x => x.EmailAddresses.Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken))).Should().ContainSingle().Which.Address.Should().Be("first@x.test");
+        (await Query(x => x.EmailAddresses.WhereNotDeleted().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken))).Should().ContainSingle().Which.Address.Should().Be("first@x.test");
     }
 
     private async Task<PersonModel> Create(string displayName)

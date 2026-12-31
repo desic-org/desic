@@ -225,7 +225,7 @@ public class RoleRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostD
         var created = (await SendCreate($"update-loaded-{remove}")).Value;
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var role = await (remove ? dbContext.Roles : dbContext.Roles.AsTracking()).SingleAsync(x => x.Id == created.Id, TestContext.Current.CancellationToken); // tracked or not, as in the handlers
+        var role = await (remove ? dbContext.Roles.WhereNotDeleted() : dbContext.Roles.WhereNotDeleted().AsTracking()).SingleAsync(x => x.Id == created.Id, TestContext.Current.CancellationToken); // tracked or not, as in the handlers
         (await Update(created.Id, $"update-loaded-{remove}-first", created.Version)).IsSuccess.Should().BeTrue();
         if (remove) dbContext.Roles.Remove(role);
         else role.Name = $"update-loaded-{remove}-second";

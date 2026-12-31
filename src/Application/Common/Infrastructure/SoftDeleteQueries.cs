@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Desic.Application.Common.Infrastructure;
 
-// every query says for each table with soft delete that it names what to do with deleted records, directly after the table: with one of these methods, or with WithDeleted (Authorization/DeletedItemsQueries.cs) for items to return
+// every query says for each table with soft delete that it names what to do with deleted records, directly after the table: with one of these methods, or with WithDeleted (Authorization/DeletedItemsQueries.cs) for items to return; a query without a choice is refused (SoftDeleteChoiceInterceptor in Infrastructure)
 public static class SoftDeleteQueries
 {
-    // no filter has this name: it only marks the query, so that it can be seen that this was a choice
+    // no filter has this name: it only marks the query, so that SoftDeleteChoiceInterceptor (Infrastructure) sees that this was a choice
     public const string IncludingDeletedMark = "IncludingDeleted";
 
     // for nearly every query; in a left join it belongs on the joined table, because in the where at the end it also leaves out the records without a match

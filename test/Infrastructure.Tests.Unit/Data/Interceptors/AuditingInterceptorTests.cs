@@ -260,7 +260,7 @@ public class AuditingInterceptorTests
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await context.EmailAddresses.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await context.EmailAddresses.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     [Fact]
@@ -367,9 +367,9 @@ public class AuditingInterceptorTests
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
         return (
-            await context.People.AsTracking().SingleAsync(TestContext.Current.CancellationToken),
-            await context.EmailAddresses.AsTracking().SingleAsync(TestContext.Current.CancellationToken),
-            await context.PhoneNumbers.AsTracking().SingleAsync(TestContext.Current.CancellationToken));
+            await context.People.WhereNotDeleted().AsTracking().SingleAsync(TestContext.Current.CancellationToken),
+            await context.EmailAddresses.WhereNotDeleted().AsTracking().SingleAsync(TestContext.Current.CancellationToken),
+            await context.PhoneNumbers.WhereNotDeleted().AsTracking().SingleAsync(TestContext.Current.CancellationToken));
     }
 
     // returns the role tracked (unchanged) after it has been saved with explicit audit values
@@ -388,7 +388,7 @@ public class AuditingInterceptorTests
     {
         context.RolePermissions.Add(new RolePermission { Id = 2.ToGuid(), Permission = "permission", RoleId = 1.ToGuid() });
         var role = await AddRole(context);
-        return (role, await context.RolePermissions.AsTracking().SingleAsync(TestContext.Current.CancellationToken));
+        return (role, await context.RolePermissions.WhereNotDeleted().AsTracking().SingleAsync(TestContext.Current.CancellationToken));
     }
 
     // as stored
@@ -418,7 +418,7 @@ public class AuditingInterceptorTests
         context.Tags.Add(tag);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
-        return await context.Tags.AsTracking().SingleAsync(x => x.Id == tag.Id, TestContext.Current.CancellationToken);
+        return await context.Tags.WhereNotDeleted().AsTracking().SingleAsync(x => x.Id == tag.Id, TestContext.Current.CancellationToken);
     }
 
     private static async Task SaveChanges(ApplicationDbContext context, bool useAsync)

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Desic.Api.Common;
 using Desic.Api.Tests.Functional.TestSupport;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Roles.Create;
 using Desic.Application.Roles.Update;
 using Desic.Application.SystemStatuses;
@@ -49,7 +50,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         response.Content.Should().BeEquivalentTo(new { Status = 403, Type = "urn:problem-type:read-only", Title = "The system is read-only, so nothing can be changed at the moment.", Detail = Message });
-        (await Query(x => x.Roles.AnyAsync(r => r.Name == roleName, TestContext.Current.CancellationToken))).Should().BeFalse();
+        (await Query(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == roleName, TestContext.Current.CancellationToken))).Should().BeFalse();
         Services.GetFakeLogCollector().GetSnapshot().Should().ContainSingle(x => x.Id.Id == LogEvents.RequestRefusedByMode)
             .Which.Message.Should().Be("Request POST /v1/roles refused, because the mode of the system is ReadOnly");
         Services.GetFakeLogCollector().GetSnapshot().Should().NotContain(x => x.Level >= LogLevel.Error); // also not of EF Core, since the mode is known before the transaction starts
@@ -71,8 +72,8 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         response.Content!.Type.Should().Be(ProblemTypes.ReadOnly);
-        (await Query(x => x.UserRoles.AnyAsync(r => r.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
-        (await Query(x => x.UserPermissions.AnyAsync(p => p.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
+        (await Query(x => x.UserRoles.WhereNotDeleted().AnyAsync(r => r.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
+        (await Query(x => x.UserPermissions.WhereNotDeleted().AnyAsync(p => p.UserId == TestUsers.User04Active.Id, TestContext.Current.CancellationToken))).Should().BeFalse();
     }
 
     [Fact]
@@ -229,7 +230,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         (await UpdateStatus(SystemMode.Normal)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await CreateRole($"{prefix}after")).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        Task<int> CountRoles() => Query(x => x.Roles.CountAsync(r => r.Name.StartsWith(prefix), TestContext.Current.CancellationToken));
+        Task<int> CountRoles() => Query(x => x.Roles.WhereNotDeleted().CountAsync(r => r.Name.StartsWith(prefix), TestContext.Current.CancellationToken));
     }
 
     // the mode can change between the start of a request and the moment that it saves
@@ -242,7 +243,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await using var transaction = await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
         // to another value: sql server usually doesn't let a reader wait for an update that changes nothing
-        await context.Users.Where(x => x.Id == TestUsers.User01Active.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.ModifiedOn, DateTime.UtcNow), TestContext.Current.CancellationToken);
+        await context.Users.WhereNotDeleted().Where(x => x.Id == TestUsers.User01Active.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.ModifiedOn, DateTime.UtcNow), TestContext.Current.CancellationToken);
 
         // act
         var change = CreateRole("refused-since");
@@ -257,7 +258,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         // assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         response.Headers.GetValues(Headers.Keys.SystemMode).Should().Equal("ReadOnly");
-        (await Query(x => x.Roles.AnyAsync(r => r.Name == "refused-since", TestContext.Current.CancellationToken))).Should().BeFalse();
+        (await Query(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == "refused-since", TestContext.Current.CancellationToken))).Should().BeFalse();
     }
 
     [Fact]
@@ -308,7 +309,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase, ITestOutputHelper o
         (await GetName()).Should().Be("New Name");
         Services.GetFakeLogCollector().GetSnapshot().Should().NotContain(x => x.Level >= LogLevel.Error);
 
-        Task<string?> GetName() => Query(x => x.Users.Where(u => u.Username == subject).Join(x.People, u => u.PersonId, p => p.Id, (_, p) => p.DisplayName).SingleAsync(TestContext.Current.CancellationToken));
+        Task<string?> GetName() => Query(x => x.Users.WhereNotDeleted().Where(u => u.Username == subject).Join(x.People.WhereNotDeleted(), u => u.PersonId, p => p.Id, (_, p) => p.DisplayName).SingleAsync(TestContext.Current.CancellationToken));
 
         async Task<HttpStatusCode> Send(HttpMethod method, string uri, string name, int minutesAgo, RegisterUser? body = null)
         {

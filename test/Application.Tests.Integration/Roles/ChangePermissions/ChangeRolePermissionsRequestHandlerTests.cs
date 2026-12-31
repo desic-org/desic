@@ -181,8 +181,8 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         // act
         await Save(async x =>
         {
-            if (disable) (await x.Users.AsTracking().SingleAsync(u => u.Id == caller.Id, Ct)).IsActive = false;
-            else x.UserPermissions.Remove(await x.UserPermissions.SingleAsync(p => p.UserId == caller.Id && p.Permission == Permissions.Roles.Manage, Ct));
+            if (disable) (await x.Users.WhereNotDeleted().AsTracking().SingleAsync(u => u.Id == caller.Id, Ct)).IsActive = false;
+            else x.UserPermissions.Remove(await x.UserPermissions.WhereNotDeleted().SingleAsync(p => p.UserId == caller.Id && p.Permission == Permissions.Roles.Manage, Ct));
         });
         Error[] errors =
         [
@@ -194,7 +194,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         if (disable) errors.Should().AllBeOfType<UserNotActiveError>();
         else errors.Should().AllBeOfType<PermissionRequiredError>().Which.Should().AllSatisfy(x => x.Message.Should().Be($"This requires the permission '{Permissions.Roles.Manage}'"));
         (await Get(roleId)).Permissions.Should().BeEmpty();
-        (await Load(x => x.Roles.AnyAsync(r => r.Name == $"slow-new-{disable}", Ct))).Should().BeFalse();
+        (await Load(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == $"slow-new-{disable}", Ct))).Should().BeFalse();
     }
 
     // they can still change roles because of another role, so only what they can give out has become less
@@ -208,7 +208,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         var caller = await AddUser("role-slow-administrator", roleIds: [managers], isAdministrator: true);
 
         // act
-        await Save(async x => x.UserRoles.Remove(await x.UserRoles.SingleAsync(r => r.UserId == caller.Id && r.RoleId == SystemRoles.Administrator.Id, Ct)));
+        await Save(async x => x.UserRoles.Remove(await x.UserRoles.WhereNotDeleted().SingleAsync(r => r.UserId == caller.Id && r.RoleId == SystemRoles.Administrator.Id, Ct)));
         var changed = await Change(caller, roleId, new ChangeRolePermissions { AddPermissions = [Permissions.Users.Create] });
         var created = await SendCreate(caller, "slow-role-new", Permissions.Users.Create);
 
@@ -216,7 +216,7 @@ public class ChangeRolePermissionsRequestHandlerTests(SeededAppDatabase testData
         changed.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().EndWith($"missing: {Permissions.Users.Create}");
         created.Error.Should().BeOfType<PermissionRequiredError>().Which.Message.Should().EndWith($"missing: {Permissions.Users.Create}");
         (await Get(roleId)).Permissions.Should().Equal(Permissions.Labels.Read);
-        (await Load(x => x.Roles.AnyAsync(r => r.Name == "slow-role-new", Ct))).Should().BeFalse();
+        (await Load(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == "slow-role-new", Ct))).Should().BeFalse();
         (await Change(caller, roleId, new ChangeRolePermissions { RemovePermissions = [Permissions.Labels.Read] })).IsSuccess.Should().BeTrue(); // the other role still allows this
     }
 

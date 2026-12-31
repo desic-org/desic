@@ -83,7 +83,7 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         me.Content.DisplayName.Should().Be("Ann Smith");
         await using var scope = Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var person = await dbContext.People.SingleAsync(x => x.Id == response.Content.PersonId, TestContext.Current.CancellationToken);
+        var person = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == response.Content.PersonId, TestContext.Current.CancellationToken);
         person.GivenName.Should().Be("Ann");
         person.GivenNameSource.Should().Be(ValueSource.IdentityProvider);
         person.FamilyName.Should().Be("Smith");
@@ -92,12 +92,12 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         person.LocaleSource.Should().Be(ValueSource.IdentityProvider);
         person.TimeZone.Should().Be("Europe/London");
         person.TimeZoneSource.Should().Be(ValueSource.IdentityProvider);
-        var email = await dbContext.EmailAddresses.SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
+        var email = await dbContext.EmailAddresses.WhereNotDeleted().SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
         email.Address.Should().Be("ann@example.com");
         email.IsVerified.Should().BeTrue();
         email.IsPrimary.Should().BeTrue();
         email.Source.Should().Be(ValueSource.IdentityProvider);
-        var phone = await dbContext.PhoneNumbers.SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
+        var phone = await dbContext.PhoneNumbers.WhereNotDeleted().SingleAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken);
         phone.Number.Should().Be("+15550100100");
         phone.IsVerified.Should().BeTrue();
         phone.IsPrimary.Should().BeTrue();
@@ -122,7 +122,7 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         await using var scope = Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var email = await dbContext.EmailAddresses.SingleAsync(x => x.PersonId == response.Content!.PersonId, TestContext.Current.CancellationToken);
+        var email = await dbContext.EmailAddresses.WhereNotDeleted().SingleAsync(x => x.PersonId == response.Content!.PersonId, TestContext.Current.CancellationToken);
         email.IsVerified.Should().Be(expected);
         email.IsPrimary.Should().BeTrue();
     }
@@ -143,10 +143,10 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
         response.Content.DisplayName.Should().Be("Ann Smith");
         await using var scope = Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var person = await dbContext.People.SingleAsync(x => x.Id == response.Content.PersonId, TestContext.Current.CancellationToken);
+        var person = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == response.Content.PersonId, TestContext.Current.CancellationToken);
         person.Locale.Should().BeNull();
-        (await dbContext.EmailAddresses.AnyAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await dbContext.PhoneNumbers.AnyAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.EmailAddresses.WhereNotDeleted().AnyAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.PhoneNumbers.WhereNotDeleted().AnyAsync(x => x.PersonId == person.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Theory]
@@ -829,7 +829,7 @@ public class MeControllerTests(SeededAppDatabase testDatabase, ITestOutputHelper
     private async Task<Person> GetPerson(Guid id)
     {
         await using var scope = Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().People.SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().People.WhereNotDeleted().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
     }
 
     private async Task<UserIdentity> GetIdentity(string subject)

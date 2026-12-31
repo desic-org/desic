@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Roles;
 using Desic.Domain.Labels;
 using Desic.Domain.Roles;
@@ -50,5 +51,5 @@ public sealed class DateComparisonTests : IAsyncLifetime
         }
     }
 
-    private async Task<List<DateTime>> List(RolesFilter filter) => await _context.Roles.ApplyFilter(filter).OrderBy(x => x.CreatedOn).Select(x => x.CreatedOn).ToListAsync(TestContext.Current.CancellationToken);
+    private async Task<List<DateTime>> List(RolesFilter filter) => await _context.Roles.WhereNotDeleted().ApplyFilter(filter).OrderBy(x => x.CreatedOn).Select(x => x.CreatedOn).ToListAsync(TestContext.Current.CancellationToken);
 }

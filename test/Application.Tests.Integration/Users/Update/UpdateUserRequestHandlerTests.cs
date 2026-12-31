@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Create;
@@ -93,7 +94,7 @@ public class UpdateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         var created = await Create($"update-loaded-{remove}");
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var user = await dbContext.Users.AsTracking().SingleAsync(x => x.Id == created.Id, TestContext.Current.CancellationToken);
+        var user = await dbContext.Users.WhereNotDeleted().AsTracking().SingleAsync(x => x.Id == created.Id, TestContext.Current.CancellationToken);
         (await Update(created.Id, $"update-loaded-{remove}-first", created.Version)).IsSuccess.Should().BeTrue();
         if (remove) dbContext.Users.Remove(user);
         else user.Username = $"update-loaded-{remove}-second";

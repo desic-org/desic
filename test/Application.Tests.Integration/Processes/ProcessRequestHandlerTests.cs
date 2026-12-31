@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Processes;
 using Desic.Application.Processes.Get;
@@ -20,7 +21,7 @@ public class ProcessRequestHandlerTests(SeededAppDatabase testDatabase) : TestHo
     [Fact]
     public async Task GetProcessByIdRequestSend_SeedingProcess_AllValuesWithDatesInUtc()
     {
-        var id = await Run<IApplicationDbContext, Guid>(x => x.Processes.Where(x => x.Name.StartsWith("Seed Application Database")).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken)); // the other tests add processes too
+        var id = await Run<IApplicationDbContext, Guid>(x => x.Processes.WhereNotDeleted().Where(x => x.Name.StartsWith("Seed Application Database")).Select(x => x.Id).SingleAsync(TestContext.Current.CancellationToken)); // the other tests add processes too
 
         var process = (await Get(id)).Value;
 
@@ -103,7 +104,7 @@ public class ProcessRequestHandlerTests(SeededAppDatabase testDatabase) : TestHo
 
         await Run<IApplicationDbContext, int>(x =>
         {
-            x.Processes.Remove(x.Processes.Single(x => x.Id == process.Id)); // becomes a soft delete
+            x.Processes.Remove(x.Processes.WhereNotDeleted().Single(x => x.Id == process.Id)); // becomes a soft delete
             return x.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 

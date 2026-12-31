@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.People.Create;
 using Desic.Domain.People;
@@ -26,12 +27,12 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         result.IsSuccess.Should().BeTrue();
         await using var readScope = ServiceProvider.CreateAsyncScope();
         var dbContext = readScope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var stored = await dbContext.People.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
+        var stored = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
         stored.DisplayName.Should().Be("Created Contact");
         stored.Locale.Should().Be("nl-NL");
         stored.Version.Should().Be(result.Value.Version).And.NotBe(Guid.Empty);
         new[] { stored.DisplayNameSource, stored.GivenNameSource, stored.FamilyNameSource, stored.LocaleSource, stored.TimeZoneSource }.Should().AllBeEquivalentTo(ValueSource.User);
-        (await dbContext.Users.AnyAsync(x => x.PersonId == stored.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.Users.WhereNotDeleted().AnyAsync(x => x.PersonId == stored.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
 
         // assert
         result.Error.Should().BeOfType<ValidationError>().Which.Failures.Keys.Should().Equal(nameof(CreatePerson.TimeZone));
-        (await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().People.AnyAsync(x => x.DisplayName == displayName, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().People.WhereNotDeleted().AnyAsync(x => x.DisplayName == displayName, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -64,6 +65,6 @@ public class CreatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         // validated by the ValidationBehavior mediator pipeline before reaching the handler
         result.Error.Should().BeOfType<ValidationError>().Which.Failures.Should().ContainKey(nameof(CreatePerson.DisplayName));
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        (await dbContext.People.AnyAsync(x => x.GivenName == givenName, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.People.WhereNotDeleted().AnyAsync(x => x.GivenName == givenName, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 }

@@ -34,7 +34,7 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         result.IsFailure.Should().BeTrue();
         result.Error.Should().BeOfType<ValidationError>().Which.Failures.Should().ContainKey(nameof(CreateUser.Username));
         var dbContext = ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        (await dbContext.Users.AnyAsync(x => x.Username == username, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.Users.WhereNotDeleted().AnyAsync(x => x.Username == username, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
@@ -84,9 +84,9 @@ public class CreateUserRequestHandlerTests(SeededAppDatabase testDatabase) : Tes
         result.IsSuccess.Should().BeTrue();
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        var user = await dbContext.Users.SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
+        var user = await dbContext.Users.WhereNotDeleted().SingleAsync(x => x.Id == result.Value.Id, TestContext.Current.CancellationToken);
         user.PersonId.Should().NotBe(user.Id);
-        var person = await dbContext.People.SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
+        var person = await dbContext.People.WhereNotDeleted().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
         person.GivenName.Should().BeNull();
         person.FamilyName.Should().BeNull();
         person.DisplayName.Should().BeNull();

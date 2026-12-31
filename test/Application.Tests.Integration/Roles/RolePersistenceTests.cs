@@ -25,8 +25,8 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        (await dbContext.Roles.AnyAsync(x => x.Id == SystemRoles.Administrator.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await dbContext.RolePermissions.AnyAsync(x => x.RoleId == SystemRoles.Administrator.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == SystemRoles.Administrator.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await dbContext.RolePermissions.WhereNotDeleted().AnyAsync(x => x.RoleId == SystemRoles.Administrator.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Theory]
@@ -83,12 +83,12 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         dbContext.UserPermissions.Add(NewUserPermission(dbContext, Permissions.Users.Read));
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        (await dbContext.UserPermissions.AnyAsync(x => x.UserId == _userId && x.Permission == "users.read", TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await dbContext.UserPermissions.AnyAsync(x => x.UserId == _userId && x.Permission == "Users.Read", TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.UserPermissions.WhereNotDeleted().AnyAsync(x => x.UserId == _userId && x.Permission == "users.read", TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await dbContext.UserPermissions.WhereNotDeleted().AnyAsync(x => x.UserId == _userId && x.Permission == "Users.Read", TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Fact]
-    public async Task SaveChanges_SoftDeletedAndAddedAgain_OnlyNewRecordsReturnedByDefaultAndHistoryKept()
+    public async Task SaveChanges_SoftDeletedAndAddedAgain_OnlyNewRecordsNotDeletedAndHistoryKept()
     {
         // arrange
         await using var scope = ServiceProvider.CreateAsyncScope();
@@ -128,7 +128,7 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
 
         static async Task AssertIds<T>(IQueryable<T> query, Guid deletedId, Guid currentId) where T : SoftDeletableEntity
         {
-            (await query.Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(currentId);
+            (await query.WhereNotDeleted().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal(currentId);
             (await query.IncludingDeletedUnchecked().Select(x => x.Id).ToListAsync(TestContext.Current.CancellationToken)).Should().BeEquivalentTo([deletedId, currentId]);
         }
     }
@@ -177,8 +177,8 @@ public class RolePersistenceTests(SeededAppDatabase testDatabase) : TestHostDepe
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await dbContext.Roles.AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await dbContext.RolePermissions.SingleAsync(x => x.Id == rolePermission.Id, TestContext.Current.CancellationToken)).RoleId.Should().Be(role.Id);
+        (await dbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await dbContext.RolePermissions.WhereNotDeleted().SingleAsync(x => x.Id == rolePermission.Id, TestContext.Current.CancellationToken)).RoleId.Should().Be(role.Id);
     }
 
     private static Func<Task> SaveChanges(IApplicationDbContext dbContext) => () => dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);

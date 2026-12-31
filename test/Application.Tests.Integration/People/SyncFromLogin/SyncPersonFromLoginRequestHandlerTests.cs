@@ -180,7 +180,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         await using (var scope = ServiceProvider.CreateAsyncScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var person = await dbContext.People.AsTracking().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
+            var person = await dbContext.People.WhereNotDeleted().AsTracking().SingleAsync(x => x.Id == user.PersonId, TestContext.Current.CancellationToken);
             dbContext.People.Remove(person); // a soft delete
             await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -221,7 +221,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
         var identity = await db.UserIdentities.SingleAsync(x => x.Subject == subject, TestContext.Current.CancellationToken);
         identity.ProfileHash.Should().Be(winner.Hash);
         identity.ProfileTokenIssuedOn.Should().Be(Registered.AddSeconds(10));
-        (await db.EmailAddresses.Where(x => x.PersonId == user.PersonId).Select(x => x.Address).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal("winner@example.com");
+        (await db.EmailAddresses.WhereNotDeleted().Where(x => x.PersonId == user.PersonId).Select(x => x.Address).ToListAsync(TestContext.Current.CancellationToken)).Should().Equal("winner@example.com");
     }
 
     [Fact]
@@ -312,7 +312,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
     private async Task<Person> GetPerson(Guid id)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().People.SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().People.WhereNotDeleted().SingleAsync(x => x.Id == id, TestContext.Current.CancellationToken);
     }
 
     // each request gets its own scope, as in the Api

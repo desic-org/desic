@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Common.Models;
 using Desic.Application.People;
@@ -84,7 +85,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     public async Task ListUsersRequestSend_RoleWithOtherCapitals_OnlyUsersWhoHaveIt(DeletedItems deleted, string role, params string[] expected)
     {
         // arrange
-        if (!await Load(x => x.Roles.AnyAsync(r => r.Name == "role-support", Ct))) // the cases use the same users
+        if (!await Load(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == "role-support", Ct))) // the cases use the same users
         {
             // a deleted role with the same name, which only a deleted user still has
             var previousRoleId = await AddRole("role-support");
@@ -96,7 +97,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
             foreach (var username in new[] { "role-present", "role-deleted", "role-taken-away" }) await GiveRole(await AddUserOnce(username), roleId);
             await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce("role-deleted") });
             var takenAwayId = await AddUserOnce("role-taken-away");
-            await Change(async x => x.UserRoles.Remove(await x.UserRoles.SingleAsync(r => r.UserId == takenAwayId, Ct)));
+            await Change(async x => x.UserRoles.Remove(await x.UserRoles.WhereNotDeleted().SingleAsync(r => r.UserId == takenAwayId, Ct)));
             await GiveRole(await AddUserOnce("role-other"), await AddRole("role-other"));
         }
 
@@ -122,10 +123,10 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     public async Task ListUsersRequestSend_RoleIds_OnlyUsersWhoHaveOneOfThem(DeletedItems deleted, string roles, string? role, params string[] expected)
     {
         // arrange
-        if (!await Load(x => x.Roles.AnyAsync(r => r.Name == "id-renamed", Ct))) // the cases use the same users
+        if (!await Load(x => x.Roles.WhereNotDeleted().AnyAsync(r => r.Name == "id-renamed", Ct))) // the cases use the same users
         {
             var renamedId = await AddRole("id-first-name");
-            await Change(async x => (await x.Roles.AsTracking().SingleAsync(r => r.Id == renamedId, Ct)).Name = "id-renamed");
+            await Change(async x => (await x.Roles.WhereNotDeleted().AsTracking().SingleAsync(r => r.Id == renamedId, Ct)).Name = "id-renamed");
             var (otherId, deletedId) = (await AddRole("id-first-name"), await AddRole("id-deleted"));
             await GiveRole(await AddUserOnce("id-present"), renamedId);
             await GiveRole(await AddUserOnce("id-both"), renamedId);
@@ -135,7 +136,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
             foreach (var username in new[] { "id-both", "id-previous" }) await Send(new DeleteUserRequest { CurrentUser = _administrator, Id = await AddUserOnce(username) });
             (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = deletedId })).IsSuccess.Should().BeTrue();
         }
-        var ids = await Load(x => x.Roles.IgnoreQueryFilters().Where(r => r.Name.StartsWith("id-")).ToDictionaryAsync(r => r.Name, r => r.Id, Ct));
+        var ids = await Load(x => x.Roles.IncludingDeletedUnchecked().Where(r => r.Name.StartsWith("id-")).ToDictionaryAsync(r => r.Name, r => r.Id, Ct));
         var filter = new UsersFilter { Deleted = deleted, Role = role, RoleId = [.. roles.Split(' ').Select(x => ids.GetValueOrDefault(x, Guid.CreateVersion7()))] };
 
         // act
@@ -333,8 +334,8 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         var id = await AddRole("role-permissions", Permissions.Users.Read, Permissions.People.Read, Permissions.Countries.Read);
         await Change(async x =>
         {
-            x.RolePermissions.Remove(await x.RolePermissions.SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct));
-            (await x.Roles.AsTracking().SingleAsync(r => r.Id == id, Ct)).Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
+            x.RolePermissions.Remove(await x.RolePermissions.WhereNotDeleted().SingleAsync(p => p.RoleId == id && p.Permission == Permissions.Countries.Read, Ct));
+            (await x.Roles.WhereNotDeleted().AsTracking().SingleAsync(r => r.Id == id, Ct)).Version = Guid.NewGuid(); // covers its permissions, so it has to change with them
         });
         (await Send(new DeleteRoleRequest { CurrentUser = TestCallers.Nobody, Id = id })).IsSuccess.Should().BeTrue();
 
@@ -352,7 +353,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
     // the cases of a theory use the same users
     private async Task<Guid> AddUserOnce(string username, bool delete = false)
     {
-        var existing = await Load(x => x.Users.IgnoreQueryFilters().Where(u => u.Username == username).Select(u => (Guid?)u.Id).SingleOrDefaultAsync(Ct));
+        var existing = await Load(x => x.Users.IncludingDeletedUnchecked().Where(u => u.Username == username).Select(u => (Guid?)u.Id).SingleOrDefaultAsync(Ct));
         if (existing != null) return existing.Value;
 
         var user = new User { Id = Guid.CreateVersion7(), Username = username, PersonId = Guid.CreateVersion7() };
@@ -366,7 +367,7 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         return user.Id;
     }
 
-    private Task<Guid> PersonIdOf(Guid userId) => Load(x => x.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.PersonId).SingleAsync(Ct));
+    private Task<Guid> PersonIdOf(Guid userId) => Load(x => x.Users.IncludingDeletedUnchecked().Where(u => u.Id == userId).Select(u => u.PersonId).SingleAsync(Ct));
 
     private async Task<Guid> AddRole(string name, params string[] permissions)
     {
@@ -391,15 +392,15 @@ public class DeletedItemsTests(SeededAppDatabase testDatabase) : TestHostDepende
         var personId = await PersonIdOf(userId);
         await Change(async x =>
         {
-            (await x.People.AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "First"; // contact details can only be saved together with their person
+            (await x.People.WhereNotDeleted().AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "First"; // contact details can only be saved together with their person
             x.EmailAddresses.AddRange(NewEmailAddress("kept@example.com"), NewEmailAddress("removed@example.com"));
             x.PhoneNumbers.AddRange(NewPhoneNumber("+31612345678"), NewPhoneNumber("+31600000000"));
         });
         await Change(async x =>
         {
-            (await x.People.AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "Second";
-            x.EmailAddresses.Remove(await x.EmailAddresses.SingleAsync(e => e.PersonId == personId && e.Address == "removed@example.com", Ct));
-            x.PhoneNumbers.Remove(await x.PhoneNumbers.SingleAsync(p => p.PersonId == personId && p.Number == "+31600000000", Ct));
+            (await x.People.WhereNotDeleted().AsTracking().SingleAsync(p => p.Id == personId, Ct)).GivenName = "Second";
+            x.EmailAddresses.Remove(await x.EmailAddresses.WhereNotDeleted().SingleAsync(e => e.PersonId == personId && e.Address == "removed@example.com", Ct));
+            x.PhoneNumbers.Remove(await x.PhoneNumbers.WhereNotDeleted().SingleAsync(p => p.PersonId == personId && p.Number == "+31600000000", Ct));
         });
         return personId;
 

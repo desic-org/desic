@@ -54,7 +54,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.Inserts.Should().Be(expected.Count);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.Inserts.Should().Be(expected.Count - 1);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.Inserts.Should().Be(expected.Count - 1);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(1);
-        _dbSet.AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class Iso3166CountriesSeederTests : ApplicationDbContextImSqliteDependenc
         result.Inserts.Should().Be(expected.Count);
         result.ReferenceCount.Should().Be(expected.Count);
         result.Updates.Should().Be(0);
-        _dbSet.Where(x => x.DeletedOn == null).AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
+        _dbSet.WhereNotDeleted().AsEnumerable().Should().BeEquivalentTo(expected, o => o.Excluding(x => x.Id).Excluding(x => x.CreatedOn).Excluding(x => x.ModifiedOn));
         (await _dbSet.IncludingDeletedUnchecked().AnyAsync(x => x.IsBeingSeeded, TestContext.Current.CancellationToken)).Should().BeFalse(); // also not the deleted one
     }
 

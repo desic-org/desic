@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Labels;
 using Desic.Application.Labels.Get;
@@ -59,7 +60,7 @@ public class LabelRequestHandlerTests(SeededAppDatabase testDatabase) : TestHost
         await Change(x => id = x.Labels.Add(NewLabel(x, "deleted-label")).Entity.Id);
         (await Get(id)).IsSuccess.Should().BeTrue();
 
-        await Change(x => x.Labels.Remove(x.Labels.Single(x => x.Id == id))); // becomes a soft delete
+        await Change(x => x.Labels.Remove(x.Labels.WhereNotDeleted().Single(x => x.Id == id))); // becomes a soft delete
 
         (await Get(id)).Error.Should().BeOfType<NotFoundError>();
         (await ListNames(new LabelsFilter { Id = [id] })).Should().BeEmpty();

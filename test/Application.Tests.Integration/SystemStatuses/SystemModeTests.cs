@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.SystemStatuses;
 using Desic.Domain.Roles;
 using Desic.Domain.SystemStatuses;
@@ -112,7 +113,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
         if (state == EntityState.Modified) role.Name += " changed";
         else context.Roles.Remove(role); // becomes a soft delete
         await FluentActions.Awaiting(() => Save(context)).Should().ThrowAsync<SystemModeException>();
-        (await GetContext(x => x.Roles.SingleAsync(r => r.Id == role.Id, TestContext.Current.CancellationToken))).Name.Should().Be(name); // also not deleted
+        (await GetContext(x => x.Roles.WhereNotDeleted().SingleAsync(r => r.Id == role.Id, TestContext.Current.CancellationToken))).Name.Should().Be(name); // also not deleted
     }
 
     [Theory]
@@ -181,7 +182,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
 
         await using (var transaction = await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken)) // still read-only, but nothing is saved here
         {
-            (await context.Roles.AnyAsync(x => x.Id == first.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
+            (await context.Roles.WhereNotDeleted().AnyAsync(x => x.Id == first.Id, TestContext.Current.CancellationToken)).Should().BeFalse();
             await transaction.CommitAsync(TestContext.Current.CancellationToken);
         }
 
@@ -246,7 +247,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
         await using var transaction = await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
 
         // assert
-        (await context.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Roles.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Theory]
@@ -313,7 +314,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
         await Save(context); // in the same transaction, so this doesn't wait for the change that is waiting
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
         await change;
-        (await GetContext(x => x.Roles.SingleAsync(r => r.Id == role.Id, TestContext.Current.CancellationToken))).Name.Should().Be(role.Name);
+        (await GetContext(x => x.Roles.WhereNotDeleted().SingleAsync(r => r.Id == role.Id, TestContext.Current.CancellationToken))).Name.Should().Be(role.Name);
         context.Roles.Add(NewRole(context));
         await FluentActions.Awaiting(() => Save(context)).Should().ThrowAsync<SystemModeException>();
     }
@@ -441,7 +442,7 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
         await saveMode;
 
         // assert
-        var names = await GetContext(x => x.Roles.Where(r => ids.Contains(r.Id)).Select(r => r.Name).ToListAsync(TestContext.Current.CancellationToken));
+        var names = await GetContext(x => x.Roles.WhereNotDeleted().Where(r => ids.Contains(r.Id)).Select(r => r.Name).ToListAsync(TestContext.Current.CancellationToken));
         names.Should().BeEquivalentTo(ids.Select(x => $"{x} {savesEach - 1}"));
     }
 
@@ -475,8 +476,9 @@ public class SystemModeTests(SeededAppDatabase testDatabase) : TestHostDependenc
     private async Task<SystemMode> GetMode() => await GetContext(x => x.SystemStatuses.Select(s => s.Mode).SingleAsync(TestContext.Current.CancellationToken));
     #endregion
 
+    // not every type here has soft delete, so this has the mark of IncludingDeletedUnchecked instead of that method
     private async Task<bool> Exists<T>(Guid id) where T : class, Domain.Common.Interfaces.IReadOnlyGuidId
-        => await GetContext(x => x.Set<T>().AnyAsync(e => e.Id == id, TestContext.Current.CancellationToken));
+        => await GetContext(x => x.Set<T>().IgnoreQueryFilters([SoftDeleteQueries.IncludingDeletedMark]).AnyAsync(e => e.Id == id, TestContext.Current.CancellationToken));
 
     private async Task<T> GetContext<T>(Func<ApplicationDbContext, Task<T>> query)
     {

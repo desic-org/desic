@@ -45,7 +45,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
         // assert
         result.Should().BeFalse();
-        (await DbContext.Users.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await DbContext.Users.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
     }
 
     [Theory]
@@ -73,11 +73,11 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
         // assert
         result.Should().BeTrue();
-        var user = await DbContext.Users.SingleAsync(TestContext.Current.CancellationToken);
+        var user = await DbContext.Users.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         user.Username.Should().Be(Username);
         user.IsActive.Should().BeTrue();
         user.CreatedById.Should().Be(_by.Id);
-        var person = await DbContext.People.SingleAsync(TestContext.Current.CancellationToken);
+        var person = await DbContext.People.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         person.Id.Should().Be(user.PersonId);
         person.CreatedById.Should().Be(_by.Id);
         person.ModifiedById.Should().Be(_by.Id);
@@ -98,7 +98,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
         // assert
         result.Should().BeTrue();
-        var user = await DbContext.Users.SingleAsync(TestContext.Current.CancellationToken);
+        var user = await DbContext.Users.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         var identities = await DbContext.UserIdentities.ToListAsync(TestContext.Current.CancellationToken);
         identities.Select(x => (x.UserId, x.Issuer, x.Subject)).Should().BeEquivalentTo([(user.Id, Issuer, Subject), (user.Id, OtherIssuer, "other-subject")]);
         (await AdministratorIds()).Should().Equal(user.Id);
@@ -133,7 +133,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
         // assert
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*belongs to another user*");
         (await AdministratorIds()).Should().BeEmpty();
-        (await DbContext.Users.CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
+        (await DbContext.Users.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
         // assert
         result.Should().BeTrue();
-        (await DbContext.Users.SingleAsync(TestContext.Current.CancellationToken)).Username.Should().Be("chosen-username");
+        (await DbContext.Users.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken)).Username.Should().Be("chosen-username");
         (await AdministratorIds()).Should().Equal(userId);
     }
 
@@ -181,7 +181,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
         // assert
         result.Should().BeTrue();
-        var user = await DbContext.Users.SingleAsync(x => x.Username == Username, TestContext.Current.CancellationToken);
+        var user = await DbContext.Users.WhereNotDeleted().SingleAsync(x => x.Username == Username, TestContext.Current.CancellationToken);
         (await AdministratorIds()).Should().Contain(user.Id);
     }
 
@@ -223,7 +223,7 @@ public class AdministratorSeederTests : ApplicationDbContextImSqliteDependencyTe
 
     private static SeedApplicationDatabaseAdministratorOptions NewOptions(string? issuer = Issuer, string? subject = Subject, string? username = Username) => new() { Issuer = issuer, Subject = subject, Username = username };
 
-    private Task<List<Guid>> AdministratorIds() => DbContext.UserRoles.Where(x => x.RoleId == SystemRoles.Administrator.Id).Select(x => x.UserId).ToListAsync(TestContext.Current.CancellationToken);
+    private Task<List<Guid>> AdministratorIds() => DbContext.UserRoles.WhereNotDeleted().Where(x => x.RoleId == SystemRoles.Administrator.Id).Select(x => x.UserId).ToListAsync(TestContext.Current.CancellationToken);
 
     private async Task<Guid> AddUser(string username, string? subject, bool administrator = false, bool disabled = false, bool deleted = false, bool roleRemoved = false)
     {

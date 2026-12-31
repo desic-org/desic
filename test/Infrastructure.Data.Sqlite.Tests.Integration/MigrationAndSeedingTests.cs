@@ -28,10 +28,10 @@ public class MigrationAndSeedingTests
         // assert
         var context = factory.CreateDbContext(args);
         (await context.EntityTypes.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await context.IanaTimeZones.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await context.Iso3166Countries.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await context.Labels.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await context.Users.AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.IanaTimeZones.WhereNotDeleted().AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Iso3166Countries.WhereNotDeleted().AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Labels.WhereNotDeleted().AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Users.WhereNotDeleted().AnyAsync(cancellationToken: TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class MigrationAndSeedingTests
 
         // assert
         (await context.EntityTypes.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
-        (await context.Users.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Users.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Fact]
@@ -88,21 +88,21 @@ public class MigrationAndSeedingTests
 
         // assert
         (await context.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
-        (await context.Labels.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
-        var process = await context.Processes.SingleAsync(TestContext.Current.CancellationToken);
+        (await context.Labels.WhereNotDeleted().CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemLabels.AllAsEntities().Count());
+        var process = await context.Processes.WhereNotDeleted().SingleAsync(TestContext.Current.CancellationToken);
         process.FailedOn.Should().NotBeNull();
         process.CompletedOn.Should().BeNull();
         process.Message.Should().Contain("administrator is invalid");
-        (await context.Roles.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Iso3166Countries.AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
-        (await context.Users.IgnoreQueryFilters().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Roles.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Iso3166Countries.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
+        (await context.Users.IncludingDeletedUnchecked().AnyAsync(TestContext.Current.CancellationToken)).Should().BeFalse();
 
         // act
         await Update(args);
 
         // assert
-        (await context.Processes.CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(1);
-        (await context.Users.AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
+        (await context.Processes.WhereNotDeleted().CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(1);
+        (await context.Users.WhereNotDeleted().AnyAsync(TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 
     [Fact]
@@ -121,11 +121,11 @@ public class MigrationAndSeedingTests
 
         // assert
         var context = factory.CreateDbContext(args);
-        (await context.Processes.CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(count);
+        (await context.Processes.WhereNotDeleted().CountAsync(x => x.CompletedOn != null, TestContext.Current.CancellationToken)).Should().Be(count);
         (await context.EntityTypes.CountAsync(TestContext.Current.CancellationToken)).Should().Be(SystemEntityTypes.AllAsEntities().Count());
-        var countries = await context.Iso3166Countries.Select(x => x.Alpha2).ToListAsync(TestContext.Current.CancellationToken);
+        var countries = await context.Iso3166Countries.WhereNotDeleted().Select(x => x.Alpha2).ToListAsync(TestContext.Current.CancellationToken);
         countries.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
-        var roles = await context.Roles.Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
+        var roles = await context.Roles.WhereNotDeleted().Select(x => x.Name).ToListAsync(TestContext.Current.CancellationToken);
         roles.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
     }
 
@@ -139,8 +139,8 @@ public class MigrationAndSeedingTests
         var args = NewArgs(database);
         await Update(args);
         await using var context = factory.CreateDbContext(args);
-        await context.Iso3166Countries.Where(x => x.Alpha2 == "nl").ExecuteUpdateAsync(x => x.SetProperty(y => y.Name, "Other"), TestContext.Current.CancellationToken);
-        await context.IanaTimeZones.Where(x => x.Name == "America/New_York").ExecuteUpdateAsync(x => x.SetProperty(y => y.Comments, "Other"), TestContext.Current.CancellationToken);
+        await context.Iso3166Countries.WhereNotDeleted().Where(x => x.Alpha2 == "nl").ExecuteUpdateAsync(x => x.SetProperty(y => y.Name, "Other"), TestContext.Current.CancellationToken);
+        await context.IanaTimeZones.WhereNotDeleted().Where(x => x.Name == "America/New_York").ExecuteUpdateAsync(x => x.SetProperty(y => y.Comments, "Other"), TestContext.Current.CancellationToken);
         var countriesBefore = await GetCountries();
         var timeZonesBefore = await GetTimeZones();
 
