@@ -126,8 +126,21 @@ public class GetCurrentUserRequestHandlerTests(SeededAppDatabase testDatabase) :
     [Fact]
     public async Task GetCurrentUserRequestSend_SoftDeletedUser_UserNotActiveError()
     {
-        await Link("deleted", TestUsers.User03DeletedInactive);
-        (await Send("deleted")).Error.Should().BeOfType<UserNotActiveError>();
+        // arrange: not disabled, so that only the deletion can be the reason
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var user = await AddUser(dbContext, "deleted");
+        (await Send("deleted")).IsSuccess.Should().BeTrue();
+        dbContext.Users.Remove(user);
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var result = await Send("deleted");
+
+        // assert
+        user.IsActive.Should().BeTrue();
+        user.DeletedOn.Should().NotBeNull();
+        result.Error.Should().BeOfType<UserNotActiveError>();
     }
 
     [Fact]

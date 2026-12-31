@@ -22,6 +22,7 @@ public class SoftDeleteChoiceInterceptorTests : ApplicationDbContextImSqliteDepe
         ["sql"] = x => x.Users.FromSqlRaw("SELECT * FROM Users"),
         ["other table in a condition"] = x => x.Users.WhereNotDeleted().Where(u => x.People.Any(p => p.Id == u.PersonId)),
         ["table in a condition of one without soft delete"] = x => x.UserIdentities.Where(i => x.Users.Any(u => u.Id == i.UserId)),
+        ["condition on the other table"] = x => x.Users.WhereNotDeleted().Where(u => x.People.Where(p => u.DeletedOn == null).Select(p => p.Id).Any()),
         ["choice for a table in the result"] = x => x.Users.Where(u => u.IsActive).Select(u => x.People.WhereNotDeleted().First(p => p.Id == u.PersonId)).Where(p => p.DeletedOn == null),
         ["joined table"] = x => x.Users.WhereNotDeleted().Join(x.People, u => u.PersonId, p => p.Id, (u, p) => p),
         ["left joined table"] = x => x.Users.WhereNotDeleted().LeftJoin(x.People, u => u.PersonId, p => p.Id, (u, p) => u),

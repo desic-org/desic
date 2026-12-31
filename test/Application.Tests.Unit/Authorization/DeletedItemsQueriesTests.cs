@@ -57,11 +57,11 @@ public class DeletedItemsQueriesTests
     // a query that decides access must never include deleted records, unless it refuses deleted records itself;
     // so when this test fails, first check that the new use can't return or use deleted records without the permission of this entity, and doesn't show records that were removed (see WithDeleted), and only then add it here
     // it doesn't notice a use that moves to another query in the same file
-    // GetDatabaseValues and Reload (of an entry), SqlQuery and GetDbConnection find deleted records too
+    // SqlQuery, FromSql and GetDbConnection find deleted records too, and SoftDeleteChoiceInterceptor doesn't see the tables in their sql; it refuses GetDatabaseValues and Reload (of an entry) for a table with soft delete
     [Fact]
     public void DeletedRecordsIncluded_InSourceCode_OnlyWhereItIsKnownToBeSafe()
     {
-        var uses = SourceCode.CountUses(@"\.(IncludingDeletedUnchecked|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|GetDbConnection)\b");
+        var uses = SourceCode.CountUses(@"\.(IncludingDeletedUnchecked|IgnoreQueryFilters|WithDeleted|GetDatabaseValues(Async)?|Reload(Async)?|SqlQuery(Raw)?|FromSql(Raw|Interpolated)?|GetDbConnection)\b");
 
         uses.Should().BeEquivalentTo(new Dictionary<string, int>
         {
