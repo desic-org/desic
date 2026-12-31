@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using Desic.Application.Authorization;
 using Desic.Application.Common;
+using Desic.Application.Common.Infrastructure;
 using Desic.Application.Common.Interfaces;
 using Desic.Application.Users;
 using Desic.Application.Users.Access.AddRole;
@@ -10,9 +12,11 @@ using Desic.Application.Users.Get;
 using Desic.Domain.Authorization;
 using Desic.Domain.Roles;
 using Desic.Domain.UserIdentities;
+using Desic.Domain.UserRoles;
 using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Desic.Application.Tests.Integration.Users.Disable;
@@ -43,6 +47,26 @@ public class DisableAndEnableUserRequestHandlerTests(SeededAppDatabase testDatab
     }
 
     [Fact]
+    public async Task Send_AdministratorAndFormerAdministrator_OnlyTheFormerOneChangedByOthers()
+    {
+        // arrange
+        var user = TestUsers.User02Inactive;
+        var caller = new CurrentUser(Id: Guid.CreateVersion7(), Username: "caller", Permissions: Permissions.All);
+        await Change(x => x.UserRoles.Add(new UserRole { Id = x.CreateSequentialGuid(), RoleId = SystemRoles.Administrator.Id, UserId = user.Id }));
+
+        // act
+        var administrator = await Enable(user.Id, caller);
+        var role = await Load(x => x.UserRoles.WhereNotDeleted().SingleAsync(r => r.UserId == user.Id, TestContext.Current.CancellationToken));
+        await Change(x => x.UserRoles.Remove(role)); // soft deleted by the interceptor
+        var former = await Enable(user.Id, caller);
+
+        // assert
+        administrator.Error.Should().BeOfType<PermissionRequiredError>();
+        former.IsSuccess.Should().BeTrue();
+        (await Get(user.Id)).IsActive.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Send_LastAdministratorDisabled_ConflictErrorUntilAnotherCanSignIn()
     {
         // arrange
@@ -66,17 +90,28 @@ public class DisableAndEnableUserRequestHandlerTests(SeededAppDatabase testDatab
     }
 
     private Task<Result<Success>> Disable(Guid id) => Run(x => x.Send(new DisableUserRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken));
-    private Task<Result<Success>> Enable(Guid id) => Run(x => x.Send(new EnableUserRequest { CurrentUser = _administrator, Id = id }, TestContext.Current.CancellationToken));
+    private Task<Result<Success>> Enable(Guid id, CurrentUser? caller = null) => Run(x => x.Send(new EnableUserRequest { CurrentUser = caller ?? _administrator, Id = id }, TestContext.Current.CancellationToken));
     private async Task<UserModel> Get(Guid id) => (await Run(x => x.Send(new GetUserByIdRequest { CurrentUser = TestCallers.Nobody, Id = id }, TestContext.Current.CancellationToken))).Value;
 
     // one who can sign in
     private async Task MakeAdministrator(Guid userId)
     {
         (await Run(x => x.Send(new AddUserRoleRequest { CurrentUser = _administrator, RoleId = SystemRoles.Administrator.Id, UserId = userId }, TestContext.Current.CancellationToken))).IsSuccess.Should().BeTrue();
+        await Change(x => x.UserIdentities.Add(new UserIdentity { Id = x.CreateSequentialGuid(), Issuer = "https://issuer.test/", Subject = $"{userId}", UserId = userId }));
+    }
+
+    private async Task Change(Action<IApplicationDbContext> change)
+    {
         await using var scope = ServiceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        dbContext.UserIdentities.Add(new UserIdentity { Id = dbContext.CreateSequentialGuid(), Issuer = "https://issuer.test/", Subject = $"{userId}", UserId = userId });
+        change(dbContext);
         await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<T> Load<T>(Func<IApplicationDbContext, Task<T>> query)
+    {
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        return await query(scope.ServiceProvider.GetRequiredService<IApplicationDbContext>());
     }
 
     // each request gets its own scope, as in the Api

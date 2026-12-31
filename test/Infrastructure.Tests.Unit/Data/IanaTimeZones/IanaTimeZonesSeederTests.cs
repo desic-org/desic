@@ -135,6 +135,23 @@ public class IanaTimeZonesSeederTests : ApplicationDbContextImSqliteDependencyTe
         (await DbContext.IanaTimeZones.CountAsync(TestContext.Current.CancellationToken)).Should().Be(2);
     }
 
+    // the code of a country that no longer exists can be used again
+    [Fact]
+    public async Task SeedAsync_DeletedCountryWithTheSameCode_CountryThatIsNotDeletedUsed()
+    {
+        // arrange
+        var deleted = NewCountry(3.ToGuid(), isoId: 3, "aa");
+        deleted.DeletedOn = _timeProvider.Now.UtcDateTime;
+        DbContext.Iso3166Countries.Add(deleted);
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act
+        await Seed([_amsterdam]);
+
+        // assert
+        (await GetAll()).Should().ContainSingle().Which.CountryId.Should().Be(_countryId1);
+    }
+
     [Fact]
     public async Task SeedAsync_UnknownCountry_Fails()
     {

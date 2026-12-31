@@ -63,6 +63,20 @@ public class ListIso3166CountriesRequestHandlerTests : InMemoryEfCoreDependencyT
         result.Value.Should().BeEquivalentTo(expected.Value);
     }
 
+    [Fact]
+    public async Task Handle_DeletedCountry_NotReturned()
+    {
+        // arrange
+        DbContext.Iso3166Countries.Add(new Iso3166Country { Id = Guid.CreateVersion7(), IsoId = -1, Alpha2 = "xx", Alpha3 = "xxx", Name = "Deleted", DeletedOn = DateTime.UtcNow });
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var result = await new ListIso3166CountriesRequestHandler(logger: _logger, dbContext: DbContext).Handle(new ListIso3166CountriesRequest { Filter = new() { Name = "Deleted" } }, TestContext.Current.CancellationToken);
+
+        // assert
+        result.Value.Items.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(null, null, null, null)]
     [InlineData(Iso3166CountriesOrderingProperty.Alpha2, true, null, null)]

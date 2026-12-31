@@ -3,7 +3,10 @@ using Desic.Application.Common;
 using Desic.Application.People.IdentityProvider;
 using Desic.Application.Users;
 using Desic.Application.Users.Current;
+using Desic.Application.Users.Delete;
 using Desic.Application.Users.Register;
+using Desic.Domain.Authorization;
+using Desic.Infrastructure.Data.TestData.Users;
 using Desic.Testing.Integration.Db;
 using DispatchR;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +39,23 @@ public class GetCurrentUserDetailsRequestHandlerTests(SeededAppDatabase testData
         result.Value.Permissions.Should().Equal("a");
         result.Value.Preferences.Appearance.Should().BeNull(); // someone who never chose anything has no records
         result.Value.Preferences.Lists.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Send_DeletedSinceTheRequestWasAuthorized_NotFoundError()
+    {
+        // arrange
+        var user = TestUsers.User05Active;
+        var currentUser = new CurrentUser(Id: user.Id, Username: user.Username, Permissions: Permissions.All) { IsAdministrator = true };
+        var mediator = ServiceProvider.GetRequiredService<IMediator>();
+        (await mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = currentUser }, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+        (await mediator.Send(new DeleteUserRequest { CurrentUser = currentUser, Id = user.Id }, TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+
+        // act
+        var result = await mediator.Send(new GetCurrentUserDetailsRequest { CurrentUser = currentUser }, TestContext.Current.CancellationToken);
+
+        // assert
+        result.Error.Should().BeOfType<NotFoundError>();
     }
 
     [Fact]

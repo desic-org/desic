@@ -54,6 +54,28 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
     }
 
     [Fact]
+    public async Task Send_ContactDetailsChangedAndBackAgain_FirstOnesAddedAgain()
+    {
+        // arrange
+        var (user, _) = await Register("sync-back", Registered, "Name", null);
+        (await Sync(user, WithContactDetails(10, "first@example.com", "+31612345678"))).IsSuccess.Should().BeTrue();
+        (await Sync(user, WithContactDetails(20, "second@example.com", "+31687654321"))).IsSuccess.Should().BeTrue();
+
+        // act
+        var result = await Sync(user, WithContactDetails(30, "first@example.com", "+31612345678"));
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (await GetEmailAddresses(user.PersonId)).Should().ContainSingle().Which.Address.Should().Be("first@example.com");
+        await using var scope = ServiceProvider.CreateAsyncScope();
+        var phoneNumbers = await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().PhoneNumbers.WhereNotDeleted().Where(x => x.PersonId == user.PersonId).ToListAsync(TestContext.Current.CancellationToken);
+        phoneNumbers.Should().ContainSingle().Which.Number.Should().Be("+31612345678");
+
+        static IdentityProviderProfile WithContactDetails(int seconds, string emailAddress, string phoneNumber)
+            => IdentityProviderProfile.Create("Name", null, null, null, null, emailAddress, false, phoneNumber, false, Registered.AddSeconds(seconds));
+    }
+
+    [Fact]
     public async Task Send_TokenWithTimeZoneAfterRegisteringWithTheOnesOfTheBrowser_OnlyTheTimeZoneReplaced()
     {
         // arrange
@@ -261,7 +283,7 @@ public class SyncPersonFromLoginRequestHandlerTests(SeededAppDatabase testDataba
     private async Task<List<Desic.Domain.EmailAddresses.EmailAddress>> GetEmailAddresses(Guid personId)
     {
         await using var scope = ServiceProvider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().EmailAddresses.Where(x => x.PersonId == personId).ToListAsync(TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IApplicationDbContext>().EmailAddresses.WhereNotDeleted().Where(x => x.PersonId == personId).ToListAsync(TestContext.Current.CancellationToken);
     }
 
     private static IdentityProviderProfile Profile(DateTime? issuedOn, string name, string? email)

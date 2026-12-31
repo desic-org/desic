@@ -97,9 +97,28 @@ public class ChangeUserAccessRequestHandlerTests(SeededAppDatabase testDatabase)
         });
     }
 
-    [Fact]
-    public async Task Send_DeletedUser_NotFoundError()
-        => (await Change(await AddUser("deleted-user-caller", isAdministrator: true), TestUsers.User03DeletedInactive.Id, new ChangeUserAccess { AddPermissions = [Permissions.Users.Read] }, Guid.Empty)).Error.Should().BeOfType<NotFoundError>();
+    // before anything else is checked, so the answer is the same whatever the request asks for
+    [Theory]
+    [InlineData("allowed")]
+    [InlineData("unknown role")]
+    [InlineData("missing permission")]
+    public async Task Send_DeletedUser_NotFoundError(string change)
+    {
+        // arrange
+        var caller = await AddUser($"deleted-user-caller-{change}", [.. _required, Permissions.Users.Read]);
+        var changes = change switch
+        {
+            "allowed" => new ChangeUserAccess { AddPermissions = [Permissions.Users.Read] },
+            "unknown role" => new ChangeUserAccess { AddRoleIds = [Guid.CreateVersion7()] },
+            _ => new ChangeUserAccess { AddPermissions = [Permissions.Users.Create] },
+        };
+
+        // act
+        var result = await Change(caller, TestUsers.User03DeletedInactive.Id, changes, Guid.Empty);
+
+        // assert
+        result.Error.Should().BeOfType<NotFoundError>();
+    }
 
     [Fact]
     public async Task Send_ListTooLong_ValidationErrorBeforeAnythingElse()

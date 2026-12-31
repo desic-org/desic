@@ -42,7 +42,7 @@ public class UpdatePersonRequestHandlerTests
 
     public UpdatePersonRequestHandlerTests()
     {
-        _dbContext.Setup(x => x.IanaTimeZones).ReturnsDbSet([new IanaTimeZone { Name = "Europe/Amsterdam" }, new IanaTimeZone { Name = "UTC" }]);
+        _dbContext.Setup(x => x.IanaTimeZones).ReturnsDbSet([new IanaTimeZone { Name = "Europe/Amsterdam" }, new IanaTimeZone { Name = "UTC" }, new IanaTimeZone { Name = "Europe/Removed", DeletedOn = DateTime.UtcNow }]);
         _locales.Setup(x => x.Contains(It.IsIn("en-US", "nl-NL"))).Returns(true);
         _dbContext.Setup(x => x.People).ReturnsDbSet([_person]);
         _dbContext.Setup(x => x.Users).ReturnsDbSet([_user]);
@@ -198,6 +198,7 @@ public class UpdatePersonRequestHandlerTests
     [InlineData("en-US", "UTC", "nl-nl", "UTC", nameof(UpdatePerson.Locale))] // other capitals
     [InlineData("en-US", "UTC", "en-US", "Europe/Nowhere", nameof(UpdatePerson.TimeZone))]
     [InlineData("en-US", "UTC", "en-US", "utc", nameof(UpdatePerson.TimeZone))]
+    [InlineData("en-US", "UTC", "en-US", "Europe/Removed", nameof(UpdatePerson.TimeZone))] // deleted
     [InlineData("de", "Asia/Calcutta", "fr", "Asia/Saigon", nameof(UpdatePerson.Locale), nameof(UpdatePerson.TimeZone))] // both errors at once
     public async Task Handle_LocaleAndTimeZone_OnlyKnownOrUnchangedValuesSaved(string currentLocale, string currentTimeZone, string? locale, string? timeZone, params string[] expectedKeys)
     {

@@ -80,6 +80,28 @@ public class UpdateContactDetailsRequestHandlerTests(SeededAppDatabase testDatab
     }
 
     [Fact]
+    public async Task Send_ValuesThatWereRemovedBefore_AddedAgain()
+    {
+        // arrange
+        var created = await Create("Details Again");
+        var details = new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "again@x.test", IsPrimary = true }], PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100004", IsPrimary = true }] };
+        var first = await Update(created, details);
+        var removed = await Update(first.Value, new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] });
+
+        // act
+        var result = await Update(removed.Value, details);
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        var emailAddress = (await Query(x => x.EmailAddresses.WhereNotDeleted().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken))).Should().ContainSingle().Which;
+        emailAddress.Address.Should().Be("again@x.test");
+        emailAddress.Id.Should().NotBe(first.Value.EmailAddresses!.Single().Id); // the removed one stays removed
+        var phoneNumber = (await Query(x => x.PhoneNumbers.WhereNotDeleted().Where(p => p.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken))).Should().ContainSingle().Which;
+        phoneNumber.Number.Should().Be("+15550100004");
+        phoneNumber.Id.Should().NotBe(first.Value.PhoneNumbers!.Single().Id);
+    }
+
+    [Fact]
     public async Task Send_OutdatedVersion_VersionMismatchErrorAndFirstChangeKept()
     {
         // arrange

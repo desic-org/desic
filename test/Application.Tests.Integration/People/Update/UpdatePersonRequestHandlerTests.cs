@@ -4,6 +4,7 @@ using Desic.Application.People;
 using Desic.Application.People.Create;
 using Desic.Application.People.Get;
 using Desic.Application.People.Update;
+using Desic.Application.People.UpdateContactDetails;
 using Desic.Application.Users.Current;
 using Desic.Domain.Authorization;
 using Desic.Infrastructure.Data.TestData.Users;
@@ -12,6 +13,9 @@ using DispatchR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Desic.Application.Tests.Integration.People.Update;
+
+// the namespace has the name of the type
+using UpdateContactDetails = Desic.Application.People.UpdateContactDetails.UpdateContactDetails;
 
 public class UpdatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : TestHostDependencyTests(testDatabase), IClassFixture<SeededAppDatabase>
 {
@@ -91,6 +95,29 @@ public class UpdatePersonRequestHandlerTests(SeededAppDatabase testDatabase) : T
         result.IsSuccess.Should().BeTrue();
         result.Value.UserId.Should().Be(user.Id);
         result.Value.EmailAddresses.Should().ContainSingle().Which.Address.Should().Be("predefined-1@desic.test"); // untouched by the update
+    }
+
+    [Fact]
+    public async Task Send_ContactDetailsRemovedBefore_NotReturned()
+    {
+        // arrange
+        var created = await Create("Update Removed");
+        var version = created.Version;
+        foreach (var details in new[]
+        {
+            new UpdateContactDetails { EmailAddresses = [new UpdateEmailAddress { Address = "removed@x.test", IsPrimary = true }], PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100001", IsPrimary = true }] },
+            new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [] },
+        })
+        {
+            version = (await Run(x => x.Send(new UpdateContactDetailsRequest { CurrentUser = _administrator, PersonId = created.Id, Model = details, Version = version }, TestContext.Current.CancellationToken))).Value.Version;
+        }
+
+        // act
+        var result = await Update(created.Id, new UpdatePerson { DisplayName = "Update Removed New" }, version);
+
+        // assert
+        result.Value.EmailAddresses.Should().BeEmpty();
+        result.Value.PhoneNumbers.Should().BeEmpty();
     }
 
     private async Task<CreatePersonResult> Create(string displayName)

@@ -42,6 +42,22 @@ public class ListIanaTimeZonesRequestHandlerTests : InMemoryEfCoreDependencyTest
     }
 
     [Fact]
+    public async Task Handle_CountryDeleted_TimeZoneReturnedWithoutCountry()
+    {
+        // arrange
+        var country = new Iso3166Country { Id = 1.ToGuid(), IsoId = 528, Alpha2 = "nl", Alpha3 = "nld", Name = "Netherlands", DeletedOn = DateTime.UtcNow };
+        DbContext.Iso3166Countries.Add(country);
+        DbContext.IanaTimeZones.Add(new IanaTimeZone { Id = 1.ToGuid(), Name = "Europe/Amsterdam", CountryId = country.Id });
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // act
+        var result = await Handle(new Pagination());
+
+        // assert
+        result.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new IanaTimeZoneView { Name = "Europe/Amsterdam" });
+    }
+
+    [Fact]
     public async Task Handle_WithAndWithoutCountry_AllReturnedWithTheirCountry()
     {
         // arrange
