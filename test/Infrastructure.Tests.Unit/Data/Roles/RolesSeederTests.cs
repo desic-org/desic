@@ -70,6 +70,6 @@ public class RolesSeederTests : ApplicationDbContextImSqliteDependencyTests
 
         // assert
         result.Updates.Should().Be(1);
-        (await DbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeTrue(); // deleted roles are excluded by default
+        (await DbContext.Roles.WhereNotDeleted().AnyAsync(x => x.Id == role.Id, TestContext.Current.CancellationToken)).Should().BeTrue();
     }
 }

@@ -39,7 +39,7 @@ DispatchR, not MediatR (which was removed, don't bring it back). Only for use ca
 
 ## Lists
 
-- Each table with soft delete starts with a choice about deleted records, see `.claude/rules/authorization.md` (Deleted Records).
+- Each table with soft delete starts with a choice about deleted records, see `.claude/rules/authorization.md` (Deleted Records). Without one the query is refused.
 - Handlers use the copy that `Pagination.Sanitize` returns, and never change the request.
 - **Every list has a fixed order**, otherwise items can be repeated or missing between pages. `BaseOrderer` adds the id as the last order. An orderer of items without an id states something else that is unique (`Unique`). A list that the caller can't order ends its own `OrderBy` with something unique.
 - When the items have an id, the filter and the orderer derive from the ones that fit the base class of the entity:

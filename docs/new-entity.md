@@ -138,7 +138,18 @@ internal class InvoiceConfiguration(DatabaseFacade databaseFacade) : IEntityType
 - `WithDeleted(...)` for an item or list that can show deleted ones. It checks the permission (see [Entity Use Cases](#entity-use-cases)).
 - `IncludingDeletedUnchecked()` for everything else that needs the deleted ones too, e.g. uniqueness checks and seeding, or a record that is always deleted together with an item that was found with `WithDeleted`. Never use it in a query that decides access, unless that refuses deleted records itself.
 
-[DeletedItemsQueriesTests](../test/Application.Tests.Unit/Authorization/DeletedItemsQueriesTests.cs) has a list of every use of the last two, and fails until a new one is added to it with the reason why it is safe. For now `ConfigureSoftDeletableEntity` also adds a global query filter (`QueryFilters.SoftDelete`) that leaves out soft deleted rows.
+[DeletedItemsQueriesTests](../test/Application.Tests.Unit/Authorization/DeletedItemsQueriesTests.cs) has a list of every use of the last two, and fails until a new one is added to it with the reason why it is safe.
+
+There is no global query filter, so a query without a choice would also find the deleted rows. [SoftDeleteChoiceInterceptor](../src/Infrastructure/Data/Interceptors/SoftDeleteChoiceInterceptor.cs) therefore refuses it when it runs, with a message that names the table. It can't tell whether a choice is the right one, so add a test with a deleted row. It also refuses `Find`, `Reload` and `GetDatabaseValues`, which have no place for a choice, and `Where(x => x.DeletedOn == null && ...)`: use `WhereNotDeleted().Where(...)`.
+
+**A foreign key to such a table** makes [SoftDeleteRelationsTests](../test/Infrastructure.Tests.Unit/Data/Configurations/SoftDeleteRelationsTests.cs) fail, until you add there whether parent and child are always deleted together. If they aren't:
+- A query that reads the parent through a navigation property has to compare the `DeletedOn` of the parent itself, because the check only sees the tables that a query names: `.Where(x => x.Customer!.DeletedOn == null)`.
+- A query that reads only the children has to check the parent too.
+
+How to read another table:
+- For the parent of the items in a list, a navigation property (`x.Customer!.Name`) is the simplest.
+- Where access is decided, write the joins, each with `WhereNotDeleted()`, also when both are always deleted together.
+- A list of children (`x.Lines`) also contains the deleted ones, so leave those out in the query.
 
 Removing such an entity (`DbSet.Remove`) soft deletes it on save, only `ExecuteDelete` really deletes. Foreign keys to it should use `DeleteBehavior.ClientNoAction`, otherwise the removal fails while related records are being tracked (see `UserRoleConfiguration`). A unique index also covers soft deleted rows, unless it has the filter `EntityTypeBuilderExtensions.NotDeletedIndexFilter` (see `RoleConfiguration`).
 
@@ -300,7 +311,7 @@ A value that is calculated from others, such as `EndedOn` of [ProcessModel](../s
 ### Without Deleted Items
 Nearly every entity is a `SoftDeletableEntity`, but the option `Deleted` is useless when nothing in the api or on the site can delete the items. Then leave it out:
 - Use the class for a `ModifiableEntity` for the model, the filter, its validator and the orderer (`ModifiableModel`, `ModifiableFilter`, `ModifiableFilterValidator` and `ModifiableOrderer`), without `DeletedOn` in the orders.
-- Leave out the permission `ReadDeleted`, `WithDeleted`, and the `CurrentUser` that is only needed for it. Deleted records are then never found.
+- Leave out the permission `ReadDeleted`, `WithDeleted`, and the `CurrentUser` that is only needed for it, and start the queries with `WhereNotDeleted()`. Deleted records are then never found.
 - Add the entity to `_withoutDeletedItems` in [CommonFilterTests](../test/Application.Tests.Unit/Common/Models/CommonFilterTests.cs), with the reason. Otherwise that test fails.
 - "Getting only what changed" in [OpenApiGeneralInformation](../src/Api/Common/OpenApiGeneralInformation.cs) also says for which lists you can't get deleted items, so name the list there too.
 

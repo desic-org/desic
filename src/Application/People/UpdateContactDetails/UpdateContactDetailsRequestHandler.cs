@@ -46,7 +46,7 @@ public sealed class UpdateContactDetailsRequestHandler(ILogger<UpdateContactDeta
 
         if (person.Version != request.Version) return new VersionMismatchError();
 
-        // tracked, and only the rows that aren't deleted (the default filter); the lists are changed in place to what is returned
+        // tracked, and only the rows that aren't deleted; the lists are changed in place to what is returned
         var emailAddresses = await _dbContext.EmailAddresses.WhereNotDeleted().AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
         var phoneNumbers = await _dbContext.PhoneNumbers.WhereNotDeleted().AsTracking().Where(x => x.PersonId == person.Id).ToListAsync(cancellationToken);
 

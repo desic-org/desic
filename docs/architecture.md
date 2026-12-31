@@ -49,6 +49,8 @@ The mediator is [DispatchR](https://github.com/hasanxdev/DispatchR). It looks li
 
 Queries don't track what they load, because most requests only read. A use case that changes something asks for it with `AsTracking()`.
 
+A deleted item stays in the database, so every query says what to do with deleted ones, usually with `WhereNotDeleted()`. [SoftDeleteChoiceInterceptor](../src/Infrastructure/Data/Interceptors/SoftDeleteChoiceInterceptor.cs) refuses a query that doesn't, before it reaches the database. It is one class and one line in `ApplicationDbContext`, so it is easy to change or remove. See [Adding a New Entity](new-entity.md).
+
 ## Results Instead of Exceptions
 
 A use case returns a [`Result<T>`](../src/Application/Common/Result.cs): the value, or an `Error`. So its signature says that it can fail. [ApiControllerBase](../src/Api/Controllers/V1/ApiControllerBase.cs) turns each kind of error into an answer:

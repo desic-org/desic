@@ -14,6 +14,8 @@ Test projects are named `<Project>.Tests.{Unit|Integration|Functional}`, with a 
 - **Integration**: a real database through `Testing.Integration`.
 - **Functional**: through the endpoints, as the restricted database user of the Api, so code that needs more rights fails here.
   - Every response that `TestWebAppDependencyTests.HttpClient` receives is compared to the OpenAPI document (`OpenApiContractHandler`), so an undocumented status code or property fails the test.
+- **The queries of a test need a choice about deleted records too** (`WhereNotDeleted()` or `IncludingDeletedUnchecked()`), except with a mocked DbContext. So a mock doesn't notice a query without a choice, only a test with a real `ApplicationDbContext` does.
+- A use case that leaves out deleted records needs a test with a deleted one.
 
 ## Test Databases
 

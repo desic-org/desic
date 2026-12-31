@@ -13,7 +13,7 @@ paths:
 
 - `AuditingInterceptor` fills in the created and modified values (`*By*`, `*On`) on save, with `ICurrentActor` (the calling user in the Api, the label "System" elsewhere or without a user) and the injected `TimeProvider`. Use cases don't set them.
 - Values that are set explicitly are kept: for a new record while `*On` isn't the default, for a changed one when `ModifiedOn` was changed. Seeding records its own process this way.
-- `DbSet.Remove` of an `ISoftDeletable` entity becomes a soft delete, with its deleted values filled in.
+- `DbSet.Remove` of an `ISoftDeletable` entity becomes a soft delete, with its deleted values filled in. Queries still find the record, unless they leave it out themselves (`WhereNotDeleted()`).
 - **`ExecuteUpdate` and `ExecuteDelete` skip the interceptors**: no audit values, `ExecuteDelete` really deletes, the version stays the same (so change it yourself), and the mode of the system isn't checked. `UncheckedChangesTests` has the list of every use: read its comment before adding one.
 
 ## Dates

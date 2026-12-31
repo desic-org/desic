@@ -54,7 +54,7 @@ public class UpdateContactDetailsRequestHandlerTests(SeededAppDatabase testDatab
         second.Value.EmailAddresses!.Single(x => x.Address == "Case@x.test").Id.Should().NotBe(caseId); // another case is another row
         second.Value.PhoneNumbers!.Should().ContainSingle().Which.Id.Should().Be(phoneKeptId);
         var stored = await Query(x => x.EmailAddresses.WhereNotDeleted().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
-        stored.Select(x => x.Address).Should().BeEquivalentTo("keep@x.test", "Case@x.test"); // the default filter hides the removed rows
+        stored.Select(x => x.Address).Should().BeEquivalentTo("keep@x.test", "Case@x.test");
         var storedIncludingDeleted = await Query(x => x.EmailAddresses.IncludingDeletedUnchecked().Where(e => e.PersonId == created.Id).ToListAsync(TestContext.Current.CancellationToken));
         storedIncludingDeleted.Where(x => x.DeletedOn != null).Select(x => x.Id).Should().BeEquivalentTo([droppedId, caseId]); // soft deleted, not erased
         storedIncludingDeleted.Single(x => x.Id == keptId).DeletedOn.Should().BeNull();

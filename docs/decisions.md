@@ -57,7 +57,8 @@ The code creates an id itself, before saving. They are in order of time, which k
 ### Deleting marks an item as deleted
 Users, people, roles and who had which access stay in the database after they are deleted. So the records are also the history, and no separate table is needed for it.
 
-- The cost: every query has to leave out deleted items. EF Core does this by itself, and a test has a list of every place that asks for them anyway. Usernames of deleted users stay reserved. Deleting a user also doesn't erase their personal data.
+- **Every query leaves out the deleted items itself.** EF Core can do it with a global filter, but that also changes every join. It makes lists slow, and an item can disappear from a list because something that it refers to was deleted.
+- The cost: someone can forget it, and then deleted items show up or even give access. So a query that doesn't say what to do with them is refused when it runs, and a test has a list of every place that asks for deleted ones. Usernames of deleted users stay reserved. Deleting a user also doesn't erase their personal data.
 
 ### An outdated change is refused
 Someone who saves an item has to send the version that they looked at (`ETag` and `If-Match`). If someone else changed it first, they get an error instead of undoing that change without knowing. The code sets the version, because Sqlite can't do it. See [Preventing Lost Updates](../src/Api/README.md#preventing-lost-updates).
