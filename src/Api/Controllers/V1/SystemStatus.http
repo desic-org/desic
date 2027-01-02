@@ -3,8 +3,8 @@ GET {{HostAddressApi}}/v1/system-status
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
-### Make the system read-only for everyone: send the next request afterwards
-// mode: Normal, ReadOnly or Down (needs system.manage-mode); this also works while the system is down
+### Make the system read-only for everyone: send the last request afterwards
+// changing the mode needs system.manage-mode
 PUT {{HostAddressApi}}/v1/system-status
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
@@ -15,7 +15,20 @@ Content-Type: application/json
   "message": "The database is being updated. We expect to be back at 14:00 (UTC)."
 }
 
+### Take the system down for everyone: send the last request afterwards
+// all other requests give a 503, except the ones in this file and the health checks
+PUT {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "mode": "Down",
+  "message": "The database is being restored. We expect to be back at 14:00 (UTC)."
+}
+
 ### Make the system normal again
+// also works while the system is down
 PUT {{HostAddressApi}}/v1/system-status
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
