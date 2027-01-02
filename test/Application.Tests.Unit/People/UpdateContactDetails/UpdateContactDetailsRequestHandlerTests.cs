@@ -120,6 +120,24 @@ public class UpdateContactDetailsRequestHandlerTests
     }
 
     [Fact]
+    public async Task Handle_PrimaryPhoneMovedFromProviderRowToUserRow_BothRowsKeptAndSaved()
+    {
+        // arrange
+        var provider = Phone("+15550100001", isPrimary: true, id: 11, source: ValueSource.IdentityProvider);
+        var own = Phone("+15550100002", id: 12);
+
+        // act
+        var result = await Handle(new UpdateContactDetails { EmailAddresses = [], PhoneNumbers = [new UpdatePhoneNumber { Number = "+15550100001" }, new UpdatePhoneNumber { Number = "+15550100002", IsPrimary = true }] });
+
+        // assert
+        result.IsSuccess.Should().BeTrue();
+        (provider.IsPrimary, own.IsPrimary).Should().Be((false, true));
+        _dbContext.Verify(x => x.PhoneNumbers.Remove(It.IsAny<PhoneNumber>()), Times.Never());
+        _addedPhoneNumbers.Should().BeEmpty();
+        VerifySaved(Times.Once());
+    }
+
+    [Fact]
     public async Task Handle_ProviderRowNotSent_ValidationErrorKeyedByListAndNothingChanged()
     {
         // arrange

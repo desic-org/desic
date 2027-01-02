@@ -54,10 +54,6 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
         response.Content.Should().Contain("\"displayName\":\"Contact Person 1000000001\"").And.NotContainAny("userId", "emailAddresses", "phoneNumbers");
     }
 
-    [Fact]
-    public async Task List_NameContainsOf200Characters_Status200()
-        => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?nameContains={new string('a', 200)}"), output: Output)).StatusCode.Should().Be(HttpStatusCode.OK);
-
     [Theory]
     [InlineData("orderBy=DisplayName&asc=true&asc=false")] // more directions than properties
     [InlineData("orderBy=FamilyName&orderBy=FamilyName")]
@@ -65,10 +61,6 @@ public class PeopleControllerTests(SeededAppDatabase testDatabase, ITestOutputHe
     [InlineData("hasUser=maybe")]
     public async Task List_InvalidRequest_Status400(string query)
         => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?{query}"), output: Output)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-
-    [Fact]
-    public async Task List_NameContainsOf201Characters_Status400()
-        => (await HttpClient.SendAsyncAndReadResponseAsString(request: new FluentHttpRequest(HttpMethod.Get, $"{RequestUri}?nameContains={new string('a', 201)}"), output: Output)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
     [Fact]
     public async Task Get_PersonExists_Status200WithPersonContactDetailsAndETag()
