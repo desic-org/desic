@@ -5,6 +5,12 @@ import { bffPort } from './e2e/run.ts'
 // for the users and the administrator of keycloak, only used for this run; the processes that run the tests get the same value
 process.env.E2E_PASSWORD ??= randomUUID()
 
+// one browser per run; not webkit (yet), because some tests don't work there, see e2e/README.md
+const browsers = { chromium: devices['Desktop Chrome'], firefox: devices['Desktop Firefox'] }
+const browser = process.env.E2E_BROWSER || 'chromium'
+if (!Object.hasOwn(browsers, browser)) throw new Error(`E2E_BROWSER is ${browser}, but has to be one of: ${Object.keys(browsers).join(', ')}`)
+const use = browsers[browser as keyof typeof browsers]
+
 const address = `https://localhost:${bffPort}` // the bff
 
 export default defineConfig({
@@ -23,9 +29,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', testIgnore: 'system-mode.spec.ts', use: devices['Desktop Chrome'] },
+    { name: browser, testIgnore: 'system-mode.spec.ts', use },
     // alone and after all others, which fail while the system isn't in its normal mode; it is skipped when one of them fails
-    { name: 'system-mode', dependencies: ['chromium'], fullyParallel: false, testMatch: 'system-mode.spec.ts', use: devices['Desktop Chrome'] },
+    { name: 'system-mode', dependencies: [browser], fullyParallel: false, testMatch: 'system-mode.spec.ts', use },
   ],
   webServer: {
     command: 'npm run build && node e2e/start-app.ts',

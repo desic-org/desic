@@ -258,9 +258,13 @@ jobs:
           echo "::endgroup::"
         done
 
-  # starts the complete application and tests it with a browser (src/web/e2e); runs at the same time as the other jobs
+  # starts the complete application and tests it with a browser (src/web/e2e); a job per browser, which run at the same time as the other jobs
   e2e-tests:
     if: ${{ !inputs.skip_e2e_tests }}
+    strategy:
+      fail-fast: false # the other browser shows whether a failure is only in one of them
+      matrix:
+        browser: [chromium, firefox]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -286,17 +290,19 @@ jobs:
       run: npm ci
     - name: Install browser
       working-directory: src/web
-      run: npx playwright install --with-deps chromium
+      run: npx playwright install --with-deps ${{ matrix.browser }}
     - name: Build
       # the AppHost would otherwise build the projects while starting them
       run: dotnet build -p:ShouldRunNpmInstall=false
     - name: Test
       working-directory: src/web
+      env:
+        E2E_BROWSER: ${{ matrix.browser }}
       run: npm run test:e2e
     - name: Upload report
       if: ${{ !cancelled() }} # also useful when a test only passed after a retry
       uses: actions/upload-artifact@v7
       with:
-        name: e2e-report
+        name: e2e-report-${{ matrix.browser }}
         path: src/web/playwright-report
         if-no-files-found: ignore # e.g. when the build failed
