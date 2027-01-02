@@ -5,6 +5,8 @@ FROM mcr.microsoft.com/dotnet/runtime:10.0 AS base
 USER $APP_UID
 WORKDIR /app
 
+RUN mkdir -p /app/data && chown $APP_UID:$APP_UID /app/data # this is for sqlite support only; remove if not needed
+
 
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
