@@ -11,4 +11,10 @@ export const modifiedColumn: Column<Pick<Person, 'modified'>, 'ModifiedOn'> = { 
 // by whom, and the id, which are only shown when the user chose them: every list has the id, and the other two when the api returns who did it; the api can't sort by who did it
 export const createdByColumn: Column<Pick<Person, 'created'>> = { isExtra: true, label: 'Created by', value: ({ created }) => <Actor value={created.by} /> }
 export const modifiedByColumn: Column<Pick<Person, 'modified'>> = { isExtra: true, label: 'Modified by', value: ({ modified }) => <Actor value={modified.by} /> }
-export const idColumn: Column<Pick<Person, 'id'>, 'Id'> = { isExtra: true, label: 'Id', property: 'Id', value: ({ id }) => <span className="id">{id}</span> }
+// an id can break after each hyphen, which Firefox only does with a <wbr>; otherwise a list with it is too wide for a phone
+export const idColumn: Column<Pick<Person, 'id'>, 'Id'> = {
+  isExtra: true,
+  label: 'Id',
+  property: 'Id',
+  value: ({ id }) => <span className="id">{id.split('-').flatMap((part, i) => (i === 0 ? [part] : ['-', <wbr key={i} />, part]))}</span>,
+}
