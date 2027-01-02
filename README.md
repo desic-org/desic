@@ -56,7 +56,7 @@ Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/App
   - generates a test code coverage report
   - optionally publishes the api, bff (including the built frontend) and dbupdater projects
   - uploads the test results, code coverage report, [OpenAPI document](src/Api/README.md#openapi-document), and optionally published project files as workflow artifacts
-  - verifies that the container images of the api, bff and dbupdater can be built (they are not stored)
+  - verifies that the container images of the api, bff and dbupdater can be built, and that they start with a new SQL Server database (they are not stored)
   - runs the [end-to-end tests](src/web/e2e/README.md) of the complete application and uploads their report
 - Multiple [health checks](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks) implemented with [test coverage](test/Api.Tests.Functional/HealthCheckTests.cs)
   - The health report includes some build information for easy correlation with the CI/CD process and source control history

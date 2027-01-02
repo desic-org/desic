@@ -2,7 +2,7 @@
 
 What to deploy, in which order, and with which settings.
 
-> **This template was never deployed.** The workflow builds the images and tests the application, but nobody tried these steps on a real server or in a cloud. They come from the code and the tests. Expect to find more, and try them on a test environment first.
+> **This template was never deployed.** The workflow tests the application, and starts the images with a new database, but without an identity provider or a proxy. Nobody tried these steps on a real server or in a cloud. They come from the code and the tests. Expect to find more, and try them on a test environment first.
 
 It describes images and SQL Server. The workflow also stores the published files of the same three applications (`api`, `bff` and `dbupdater`), for a server without containers.
 
@@ -16,7 +16,7 @@ It describes images and SQL Server. The workflow also stores the published files
 
 Around them you need a database, an identity provider, and a reverse proxy or gateway that handles https and limits the number of requests.
 
-Build the images from the top-level solution directory, e.g. `docker build -f src/Api/Dockerfile -t desic-api .`. The [workflow](../.github/workflows/build-test-publish.yml) builds them too, but only to check them, and doesn't store them.
+Build the images from the top-level solution directory, e.g. `docker build -f src/Api/Dockerfile -t desic-api .`. The [workflow](../.github/workflows/build-test-publish.yml) builds and starts them too, but only to check them, and doesn't store them.
 
 The AppHost and its Keycloak are only for development. Never deploy that Keycloak: its users are public, and one of them is an administrator.
 

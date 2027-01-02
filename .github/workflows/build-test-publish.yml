@@ -40,6 +40,11 @@ on:
         required: true
         default: false
         type: boolean
+      skip_test_images:
+        description: 'Skip starting the container images (downloads SQL Server)'
+        required: true
+        default: false
+        type: boolean
       skip_e2e_tests:
         description: 'Skip end-to-end tests'
         required: true
@@ -160,7 +165,7 @@ jobs:
         name: dbupdater
         path: published/DbUpdater
 
-  # only verifies that the dockerfiles work, the images are not stored; runs at the same time as the other job
+  # only verifies that the images can be built and start, they are not stored; runs at the same time as the other jobs
   build-images:
     if: ${{ !inputs.skip_build_images }}
     runs-on: ubuntu-latest
@@ -193,6 +198,65 @@ jobs:
       run: docker build $IMAGE_BUILD_OPTIONS --file src/Bff/Dockerfile --tag desic-bff .
     - name: Build dbupdater image
       run: docker build $IMAGE_BUILD_OPTIONS --file src/Infrastructure.Tools.DbUpdater/Dockerfile --tag desic-dbupdater .
+    # the steps below start the images in the order and with the settings of docs/deployment.md
+    - name: Set passwords of the database
+      if: ${{ !inputs.skip_test_images }}
+      run: |
+        for user in Api Initialization Migrations; do
+          password=$(uuidgen)
+          echo "::add-mask::$password" # otherwise the log of every later step shows it
+          echo "Databases__Application__SqlServer__${user}__Password=$password" >> $GITHUB_ENV
+        done
+    - name: Start database
+      if: ${{ !inputs.skip_test_images }}
+      # the same image as for the tests (test/Testing.Integration/appsettings.Test.json)
+      run: |
+        export MSSQL_SA_PASSWORD=$Databases__Application__SqlServer__Initialization__Password
+        export SQLCMDPASSWORD=$MSSQL_SA_PASSWORD
+        docker network create desic
+        docker run --detach --name database --network desic --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD mcr.microsoft.com/mssql/server:2022-latest
+        timeout 120 bash -c 'until docker exec --env SQLCMDPASSWORD database /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q "SELECT 1" > /dev/null 2>&1; do sleep 1; done'
+    - name: Run dbupdater image
+      if: ${{ !inputs.skip_test_images }}
+      run: |
+        docker run --name dbupdater --network desic \
+          --env "ConnectionStrings__SqlServer=Server=database;Database=Desic;User ID=migrations;TrustServerCertificate=True" \
+          --env "ConnectionStrings__SqlServerInitialization=Server=database;User ID=sa;TrustServerCertificate=True" \
+          --env Databases__Application__SqlServer__Api__Password \
+          --env Databases__Application__SqlServer__Initialization__Password \
+          --env Databases__Application__SqlServer__Migrations__Password \
+          desic-dbupdater
+    - name: Start api image
+      if: ${{ !inputs.skip_test_images }}
+      # the identity provider doesn't exist, because it is only needed for signing in, which the end-to-end tests do
+      run: |
+        docker run --detach --name api --network desic --publish 8080:8080 \
+          --env "ConnectionStrings__SqlServer=Server=database;Database=Desic;User ID=api;TrustServerCertificate=True" \
+          --env Databases__Application__SqlServer__Api__Password \
+          --env Authentication__Schemes__Bearer__Authority=https://login.invalid/ \
+          --env Authentication__Schemes__Bearer__ValidAudience=desic-api \
+          desic-api
+        curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors --retry-max-time 60 http://localhost:8080/v1/healthz/ready
+    - name: Start bff image
+      if: ${{ !inputs.skip_test_images }}
+      # the last line checks that the image has the frontend
+      run: |
+        docker run --detach --name bff --network desic --publish 8081:8080 \
+          --env Api__Address=http://api:8080 \
+          --env Authentication__Schemes__OpenIdConnect__Authority=https://login.invalid/ \
+          --env Authentication__Schemes__OpenIdConnect__ClientId=desic-bff \
+          --env "Authentication__Schemes__OpenIdConnect__ClientSecret=$(uuidgen)" \
+          desic-bff
+        curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors --retry-max-time 60 http://localhost:8081/v1/healthz/ready
+        curl --fail --silent --show-error http://localhost:8081/ | grep '<div id="root">'
+    - name: Show logs of the containers
+      if: ${{ failure() && !inputs.skip_test_images }}
+      run: |
+        for name in $(docker ps --all --format '{{.Names}}'); do
+          echo "::group::$name"
+          docker logs --tail 200 $name 2>&1
+          echo "::endgroup::"
+        done
 
   # starts the complete application and tests it with a browser (src/web/e2e); runs at the same time as the other jobs
   e2e-tests:
