@@ -199,6 +199,14 @@ describe('UserAccess', () => {
     expect(requests.filter((x) => x.startsWith('"'))).toEqual([])
   })
 
+  it('gives the focus to the button of a row that is clicked, which Safari does not do itself', async () => {
+    start()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove role Support' })) // doesn't move the focus, unlike user.click
+
+    expect(button('Undo role Support')).toHaveFocus()
+  })
+
   it('does not undo a mark with the second click of a double click', async () => {
     const user = userEvent.setup()
     start()

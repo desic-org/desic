@@ -28,6 +28,7 @@ export function MarkButton<Item extends { id: string }>({ canRemove, disabled, i
       label={kind ? `Undo ${name}` : `Remove ${name}`}
       onClick={(event) => {
         if (event.detail > 1) return // the second click of a double click would undo the first one, or the next row
+        event.currentTarget.focus() // Safari doesn't do this for a click, and ChangesBar scrolls to what has the focus
         if (kind === 'added') document.getElementById(listId)?.focus()
         if (kind) marks.undo(item.id)
         else marks.remove(item)
