@@ -82,6 +82,8 @@ test('no page is wider than a phone, also with long names, and the lists and con
   await expectFits(page, page.getByRole('table'))
   await expect(page.getByRole('columnheader', { name: 'Name' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveCount(0)
+  await page.goto('/countries?nameContains=Turkmenistan') // the widest word of all names
+  await expectFits(page, page.getByRole('cell', { name: 'Turkmenistan' }))
 
   await page.goto('/users')
   await expectFits(page, page.getByRole('table'))

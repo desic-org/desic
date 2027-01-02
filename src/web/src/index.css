@@ -900,6 +900,11 @@ html:has(.changes > .changes-message) {
     justify-content: center;
   }
 
+  /* a table without cards has to fit, also in a wide font */
+  table:not(.cards) :is(th, td) {
+    padding: 8px 4px;
+  }
+
   /* a card per row instead of a table row: the first column is its title, the others show their label */
   .cards,
   .cards tbody,
