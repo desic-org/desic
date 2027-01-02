@@ -29,7 +29,7 @@ Every response to the `HttpClient` of [TestWebAppDependencyTests](Api.Tests.Func
 
 Each test waits until the api reports ready (`/v1/healthz/ready`), so startup tasks added to [StartupBackgroundService](../src/Api/BackgroundServices/StartupBackgroundService.cs) have completed before its first request.
 
-Functional tests run the api's real access token validation without an identity provider. Requests are authenticated as an active seeded user who is an administrator by default, and [TestTokens](Testing.Integration/Http/TestTokens.cs) can create tokens for other cases (e.g. unregistered, inactive, or deleted users). [PermissionTests](Api.Tests.Functional/PermissionTests.cs) verifies that each endpoint requires its permission, so add new endpoints there.
+Functional tests run the api's real access token validation without an identity provider. Requests are authenticated as an active seeded user who is an administrator by default, and [TestTokens](Testing.Integration/Http/TestTokens.cs) can create tokens for other cases (e.g. unregistered, inactive, or deleted users). [PermissionTests](Api.Tests.Functional/PermissionTests.cs) verifies that each endpoint requires its permission, so add new endpoints there. It fails when you forget one, except for a permission that only the use case checks.
 
 The functional tests of the BFF need no database or Docker. They go through the real login, while the identity provider, the api and the frontend are replaced (see [BffTests](Bff.Tests.Functional/TestSupport/BffTests.cs)).
 

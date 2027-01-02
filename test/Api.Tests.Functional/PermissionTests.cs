@@ -29,8 +29,12 @@ using Desic.Infrastructure.Data;
 using Desic.Testing.Integration.Db;
 using Desic.Testing.Integration.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Reflection;
 
 namespace Desic.Api.Tests.Functional;
 
@@ -139,6 +143,31 @@ public class PermissionTests(SeededAppDatabase testDatabase, ITestOutputHelper o
                 _ => request,
             };
         }
+    }
+
+    // so that nobody forgets to add a new endpoint to the test above; it doesn't know the permissions that only the use case checks (e.g. for Deleted), so add those yourself
+    [Fact]
+    public void Endpoints_RequirePermission_EachPermissionHasARowInTheTestAbove()
+    {
+        // arrange
+        var endpoints = Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(x => x.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [], (endpoint, method) => (Method: method, Pattern: endpoint.RoutePattern, Permissions: endpoint.Metadata.GetOrderedMetadata<RequirePermissionAttribute>().Select(x => x.Permission)))
+            .ToList();
+        var rows = typeof(PermissionTests).GetMethod(nameof(Request_PermissionRequired_Status403UntilGiven))!.GetCustomAttributes<InlineDataAttribute>()
+            .Select(x => (Method: (string)x.Data[0]!, Path: ((string)x.Data[1]!).Split('?')[0], Permission: (string)x.Data[2]!));
+
+        // act
+        var required = endpoints.SelectMany(x => x.Permissions, (endpoint, permission) => $"{endpoint.Method} {endpoint.Pattern.RawText}: {permission}").ToList();
+        var tested = rows.Select(x => $"{x.Method} {FindPattern(x.Method, x.Path).RawText}: {x.Permission}");
+
+        // assert
+        required.Should().HaveCountGreaterThan(35);
+        required.Should().BeSubsetOf(tested, because: $"each of them needs a row in {nameof(Request_PermissionRequired_Status403UntilGiven)}");
+
+        // the one that gets the request, also when another one matches too (e.g. users/{id} and users/something)
+        RoutePattern FindPattern(string method, string path) => endpoints
+            .Where(x => x.Method == method && new TemplateMatcher(TemplateParser.Parse(x.Pattern.RawText!), []).TryMatch(path, []))
+            .MinBy(x => x.Pattern.InboundPrecedence).Pattern;
     }
 
     // every endpoint with the option Deleted, so a new one is checked without changing this test: without the permission to read the deleted items of this entity it is always a 403

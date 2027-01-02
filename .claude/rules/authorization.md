@@ -23,7 +23,7 @@ What each permission allows is in `docs/users-and-permissions.md`.
 - Endpoints check permissions, never roles.
 - Every endpoint states who can call it in exactly one way (`Api/Common/AccessAttributes.cs`): `[RequirePermission(Permissions.X.Y)]`, `[AnyRegisteredUser]`, the `ValidTokenPolicy`, or `AllowAnonymous`. `EndpointAccessTests` fails otherwise.
 - Registration is open, so `[AnyRegisteredUser]` means almost anyone.
-- Add new endpoints to the functional `PermissionTests`.
+- Add new endpoints to the functional `PermissionTests`, with a row for each permission. It fails when one of a `[RequirePermission]` is missing, but doesn't notice one that only the use case checks (e.g. for `Deleted`).
 
 ## Checks in Use Cases
 
