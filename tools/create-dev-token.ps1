@@ -1,4 +1,4 @@
-# creates an access token that only a locally running api accepts and stores it in the user secrets for use by src/Api/Api.http
+# creates an access token that only a locally running api accepts and stores it in the user secrets for use by the .http files in src/Api
 # the same name always identifies the same user, so use different names to test with multiple users
 # -Claim adds claims (values can't contain a double quote), e.g. the profile values the api reads: -Claim "name=Dev Eloper","email=dev@desic.test","email_verified=true"
 param([string]$Name = "dev", [string[]]$Claim = @())

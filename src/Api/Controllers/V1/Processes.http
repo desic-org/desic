@@ -1,0 +1,15 @@
+### List processes, the newest first
+# @name listProcesses
+GET {{HostAddressApi}}/v1/processes?orderBy=StartedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Find completed processes by a part of their name and when they started
+GET {{HostAddressApi}}/v1/processes?status=Completed&startedOnMin=2026-01-01T00:00:00Z&nameContains=seed
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Get the newest process
+GET {{HostAddressApi}}/v1/processes/{{listProcesses.response.body.$.items[0].id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json

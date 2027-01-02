@@ -38,10 +38,20 @@ Passwords that already exist are kept. Use `-Force` to replace them, and then ru
 - (Recommended) Aspire - start the [AppHost](../src/AppHost) startup project using the `https` launch profile
   -  this project has support for starting up all necessary dependencies in the correct order and waiting for each one to be ready
 - Individual projects (e.g. [Api](../src/Api), [Infrastructure.Tools.DbUpdater](../src/Infrastructure.Tools.DbUpdater)) can also be launched, but this requires that their dependencies are started and ready. For example the Api depends on the database service being available and the application database on that server existing, online, initialized, migrated, and seeded properly.
-- Once the application is running can perform api requests easily using [Api.http](../src/Api/Api.http)
-  - make sure to set the correct environment in the top right (can use `dev-https` when running using aspire)
-  - see the [.http files documentation](https://learn.microsoft.com/en-us/aspnet/core/test/http-files) for more information
-  - most endpoints require an access token, see below
+- Once the application is running, the `.http` files can send requests to the api, see below
+
+### Sending Requests
+The `.http` files are next to the controllers, one for each first part of an address: [Users.http](../src/Api/Controllers/V1/Users.http) has all requests for `/v1/users`, also those of `UserAccessController`. There is also [Health.http](../src/Api/HealthChecks/Health.http) for the health checks. They are made for Visual Studio, see its [documentation](https://learn.microsoft.com/en-us/aspnet/core/test/http-files).
+
+- Choose the environment in the top right the first time that you open a file (`dev-https` when running with Aspire). The environments are in [http-client.env.json](../src/Api/http-client.env.json).
+- Most endpoints need an [access token](#access-tokens).
+- The heading of a request says what to expect:
+  - `Expect 409: ...` fails on purpose, with this status. Every other request should succeed when those of a file are sent from top to bottom.
+  - `Needs test data: ...` uses records that are only seeded in development.
+- A variable such as `{{createUser.response.body.$.id}}` uses the response of the request with that name, so send that one first. This only works within one file.
+- A request with `If-Match` gives a 412 when it is sent again after it changed something, since the item then has [another version](../src/Api/README.md#preventing-lost-updates).
+
+Start a file with the `###` of its first request. With only comments above it, Visual Studio doesn't show `Send request` for that one.
 
 ### Visual Studio Pauses On A Cancelled Request
 While debugging, Visual Studio can pause in the code of the api on a `TaskCanceledException` or `OperationCanceledException` that is "user-unhandled", usually just after a page of the frontend was opened. This is harmless: choose Continue (F5).
@@ -67,7 +77,7 @@ All endpoints except the health checks (and the OpenAPI document and Swagger UI,
 1. Run the script above. It outputs a token (valid for 3 months) and stores it in your user secrets. Restart the api after creating the first token, since the signing key is stored there as well.
 2. That's all for the default name (`dev`): in development the DbUpdater registers it as an administrator with the username `developer` (see its [readme](../src/Infrastructure.Tools.DbUpdater/README.md#first-administrator)).
 
-[Api.http](../src/Api/Api.http) reads the token from your user secrets (Visual Studio). In Swagger UI click `Authorize` and paste it. Other clients send it in the `Authorization` request header as `Bearer <token>`. The api reads the person's values from the token's claims (`name`, `given_name`, `family_name`, `locale`, `zoneinfo`, `email`, `email_verified`, `phone_number`, `phone_number_verified`), and suggests a username from `preferred_username`; the default token has none. Add some with `-Claim`, which a user registered with that token gets as profile values: `./tools/create-dev-token.ps1 -Name dev2 -Claim "name=Dev Eloper","email=dev@desic.test","email_verified=true"`. To test with another user, create a token with a different name (e.g. `-Name dev2`) and register it once per database: run the request `register a login` in [Api.http](../src/Api/Api.http), or `POST /v1/me` in Swagger UI. A newly registered user has no permissions, so give it the [permissions or roles](users-and-permissions.md#permissions) to test with using the default user. When using Aspire with `SqlServer` the database is recreated every time the AppHost starts, so this is needed each time.
+The [.http files](#sending-requests) read the token from your user secrets (Visual Studio). In Swagger UI click `Authorize` and paste it. Other clients send it in the `Authorization` request header as `Bearer <token>`. The api reads the person's values from the token's claims (`name`, `given_name`, `family_name`, `locale`, `zoneinfo`, `email`, `email_verified`, `phone_number`, `phone_number_verified`), and suggests a username from `preferred_username`; the default token has none. Add some with `-Claim`, which a user registered with that token gets as profile values: `./tools/create-dev-token.ps1 -Name dev2 -Claim "name=Dev Eloper","email=dev@desic.test","email_verified=true"`. To test with another user, create a token with a different name (e.g. `-Name dev2`) and register it once per database: run the request `register a login` in [Me.http](../src/Api/Controllers/V1/Me.http), or `POST /v1/me` in Swagger UI. A newly registered user has no permissions, so give it the [permissions or roles](users-and-permissions.md#permissions) to test with using the default user. When using Aspire with `SqlServer` the database is recreated every time the AppHost starts, so this is needed each time.
 
 ### Keycloak
 In development the AppHost also starts [Keycloak](https://www.keycloak.org), a local identity provider (needs Docker). It is used to sign in with a browser through the [BFF](../src/Bff/README.md). The api accepts its tokens as well as the ones created by the script above. These users are predefined in [desic-realm.json](../src/AppHost/Keycloak/desic-realm.json):

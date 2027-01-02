@@ -1,0 +1,95 @@
+### Suggest a username to register with
+// made from the token; no username for the default token, since it has no claims about the person
+GET {{HostAddressApi}}/v1/me/username-suggestion
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Expect 409 with the default token: register a login
+// the DbUpdater already registered the user of the default token; succeeds once for a token created with another name (e.g. -Name dev2)
+// the locale and time zone are optional: the ones of the browser, used where the token has none
+POST {{HostAddressApi}}/v1/me
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "username": "developer2",
+  "locale": "en-US",
+  "timeZone": "Europe/Amsterdam"
+}
+
+### Get yourself
+GET {{HostAddressApi}}/v1/me
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Get your own roles and permissions
+// needs no permission
+GET {{HostAddressApi}}/v1/me/access
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Get your own person
+// with email addresses and phone numbers; every registered user can use the three requests on /v1/me/person
+# @name getOwnPerson
+GET {{HostAddressApi}}/v1/me/person
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Update your own person
+// replaces all values (a missing one is cleared, except the display name, which is required)
+// a 400 for a value that comes from the token, unless it is the same, and for a new locale or time zone that isn't in its list
+# @name updateOwnPerson
+PUT {{HostAddressApi}}/v1/me/person
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{getOwnPerson.response.headers.ETag}}
+
+{
+  "displayName": "Developer",
+  "locale": "en-GB"
+}
+
+### Replace your own email addresses and phone numbers
+// the ones from the token must be sent again
+PUT {{HostAddressApi}}/v1/me/person/contact-details
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{updateOwnPerson.response.headers.ETag}}
+
+{
+  "emailAddresses": [
+    { "address": "developer@example.com", "isPrimary": true }
+  ],
+  "phoneNumbers": []
+}
+
+### Choose how you see the frontend
+// GET /v1/me returns it; every registered user can use the three requests on /v1/me/preferences
+PUT {{HostAddressApi}}/v1/me/preferences/appearance
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "theme": "Dark",
+  "mainColor": "Teal"
+}
+
+### Save your choices for a list of the frontend
+// replaces everything that was saved for this list; the api doesn't know which lists and columns exist
+PUT {{HostAddressApi}}/v1/me/preferences/lists/people
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "pageSize": 25,
+  "addedColumns": ["Id"],
+  "hiddenColumns": ["Given name"]
+}
+
+### Remove all your choices for the frontend
+// the defaults apply again
+DELETE {{HostAddressApi}}/v1/me/preferences
+Authorization: Bearer {{AccessToken}}

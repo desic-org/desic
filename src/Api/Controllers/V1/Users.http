@@ -1,0 +1,141 @@
+### List users changed since a moment, the last changed first
+// see "Dates" in the readme of the api
+GET {{HostAddressApi}}/v1/users?modifiedOnMin=2026-01-01T00:00:00Z&orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List users created by a user
+// so not by the seeding; the keys are those of /v1/entity-types
+GET {{HostAddressApi}}/v1/users?createdByTypeKey=user
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List users created since a moment, with an offset
+// a date needs seconds and an offset, and the + of a positive offset is written as %2B
+GET {{HostAddressApi}}/v1/users?createdOnMin=2000-01-01T01:00:00%2B01:00
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Needs test data: list users by their ids
+// at most 50; an id that doesn't exist isn't an error
+GET {{HostAddressApi}}/v1/users?id=00000005-000f-8000-8000-000000000001&id=00000005-000f-8000-8000-000000000002
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List active users first, and the newest first within those
+GET {{HostAddressApi}}/v1/users?includeTotalCount=true&orderBy=IsActive&asc=false&orderBy=CreatedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List users, also the deleted ones
+// those have a "deleted" object; needs users.read-deleted (an administrator has it), otherwise it's a 403; use deleted=Only for only the deleted ones
+GET {{HostAddressApi}}/v1/users?deleted=Include&orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List users deleted since a moment, the last deleted first
+// a 400 without deleted=Only or deleted=Include
+GET {{HostAddressApi}}/v1/users?deleted=Only&deletedOnMin=2026-01-01T00:00:00Z&orderBy=DeletedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Needs test data: get a user
+GET {{HostAddressApi}}/v1/users/00000005-000f-8000-8000-000000000001
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Needs test data: get a deleted user
+// needs users.read-deleted; a 404 without deleted=Include
+GET {{HostAddressApi}}/v1/users/00000005-000f-8000-8000-000000000003?deleted=Include
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Create a user
+# @name createUser
+POST {{HostAddressApi}}/v1/users/
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+Prefer: return=representation
+
+{
+  "username": "test-user-pr-{{$datetime "yyyyMMddhhmmss"}}"
+}
+
+### Create a user, without getting it in the response
+// no request below deletes this user
+POST {{HostAddressApi}}/v1/users/
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "username": "test-user-pm-{{$datetime "yyyyMMddhhmmss"}}"
+}
+
+### Update the user
+PUT {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createUser.response.headers.ETag}}
+
+{
+  "username": "test-user-up-{{$datetime "yyyyMMddhhmmss"}}"
+}
+
+### Disable the user
+PUT {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/disabled
+Authorization: Bearer {{AccessToken}}
+
+### Enable the user again
+DELETE {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/disabled
+Authorization: Bearer {{AccessToken}}
+
+### Give the user a permission
+PUT {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/permissions/countries.read
+Authorization: Bearer {{AccessToken}}
+
+### Get the roles and permissions of the user
+# @name getUserAccess
+GET {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/access
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Change several permissions of the user at once
+POST {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/access/changes
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+If-Match: {{getUserAccess.response.headers.ETag}}
+
+{
+  "addPermissions": ["labels.read", "people.read"],
+  "removePermissions": ["countries.read"]
+}
+
+### Take a permission from the user
+DELETE {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/permissions/labels.read
+Authorization: Bearer {{AccessToken}}
+
+### Give the user the administrator role
+PUT {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/roles/00000009-0000-8000-8000-000000000001
+Authorization: Bearer {{AccessToken}}
+
+### Take the administrator role from the user
+DELETE {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}/roles/00000009-0000-8000-8000-000000000001
+Authorization: Bearer {{AccessToken}}
+
+### Expect 400: create a user with an invalid username
+POST {{HostAddressApi}}/v1/users/
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "username": "invalid username"
+}
+
+### Delete the user
+// permanent, so the requests above that use this user result in a 404 afterwards
+DELETE {{HostAddressApi}}/v1/users/{{createUser.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}

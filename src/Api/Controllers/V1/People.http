@@ -1,0 +1,65 @@
+### Find people without a user by a part of their name, by family name
+GET {{HostAddressApi}}/v1/people?includeTotalCount=true&nameContains=Contact&hasUser=false&orderBy=FamilyName
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Needs test data: get a person
+// the email addresses and phone numbers need people.read-contact-details
+GET {{HostAddressApi}}/v1/people/00000013-000f-8000-8000-000000000001
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Create a person
+// a 400 for a locale or time zone that isn't in its list
+# @name createPerson
+POST {{HostAddressApi}}/v1/people
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+Prefer: return=representation
+
+{
+  "displayName": "Test Contact",
+  "givenName": "Test",
+  "familyName": "Contact",
+  "locale": "en-US",
+  "timeZone": "Europe/Amsterdam"
+}
+
+### Update the person
+// replaces all values (a missing one is cleared, except the display name, which is required)
+# @name updatePerson
+PUT {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createPerson.response.headers.ETag}}
+
+{
+  "displayName": "Test Contact Updated",
+  "givenName": "Test",
+  "familyName": "Contact"
+}
+
+### Replace the email addresses and phone numbers of the person
+// needs people.update and people.read-contact-details
+PUT {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}/contact-details
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{updatePerson.response.headers.ETag}}
+
+{
+  "emailAddresses": [
+    { "address": "test.contact@example.com", "isPrimary": true },
+    { "address": "other@example.com", "isPrimary": false }
+  ],
+  "phoneNumbers": [
+    { "number": "+31612345678", "isPrimary": true }
+  ]
+}
+
+### Delete the person
+// permanent, together with the contact details; a 409 for a person who belongs to a user
+DELETE {{HostAddressApi}}/v1/people/{{createPerson.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}

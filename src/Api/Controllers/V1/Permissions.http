@@ -1,0 +1,4 @@
+### List permissions
+GET {{HostAddressApi}}/v1/permissions
+Authorization: Bearer {{AccessToken}}
+Accept: application/json

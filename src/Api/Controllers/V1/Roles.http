@@ -1,0 +1,69 @@
+### List roles
+GET {{HostAddressApi}}/v1/roles
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Get the administrator role
+GET {{HostAddressApi}}/v1/roles/00000009-0000-8000-8000-000000000001
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Create a role
+# @name createRole
+POST {{HostAddressApi}}/v1/roles
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+Prefer: return=representation
+
+{
+  "name": "Test role {{$datetime "yyyyMMddhhmmss"}}",
+  "permissions": ["labels.read"]
+}
+
+### Rename the role
+# @name renameRole
+PUT {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createRole.response.headers.ETag}}
+
+{
+  "name": "Test role renamed {{$datetime "yyyyMMddhhmmss"}}"
+}
+
+### Change several permissions of the role at once
+POST {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}/permissions/changes
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+If-Match: {{renameRole.response.headers.ETag}}
+
+{
+  "addPermissions": ["people.read"],
+  "removePermissions": ["labels.read"]
+}
+
+### Give the role a permission
+PUT {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}/permissions/countries.read
+Authorization: Bearer {{AccessToken}}
+
+### Take the permission from the role
+DELETE {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}/permissions/countries.read
+Authorization: Bearer {{AccessToken}}
+
+### Expect 412: rename the role with an old ETag
+// the ETag is the one from before the changes above
+PUT {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+If-Match: {{createRole.response.headers.ETag}}
+
+{
+  "name": "Test role renamed {{$datetime "yyyyMMddhhmmss"}}"
+}
+
+### Delete the role
+DELETE {{HostAddressApi}}/v1/roles/{{createRole.response.body.$.id}}
+Authorization: Bearer {{AccessToken}}

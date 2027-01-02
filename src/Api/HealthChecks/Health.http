@@ -1,0 +1,11 @@
+### Check that the api is running
+GET {{HostAddressApi}}/v1/healthz/live
+Accept: text/plain
+
+### Check that the api is ready for requests
+GET {{HostAddressApi}}/v1/healthz/ready
+Accept: text/plain
+
+### Get the health report
+GET {{HostAddressApi}}/v1/healthz/report
+Accept: application/json

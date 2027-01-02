@@ -1,0 +1,26 @@
+### Get the mode of the system
+GET {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Make the system read-only for everyone: send the next request afterwards
+// mode: Normal, ReadOnly or Down (needs system.manage-mode); this also works while the system is down
+PUT {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "mode": "ReadOnly",
+  "message": "The database is being updated. We expect to be back at 14:00 (UTC)."
+}
+
+### Make the system normal again
+PUT {{HostAddressApi}}/v1/system-status
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "mode": "Normal"
+}

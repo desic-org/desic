@@ -1,0 +1,25 @@
+### List countries
+GET {{HostAddressApi}}/v1/iso3166-countries
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List countries by alpha-3 code and ISO id
+GET {{HostAddressApi}}/v1/iso3166-countries?orderBy=Alpha3&asc=true&orderBy=IsoId&asc=true
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List a page of countries, with the total count
+GET {{HostAddressApi}}/v1/iso3166-countries?includeTotalCount=true&startIndex=1&count=2&orderBy=Alpha2&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Find countries by a part of their name
+GET {{HostAddressApi}}/v1/iso3166-countries?namecontains=states
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List countries, the last changed first
+// each country has the dates in "created" and "modified"
+GET {{HostAddressApi}}/v1/iso3166-countries?orderBy=ModifiedOn&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json

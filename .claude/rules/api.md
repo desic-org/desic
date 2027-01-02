@@ -14,6 +14,8 @@ paths:
 - `LowercaseUrls` also lowercases route values in generated urls, so don't generate links with case-sensitive values.
 - Bodies are limited to 100 KB, unless an action sets its own limit.
 
+- The `.http` files next to the controllers have a request for every endpoint, one file per first part of the address after `/v1` (so `Users.http` also has those of `UserAccessController`). When an endpoint changes, change its requests too. The headings and order are in `docs/new-entity.md` (Entity Use Cases).
+
 ## Dates in Addresses
 
 - `UtcDateTimeModelBinder` reads every `DateTime` in an address and converts it to UTC. Use `DateTime` for such a parameter, not `DateTimeOffset`.

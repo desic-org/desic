@@ -1,0 +1,30 @@
+### List entity types
+GET {{HostAddressApi}}/v1/entity-types
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List entity types by name and key, descending
+GET {{HostAddressApi}}/v1/entity-types?orderBy=Name&asc=false&orderBy=Key&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### List a page of entity types, with the total count
+GET {{HostAddressApi}}/v1/entity-types?includeTotalCount=true&startIndex=1&count=2&orderBy=Key&asc=false
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Find an entity type by its exact name
+GET {{HostAddressApi}}/v1/entity-types?name=Label
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Find entity types by a part of their name
+GET {{HostAddressApi}}/v1/entity-types?nameContains=user&orderBy=Id
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
+
+### Get the entity type User
+// the ids are fixed (SystemEntityTypes.cs)
+GET {{HostAddressApi}}/v1/entity-types/00000005-0000-8000-8000-000000000000
+Authorization: Bearer {{AccessToken}}
+Accept: application/json

@@ -1,0 +1,5 @@
+### List time zones
+// every registered user can use this
+GET {{HostAddressApi}}/v1/iana-time-zones?count=1000
+Authorization: Bearer {{AccessToken}}
+Accept: application/json

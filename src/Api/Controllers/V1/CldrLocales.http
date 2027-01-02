@@ -1,0 +1,5 @@
+### List locales
+// every registered user can use this
+GET {{HostAddressApi}}/v1/cldr-locales?count=1000
+Authorization: Bearer {{AccessToken}}
+Accept: application/json
