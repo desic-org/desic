@@ -40,7 +40,7 @@ The tests of the [frontend](../src/web/README.md#tests) are not part of `dotnet 
 A use case is usually tested in three places, each for something else. After changing one, check all three, because the other two can still pass while they no longer test what matters:
 
 - **Unit** (`Application.Tests.Unit`): every outcome of the handler and its validator, also the ones that are hard to get with a real database, such as someone else saving at the same moment.
-- **Integration** (`Application.Tests.Integration`): the same handler with a real database, for what a mock can't show: queries, unique indexes, collations and transactions. Run these with Sqlite and with SQL Server (`DbProvider`, see [Testing.Integration](Testing.Integration/README.md)).
+- **Integration** (`Application.Tests.Integration`): the same handler with a real database, for what a mock can't show: queries, unique indexes, collations and transactions. Run these with Sqlite and with SQL Server (`DbProvider`, see [Testing.Integration](Testing.Integration/README.md)). The workflow does both, also for the functional tests of the api.
 - **Functional** (`Api.Tests.Functional`): the endpoint, with its status codes, headers, permission and problem types.
 
 ## Test Database

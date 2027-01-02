@@ -101,6 +101,14 @@ jobs:
     - name: Test
       if: ${{ !inputs.skip_tests }}
       run: dotnet test --no-build --configuration Release --coverage --coverage-output-format cobertura --coverage-settings code-coverage.runsettings --report-xunit-trx --results-directory "TestResults"
+    - name: Test with Sqlite
+      if: ${{ !inputs.skip_tests }}
+      # only the projects whose database depends on this setting, which is SQL Server in the step above
+      env:
+        DbProvider: Sqlite
+      run: |
+        dotnet test --project test/Application.Tests.Integration --no-build --configuration Release --report-xunit-trx --results-directory "TestResults/Sqlite"
+        dotnet test --project test/Api.Tests.Functional --no-build --configuration Release --report-xunit-trx --results-directory "TestResults/Sqlite"
     - name: Generate test coverage report
       if: ${{ !inputs.skip_tests && !inputs.skip_tests_coverage_report }}
       uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3; a commit, because the owner of an action can change what a tag refers to

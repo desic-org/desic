@@ -52,7 +52,7 @@ Projects with a readme of their own: [Api](src/Api/README.md), [AppHost](src/App
   - performs code format verification against the defined [.editorconfig](.editorconfig) ruleset
   - shows a warning if the frontend uses npm packages with known vulnerabilities
   - lints and builds the frontend
-  - executes all tests
+  - executes all tests, and the ones that can use either database with both SQL Server and Sqlite
   - generates a test code coverage report
   - optionally publishes the api, bff (including the built frontend) and dbupdater projects
   - uploads the test results, code coverage report, [OpenAPI document](src/Api/README.md#openapi-document), and optionally published project files as workflow artifacts

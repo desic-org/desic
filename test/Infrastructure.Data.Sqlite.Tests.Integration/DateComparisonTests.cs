@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Desic.Infrastructure.Data.Sqlite.Tests.Integration;
 
 // Sqlite stores a date as text without the zeros at the end, so this checks that comparing those texts is the same as comparing the dates
-// Application.Tests.Integration has a test for the same, but it uses SQL Server in CI
+// Application.Tests.Integration has a test for the same, but it uses SQL Server by default
 public sealed class DateComparisonTests : IAsyncLifetime
 {
     private readonly ApplicationDbContextFactory _factory = new();

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Desic.Infrastructure.Data.Sqlite.Tests.Integration;
 
-// Application.Tests.Integration has tests for the same, but it uses SQL Server in CI, so these are the ones that notice there when it breaks on Sqlite
+// Application.Tests.Integration has tests for the same, but it uses SQL Server by default, so these are the ones that notice it when a normal test run breaks on Sqlite
 public sealed class TextComparisonTests : IAsyncLifetime
 {
     private readonly ApplicationDbContextFactory _factory = new();
