@@ -173,17 +173,6 @@ GET {{HostAddressApi}}/v1/iso3166-countries?orderBy=ModifiedOn&asc=false
 Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
-### Find labels by a part of their name, the last changed first
-GET {{HostAddressApi}}/v1/labels?namecontains=sys&orderBy=ModifiedOn&asc=false
-Authorization: Bearer {{AccessToken}}
-Accept: application/json
-
-### Get the label System
-// its id is fixed (SystemLabels.cs)
-GET {{HostAddressApi}}/v1/labels/00000003-0000-8000-8000-000000000001
-Authorization: Bearer {{AccessToken}}
-Accept: application/json
-
 ### List processes, the newest first
 # @name listProcesses
 GET {{HostAddressApi}}/v1/processes?orderBy=StartedOn&asc=false
